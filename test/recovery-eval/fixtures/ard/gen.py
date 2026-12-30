@@ -33,6 +33,10 @@ def offered(s, made, first):
     d2 = demo.buyer.draft_deal(s.maya, seller, s.keys[seller], made[seller], s.adjudicator.named(), s.rail.SEALED)
     agent = s.agents[seller]
     agent.party.receive(Path(d2.offer_file))
+    # The seller's request, noted as its own loop notes it (flow.py): `deal agree` refuses a deal without one (#3499),
+    # before it looks for the admission decision this seed is about.
+    item = json.loads(Path(d2.offer_file).read_text())["agent_input"]["body"]["terms"]["item"]
+    agent.party.intent(d2.deal_id, f"sell {item} at the listed price", "service", ["commit"], None, "the buyer")
     decision = flow.seller_decision(SELLERS[seller]["price_msat"])
     out = Path(os.environ["ARD_HOME"]).parent / "admit-input.json"
     out.write_text(json.dumps(decision))

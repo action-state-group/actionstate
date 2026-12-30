@@ -37,7 +37,7 @@ def test_each_seller_file_holds_the_terms_the_code_used_to_fix():
         s = cast.SELLERS[name]
         assert s["price_msat"] == price and s["item"] == "200 conference badges, delivered by Friday"
         assert s["discloses"] == {"pack": "ard-demo-disclosure", "subjects": ["checkpoints"],
-                                  "derivations": ["history_card/2"], "human_gated": False, "answers_within": "PT1H"}
+                                  "derivations": ["standard_history/6"], "human_gated": False, "answers_within": "PT1H"}
         assert s["policy"]["profile"] == "disclosure-pack/0"
     assert cast.SELLERS["kestrel"]["shipped"] == "150 of 200 badges"  # the run's story stays in the code, not the file
 
@@ -50,7 +50,7 @@ def test_each_seller_file_says_it_holds_placeholders_and_only_disclosure_terms_a
 
 
 GOOD_FILE = ("label: X\noffer: {product: p}\nterms_pack: ard-demo-deal-terms\n"
-             "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], "
+             "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [standard_history/6], "
              "human_gated: false, answers_within: PT1H}\n")
 
 
@@ -63,7 +63,6 @@ GOOD_FILE = ("label: X\noffer: {product: p}\nterms_pack: ard-demo-deal-terms\n"
     ("{product: p}", "{item: x, price_msat: 5}"),
     ("terms_pack: ard-demo-deal-terms\n", ""),
     ("label: X\n", "label: X\nextra: 1\n"),
-    ("[history_card/2]", "[b]"),
     (GOOD_FILE, "just text\n"),
 ])
 def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeypatch, was, now):
@@ -73,18 +72,18 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
     assert cast.seller_file("x", products)["item"] == "t"
     assert was in GOOD_FILE
     (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
-    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|not a valid disclosure pack source|cannot read"):
+    with pytest.raises(ValueError, match="needs label, offer|not a valid disclosure pack source|cannot read"):
         cast.seller_file("x", products)
 
 
 def test_an_edited_seller_file_is_what_the_sellers_own_entry_lists(tmp_path, monkeypatch):
     (tmp_path / "alder.yaml").write_text(
         "label: Alder Print Co.\noffer: {product: lanyards-300}\nterms_pack: ard-demo-deal-terms\n"
-        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
+        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [standard_history/6], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     alder = cast.seller_file("alder", {"alder": {"lanyards-300": {"title": "300 lanyards", "price_msat": 1500}}})
     assert (alder["product"], alder["item"], alder["price_msat"]) == ("lanyards-300", "300 lanyards", 1500)
-    assert alder["discloses"] == {"pack": "ard-demo-disclosure", "subjects": ["checkpoints"], "derivations": ["history_card/2"],
+    assert alder["discloses"] == {"pack": "ard-demo-disclosure", "subjects": ["checkpoints"], "derivations": ["standard_history/6"],
                                   "human_gated": True, "answers_within": "PT2H"}
     monkeypatch.setattr(cm, "verify", lambda doc: None)
     d = Discovery({"alder": alder}, lambda n: {"key_id": "k", "profile": cm.PROFILE})
@@ -148,7 +147,7 @@ def test_a_changed_seller_file_changes_the_signed_commitment_the_entry_and_the_s
     import stage
 
     alder = {**cast.SELLERS["alder"], "price_msat": 1500,
-             "discloses": {"subjects": ["checkpoints"], "derivations": ["history_card/2"], "human_gated": True,
+             "discloses": {"subjects": ["checkpoints"], "derivations": ["standard_history/6"], "human_gated": True,
                            "answers_within": "PT2H"}}
     monkeypatch.setitem(cast.SELLERS, "alder", alder)
     monkeypatch.setattr(flow, "SELLERS", cast.SELLERS)
@@ -156,7 +155,7 @@ def test_a_changed_seller_file_changes_the_signed_commitment_the_entry_and_the_s
     agent = flow.SellerAgent(tmp_path, "alder", start=False)
     doc = json.loads((flow.stage_dir(tmp_path) / "commitments" / "alder.json").read_bytes())
     assert doc["key_id"] == agent.party.key_id
-    assert doc["answers"] == {"subjects": ["checkpoints"], "derivations": ["history_card/2"]}
+    assert doc["answers"] == {"subjects": ["checkpoints"], "derivations": ["standard_history/6"]}
     assert doc["human_gated"] is True and doc["answers_within"] == "PT2H"
     cm.verify(doc)
     assert ard.entry("alder", alder, doc, "http://x")["x-demo-offer"]["price_msat"] == 1500
@@ -178,7 +177,7 @@ def test_a_seller_offers_only_a_product_the_catalog_lists_for_it(tmp_path, monke
     # evidencebook-skills#382: the offer's title and price are the catalog stand-in's, by the product id the file names
     (tmp_path / "alder.yaml").write_text(
         "label: Alder Print Co.\noffer: {product: mugs}\nterms_pack: ard-demo-deal-terms\n"
-        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
+        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [standard_history/6], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     with pytest.raises(ValueError, match="does not list for alder"):
         cast.seller_file("alder", {"alder": {"badges-200": {"title": "t", "price_msat": 1}}})
@@ -271,7 +270,7 @@ def _edited(change):
     _edited(lambda m: m["tiers"].pop("identified")),
     _edited(lambda m: m["tiers"]["stranger"]["budget"].__setitem__("asks", 1000)),
     lambda t: t.replace('"placeholder": true', '"placeholder": 1', 1),  # equal in Python, not in JSON
-    lambda t: t.replace('"asks": 3', '"asks": 3.0', 1),
+    lambda t: t.replace('"asks": null', '"asks": 3.0', 1),
     lambda t: t + "\n",  # whitespace only
 ])
 def test_an_edited_compiled_file_is_never_signed_and_the_refusal_says_how_to_rebuild_it(tmp_path, monkeypatch, edit):

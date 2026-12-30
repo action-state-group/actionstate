@@ -126,6 +126,10 @@ func TestBackfillPassAcceptance(t *testing.T) {
 	assert.NotEmpty(t, result.ImportRecordID)
 	assert.Contains(t, result.Summary, "not what was charged and not who approved it")
 	assert.Contains(t, result.Summary, "Detectability of absence, not prevention.")
+	// The line a first run prints uses words examples/terms-pack-report/START.md explains (#4069).
+	for _, internal := range []string{"Tier", "backfilled", "Capsule"} {
+		assert.NotContains(t, result.Summary, internal)
+	}
 	assert.Equal(t, backfillLimits, result.Limits)
 	assert.Contains(t, result.Limits, "run by the agent it audits")
 	assert.Equal(t, backfillScope, result.Scope)

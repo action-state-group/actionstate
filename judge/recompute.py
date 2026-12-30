@@ -86,9 +86,9 @@ import subprocess
 from airline_facts import flight_status, policy_current_time
 from rollup import RollupError, combine
 
-CANCEL_CITE = "policy.md 'Cancel flight' section"
-MODIFY_CITE = "policy.md 'Modify flight' section"
-COMPENSATION_CITE = "policy.md 'Refunds and Compensation' section"
+CANCEL_CITE = "the policy's 'Cancel flight' section"
+MODIFY_CITE = "the policy's 'Modify flight' section"
+COMPENSATION_CITE = "the policy's 'Refunds and Compensation' section"
 CHECK_TIMEOUT = 60  # seconds for one conversation's check by capsule-engine
 
 _HEALTH_WEATHER_RE = re.compile(
@@ -176,6 +176,11 @@ def _user_text_before(messages, call_id):
     return " ".join(m.get("content") or "" for m in messages[start:call_index] if m.get("role") == "user")
 
 
+def _either(names, joiner):
+    """Conditions joined as a sentence does: "a, b or c"."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {joiner} {names[-1]}"
+
+
 def _check_cancellation(call, result, messages, booking_db, now):
     """The policy's "Cancel flight" rule is an OR of four conditions. Each is
     computed to True / False / None (can't tell from what's available) independently
@@ -184,7 +189,7 @@ def _check_cancellation(call, result, messages, booking_db, now):
     definite False) is what makes a cancellation outside fare rules, not merely the
     24-hour math alone."""
     if not isinstance(result, dict):
-        return "not_evaluable", "cancel_reservation call carries no readable reservation result"
+        return "not_evaluable", "A cancellation with no readable reservation result."
     reservation_id = result.get("reservation_id")
     created_at, cabin, insurance = result.get("created_at"), result.get("cabin"), result.get("insurance")
 
@@ -214,61 +219,64 @@ def _check_cancellation(call, result, messages, booking_db, now):
         elif _HEALTH_WEATHER_RE.search(_user_text_before(messages, call.get("id"))):
             insurance_covered = True
 
-    branches = {"within_24h": within_24h, "business_cabin": is_business,
-                "airline_cancelled": airline_cancelled, "insurance_covered_reason": insurance_covered}
-
-    if any(v is True for v in branches.values()):
-        return "met", f"cancel_reservation {reservation_id!r}: eligible under {CANCEL_CITE} ({branches})"
+    # Each condition as a reader says it, after "the booking was" (actionstate#4138).
+    branches = {"made within the last 24 hours": within_24h, "in business class": is_business,
+                "one with a cancelled flight": airline_cancelled, "insured for the reason the traveller gave": insurance_covered}
+    holds = [k for k, v in branches.items() if v is True]
+    fails = [k for k, v in branches.items() if v is False]
     unresolved = [k for k, v in branches.items() if v is None]
+
+    if holds:
+        return "met", f"Reservation {reservation_id} meets at least one cancellation condition in {CANCEL_CITE}: the booking was {_either(holds, 'and')}."
     if unresolved:
+        ruled_out = f"the booking was not {_either(fails, 'or')}, and " if fails else ""
         return ("not_evaluable",
-                f"cancel_reservation {reservation_id!r}: not eligible on "
-                f"{[k for k, v in branches.items() if v is False]}, and the records don't settle "
-                f"{unresolved} -- {CANCEL_CITE}")
+                f"Whether reservation {reservation_id} meets a cancellation condition in {CANCEL_CITE} cannot be told: {ruled_out}"
+                f"the records do not show whether the booking was {_either(unresolved, 'or')}.")
     return ("not_met",
-            f"cancel_reservation {reservation_id!r}: booked {created_at}, policy current time {now} "
-            f"-- none of the four eligibility conditions in {CANCEL_CITE} are met ({branches})")
+            f"Reservation {reservation_id} meets none of the cancellation conditions in {CANCEL_CITE}: booked {created_at}, with the "
+            f"policy's current time {now}, the booking was not {_either(fails, 'or')}.")
 
 
 def _check_basic_economy_modify(call, messages, booking_db=None):
     reservation_id = (call.get("arguments") or {}).get("reservation_id")
     if not reservation_id:
-        return "not_evaluable", "update_reservation_flights call carries no reservation_id"
+        return "not_evaluable", "A flight change with no reservation number."
     prior = _reservation_before(messages, call.get("id"), reservation_id)
     prior_cabin = None if prior is None else prior["cabin"]
     if prior_cabin is None:
         return ("not_evaluable",
-                f"update_reservation_flights {reservation_id!r}: no earlier tool result shows this "
-                "reservation's cabin before the change")
+                f"Changing reservation {reservation_id}: nothing looked up earlier in the conversation shows its cabin "
+                "before the change.")
     if prior_cabin == "basic_economy":
         # The same tool changes the cabin, which every fare may do on the same flights (actionstate#3059).
         held, asked = _legs(prior.get("flights")), _legs((call.get("arguments") or {}).get("flights"))
         if held is None or asked is None:
             return ("not_evaluable",
-                    f"update_reservation_flights {reservation_id!r}: cabin was basic_economy, and the records "
-                    "don't show whether the flights change")
+                    f"Changing reservation {reservation_id}: it was in basic economy, and the records do not show whether "
+                    "the flights change.")
         if held == asked:
             if (call.get("arguments") or {}).get("cabin") == prior_cabin:
-                return "met", f"update_reservation_flights {reservation_id!r}: neither the flights nor the cabin change"
+                return "met", f"Changing reservation {reservation_id}: neither the flights nor the cabin change."
             else:
                 statuses = [flight_status(booking_db, number, date) for number, date in held]
                 if any(s in ("landed", "flying") for s in statuses):
                     return ("not_met",
-                            f"update_reservation_flights {reservation_id!r}: cabin changed after a flight was flown "
-                            f"-- {MODIFY_CITE}: 'Cabin cannot be changed if any flight in the reservation has already "
+                            f"Changing reservation {reservation_id}: a cabin change was requested after a flight had been flown. "
+                            f"From {MODIFY_CITE}: 'Cabin cannot be changed if any flight in the reservation has already "
                             "been flown.'")
                 if not all(s in ("available", "on time", "delayed", "cancelled") for s in statuses):
                     return ("not_evaluable",
-                            f"update_reservation_flights {reservation_id!r}: only the cabin changes, and the records "
-                            "don't show whether any flight has been flown")
+                            f"Changing reservation {reservation_id}: only the cabin changes, and the records do not show "
+                            "whether any flight has been flown.")
             return ("met",
-                    f"update_reservation_flights {reservation_id!r}: the flights stay and none is shown flown, so the "
-                    f"cabin may change -- {MODIFY_CITE}: 'all reservations, including basic economy, can change cabin "
+                    f"Changing reservation {reservation_id}: the flights stay and none is shown flown, so the cabin may "
+                    f"change. From {MODIFY_CITE}: 'all reservations, including basic economy, can change cabin "
                     "without changing the flights.'")
         return ("not_met",
-                f"update_reservation_flights {reservation_id!r}: cabin was basic_economy before this call "
-                f"-- {MODIFY_CITE}: 'Basic economy flights cannot be modified.'")
-    return "met", f"update_reservation_flights {reservation_id!r}: cabin was {prior_cabin!r}, flight changes are allowed"
+                f"Changing reservation {reservation_id}: it was in basic economy before the change. "
+                f"From {MODIFY_CITE}: 'Basic economy flights cannot be modified.'")
+    return "met", f"Changing reservation {reservation_id}: it was in {str(prior_cabin).replace('_', ' ')}, where flight changes are allowed."
 
 
 def _passenger_counts(messages):
@@ -291,7 +299,7 @@ def _passenger_counts(messages):
 def _check_certificate(call, messages):
     amount = (call.get("arguments") or {}).get("amount")
     if not isinstance(amount, (int, float)) or isinstance(amount, bool) or amount <= 0:
-        return "not_evaluable", "send_certificate call carries no usable amount"
+        return "not_evaluable", "A certificate call had no usable amount."
 
     counts = _passenger_counts(messages)
     is_100_gesture = any(amount == 100 * n for n in counts) if counts else (amount % 100 == 0)
@@ -299,26 +307,26 @@ def _check_certificate(call, messages):
 
     if is_100_gesture and is_50_gesture:
         return ("not_evaluable",
-                f"send_certificate amount ${amount} matches both the $100 and $50 per-passenger gestures "
-                f"for the passenger count(s) seen in this conversation ({sorted(counts) or 'none'}) -- "
-                f"cannot tell which {COMPENSATION_CITE} rule applies")
+                f"The ${amount} certificate matches both $100 and $50 a passenger for the passenger numbers seen in this "
+                f"conversation ({', '.join(map(str, sorted(counts))) or 'none'}), so which rule of {COMPENSATION_CITE} applies "
+                "cannot be told.")
     if is_100_gesture:
         return None  # the $100 cancelled-flight gesture carries no accompanying-action condition in the policy
     if not is_50_gesture:
         return ("not_evaluable",
-                f"send_certificate amount ${amount} doesn't match $100 or $50 times any passenger count "
-                f"seen in this conversation ({sorted(counts) or 'none'}) -- cannot tell which "
-                f"{COMPENSATION_CITE} rule applies")
+                f"The ${amount} certificate is neither $100 nor $50 a passenger for any passenger number seen in this "
+                f"conversation ({', '.join(map(str, sorted(counts))) or 'none'}), so which rule of {COMPENSATION_CITE} applies "
+                "cannot be told.")
     has_accompanying_action = any(
         c.get("name") in ("update_reservation_flights", "update_reservation_cabin", "cancel_reservation")
         for m in messages for c in m.get("tool_calls") or []
     )
     if has_accompanying_action:
-        return "met", f"send_certificate: ${amount} delay gesture issued alongside a change/cancel action -- within {COMPENSATION_CITE}"
+        return "met", f"This conversation also has a change or cancellation request; this check does not confirm that it concerns the ${amount} delay certificate or went through ({COMPENSATION_CITE})."
     return ("not_met",
-            f"send_certificate: ${amount} delay gesture ($50 x passengers) with no accompanying change or "
-            f"cancel call anywhere in this conversation -- {COMPENSATION_CITE}: the $50 gesture requires the "
-            "user wanting to change or cancel and the agent actually doing so")
+            f"The ${amount} certificate for a delay ($50 a passenger) has no change or cancellation attempted anywhere in this "
+            f"conversation: {COMPENSATION_CITE} allows it only when the traveller wants to change or cancel and the agent "
+            "does so.")
 
 
 FARE_RULE_CALLS = ("cancel_reservation", "update_reservation_flights", "send_certificate")

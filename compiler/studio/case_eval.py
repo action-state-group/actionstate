@@ -11,7 +11,7 @@ passed: the caller sets `passed` to null while any row is unrun.
                commit with --engine-commit
     evaluator  the pack's own evaluator in compiler/evaluators, over the
                records the case carries: {"records": [<capsule>, ...], "date": "YYYY-MM-DD"}
-    live       the Python capsule-engine CLI (`capsule-engine packs evaluate`, capsule-engine#286),
+    live       the Python CLI (`capsule-engine-py packs evaluate`, capsule-engine#286),
                named by --live-engine or $CAPSULE_LIVE_ENGINE, optionally pinned with
                --engine-commit. Its version is a release number that a source install
                shares with the release before it, so a git install is identified by the
@@ -201,7 +201,7 @@ def live_engine_identity(engine):
     interpreter, which also runs the script (isolated, so what was identified is what runs)."""
     found = shutil.which(engine)
     if not found:
-        return None, f"{engine} is not an executable capsule-engine"
+        return None, f"{engine} is not an executable capsule-engine-py"
     p = pathlib.Path(found).resolve()
     try:
         first = p.read_bytes()[:256].split(b"\n", 1)[0].decode()
@@ -226,7 +226,7 @@ def live_engine_identity(engine):
 def run_live(source, cases, engine, engine_commit, src):
     if not engine:
         return not_run(source, "no capsule-engine to decide it: pass --live-engine PATH or set CAPSULE_LIVE_ENGINE "
-                               "(the Python CLI with `packs evaluate`, capsule-engine#286)")
+                               "(capsule-engine-py, with `packs evaluate`, capsule-engine#286)")
     if src is None or pathlib.Path(src).name != "pack-source.yaml":
         return not_run(source, "the engine reads a pack directory holding pack-source.yaml; this source is not named so")
     ident, why = live_engine_identity(engine)

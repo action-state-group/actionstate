@@ -86,15 +86,19 @@ if ((shard_count > 1)); then
   run=(-run "^($(printf '%s\n' "$names" | paste -sd '|' -))\$")
 fi
 
-# The race pass's flags. modernc.org/sqlite and the modernc.org packages it
-# needs are a pure-Go translation of SQLite's C code; under the race detector
-# their instrumented code was about a third of the pass's time (evidencebook#1038:
-# a 41-test sample of internal/deal took 106 s and 77 s raced, 73 s and 47 s
-# with them left out). They are built without race instrumentation, so races
-# inside SQLite's own code go unchecked; every package of this module and of
-# its other dependencies stays instrumented, and a race in our code is still
-# reported (.github/scripts/ci-scripts_test.sh plants one).
-race_flags=(-race '-gcflags=modernc.org/...=-race=false')
+# The race pass's flags. modernc.org/sqlite/lib and modernc.org/libc are a
+# pure-Go translation of SQLite's C code and of the C library it needs; under
+# the race detector their instrumented code was about a third of the pass's time
+# (evidencebook#1038: a 41-test sample of internal/deal took 106 s and 77 s raced,
+# 73 s and 47 s with them left out). They are built without race
+# instrumentation, so races inside the translated code go unchecked; every
+# other package stays instrumented, and a race in our code is still reported
+# (.github/scripts/ci-scripts_test.sh plants one).
+# Name no package here that uses sync.Map or another shared generic type: the
+# program can end up with that package's uninstrumented copy, and the detector
+# then reports races that are not there. modernc.org/sqlite itself uses sync.Map
+# since 1.64.0 (capsule-evidence#1534).
+race_flags=(-race '-gcflags=modernc.org/libc/...=-race=false' '-gcflags=modernc.org/sqlite/lib=-race=false')
 
 log=$(mktemp)
 trap 'rm -f "$log" "$log.names"' EXIT

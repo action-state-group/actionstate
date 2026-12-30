@@ -42,6 +42,11 @@ const refund =
       step.money.amount = step.money.received;
   };
 
+const LINES = [
+  "Signatures, digests and references: 5 passed, 2 not checked: checkpoint consistency, who controls the key",
+  "How the records are built and fit together: 6 passed",
+];
+
 describe("the Checks list", () => {
   it("draws every failed and not-checked line above the fold of what passed, which names no number", async () => {
     const el = await drawPage(own(), null);
@@ -96,21 +101,15 @@ describe("the Checks list", () => {
     );
   });
 
-  it("counts the listed tests in one line that adds up to the rows", async () => {
-    for (const [f, line] of [
-      [own(), "11 tests: 5 passed, 3 not checked here, 3 not in this file."],
-      [shared(), "11 tests: 5 passed, 2 not checked here, 4 not in this file."],
+  it("says the two counts over the listed rows, the witness and judge rows in neither", async () => {
+    for (const [f, lines] of [
+      [own(), LINES],
+      [shared(), LINES],
     ] as const) {
       const el = await drawPage(f, null);
-      const said = el.querySelector("[data-tests-line]")?.textContent ?? "";
-      expect(said).toBe(line);
-      const [total, ...parts] = (said.match(/\d+/gu) ?? []).map(Number);
-      expect(parts.reduce((a, b) => a + b, 0)).toBe(total);
       expect(
-        el.querySelectorAll("[data-technical-details] li[data-rung]"),
-      ).toHaveLength(total!);
-      expect(el.querySelector('[data-total="run"]')).toBeNull();
-      document.body.replaceChildren();
+        [...el.querySelectorAll("[data-count-line]")].map((n) => n.textContent),
+      ).toEqual(lines);
     }
   });
 

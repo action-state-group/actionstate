@@ -15,6 +15,7 @@ import dataclasses
 import importlib.util
 import json
 import re
+import types
 from pathlib import Path
 
 import jsonschema
@@ -35,6 +36,7 @@ from capsule_viewer.evidence_report import BundleMismatch
 from capsule_viewer.kit.contract import check_fragment, check_module_renders
 from capsule_viewer.ledger import (
     MANIFEST,
+    LedgerModel,
     LedgerModule,
     check_and_render,
     context_from_check,
@@ -451,6 +453,29 @@ def test_a_refused_record_whose_action_ran_says_both(decision, status, shown):
     assert (r.refusal, r.effect) == (True, shown)
     cell = str(_verdict_cell(r))
     assert "executed, policy refused" in cell and "cv-tone--negative" in cell and 'data-refusal="true"' in cell
+
+
+@pytest.mark.parametrize(
+    "verdict, status, note",
+    [
+        ("executed", "dispatched", "1 executed anyway"),
+        ("executed", "failed", "1 executed anyway"),
+        ("", "confirmed", "1 executed anyway"),
+        ("blocked", "dispatched", "1 dispatched, unconfirmed"),
+        ("blocked", "planned", ""),
+        ("blocked", "", ""),
+    ],
+)
+def test_the_refusals_tile_says_what_happened_to_a_refused_action(verdict, status, note):
+    record = {"disposition": {"decision": "denied", "verdict_class": verdict}, "effect": {"type": "spend", "status": status}}
+    model = LedgerModel("demo.jsonl", (row(record),))
+    assert model.refusals == 1
+    tiles = []
+    services = types.SimpleNamespace(
+        metric_grid=lambda metrics: tiles.extend(metrics) or "", data_table=lambda *a: "", drilldown=lambda *a, **k: ""
+    )
+    LedgerModule("demo.jsonl").render(model, services)
+    assert [t.note for t in tiles if t.label == "Refusals"] == [note]
 
 
 def test_an_accepted_record_keeps_its_words():

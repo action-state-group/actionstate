@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"reflect"
+	"reflect" //nolint:antislop // exactObject (record.go) takes the wire type it holds member names to as a reflect.Type
 	"strconv"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -76,25 +76,25 @@ func isPaymentRow(row Row) bool {
 
 // owedAmount is a row's owed as a settlement amount: amount_minor as the
 // value, the currency as the assetCode, and its assetScale.
-func owedAmount(row Row) (map[string]any, bool) {
+func owedAmount(row Row) (legAmount, bool) {
 	// Exactly the two members, by their exact names: a struct decode would
 	// also take "Currency" for currency.
 	var owed map[string]json.RawMessage
 	if len(row.Owed) == 0 || json.Unmarshal(row.Owed, &owed) != nil || len(owed) != 2 || owed["amount_minor"] == nil || owed["currency"] == nil {
-		return nil, false
+		return legAmount{}, false
 	}
 	// Pointers, since a JSON null leaves a plain int64 or string unset.
 	var minor *int64
 	var currency *string
 	if json.Unmarshal(owed["amount_minor"], &minor) != nil || minor == nil || *minor < 0 ||
 		json.Unmarshal(owed["currency"], &currency) != nil || currency == nil {
-		return nil, false
+		return legAmount{}, false
 	}
 	scale, ok := dealprofile.AssetScale(*currency)
 	if !ok {
-		return nil, false
+		return legAmount{}, false
 	}
-	return map[string]any{"value": strconv.FormatInt(*minor, 10), "assetCode": *currency, "assetScale": json.Number(strconv.Itoa(scale))}, true
+	return legAmount{Value: strconv.FormatInt(*minor, 10), AssetCode: *currency, AssetScale: scale}, true
 }
 
 // TermsLeg is the terms leg an offer's sent Capsule carries as its
@@ -113,7 +113,8 @@ func TermsLeg(offer Record) (json.RawMessage, error) {
 	}
 	role := settlementRole(of.Role, row.OwedBy)
 	amount, _ := owedAmount(row)
-	return canonical.JCS(map[string]any{"version": settlement.Version, "leg": "terms", "sealer_role": role, "amount": amount})
+	return canonical.JCS(map[string]any{"version": settlement.Version, "leg": "terms", "sealer_role": role,
+		"amount": map[string]any{"value": amount.Value, "assetCode": amount.AssetCode, "assetScale": json.Number(strconv.Itoa(amount.AssetScale))}})
 }
 
 func onePaymentRow(tr TermsRows) (Row, error) {
@@ -496,7 +497,7 @@ func PaymentCheck(in PaymentInput) (PaymentResult, error) {
 
 // decodeRecord is a pair's Capsule as AAC's verifier reads it, numbers kept
 // as written.
-func decodeRecord(members map[string]json.RawMessage) (any, error) {
+func decodeRecord(members map[string]json.RawMessage) (any, error) { //nolint:antislop // AAC's verifier takes a Capsule as decoded JSON
 	raw, err := json.Marshal(members)
 	if err != nil {
 		return nil, err

@@ -105,15 +105,22 @@ describe("a deal copy's standalone report, checked in the page (#397)", () => {
     ).toBe("pass");
   });
 
-  it("has no answer for a copy with no standalone report, or an x-deal-v1 copy", async () => {
-    const none = keep();
-    delete none.extensions["x-deal-report/v0"];
-    expect(await dealStandaloneReport(none)).toBeNull();
+  it("has no answer for an x-deal-v1 copy or what is not a bundle", async () => {
     const v1 = keep();
     v1.extensions["x-deal-v1"] = {};
     expect(await dealStandaloneReport(v1)).toBeNull();
     expect(await dealStandaloneReport(read("mesh-payer-selected"))).toBeNull();
     expect(await dealStandaloneReport("not a bundle")).toBeNull();
+  });
+
+  it("fails a copy whose section names a report the file does not carry (actionstate#4165)", async () => {
+    const none = keep();
+    delete none.extensions["x-deal-report/v0"];
+    expect(await dealStandaloneReportFailures(none)).toEqual(["absent"]);
+    expect(await checkReceipt(none)).toEqual({
+      kind: "did_not_verify",
+      line: VERIFICATION_BANNER_LINES.refused,
+    });
   });
 
   const refused: Record<string, (b: Obj) => void> = {

@@ -44,6 +44,15 @@ const SAYS =
   "This is your own record. The shop did not sign it or agree to its dates. You can't raise a dispute on this purchase from here yet. Contact the shop directly.";
 const WINDOW = /can dispute|can challenge|Dispute window ends|Dispute a term/iu;
 
+/** The page's bundle with the report saying the other side signed. The same flag in the book is sealed: changing it there fails the page (#4117). */
+function reportSaysSigned(bundle: unknown): Obj {
+  const copy = structuredClone(bundle) as Obj;
+  const extensions = copy["extensions"] as Record<string, Obj>;
+  const input = extensions["x-deal-report/v0"]!["agent_input"] as Obj;
+  (input["rests_on"] as Obj)["counterparty_layer"] = true;
+  return copy;
+}
+
 describe("a deal receipt whose shop signed nothing", () => {
   it("shop's date and policy: says so, names no dispute window, offers no dispute", async () => {
     const el = await draw(unsigned("shop"));
@@ -82,13 +91,8 @@ describe("a deal receipt whose shop signed nothing", () => {
 
   it("an open offer the other side then signed keeps its dispute line and gets none of these lines", async () => {
     const p = unsigned("shop");
-    const text = JSON.stringify(p.bundle);
-    expect(text).toContain('"counterparty_layer":false');
-    const signed = JSON.parse(
-      text
-        .split('"counterparty_layer":false')
-        .join('"counterparty_layer":true'),
-    ) as Obj;
+    expect(JSON.stringify(p.bundle)).toContain('"counterparty_layer":false');
+    const signed = reportSaysSigned(p.bundle);
     const report = { ...p.report } as Obj;
     report.bundle_digest = createHash("sha256")
       .update(jcs(signed))

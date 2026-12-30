@@ -141,6 +141,9 @@ type Config struct {
 // Store is a holder's x-deal-v1 deals on its shelf.
 type Store struct {
 	cfg Config
+	// agreeRaces, set only by a test, runs between Agree's check for a sealed
+	// agreement and its writes, where another call can seal one.
+	agreeRaces func()
 }
 
 // Open opens the store on cfg.Shelf, creating its tables when absent. The
@@ -288,6 +291,10 @@ const (
 	// CodeAgreeUnknownOffer: the profile holds no offer with this digest.
 	// Args: the offer digest.
 	CodeAgreeUnknownOffer Code = "agree-unknown-offer"
+	// CodeAgreeOtherOffer (a ConflictError): the deal is already agreed, on
+	// another offer with the same deal id. Args: the deal id, the offer agreed
+	// to, the offer asked for.
+	CodeAgreeOtherOffer Code = "agree-other-offer"
 	// CodeAgreeDeclineUnfinished: a decline of the offer was begun and did
 	// not finish. No Args.
 	CodeAgreeDeclineUnfinished Code = "agree-decline-unfinished"
@@ -429,19 +436,19 @@ type Deal struct {
 // Deal reads a deal; nil when the store holds no x-deal-v1 deal of that id.
 func (s *Store) Deal(ctx context.Context, dealID string) (*Deal, error) {
 	d := &Deal{DealID: dealID}
-	err := s.cfg.DB.QueryRowContext(ctx,
-		`SELECT own_log_id, counterparty_log_id, state FROM deal_versions WHERE deal_id=? AND version=?`, dealID, version).
-		Scan(&d.OwnLogID, &d.CounterpartyLogID, &d.State)
+	// One statement, so one state of both rows: a call sealing at the same
+	// time cannot leave the book's name from before and the agreement from
+	// after.
+	err := s.cfg.DB.QueryRowContext(ctx, `SELECT v.own_log_id, v.counterparty_log_id, v.state,
+		COALESCE(r.side, ''), COALESCE(r.role, ''), COALESCE(r.offer_digest, ''), COALESCE(r.counterparty_key, ''),
+		COALESCE(r.counterparty_agreement, ''), COALESCE(r.own_agreement_id, ''), COALESCE(r.own_agreement_digest, '')
+		FROM deal_versions v LEFT JOIN deal_v1 r ON r.deal_id = v.deal_id WHERE v.deal_id=? AND v.version=?`, dealID, version).
+		Scan(&d.OwnLogID, &d.CounterpartyLogID, &d.State,
+			&d.Side, &d.Role, &d.OfferDigest, &d.CounterpartyKey, &d.CounterpartyAgreement, &d.OwnAgreementID, &d.OwnAgreementDigest)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, err
-	}
-	err = s.cfg.DB.QueryRowContext(ctx,
-		`SELECT side, role, offer_digest, counterparty_key, counterparty_agreement, own_agreement_id, own_agreement_digest FROM deal_v1 WHERE deal_id=?`, dealID).
-		Scan(&d.Side, &d.Role, &d.OfferDigest, &d.CounterpartyKey, &d.CounterpartyAgreement, &d.OwnAgreementID, &d.OwnAgreementDigest)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 	return d, nil

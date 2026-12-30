@@ -12,14 +12,11 @@
   ],
   "tiers": {
     "stranger": {
-      "answers": [
-        "history_card/2"
-      ],
+      "answers": [],
       "budget": {
-        "asks": 3,
+        "asks": null,
         "per": "P7D",
-        "placeholder": true,
-        "shared": true
+        "placeholder": true
       }
     },
     "identified": {
@@ -31,9 +28,7 @@
       }
     },
     "counterparty": {
-      "answers": [
-        "deal_half"
-      ],
+      "answers": [],
       "budget": {
         "asks": null,
         "per": "P7D",

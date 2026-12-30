@@ -193,7 +193,9 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
 SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
                    "ard_seller_watch, and call it again each time it returns, until I type to you. After a call whose "
                    "lines show something new, say what happened in one sentence of at most 25 words, from its lines "
-                   "only; after a call that shows nothing new, write nothing. When a tool asks me a question to answer "
+                   "only; a call whose only line is \"Nothing has changed.\" "
+                   "shows nothing new. After such a call write no text at all, not even that you are still "
+                   "watching: your whole reply is the next ard_seller_watch call, even where you are told to narrate each step. When a tool asks me a question to answer "
                    "by typing, show it to me exactly as the tool gives it and end your turn; after I answer, call "
                    "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
 PARTIES_B = {
@@ -905,7 +907,7 @@ def main(argv: list[str] | None = None) -> int:
                                  epilog=envhelp.help_text({"windows": "open-windows.py"}))
     ap.add_argument("--rail", choices=["ucp", "fake", "lightning", "local"], default=None,
                     help="ucp (the default): the main run, in US dollars, payment simulated; fake, lightning and local are the older msat runs "
-                    "(--hosted takes fake when none is named)")
+                    "(--hosted takes ucp only)")
     ap.add_argument("--print", action="store_true", dest="show")
     ap.add_argument("--only", choices=list(ALL_PARTIES), help="open one window only (scenario B's with ARD_SCENARIO=b)")
     ap.add_argument("--hosted", action="store_true",
@@ -920,11 +922,11 @@ def main(argv: list[str] | None = None) -> int:
     # the choice reaches the windows through the recipes' variables (recipe(), ARD_SELLERS); a person never types it, and one
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
-    args.rail = args.rail or ("fake" if args.hosted else "ucp")  # the hosted sellers take the simulated msat rail only (evidencebook#2133)
+    args.rail = args.rail or "ucp"  # the hosted sellers take US dollars only (evidencebook#2133)
     os.environ["ARD_RAIL"] = args.rail  # likewise: the flag decides the run's currency
     if args.hosted:
-        if args.rail != "fake":
-            ap.error(wording.HOSTED_FAKE_RAIL_ONLY)
+        if args.rail != "ucp":
+            ap.error(wording.HOSTED_DOLLARS_ONLY)
         if args.only not in (None, "maya"):
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")
         args.only = "maya"

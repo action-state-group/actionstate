@@ -18,6 +18,10 @@ What a request goes through (DESIGN.md 3: all work happens inside the request):
   answer and an answer never leaves before it does.
 * The status resource answers only the key that asked (a GET signed over ``@method`` and ``@target-uri``): 204 while pending, the
   reply once there is one, 404 for any other key and for an unknown or expired token alike.
+* A History card's age is read from a second file, which the answer never carries (interop-profile-v3 6.2.2): the signed checkpoint
+  the card is as of and its witness receipt. ``deal respond`` writes it beside the answer; it is kept as an object of its own and
+  served to anyone at ``/evidence/anchors/<the answer's anchor digest>.json`` (#4161), which the answer's ``Link`` header names. It
+  holds hashes, a size and times.
 * A held request is completed by its holder: a POST to ``<Location>/decline`` signed by the seller's own key runs ``deal decline``
   in the book and stores the signed refusal at the same ``Location``.
 
@@ -30,6 +34,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -42,16 +47,19 @@ SWITCH = "ARD_HOSTED_EVIDENCE_HTTP"
 MANIFEST_PATH = "/.well-known/evidence-manifest"
 REQUEST_PATH = "/evidence/request"
 STATUS_PATH = "/evidence/status/"
+ANCHOR_PATH = "/evidence/anchors/"
 MEDIA = "application/json"
 DRAFT = "draft-mih-agent-evidence-request-04"
 #: The subject forms answered over HTTP: the standard History card. An adjudicator's copy of a deal stays on the wire (its answer is no
 #: signed envelope the draft's HTTP API can carry), and is refused ``derivation_unsupported`` here.
 ADJUDICATOR_COPY = "deal_adjudicator_copy/1"
-SUBJECT_FORMS = ["full_history"]
+SUBJECT_FORMS = ["full_history"]  #: the manifest's list; any other subject is refused ``no_such_subject``
 STATE_DIR = "http-ask"
 
 MAX_BODY = 64 << 10  #: a request larger than this is refused ``capacity_exceeded`` (read no further than MAX_READ)
 MAX_READ = 1 << 20
+ANCHOR_WAIT_S = 5  #: how long an answer waits for the file beside its card to reach the bucket
+MAX_ANCHOR = 64 << 10  #: a larger anchor file is not kept: the card is then answered without one
 MAX_REPLY = 1 << 20  #: a reply larger than this is replaced, in the store and on the wire, by a signed ``capacity_exceeded``
 RETENTION_S = 24 * 3600  #: a stored reply is kept until this long after the later of when it was stored and the request's deadline
 PENDING_NO_DEADLINE_S = 7 * 24 * 3600  #: a held request that names no deadline is kept this long from the request
@@ -80,6 +88,7 @@ class Reply(NamedTuple):
     status: int
     headers: dict[str, str]
     body: bytes
+    anchor: bytes | None = None  #: the file beside a card, for :meth:`EvidenceHttp._published`; never sent with the reply
 
 
 def _reply(status: int, body: bytes = b"", ctype: str | None = None, **headers: str) -> Reply:
@@ -103,6 +112,25 @@ def manifest_bytes(origin: str) -> bytes:
     """The manifest: the same bytes for every caller (it depends on the configured origin and nothing else), JCS."""
     return jcs({"bindings": ["http"], "drafts": [DRAFT], "request_url": origin.rstrip("/") + REQUEST_PATH,
                 "requester_auth": "required", "subject_forms": SUBJECT_FORMS})
+
+
+def anchor_of(reply: bytes) -> str:
+    """The digest of the checkpoint an answer's card is as of, "" for a refusal or an answer that names none."""
+    try:
+        digest = json.loads(reply)["anchor"]["digest"]
+    except (ValueError, KeyError, TypeError):
+        return ""
+    return digest if isinstance(digest, str) and _DIGEST.fullmatch(digest) else ""
+
+
+def _receipted(anchor: bytes) -> bool:
+    """Whether an anchor file carries a witness receipt, not the checkpoint alone."""
+    import party as pt
+    try:
+        doc = json.loads(anchor)
+        return pt.CARD_ANCHOR_WITNESS in doc or bool(doc["x-standard-history/v0"]["as_of"].get("receipts"))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return False
 
 
 def request_digest(octets: bytes) -> str:
@@ -148,7 +176,7 @@ class Store:
 
     A request is kept per requester: ``r-<id>.json`` (``id`` is the hash of the requester and the request digest: another key asking
     the same bytes is another request) holds its requester, nonce, token, time, deadline, and state ``pending`` or ``done``;
-    ``r-<id>.reply``: its reply bytes; ``t-<token>``: the id a status URL names; ``n-<hash>``: a nonce seen from a requester, with the
+    ``r-<id>.reply``: its reply bytes; ``r-<id>.anchor``: the file beside its card; ``t-<token>``: the id a status URL names; ``n-<hash>``: a nonce seen from a requester, with the
     digest of the request that used it."""
 
     def __init__(self, home: Path, seller: str, clock: Callable[[], float] = time.time):
@@ -179,6 +207,16 @@ class Store:
     def reply(self, rid: str) -> bytes | None:
         try:
             return (self.dir / f"r-{rid}.reply").read_bytes()
+        except OSError:
+            return None
+
+    def hold_anchor(self, rid: str, anchor: bytes) -> None:
+        self._write(f"r-{rid}.anchor", anchor)
+
+    def anchor(self, rid: str) -> bytes | None:
+        """The file beside the reply's card, if there is one."""
+        try:
+            return (self.dir / f"r-{rid}.anchor").read_bytes()
         except OSError:
             return None
 
@@ -239,7 +277,7 @@ class Store:
             n = f.name
             if n.startswith("."):  # a write that stopped part way
                 f.unlink(missing_ok=True)
-            elif (m := re.fullmatch(r"r-([0-9a-f]{64})\.(json|reply)", n)) and m.group(1) not in keep_digests:
+            elif (m := re.fullmatch(r"r-([0-9a-f]{64})\.(json|reply|anchor)", n)) and m.group(1) not in keep_digests:
                 f.unlink(missing_ok=True)
             elif n.startswith("t-") and n[2:] not in keep_tokens:
                 f.unlink(missing_ok=True)
@@ -254,7 +292,7 @@ class Store:
         since = self.clock() - 86400
         recent = [r for r in self.records() if r["at"] > since and not r.get("refused")]
         return (len(recent) >= MAX_NEW_PER_DAY or sum(1 for r in recent if r["requester"] == requester) >= MAX_NEW_PER_REQUESTER_DAY
-                or self.used() + MAX_REPLY > MAX_STORED_BYTES)
+                or self.used() + MAX_REPLY + MAX_ANCHOR > MAX_STORED_BYTES)
 
     def pending(self) -> int:
         return sum(1 for r in self.records() if r["state"] == "pending")
@@ -263,13 +301,23 @@ class Store:
         return sum(1 for r in self.records() if r.get("refused"))
 
 
+def listed_derivations(commitment: Path) -> Callable[[], frozenset[str]]:
+    """The derivations the commitment at ``commitment`` lists; none when the file is missing."""
+    def read() -> frozenset[str]:
+        if not commitment.is_file():
+            return frozenset()
+        return frozenset(json.loads(commitment.read_bytes())["answers"]["derivations"])
+    return read
+
+
 class EvidenceHttp:
     """The handler: :meth:`post`, :meth:`status` and :meth:`decide` are synchronous (a request's work holds the book's lock for its
     length, DESIGN.md 3); :class:`EvidenceRoutes` runs them in a thread."""
 
     def __init__(self, provider, seller: str, origin: str, signer: Signer, clock: Callable[[], float] = time.time,
-                 key_limiter=None):
+                 key_limiter=None, *, listed: Callable[[], frozenset[str]]):
         import hostlimits as limits
+        self.listed = listed  # the derivations the seller's signed commitment lists
         self.provider, self.seller, self.origin, self.signer, self.clock = provider, seller, origin.rstrip("/"), signer, clock
         self.key_limiter = key_limiter or limits.RateLimiter(limits.KEY_PER_MIN)
         self.manifest = manifest_bytes(origin)
@@ -302,6 +350,15 @@ class EvidenceHttp:
         if not isinstance(nonce, str) or not 0 < len(nonce) <= MAX_NONCE:  # an authenticated request MUST carry a nonce
             return self._refused(body, "request_malformed")
         digest = request_digest(body)
+        subject = doc.get("subject")
+        derivation = doc.get("derivation")
+        # Only what is published is answered, decided from the request alone and before the book is touched: the subject forms
+        # the manifest lists, and the derivations the seller's commitment lists. The adjudicator's copy of a deal is on the wire
+        # only (its answer is no envelope this API carries), so no commitment lists it here.
+        if isinstance(derivation, str) and derivation and derivation not in self.listed():
+            return self._refused(body, "derivation_unsupported")
+        if not (isinstance(subject, dict) and len(subject) == 1 and next(iter(subject)) in SUBJECT_FORMS):
+            return self._refused(body, "no_such_subject")
 
         def work(home: Path) -> Reply:
             store = Store(home, self.seller, self.clock)
@@ -317,12 +374,10 @@ class EvidenceHttp:
             deadline = _epoch(doc.get("deadline"))
             if deadline is not None and deadline > self.clock() + MAX_DEADLINE_S:  # keeping its reply would pin the store for good
                 return self._keep_refusal(store, requester, nonce, digest, doc, body, "capacity_exceeded")
-            if doc.get("derivation") == ADJUDICATOR_COPY:  # on the wire only: its answer is no envelope this API carries
-                return self._keep_refusal(store, requester, nonce, digest, doc, body, "derivation_unsupported")
-            if store.over_bounds(requester) or _headroom(home, self.seller) < MAX_REPLY + _reserved(store.pending() + 1):
+            if store.over_bounds(requester) or _headroom(home, self.seller) < MAX_REPLY + MAX_ANCHOR + _reserved(store.pending() + 1):
                 return self._keep_refusal(store, requester, nonce, digest, doc, body, "capacity_exceeded")
             return self._run(home, store, requester, nonce, digest, doc, body)
-        return self._serve(requester, work, body)
+        return self._published(self._serve(requester, work, body))
 
     def _serve(self, requester: str, work, octets: bytes | None, completes_hold=None) -> Reply:
         import books as bk
@@ -344,21 +399,70 @@ class EvidenceHttp:
         import party as pt
         return pt.Party(home, self.seller)
 
-    def _respond(self, home: Path, request: bytes, requester: str) -> tuple[dict, bytes | None]:
-        """``deal respond`` on the request: its outcome record and the reply it wrote (None for a held request)."""
+    # -- the file beside a card -----------------------------------------------------------------------
+
+    def _anchor_object(self, digest: str) -> str:
+        return f"anchors/{self.seller}/{digest}.json"
+
+    def _keep_anchor(self, reply: bytes, anchor: bytes) -> bool:
+        """Keep the file ``deal respond`` wrote beside a card; whether it is kept. A checkpoint first answered before its witness did
+        gets its receipt with a later answer; one that has a receipt is left as it is. A failure never costs the asker the answer."""
+        import state
+        name = self._anchor_object(anchor_of(reply))
+        try:
+            for _ in range(3):
+                had = self.provider.store.get(name)
+                if had is not None and (_receipted(had[0]) or not _receipted(anchor)):
+                    return True
+                try:
+                    self.provider.store.put(name, anchor, had[1] if had else 0)
+                    return True
+                except state.Conflict:  # another instance wrote it meanwhile: read again whether that one has the receipt
+                    continue
+            print("anchor not kept: Conflict", flush=True)
+        except Exception as exc:  # noqa: BLE001 -- the class only: a message can name a path
+            print(f"anchor not kept: {type(exc).__name__}", flush=True)
+        return False
+
+    def anchor(self, name: str) -> Reply:
+        """The kept file for ``<digest>.json``, to anyone: no book is touched."""
+        digest = name.removesuffix(".json")
+        if name == digest or not _DIGEST.fullmatch(digest):
+            return problem(404, "no such file")
+        try:
+            got = self.provider.store.get(self._anchor_object(digest))
+        except Exception:  # noqa: BLE001
+            return problem(503, "unavailable, retry", Retry_After=str(RETRY_AFTER_S))
+        return _reply(200, got[0], MEDIA) if got else problem(404, "no such file")
+
+    def _published(self, reply: Reply) -> Reply:
+        """A reply once the book is committed and its lock released: the file beside its card is put in the bucket, and the reply says
+        where it is only when it is there. A bucket that does not take it is tried again when the reply is asked for again."""
+        if reply.anchor is None:
+            return reply
+        kept: list[bool] = []
+        t = threading.Thread(target=lambda: kept.append(self._keep_anchor(reply.body, reply.anchor)), daemon=True)
+        t.start()
+        t.join(ANCHOR_WAIT_S)  # the committed answer goes out in time whatever the bucket does; the write goes on
+        link = {"Link": f'<{self.origin}{ANCHOR_PATH}{anchor_of(reply.body)}.json>; rel="related"'} if kept == [True] else {}
+        return Reply(reply.status, {**reply.headers, **link}, reply.body)
+
+    def _respond(self, home: Path, request: bytes, requester: str) -> tuple[dict, bytes | None, bytes | None]:
+        """``deal respond`` on the request: its outcome record, the reply it wrote (None for a held request) and the file beside a
+        History card (None when there is none)."""
         party = self._party(home)
         d = Path(home) / self.seller / STATE_DIR
         d.mkdir(parents=True, exist_ok=True)
         f, out = d / f".req-{uuid.uuid4().hex}", d / f".out-{uuid.uuid4().hex}"
+        beside = out.with_name(out.name + ".anchor.json")
         f.write_bytes(request)
         try:
             got = party.run_by(time.monotonic() + LOCK_S, "respond", "--request", str(f), "--requester", requester, "--output", str(out))
-            return got, (out.read_bytes() if out.is_file() else None)
+            return got, *(p.read_bytes() if p.is_file() else None for p in (out, beside))
         finally:
             f.unlink(missing_ok=True)
             out.unlink(missing_ok=True)
-            # The checkpoint and witness receipt written beside a History card: this API returns the signed answer alone.
-            out.with_name(out.name + ".anchor.json").unlink(missing_ok=True)
+            beside.unlink(missing_ok=True)
 
     def _new(self, store: Store, requester: str, nonce: str, digest: str, doc: dict, **more) -> dict:
         if more.get("refused"):  # a refusal ages out 24 h after it was made, whatever deadline the request named
@@ -392,7 +496,7 @@ class EvidenceHttp:
             out.unlink(missing_ok=True)
 
     def _run(self, home: Path, store: Store, requester: str, nonce: str, digest: str, doc: dict, body: bytes) -> Reply:
-        got, reply = self._respond(home, body, requester)
+        got, reply, anchor = self._respond(home, body, requester)
         if reply is None or got.get("outcome") not in ("artifact", "refusal"):  # held: only its holder's decision completes it
             return self._answer(store, self._new(store, requester, nonce, digest, doc))
         reply = top_level(reply)
@@ -401,6 +505,8 @@ class EvidenceHttp:
         if len(reply) > MAX_REPLY:  # past the size this seller serves: its own signed capacity_exceeded
             return self._keep_refusal(store, requester, nonce, digest, doc, body, "capacity_exceeded")
         rec = self._new(store, requester, nonce, digest, doc)
+        if anchor is not None and anchor_of(reply) and len(anchor) <= MAX_ANCHOR:
+            store.hold_anchor(rec["id"], anchor)  # with the reply, for as long as it is kept (_published)
         store.finish(rec, reply)
         return self._answer(store, rec)
 
@@ -408,7 +514,7 @@ class EvidenceHttp:
         if rec["state"] == "done":
             stored = store.reply(rec["id"])
             if stored is not None:
-                return _reply(200, stored, MEDIA)
+                return _reply(200, stored, MEDIA)._replace(anchor=store.anchor(rec["id"]))
         return _reply(202, b"", Location=STATUS_PATH + rec["token"], Retry_After=str(RETRY_AFTER_S))
 
     # -- the status resource ------------------------------------------------------------------------
@@ -431,7 +537,7 @@ class EvidenceHttp:
             if rec["state"] == "done" and store.reply(rid) is not None:
                 return self._answer(store, rec)
             return _reply(204, b"", Retry_After=str(RETRY_AFTER_S))
-        return self._serve(requester, work, None)
+        return self._published(self._serve(requester, work, None))
 
     # -- the holder's decision ----------------------------------------------------------------------
 
@@ -520,7 +626,7 @@ def _epoch(text) -> float | None:
 
 
 class EvidenceRoutes:
-    """ASGI: the evidence API's four paths go to the handler; everything else to the app behind it. The target URI a signature is
+    """ASGI: the evidence API's paths go to the handler; everything else to the app behind it. The target URI a signature is
     checked over is the URL the requester used: ``https`` for a configured public host, else ``http`` (the same rule as
     :class:`seller_mcp._Signed`, since TLS ends in front of the container)."""
 
@@ -529,7 +635,7 @@ class EvidenceRoutes:
 
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "")
-        if scope["type"] != "http" or not (path in (MANIFEST_PATH, REQUEST_PATH) or path.startswith(STATUS_PATH)):
+        if scope["type"] != "http" or not (path in (MANIFEST_PATH, REQUEST_PATH) or path.startswith((STATUS_PATH, ANCHOR_PATH))):
             return await self.app(scope, receive, send)
         method = scope["method"]
         headers = {k.decode().lower(): v.decode() for k, v in scope["headers"]}
@@ -543,6 +649,9 @@ class EvidenceRoutes:
             reply = self.handler.get_manifest() if method == "GET" else problem(405, "method not allowed", Allow="GET")
         elif path == REQUEST_PATH:
             reply = await self._post(receive, headers, target) if method == "POST" else problem(405, "method not allowed", Allow="POST")
+        elif path.startswith(ANCHOR_PATH):
+            reply = await asyncio.to_thread(self.handler.anchor, path[len(ANCHOR_PATH):]) if method == "GET" else problem(
+                405, "method not allowed", Allow="GET")
         else:
             rest = path[len(STATUS_PATH):]
             if method == "GET" and "/" not in rest:

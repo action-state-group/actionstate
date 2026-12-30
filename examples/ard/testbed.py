@@ -18,7 +18,7 @@ earlier run); stop the witness an earlier ``up`` started; start the witness (``w
 screens in tmux, open the Goose windows. A failure or Ctrl-C before the windows open stops the witness this run
 started, and so does a window that does not open. ``testbed.sh`` runs the set-up script first and then this, so one command does all of it.
 
-``witness: local`` starts capsule-anchor at the release Action State's hosted witness runs, with capsule-anchor's own
+``witness: local`` starts capsule-anchor at the release :data:`CAPSULE_ANCHOR_PIN` names, with capsule-anchor's own
 ``ci/local-witness/start.sh`` (its own venv, an in-memory store, a throwaway key, ``https://localhost:<port>`` with a
 self-signed certificate), under ``$ARD_TESTBED`` (default ``~/ard-demo/testbed``), and writes the variables every
 process of the run needs (``ARD_WITNESS=local``, ``ARD_WITNESS_URL``, ``ARD_WITNESS_KEY``, ``SSL_CERT_FILE``) to
@@ -43,6 +43,7 @@ from pathlib import Path
 import yaml
 
 import r1
+import countersigner
 import folders
 
 HERE = Path(__file__).resolve().parent
@@ -56,12 +57,10 @@ SCREENS = ("witness", "rail", "catalog", "countersigner")
 TITLES = {"countersigner": "Countersigner (testbed, not independent)"}
 WITNESSES = ("public", "local", "off")
 RAILS = ("ucp", "fake")  # a rail that moves real money stays behind the RUNBOOK's real-rail steps
-#: capsule-anchor at the release Action State's hosted witness runs (v0.1.4: Cloud Run capsule-witness, label
-#: git-sha=78a69853bc83, read 2026-11-26, evidencebook-skills#371), and the commit whose ci/local-witness/start.sh
-#: starts it (capsule-anchor#219: a certificate Go accepts also from LibreSSL, evidencebook#2846). The testbed's own pins: CI and scripts/skills-check.sh follow capsule-anchor main instead,
-#: resolved once per run (evidencebook-skills#892).
-CAPSULE_ANCHOR_PIN = "78a69853bc83c9c65b9fe79a8270b83727c55304"
-LOCAL_WITNESS_START_PIN = "0441b647f4a3994545ce313e238ded3ee4d0b923"
+#: The capsule-anchor release the testbed's local witness runs, started by that release's own ci/local-witness/start.sh, and the
+#: demo's countersigner too. It must read the checkpoints the released capsulectl writes: v0.1.4 refused them all (actionstate#4171).
+#: CI's end-to-end test follows capsule-anchor main (evidencebook-skills#892), and one more step starts this pin and stamps on it.
+CAPSULE_ANCHOR_PIN = countersigner.ANCHOR_REF
 CAPSULE_ANCHOR_REPO = "https://github.com/action-state-group/capsule-anchor"
 
 
@@ -167,7 +166,7 @@ def _checkout() -> Path:
     if not (src / ".git").is_dir():
         subprocess.run(["git", "clone", "--quiet", CAPSULE_ANCHOR_REPO, str(src)], check=True, stdin=subprocess.DEVNULL)
     have = lambda ref: subprocess.run([*git, "cat-file", "-e", f"{ref}^{{commit}}"], capture_output=True).returncode == 0
-    if not (have(CAPSULE_ANCHOR_PIN) and have(LOCAL_WITNESS_START_PIN)):
+    if not have(CAPSULE_ANCHOR_PIN):
         subprocess.run([*git, "fetch", "--quiet", "origin"], check=True, stdin=subprocess.DEVNULL)
     if subprocess.run([*git, "status", "--porcelain"], capture_output=True, text=True).stdout.strip():
         raise Stop(f"{src} has changes of its own; the testbed does not move it. Commit or remove them, or set "
@@ -197,14 +196,14 @@ def start_witness(say=print) -> dict[str, str]:
     d = state_dir()
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
     script = d / "start.sh"
-    script.write_bytes(subprocess.run(["git", "-C", str(src), "show", f"{LOCAL_WITNESS_START_PIN}:ci/local-witness/start.sh"],
+    script.write_bytes(subprocess.run(["git", "-C", str(src), "show", f"{CAPSULE_ANCHOR_PIN}:ci/local-witness/start.sh"],
                                       check=True, capture_output=True).stdout)
     out = d / "start.out"
     out.write_text("")
     env = {k: v for k, v in os.environ.items() if not k.upper().endswith("_PROXY")}  # its own localhost checks
     env.update(RUNNER_TEMP=str(d), SRC=str(src), GITHUB_OUTPUT=str(out), BLOCK="false")
     env["PYTHON"] = witness_python()
-    say("starting the testbed's local witness (capsule-anchor at the hosted witness's release; about a minute)")
+    say(f"starting the testbed's local witness (capsule-anchor {countersigner.ANCHOR_VERSION}; about a minute)")
     log = d / "start.log"
     with open(log, "w") as fh:
         run = subprocess.run(["bash", str(script)], env=env, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)

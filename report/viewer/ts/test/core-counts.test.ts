@@ -148,6 +148,12 @@ describe("withTrustRows", () => {
     });
   });
 
+  it("adds a row with no rung to the lines' totals: a parent log's witness", () => {
+    // Rung 7 is NOT_PRESENT; the row says the parent chain the page verified.
+    const root = page([["witness-receipts", "passed"]], [["7", "NOT_PRESENT"]]);
+    expect(withTrustRows(root, base)).toEqual({ ...base, passed: 9 });
+  });
+
   it("leaves a passed row and a page with no trust section alone", () => {
     expect(withTrustRows(page([["judge", "passed"]]), base, none)).toEqual(
       base,
@@ -233,12 +239,12 @@ describe("the first screen's check counts", () => {
     expect(Number(node.dataset.failed)).toBeGreaterThanOrEqual(
       rows.filter((s) => s === "failed").length,
     );
-    // Each check is counted once: the ladder's two rungs not checked (6, 8), the witness row and the judge row; the records row rolls up checks already named.
+    // Each check is counted once: the producer signatures, rungs 5, 6 and 8, interval coverage, the witness row and the judge row.
     expect([
       node.dataset.passed,
       node.dataset.failed,
       node.dataset.notChecked,
-    ]).toEqual(["8", "0", "4"]);
+    ]).toEqual(["8", "0", "7"]);
   });
 
   it("a row link opens its row with the not_met claims visible and puts focus on the first (generic page)", async () => {

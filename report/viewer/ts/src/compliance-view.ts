@@ -877,16 +877,54 @@ export function obligationStatus(
     };
   if (unchecked === total)
     return { cls: "ne", text: w.t("groups.ob.unchecked") };
+  const { met, applied, none } = metConversations(obligation, w);
+  // Its tests applied to no conversation: nothing was met (Result v0 section 4.2).
+  if (none)
+    return {
+      cls: "na",
+      text: `${w.t("groups.row.out-of-scope")}${uncheckedText}`,
+    };
   if (unchecked > 0)
-    return { cls: "ne", text: `${w.t("groups.ob.ok.found")}${uncheckedText}` };
+    return {
+      cls: "ne",
+      text: `${w.t("groups.ob.ok.found", { met, applied })}${uncheckedText}`,
+    };
   if (unverified > 0)
     return {
       cls: "ne",
       text: w.t("groups.ob.ok.unverified", {
+        met,
+        applied,
         unverified: count(w, "result", unverified),
       }),
     };
-  return { cls: "ok", text: w.t("groups.ob.ok") };
+  return { cls: "ok", text: w.t("groups.ob.ok", { met, applied }) };
+}
+
+/**
+ * The conversations one of the obligation's tests applied to, and those where
+ * every one that did was met (#3994). A test judged out of scope, not
+ * applicable or not yet in force did not apply.
+ */
+function metConversations(
+  obligation: ObligationModel,
+  w: Words,
+): { met: string; applied: string; none: boolean } {
+  const of = (bucket: Bucket): string[] =>
+    obligation.rows.flatMap((r) => [
+      ...(r.sessionsByVerdict.get(bucket) ?? []),
+    ]);
+  const open = new Set([
+    ...of("not_met"),
+    ...of("not_evaluable"),
+    ...of("unverified"),
+  ]);
+  const applied = new Set([...of("met"), ...open]);
+  return {
+    met: fmt(applied.size - open.size),
+    applied: count(w, "session", applied.size),
+    none: applied.size === 0,
+  };
 }
 
 /** A test's result in the summary: a status, and an optional note under it. */
@@ -968,12 +1006,32 @@ export function rowStatus(
   // Neither word set says more than "no exceptions": a session's result
   // that was met is all the records show, never "established in every
   // session".
+  // Where the test applied: met, undecided or unverified; out of scope never applied (#3994).
+  const applied = row.metCount + row.notEvaluableCount + row.unverifiedCount;
   return {
     cls: row.unverifiedCount > 0 ? "ne" : "ok",
     text: w.t(
       row.notEvaluableCount === 0
         ? "groups.row.ok.all-decided"
         : "groups.row.ok",
+      {
+        met: modelText(w, row, "metCount", fmt(row.metCount), "number"),
+        applied: count(
+          w,
+          "session",
+          applied,
+          modelDerived(
+            w,
+            "sum",
+            [
+              [row, "metCount"],
+              [row, "notEvaluableCount"],
+              [row, "unverifiedCount"],
+            ],
+            fmt(applied),
+          ),
+        ),
+      },
     ),
     ...undecided,
   };
@@ -1932,6 +1990,26 @@ function isUnverified(test: SessionTest): boolean {
   return test.verdict === "failed" || test.verdict === "unsupported";
 }
 
+/** A clean conversation's pill: of the requirements that applied to it (informational ones decide nothing), how many it met (#3994). */
+function sessionOk(
+  session: Session,
+  w: Words,
+  tierOf: TierOf | undefined,
+): string {
+  const applied = session.tests.filter(
+    (t) =>
+      !(tierOf?.(t.claim?.contractRef, t.criterionId) === "informational") &&
+      t.verdict !== "not_applicable" &&
+      t.verdict !== "out_of_scope" &&
+      t.verdict !== "not_yet_in_force",
+  );
+  const met = applied.filter((t) => t.verdict === "met").length;
+  return w.t("groups.session.ok", {
+    met: fmt(met),
+    applied: count(w, "test", applied.length),
+  });
+}
+
 /** One session, in place inside a level-1 toggle: a header line and its body right below it, never a toggle of its own; the body is built when it scrolls near the view. */
 function renderSession(
   session: Session,
@@ -1995,7 +2073,10 @@ function renderSession(
                 "undecided",
               )
             : session.tests.some((t) => t.verdict === "met")
-              ? wordPill({ word: w.t("groups.session.ok"), tone: "ok" }, "ok")
+              ? wordPill(
+                  { word: sessionOk(session, w, tierOf), tone: "ok" },
+                  "ok",
+                )
               : wordPill(
                   { word: w.t("groups.session.none"), tone: "na" },
                   "none",
@@ -4021,6 +4102,7 @@ export async function complianceGiven(
     ...(Array.isArray(records) ? { bundleRecords: records.length } : {}),
     ...(judgeModel === undefined ? {} : { judgeModel }),
     ...(judgeModelStated ? { judgeModelStated: true as const } : {}),
+    ...(tally.approval === undefined ? {} : { judgeApproval: tally.approval }),
   };
 }
 

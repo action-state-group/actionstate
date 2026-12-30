@@ -1,0 +1,12 @@
+{
+  "check": "8f31aef32e9deb50da350ab5c08e6b62ecaadb8331ab01c73e0026d0f3a8d614",
+  "closed_leg": "e613de261add0eff0894a21185b530bbed9f0715d44f0316669aa43aae0edf00",
+  "evidence": "b79b0a342a066d3b71c72438b08fe1ee6cf5999b24994560f14c7d379d490b3e",
+  "failed": "c07e0b8d73ded2327b79984b9bba090bc6570d5df5c79638e00d2c48da3f7f41",
+  "failed_evidence": "dc80ebc9559e8e1fcda333f16105dc34625b543cc17462c9c65cf831d84cf206",
+  "paid": "d50b89638c53b60eb904346775beb4ad61f2ffecebc88fa65462c24a3b5a569d",
+  "received": "59c988c383a1ed67def7d5aefe84ad70cff592a8cb60dc956114558afde0d224",
+  "refund_evidence": "52b0444434e70695ac6dbd52ba4464ffcf1becaa8180b06630fcc1c384b11e7c",
+  "refund_paid": "5a0a32d511d3f66bd9a235d0efa05a491c5239a1df211a9e7231c84d3361acf7",
+  "refund_received": "74c3de2827ffcea179ad1a3a25f5236ea960b2697aad16c90e5eaad806af5c06"
+}

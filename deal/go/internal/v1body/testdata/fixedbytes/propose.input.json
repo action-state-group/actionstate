@@ -1,0 +1,17 @@
+{
+  "body": {
+    "role": "buyer", "to": null,
+    "terms": {"item": "Lámpara 台灯 🪔 <b>&</b> \u2028 naïve", "currency": "USD"},
+    "pack_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stated_at": "2026-11-01T09:00:00Z",
+    "agree_by": "2026-11-02T10:00:00Z",
+    "terms_rows": {"rows": [
+      {"id": "paid_as_agreed", "owed_by": "buyer", "owed": {"amount_minor": 9007199254740991, "currency": "USD"},
+       "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},
+      {"id": "delivered", "owed_by": "seller", "owed": {"x_unknown_member": "Zürich ✓", "x_neg": -9007199254740991, "x_nested": {"b": [3, 2, 1], "a": null}},
+       "due": {"at": "2026-11-03T23:59:59Z"}, "window_end": {"at": "2026-11-05T23:59:59Z"}}
+    ], "named": {}},
+    "adjudicator": null, "forums": [], "witnesses": []
+  },
+  "x-deal-v1": {"record_type": "propose", "profile": "x-deal-v1", "canonicalization": "jcs", "deal_id": "deal-0123456789abcdef", "at": "2026-11-01T09:00:00Z"}
+}

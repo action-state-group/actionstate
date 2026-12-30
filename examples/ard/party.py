@@ -223,6 +223,18 @@ class StampWait:
         return self.taken
 
 
+def refused_for_good(tick: dict) -> str:
+    """What to say when the witness refused a checkpoint and capsulectl will not send it again (its pending row says
+    ``permanent``): waiting or stamping again cannot help. "" for any other tick: a slow or busy witness's, and a conflict's
+    (409), which says something of that one checkpoint and nothing of the next."""
+    row = next((p for p in tick.get("pending") or [] if p.get("reason") == "witness_error" and p.get("permanent") is True
+                and p.get("http_status") != 409), None)
+    if row is None:
+        return ""
+    code = row.get("http_status")
+    return f"{WITNESS_NAME} refuses this capsulectl's checkpoints" + (f" (HTTP {code})" if code else "") + "; trying again cannot help"
+
+
 def witness_directory() -> dict:
     """The witness directory ``verify --bundle --witness-directory`` and the adjudicator take: the run's one witness,
     marked ``own_witness`` (Steven's u655: a page draws no "not listed as independent" line for a witness the reader's
@@ -656,12 +668,26 @@ class Party:
     def _terms_file(self, deal_id: str) -> Path:
         return self.dir / f"terms-{deal_id}.json"
 
+    def _held_terms(self, deal_id: str) -> dict:
+        """The terms kept so far: none when none were noted, or when an earlier version's stopped run left the file cut off."""
+        try:
+            return json.loads(self._terms_file(deal_id).read_text())
+        except (FileNotFoundError, ValueError):
+            return {}
+
+    def recourse_of(self, deal_id: str) -> dict:
+        """The rail and the way back this party's opening sealed for the deal, for its later checks; empty when it noted none."""
+        held = self._held_terms(deal_id)
+        return {k: held[k] for k in ("rail", "refundable") if k in held}
+
     def _record_terms(self, deal_id: str, **terms: Any) -> None:
         if not hasattr(self, "dir"):  # no folder of its own, so no later return to check
             return
         path = self._terms_file(deal_id)
-        held = json.loads(path.read_text()) if path.is_file() else {}
-        path.write_text(json.dumps({**held, **terms}))
+        held = self._held_terms(deal_id)
+        import wire  # it imports this module
+
+        wire.write_atomic(path, json.dumps({**held, **terms}).encode())  # a run stopped in the middle leaves the old file
 
     def ordered(self, deal_id: str, item: str) -> None:
         """Keep the item of a dollar order, which its checkout checked, not :meth:`check`: a return is of this item."""

@@ -2178,6 +2178,8 @@ def _b_answer_lines(key: str, a: "buyer_b.Answer", unsigned: bool = False) -> No
         print(a.why["rule"])
     if a.why.get("standing") and a.kind == "agree":  # why the standing approval covers this buyer (Sherlock2, Buzz ec7aa63c)
         print(f"It agreed on your record: {a.why['standing']}.")
+    if said := wording.taken_in_only(a.why.get("rows", ""), a.why.get("standing", "") if a.kind == "agree" else ""):
+        print(said.strip())  # once for the block: the seller's card rows and record count lost disputes (#3792)
     # a decline by the seller's pack says only seller_b.DECLINED, which the line above the offer already says
     if a.why.get("reason") not in (None, "", seller_b.DECLINED) and a.kind == "decline":
         print(f"Why: {seller_b.reason_words(a.why['reason'])}.")
@@ -2622,7 +2624,7 @@ def _owner_dialog(q: dict) -> tuple[str, str]:
 
     changed = "; ".join(f"{term(k, was)} → {term(k, to).removeprefix(_B_TERM_WORDS.get(k, k) + ' ')}"
                         if isinstance(was, int) else term(k, to) for k, (was, to) in q["asked"].items())
-    card = (f"{who}'s History card shows: {q['card']}." if q.get("card") else
+    card = (f"{who}'s History card shows: {q['card']}.{wording.taken_in_only(q['card'])}" if q.get("card") else
             f"Your shop has no History card from {who} that it could check, so it treats {who} as having no record.")
     if q["counter_terms"]:
         allows = "That is more than your terms file allows."
@@ -2640,6 +2642,8 @@ _watched = 0
 #: the agent call it again, so the window shows each event as it happens (Sherlock2's long poll, #1819 §3), well inside
 #: Goose's tool timeout.
 WATCH_S, WATCH_EVERY_S = 50, 1.0
+#: All a watch prints when nothing changed; the seller recipe names it (goose/open-windows.py, SELLER_B_PROMPT).
+NOTHING_CHANGED = "Nothing has changed."
 
 
 #: Whether this window has asked its owner to approve the shop's offer-terms file (once per window: a no is not asked
@@ -2691,6 +2695,10 @@ def _approval_dialog(t) -> tuple[str, str]:
             "shop offers only its listing and agrees to nothing off it.")
 
 
+#: The answer page's sentence when acting on the owner's answer failed: it claims neither that it was done nor undone.
+ANSWER_NOT_FINISHED = "Your shop could not finish acting on your answer. Ask in this window what happened."
+
+
 def _standing_approval(agent) -> str:
     """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Tallbrook's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
@@ -2703,7 +2711,7 @@ def _standing_approval(agent) -> str:
         return ""
     _approval_asked = True
     if dialog_answer(*_approval_dialog(b.t), "Approve", "Not now") == "yes":
-        az.seal_terms(b.p, b.t)
+        _act_on_answer(agent, lambda: az.seal_terms(b.p, b.t))
         said = (f"You approved your offer-terms file {b.t.digest[:12]}: your shop sealed its digest, and agrees to counters "
                 "within the file's limits without asking you.")
     else:
@@ -2718,16 +2726,29 @@ def _answer_page(agent, said: str) -> None:
     """The owner's answer on a page of its own, opened as History and receipt pages are (:func:`pages.open_page`, a
     person's windows only): its title, the sentence the tool printed and the time with its zone. A tool's words reach the
     chat only if the window's agent writes them, and it can end its turn without doing so (actionstate#3871). Nothing is
-    read back from it, and a page that cannot be written stops nothing."""
+    read back from it, and a page that cannot be written stops nothing. One written and not opened is said with its
+    path, as the other pages are, so it can still be found."""
     import pages
 
     when = screens.local_time(datetime.now(timezone.utc).isoformat(timespec="seconds"))
     try:
-        pages.open_page(pages.write(getattr(agent, "name", ROLE), "answer",
-                                    '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
-                                    f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n"))
+        path = pages.write(getattr(agent, "name", ROLE), "answer",
+                           '<!doctype html><meta charset="utf-8"><title>Your answer</title><h1>Your answer</h1>'
+                           f"<p>{html.escape(said)}</p><p>{html.escape(when)}</p>\n")
+        if not pages.open_page(path):
+            print(f"Your answer page {_not_opened(path)}")
     except OSError:
         pass  # the sentence is in the tool's lines and the shop's activity
+
+
+def _act_on_answer(agent, act):
+    """What the owner's answer does. When it fails part way, the answer page still opens and says so, and the failure
+    goes on to the tool's caller (actionstate#3871)."""
+    try:
+        return act()
+    except Exception:
+        _answer_page(agent, ANSWER_NOT_FINISHED)
+        raise
 
 
 def _log_owner_answer(agent, said: str) -> None:
@@ -2792,7 +2813,7 @@ def ard_seller_watch() -> None:
     offer, a counter, an agreement), then each buyer's counter waiting for the owner's yes, one dialog each: a yes
     agrees (or counters at the terms file's counter_at); a no, a closed dialog or no answer declines the counter, signed, and
     the shop's offer stands. Waits up to 50 seconds for something new first, so call it again each time it returns.
-    Prints what was sent."""
+    Prints what was sent; when nothing at all changed, only that."""
     global _watched, _ucp_orders_seen
     agent = seller()
     answered = _standing_approval(agent)
@@ -2801,37 +2822,40 @@ def ard_seller_watch() -> None:
            and not (agent.b is not None and (agent.b.claims() or agent.b.owner_questions()))):
         time.sleep(WATCH_EVERY_S)
     lines = list(agent.log)
-    for line in lines[_watched:]:
+    fresh = lines[_watched:]  # one slice: another watch can move the cursor while this one prints
+    for line in fresh:
         print(line)
     with _ucp_orders_lock:
         orders = _ucp_order_lines(agent)
         new_orders, _ucp_orders_seen = orders[_ucp_orders_seen:], len(orders)
     for line in new_orders:
         print(line)
+    news = bool(answered or fresh or new_orders)
     if agent.b is not None:  # scenario B: this window watches until the person types, so a ruling entered is said in
         # full here, as the activity says it; the person never has to stop the watch to read it (hand run of #1920)
-        new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in lines[_watched:] if flow.RULING_ENTERED_LINE in l}
+        new = {l.split(flow.RULING_ENTERED_LINE + " ", 1)[1][:8] for l in fresh if flow.RULING_ENTERED_LINE in l}
         for n in (agent.party.notes(flow.RULING_ENTERED) if new else []):
             if n["statement"]["deal_id"][5:13] in new:
                 _ruling_lines(agent, n["statement"]["deal_id"], n["statement"].get("stamped_at", ""))
     _watched = len(lines)
     _log_owner_answer(agent, answered)
-    for c in (agent.b.claims() if agent.b is not None else []):
+    claims = agent.b.claims() if agent.b is not None else []
+    for c in claims:
         how = dialog_answer(*_claim_dialog(c), "Accept", "Don't accept")
-        agent.b.claim_answer(c["deal_id"], how == "yes")
+        _act_on_answer(agent, lambda: agent.b.claim_answer(c["deal_id"], how == "yes"))
         said = (f"You accepted {label(c['buyer'])}'s warranty claim: your shop signed that the warranty was not met, and "
                 "the adjudicator can rule against you on that." if how == "yes" else
                 f"You did not accept {label(c['buyer'])}'s warranty claim: nothing was signed, and the case needs a person.")
         print(said)
         _answer_page(agent, said)
     questions = agent.b.owner_questions() if agent.b is not None else []
-    if not questions:
-        print("No counter is waiting for your yes.")
+    if not questions:  # an empty watch says nothing that reads as news (#3996)
+        print("No counter is waiting for your yes." if news or claims else NOTHING_CHANGED)
         return
     for q in questions:
         title, text = _owner_dialog(q)
         how = dialog_answer(title, text, "Yes", "No")
-        done = agent.b.owner_answer(q["counter"], how == "yes")
+        done = _act_on_answer(agent, lambda: agent.b.owner_answer(q["counter"], how == "yes"))
         said = {"agreed": "You said yes: your shop agreed and signed.",
                 "countered": "You said yes: your shop sent its signed counter.",
                 "declined": "Your shop declined the counter, signed; your offer stands.",

@@ -40,6 +40,7 @@ GATE_CLAIMS: tuple[str, ...] = ("graph_closure", "interval_coverage", "per_recor
 CLAIMS: tuple[str, ...] = (*GATE_CLAIMS, "checkpoint", "producer_signatures", "witnesses")
 # The finding capsulectl gives interval coverage for a selection the producer chose.
 SELECTION_NOT_CHECKABLE = "selection_not_checkable"
+EARLIER_FORM = "checkpoint_earlier_form"
 # The one refusal reason a page reads as a limit, and the finding the check carries for it.
 POLICY_DECLINED = "policy_declined"
 _OUTCOME = {"pass": "verified", "fail": "failed", "withheld": "not_checked"}
@@ -99,6 +100,12 @@ def _claim(output: CapsulectlReport, name: str) -> tuple[str, str]:
         raise VerifierReportError(f"the report carries no status for {name}")
     findings = claim.get("findings") or ()
     return claim["status"], ", ".join(str(f) for f in findings)
+
+
+def _besides_earlier_form(claim: Mapping[str, object]) -> list[str]:
+    """A claim's findings without the one that names an older log's checkpoint form, which changes no status."""
+    findings = claim.get("findings")
+    return [str(f) for f in findings if f != EARLIER_FORM] if isinstance(findings, (list, tuple)) else []
 
 
 def _record_ids(bundle: JsonObject) -> set[str]:
@@ -242,7 +249,8 @@ def context_from_bundle_report(
         and not gate
         and "composed/v1" not in _extensions(bundle)
         and output.get("verdict") == "INCOMPLETE"
-        and statuses["interval_coverage"] == ("withheld", SELECTION_NOT_CHECKABLE)
+        and statuses["interval_coverage"][0] == "withheld"
+        and _besides_earlier_form(output["interval_coverage"]) == [SELECTION_NOT_CHECKABLE]
         and all(statuses[name][0] == "pass" for name in (*GATE_CLAIMS, "checkpoint", "producer_signatures") if name != "interval_coverage")
         and not any(status == "fail" for status, _ in statuses.values())
         and all(value == "passed" for value in identity.values())

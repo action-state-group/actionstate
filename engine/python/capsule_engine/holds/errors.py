@@ -8,6 +8,7 @@ from __future__ import annotations
 # ``folds/reducers.py``'s float/non-integer MUST-FAIL on amount fields).
 FLOAT_IN_HOLD_AMOUNT = "float_in_hold_amount"
 NON_INTEGER_HOLD_AMOUNT = "non_integer_hold_amount"
+NEGATIVE_HOLD_AMOUNT = "negative_hold_amount"
 
 # Hold-lifecycle (release/expire/reconcile) reasons.
 HOLD_NOT_FOUND = "hold_not_found"

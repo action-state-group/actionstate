@@ -4,9 +4,11 @@ ledger; its report is sealed for the owner (keep)): its verified rows are shown 
 checked to be complete, and the page never reads as verified overall."""
 from __future__ import annotations
 
-from receipt_helpers import render, snapshot, visible_text
+from receipt_helpers import PACK, PACK_SHA, load, render, snapshot, visible_text
 
+from capsule_viewer.receipt import receipt_page
 from capsule_viewer.shell import INCOMPLETE_SELECTION
+from capsule_viewer.verifier_report import context_from_capsulectl
 
 
 def test_the_selected_receipt_shows_its_rows_and_says_the_selection_is_unchecked():
@@ -24,6 +26,15 @@ def test_the_selected_receipt_shows_its_rows_and_says_the_selection_is_unchecked
     # What the report cites and the bundle does not carry (the exchange record,
     # the settlement legs) is "not present", never shown.
     assert all(r["disclosure"] in ("disclosed", "not_present") for r in records.values())
+
+
+def test_an_older_logs_receipt_says_so_too():
+    """The verifier names the earlier form of the checkpoint beside the selection; the notice stays."""
+    bundle, output = load("mesh-payer-selected")
+    output["interval_coverage"]["findings"].append("checkpoint_earlier_form")
+    context, assurance = context_from_capsulectl(bundle, output)
+    html = receipt_page(context, assurance, PACK, PACK_SHA, audience="keep")
+    assert INCOMPLETE_SELECTION in visible_text(html)
 
 
 def test_a_complete_bundle_carries_no_such_notice():

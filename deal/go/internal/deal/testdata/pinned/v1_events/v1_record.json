@@ -1,0 +1,150 @@
+{
+  "target": "deal/go/internal/deal.(*dealSession).v1Record",
+  "cases": [
+    {
+      "name": "intent_opening_with_seller_key_and_domain",
+      "record_type": "intent",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"seller\":{\"domain_commitment\":\"7e910de0a8b5c7bcfe701d171dbda0f3cc13eac9a6fa2d259e2d2e362cdf544f\",\"key\":\"c241a4bd1365b65ea0d07c8cb377cfaf2abffd13b96c360c08d11ac7f3a663b7\",\"name_commitment\":\"60614c24074939dbd07b6b3819f9b6a0b20b30cd67c09a4d2c31346c576042be\"},\"verbatim_commitment\":\"3879be74e2f6893637a81e616101c128ea694b15e664ddd2af4a9d649b65cd42\"}",
+      "combined_jcs_sha256": "4ebf67fc11939bb9da2bcbd3103277d0e2b6450f3edeaa46ec8e0686fa0b5580",
+      "nonce_empty": true
+    },
+    {
+      "name": "intent_opening_with_seller_no_layer",
+      "record_type": "intent",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"seller\":{\"key\":null,\"name_commitment\":\"624713824d3534230a0e9504994a9b61db0e0fb35994f9ecbcfe8460b5293f3f\"},\"verbatim_commitment\":\"3879be74e2f6893637a81e616101c128ea694b15e664ddd2af4a9d649b65cd42\"}",
+      "combined_jcs_sha256": "6cd06acac7dd93c2539dfc6c99ad48142ce4cc0953291d2e059eca5b4e04eb64",
+      "nonce_empty": true
+    },
+    {
+      "name": "intent_followup_journey",
+      "record_type": "intent",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"allowed\":[\"pay\",\"cancel\"],\"max_total_minor\":6000,\"move\":\"raised\",\"party_role\":\"buyer\",\"proposed\":true,\"verbatim_commitment\":\"7b2beb523700c3e0b26c2b7eff03794ee658e19eb49bf1b5323700b0f5067647\"}",
+      "combined_jcs_sha256": "fd2130616b278d5841c763a220b38f440d6515891622e4219da6810ddbe29089",
+      "nonce_empty": true
+    },
+    {
+      "name": "message_with_sent_at",
+      "record_type": "message",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"content_commitment\":\"b266f642d29d29c400ceb9f62717625b600fd86fdad6e6e80d83d6c8b61dcdc7\",\"from\":\"counterparty\",\"sent_at\":\"2026-11-01T09:01:30Z\"}",
+      "combined_jcs_sha256": "7947420242695b5088f36b02040cb967a008139921fe88e9d004e448ba958ca0",
+      "nonce_empty": true
+    },
+    {
+      "name": "claim_committed",
+      "record_type": "claim",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"source_kind\":\"merchant\",\"source_ref_commitment\":\"aac8c53e49ac15a72bfba9d316b4456d0fab7ec2c7439b67bc5406fc34d19f00\",\"text_commitment\":\"fb27dcc4348079e97354d9f19a6cdbb188c7ddba43ea4f0df90e518582b75896\"}",
+      "combined_jcs_sha256": "0585a7ddcc3bdd2878413b9fb38ce9a8cb33a91fb4bcab4c297ad1c6e54679b3",
+      "nonce_empty": true
+    },
+    {
+      "name": "evidence_rewrites_opening_ref_to_intent",
+      "record_type": "evidence",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"574f8a5567748cc325855350d86a45339a5dd6c59cb6610166e7b405e1e8534f\",\"digest_alg\":\"SHA-256\",\"rel\":\"about\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"detail_commitment\":\"2139d563ab45a56354fc9bde0d8e7fca8dbe2c21156178ed4104604df8f75a85\",\"source\":\"agent\",\"verified\":false}",
+      "combined_jcs_sha256": "6d7c27ee81f0cb0c4651c5bd7a008e0fe4c9ca13a00938b904107a360ff27515",
+      "nonce_empty": true
+    },
+    {
+      "name": "evidence_single_event_keeps_opening_ref",
+      "record_type": "evidence",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"9e503b0c55ec4fa26b3e1f842614431318385023acf896002e353d816cb2da27\",\"digest_alg\":\"SHA-256\",\"rel\":\"about\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"source\":\"agent\",\"verified\":false}",
+      "combined_jcs_sha256": "a1f707a0f1d3f2a8f96ebd2a68a597c9fe04ab0cf53a794f0e164c322b6df5ee",
+      "nonce_empty": true
+    },
+    {
+      "name": "detail_change",
+      "record_type": "detail_change",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"changed\":[\"item\",\"price\",\"currency\",\"when\"],\"source\":\"checkout_page\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4600,\"when\":\"2026-11-05\"}}",
+      "combined_jcs_sha256": "2e4bb271be53d0e88a91e5d68125fbd8fa8c8b7605f8688d25527395f904c5a2",
+      "nonce_empty": true
+    },
+    {
+      "name": "agent_move_searched",
+      "record_type": "agent_move",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"move\":\"searched\",\"results\":3,\"where_commitment\":\"7eec4cb8ee24fb2315bdc02febd6badad37fd995890a38c8f5bab10f144e0614\"}",
+      "combined_jcs_sha256": "0bf07eea30e93b349d001fec3deeffb5d93a14c631c1b0a66fad7e85681424ca",
+      "nonce_empty": true
+    },
+    {
+      "name": "disclosure",
+      "record_type": "disclosure",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"action_class\":\"disclosure.personal\",\"authority\":\"none\",\"fields\":[{\"class\":\"email\",\"value_commitment\":\"06e5cf068944cfcbbd8e3898bc7dc3844ca8b37794393d582c4a16f2e06179c9\"}],\"rule\":\"no_check\",\"taxonomy_version\":\"6\",\"to\":\"counterparty\"}",
+      "combined_jcs_sha256": "76907c07eff95e731839640c3cbcca655d50f4790a6978a31e6109f4cdcb1c9a",
+      "nonce_empty": true
+    },
+    {
+      "name": "check_with_payment_ref",
+      "record_type": "check",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"action\":\"pay\",\"action_class\":\"money.purchase\",\"amount_minor\":4500,\"channel\":\"web\",\"currency\":\"USD\",\"first_contact_channel\":\"web\",\"material_fields_basis\":\"effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3\",\"material_fields_changed\":0,\"payment_ref\":\"3263505bcea9d61c1ad802acb9cc86fe669d792112034c3a109b89d4bca41d47\",\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"rule_inputs_version\":4,\"spend_minor\":4500,\"taxonomy_version\":\"6\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500}}",
+      "combined_jcs_sha256": "11a6d95a28f799defc50fd0ca0df08fb42374d5f381d1f15a77054be28a31f9d",
+      "nonce_len": 64,
+      "nonce_lower_hex": true
+    },
+    {
+      "name": "verdict_with_received_history_and_rules_input",
+      "record_type": "verdict",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"151c305faa52fc4e3fa26aee44b29228b513017842c34d9c19661b3cc3f19445\",\"digest_alg\":\"SHA-256\",\"rel\":\"checks\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"card_commitment\":\"3d538c68c8d7d910d6c0b449259c7ae52c9266e57514c3f5fb713bc29fcc2dc5\",\"differences\":[{\"question\":\"safety\",\"rule\":\"rules_escalate\"}],\"judge\":{\"kind\":\"rules\"},\"options\":[\"hold\",\"proceed\"],\"received_history\":{\"alone_deny\":true,\"history_sha256\":[\"53f22b3aa075d642f62e99cbaf57724e19e573aa6e9ae07698dce39e5b9b81f3\"],\"input_sha256\":\"5b49bce9ab96a3a50cab297e1179f193d52b3e583c31967de5251f609ea7397a\"},\"result\":\"pause\",\"rules\":{\"checker_sha256\":\"8778441b325b7fc79c9536e78654a60befa33ddc45a7799840062a03ba72c755\",\"definition_digest\":\"b1254fe3a5c03108aba887658fa28d67b565cd6c4c74f702015ee773ecead61c\",\"findings\":[],\"history\":{\"acts\":0,\"complete\":true,\"days\":30},\"ruleset_id\":\"example-pack\",\"status\":\"evaluated\",\"tier\":\"not_stated\",\"verdict\":\"escalate\"},\"rules_input\":\"0adb62bbda9a5a913fd5e6540d1ce96673ed2ec0c981c0ecb2799c6bf06799e8\"}",
+      "combined_jcs_sha256": "47a7dfe9dacf6414c2cc243c38c2db86961fd79ba3340954200abcbc7be7cfcc",
+      "nonce_len": 64,
+      "nonce_lower_hex": true
+    },
+    {
+      "name": "counterparty_profile",
+      "record_type": "counterparty_profile",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"9b51bf5c3273ab5fd3a047b64e7731f55ab62d6ce599214aead9971cde588c39\",\"digest_alg\":\"SHA-256\",\"rel\":\"about\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{}",
+      "combined_jcs_sha256": "62146e1ab1666d5807b62e978738f57e9fcd2cc587999d2124461cac75772acf",
+      "nonce_empty": true
+    },
+    {
+      "name": "approval_confirm_limits_strips_ordered_representations",
+      "record_type": "approval",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"8897c27ecf276ca05d75f5b8f36875a22b52f2d4023b49efca9671617d21321c\",\"digest_alg\":\"SHA-256\",\"rel\":\"approves\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"approver\":\"user\",\"choice\":\"confirm_limits\",\"limits\":{\"new\":{\"allowed\":[\"offer\",\"commit\",\"share_contact\"]},\"previous\":{\"allowed\":[\"offer\",\"commit\"]}},\"proceed\":true,\"said_commitment\":\"5f003a165214ce193bffa863da09a5364319e6f101b5777236b6f9f45b42040b\"}",
+      "combined_jcs_sha256": "ef21c6fb378bf96151d5e7b63d7b06d07187112b68746d2689865fe7d4d797e7",
+      "nonce_len": 64,
+      "nonce_lower_hex": true
+    },
+    {
+      "name": "refuse_unsupported_type_baseline",
+      "error_kind": "ErrInput",
+      "error": "this step has no x-deal-v1 journal record (baseline)",
+      "safe_error": "this step has no x-deal-v1 journal record (baseline)"
+    },
+    {
+      "name": "refuse_unsupported_type_close",
+      "error_kind": "ErrInput",
+      "error": "this step has no x-deal-v1 journal record (close)",
+      "safe_error": "this step has no x-deal-v1 journal record (close)"
+    },
+    {
+      "name": "refuse_check_sealable_schema",
+      "error_kind": "ErrInput",
+      "error": "refusing to seal: the step does not fit the x-deal-v0 profile: /body/source: value \"invalid source\" does not match pattern \"^([a-z][a-z0-9_]{0,63}|[a-z0-9-]+(\\\\.[a-z0-9-]+)+\\\\.[a-z][a-z0-9_]{0,63})$\"",
+      "safe_error": "refusing to seal: the step does not fit the x-deal-v0 profile: /body/source: value \"invalid source\" does not match pattern \"^([a-z][a-z0-9_]{0,63}|[a-z0-9-]+(\\\\.[a-z0-9-]+)+\\\\.[a-z][a-z0-9_]{0,63})$\""
+    },
+    {
+      "name": "refuse_check_sealable_local_value_leak",
+      "error_kind": "ErrInput",
+      "error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device",
+      "safe_error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
+    },
+    {
+      "name": "refuse_seller_missing_nonce",
+      "error_kind": "ErrInput",
+      "error": "missing commitment nonce for seller_name",
+      "safe_error": "missing commitment nonce for seller_name"
+    }
+  ]
+}

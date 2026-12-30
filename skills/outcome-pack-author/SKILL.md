@@ -20,10 +20,18 @@ fix the source and compile again, never patch `compiled.json`, `axes.json` or a 
    `judge/report.sh` over a producer's own book) and the audit with
    [`weekly-blind-expert`](../weekly-blind-expert/SKILL.md). This skill judges nothing in prose.
 
-This is also the skill for two example packs, `eu-ai-act-obligations` (EU AI Act obligations) and
-`buzz-moderation-rules` (Buzz moderation rules, which names no judge yet). The
+This is also the skill for three example packs, `eu-ai-act-obligations` (EU AI Act obligations),
+`uk-fca-handbook-obligations` (UK FCA Handbook obligations) and `buzz-moderation-rules` (Buzz
+moderation rules, which names no judge yet). The
 [Outcome Pack quickstart](../../examples/quickstart/RUNBOOK.md) walks a whole run, from set-up to report, with the
-airline support outcomes pack and the EU AI Act obligations pack; it does not cover the Buzz pack.
+airline support outcomes pack and the EU AI Act obligations pack; it does not cover the FCA or the Buzz
+pack.
+
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
 
 ## Step 1: draft the source
 

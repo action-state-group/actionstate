@@ -300,7 +300,8 @@ func TestBothSidesLegsUnderTheMerchantOrderReadUnjoined(t *testing.T) {
 
 // The send-time recheck (#718/#723) holds in the after-paying mode: a
 // second card payment that the first puts over the cap is refused at
-// --sent, and fits again once the first failed (evidencebook#771).
+// --sent (evidencebook#771), and still is once the first is recorded as
+// failed, which counts and was not asked about (actionstate#3587).
 func TestARecheckHoldsForAPaymentRecordedAfterPaying(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
@@ -316,7 +317,7 @@ func TestARecheckHoldsForAPaymentRecordedAfterPaying(t *testing.T) {
 	dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", a, "--sent"}, sent...)...)
 	assert.Contains(t, v1Err(t, append([]string{"settle", "--deal", h.dealID, "--check", b, "--sent"}, sent...)...), "no longer passes")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", a, "--status", "failed", "--out", filepath.Join(t.TempDir(), "a.json"))
-	dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", b, "--sent"}, sent...)...)
+	assert.Contains(t, v1Err(t, append([]string{"settle", "--deal", h.dealID, "--check", b, "--sent"}, sent...)...), "was recorded as failed")
 }
 
 // A card checkout's shared copy is written: the merchant order reference's

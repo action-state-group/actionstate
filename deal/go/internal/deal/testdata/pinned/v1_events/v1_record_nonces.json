@@ -1,0 +1,38 @@
+{
+  "target": "deal/go/internal/deal.(*dealSession).v1Record (seeded Nonce bytes)",
+  "cryptotest_seed": 405401,
+  "cases": [
+    {
+      "name": "check_with_payment_ref",
+      "record_type": "check",
+      "nonce": "bbbfc6feebeb2008ef0add8541a3c5fe11723e57c0154dca2a6c2d399cc735f9",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"action\":\"pay\",\"action_class\":\"money.purchase\",\"amount_minor\":4500,\"channel\":\"web\",\"currency\":\"USD\",\"first_contact_channel\":\"web\",\"material_fields_basis\":\"effa16bb95192a3208f24daa127a4f0ac387095e139856b7ce390ebd96b772c3\",\"material_fields_changed\":0,\"payment_ref\":\"3263505bcea9d61c1ad802acb9cc86fe669d792112034c3a109b89d4bca41d47\",\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"rule_inputs_version\":4,\"spend_minor\":4500,\"taxonomy_version\":\"6\",\"terms\":{\"currency\":\"USD\",\"item\":\"example lamp\",\"price_minor\":4500}}",
+      "combined_jcs_sha256": "4938d1e34481f848eb8cd8bce56226384cd4ace54af36d468e8299c52a752c05"
+    },
+    {
+      "name": "verdict_with_received_history_and_rules_input",
+      "record_type": "verdict",
+      "nonce": "7861a04ba9c3e1cfd060836c3bdd9893836e4303083fc469aa5054ca1508c4ae",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"151c305faa52fc4e3fa26aee44b29228b513017842c34d9c19661b3cc3f19445\",\"digest_alg\":\"SHA-256\",\"rel\":\"checks\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"card_commitment\":\"3d538c68c8d7d910d6c0b449259c7ae52c9266e57514c3f5fb713bc29fcc2dc5\",\"differences\":[{\"question\":\"safety\",\"rule\":\"rules_escalate\"}],\"judge\":{\"kind\":\"rules\"},\"options\":[\"hold\",\"proceed\"],\"received_history\":{\"alone_deny\":true,\"history_sha256\":[\"53f22b3aa075d642f62e99cbaf57724e19e573aa6e9ae07698dce39e5b9b81f3\"],\"input_sha256\":\"5b49bce9ab96a3a50cab297e1179f193d52b3e583c31967de5251f609ea7397a\"},\"result\":\"pause\",\"rules\":{\"checker_sha256\":\"8778441b325b7fc79c9536e78654a60befa33ddc45a7799840062a03ba72c755\",\"definition_digest\":\"b1254fe3a5c03108aba887658fa28d67b565cd6c4c74f702015ee773ecead61c\",\"findings\":[],\"history\":{\"acts\":0,\"complete\":true,\"days\":30},\"ruleset_id\":\"example-pack\",\"status\":\"evaluated\",\"tier\":\"not_stated\",\"verdict\":\"escalate\"},\"rules_input\":\"0adb62bbda9a5a913fd5e6540d1ce96673ed2ec0c981c0ecb2799c6bf06799e8\"}",
+      "combined_jcs_sha256": "7c06103fd33d4259c5255691db56af7ee61e5684c1ebfa46ebe6c06ecbe1b2e7"
+    },
+    {
+      "name": "approval_confirm_limits_strips_ordered_representations",
+      "record_type": "approval",
+      "nonce": "b079bcd7027213ca7bd6b69082ffd8a4e092c3d23e94c109b70970492071f1a2",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"},\"refs\":[{\"digest\":\"8897c27ecf276ca05d75f5b8f36875a22b52f2d4023b49efca9671617d21321c\",\"digest_alg\":\"SHA-256\",\"rel\":\"approves\",\"type\":\"deal-record\"}]}",
+      "body_jcs": "{\"approver\":\"user\",\"choice\":\"confirm_limits\",\"limits\":{\"new\":{\"allowed\":[\"offer\",\"commit\",\"share_contact\"]},\"previous\":{\"allowed\":[\"offer\",\"commit\"]}},\"proceed\":true,\"said_commitment\":\"5f003a165214ce193bffa863da09a5364319e6f101b5777236b6f9f45b42040b\"}",
+      "combined_jcs_sha256": "14019cbf595cc7cb6a05161cd888da008eba873f40e79df4dfaed60abbfa824d"
+    },
+    {
+      "name": "intent_no_nonce",
+      "record_type": "intent",
+      "nonce": "",
+      "block_jcs": "{\"commit_alg\":\"sha256-jcs-nonce256\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}}",
+      "body_jcs": "{\"allowed\":[\"pay\"],\"max_total_minor\":5000,\"party_role\":\"buyer\",\"seller\":{\"domain_commitment\":\"7e910de0a8b5c7bcfe701d171dbda0f3cc13eac9a6fa2d259e2d2e362cdf544f\",\"key\":\"c241a4bd1365b65ea0d07c8cb377cfaf2abffd13b96c360c08d11ac7f3a663b7\",\"name_commitment\":\"60614c24074939dbd07b6b3819f9b6a0b20b30cd67c09a4d2c31346c576042be\"},\"verbatim_commitment\":\"3879be74e2f6893637a81e616101c128ea694b15e664ddd2af4a9d649b65cd42\"}",
+      "combined_jcs_sha256": "4aa094010eb083c0b0ebb6e338f8fb875cb4a344e608ba1daebbc22a8123b1ad"
+    }
+  ]
+}

@@ -1120,7 +1120,7 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 	// The question takes the facts line's unit: the amount reads as the
 	// limit beside it does (#2868).
 	ask.Question = resolveBitcoinBeside(ask.Question, ask.Facts)
-	return resolveBitcoinAsk(ask)
+	return maskAccountAsk(accountMask(w, state, snap, events), resolveBitcoinAsk(ask))
 }
 
 // markedCheckCard is checkCard with its Lightning amounts still marked.
@@ -1247,7 +1247,11 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if sameAt != "" && repeatsSameAmount(r) {
 		repeatHere = repeatHereLine(w, money(*snap.AmountMinor), sameAt)
 	}
-	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, r.Picked, true), unnamed: pickedWords(r, r.Unattributed, false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	ask.Why = cardWhy(w, r, snap, cardFacts{paidHere: paidHere, repeatHere: repeatHere, amountActedHere: actedInThisDeal(state, snap, currency, events), alsoStop: stops, denial: denial, denialFigure: denialFigure(r.Rules, floor, money, saidElsewhere), soldOnce: soldOnce, soldOnceAlone: soldOnceAlone, owed: &ruleLines, notAsked: notAskedWords(w, r, state, snap, terms), limitShown: limitShown(state, snap, r, terms, sameCur, broken), brokenLimit: broken, withinCap: withinCap(state, snap, r, sameCur, broken, limitMoney), limit: limit, floor: floor, picked: pickedWords(r, withoutTestPick(state, r.Picked), true), unnamed: pickedWords(r, withoutTestPick(state, r.Unattributed), false), told: disclosureWords(w, told), payee: payee, seller: seller, askedOver: askedOver, acceptanceOld: acceptanceOld, acceptanceRefused: acceptanceRefused})
+	if len(ask.Why) == 0 && state.shopSaysTest && pickPausedOn(r, fieldTestPayment) {
+		// Nothing else paused the check: the shop's word is then the reason too.
+		ask.Why = []string{capitalized(w.Line("card.facts.test_payment", nil)) + "."}
+	}
 	// What the shop gave (a delivery date, a refund policy link) is on the card whether or not it paused
 	// the check: beside the reasons when it is one, else as the good-to-know line.
 	ask.GoodToKnow = cardGoodToKnow(w, r, strings.TrimSpace(state.intent.Asked.Item) != "")
@@ -1572,14 +1576,20 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
 	recourse = recourse.onItsRail()
+	// Said as the shop's word, beside the rail the rules read: this device
+	// cannot know it, and records no other payment (dealapi's holdToTest).
+	if state.shopSaysTest {
+		parts = append(parts, w.Line("card.facts.test_payment", nil))
+	}
 	// A sealed rail "simulated" says so in plain words: no money moves
 	// (evidencebook#1686; u260, u321). x402 is named with what it is. A
 	// missing rail says nothing, so it never reads as a real rail.
-	switch rail := normRail(recourse.Rail); rail {
-	case "":
-	case "simulated":
+	// A test names no rail either: "no real money moves" is what matters.
+	switch rail := normRail(recourse.Rail); {
+	case rail == "", state.shopSaysTest:
+	case rail == "simulated":
 		parts = append(parts, w.Line("card.facts.simulated", nil))
-	case "x402":
+	case rail == "x402":
 		parts = append(parts, w.Line("card.facts.by.x402", nil))
 	default:
 		parts = append(parts, w.Line("card.facts.by", cli.V{"rail": railName(recourse.Rail)}))

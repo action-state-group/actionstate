@@ -45,6 +45,33 @@ var businessPacks = map[string]string{
 	"asg/admission_business/1.0.0": "2e7c3e994fc307934d3ee35511dbb45e3486402d7f4a5a457c6095c60b2285e3",
 }
 
+// sellerPacks are the admission packs a seller weighs a buyer with
+// (actionstate#3586), id to published digest, and sellerCardRows the card's
+// words for their rows.
+var sellerPacks = map[string]string{
+	"asg/admission_seller/1.0.0": "773eb608dc2553c3f461bf567f0941cb389699c1b7029cbdeda4297ea6e15c16",
+}
+
+var sellerCardRows = map[string]string{
+	"deny-list":            "The buyer is not on your deny list.",
+	"adverse-adjudication": "No ruling in your own records went against the buyer in the last 180 days.",
+	"no-conflicting-deal":  "You have no deal with the buyer where your records and the buyer's disagree.",
+	"card-verified":        "If the buyer shows a History card, the card verifies.",
+	"card-fresh":           "If the buyer shows a History card, a witness you trust time-stamped their records behind it at most 7 days before the order.",
+	"disputes-against":     "If the buyer shows a History card, no dispute raised against them was decided against them.",
+	"claims-open":          "If the buyer shows a History card, at most 2 disputes they raised are still open.",
+	"claims-lost":          "If the buyer shows a History card, at most 2 disputes they raised were decided against them.",
+	"card-history": "A card lifts the limit only when it shows history. A card that shows none counts as no card. " +
+		"History here is at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, " +
+		"with at most 1 in 10 of them not held.",
+}
+
+func isSellerPack(p *admission.Pack) bool { _, ok := sellerPacks[p.ID]; return ok }
+
+func isSellerDigest(digest string) bool {
+	return slices.Contains(slices.Collect(maps.Values(sellerPacks)), digest)
+}
+
 // retailPackPrefix and businessPackPrefix are the id families of those packs.
 const (
 	retailPackPrefix   = "asg/admission_retail/"
@@ -63,7 +90,7 @@ func isBusinessDigest(digest string) bool {
 // isRetailDigest is whether digest is one of the admission packs', the
 // retail or the business rules, that this plugin embeds.
 func isRetailDigest(digest string) bool {
-	return isBusinessDigest(digest) || slices.Contains(slices.Collect(maps.Values(retailPacks)), digest)
+	return isBusinessDigest(digest) || isSellerDigest(digest) || slices.Contains(slices.Collect(maps.Values(retailPacks)), digest)
 }
 
 // Action names of the pack records in the check log.
@@ -116,6 +143,9 @@ func retailPackOf(raw []byte) (*admission.Pack, error) {
 	if !ok {
 		want, ok = businessPacks[p.ID]
 	}
+	if !ok {
+		want, ok = sellerPacks[p.ID]
+	}
 	switch {
 	case !ok && (strings.HasPrefix(p.ID, retailPackPrefix) || strings.HasPrefix(p.ID, businessPackPrefix)):
 		return nil, cli.InputError("--pack names " + p.ID + ", a pack this plugin does not carry: update capsulectl-deal")
@@ -128,6 +158,9 @@ func retailPackOf(raw []byte) (*admission.Pack, error) {
 	words := retailCardRows
 	if isBusinessPack(p) {
 		words = businessCardRows
+	}
+	if isSellerPack(p) {
+		words = sellerCardRows
 	}
 	for _, r := range p.Rows {
 		if _, ok := words[r.ID]; !ok {
@@ -163,6 +196,9 @@ var retailCardRows = map[string]string{
 func retailPackCard(p *admission.Pack) string {
 	if isBusinessPack(p) {
 		return businessPackCard(p)
+	}
+	if isSellerPack(p) {
+		return approvalRequest(p).Card
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "Approve the shopping rules %s?\n", p.ID)
@@ -203,20 +239,209 @@ func businessPackCard(p *admission.Pack) string {
 	return b.String()
 }
 
+// sellerAmounts are the three order sizes a shop sets when it approves a
+// selling pack, each as the decade a tier holds: decade d admits an order
+// under 10^(d+1) dollars. missed is for a buyer who misses a rule, noCard
+// for one with no card, card for one whose card passes every card rule.
+type sellerAmounts struct{ missed, noCard, card int }
+
+// sellerStart are the values a shop starts from: under $10, $1,000, $10,000.
+var sellerStart = sellerAmounts{missed: 0, noCard: 2, card: 3}
+
+// sellerDecades bounds what a shop can set: under $10 to under $1,000,000,000.
+const sellerDecades = 9
+
+// dollars says the size a decade admits orders under.
+func dollars(decade int) string {
+	digits := "1" + strings.Repeat("0", decade+1)
+	for i := len(digits) - 3; i > 0; i -= 3 {
+		digits = digits[:i] + "," + digits[i:]
+	}
+	return "$" + digits
+}
+
+// sellerAmountsOf reads the three flags, each a power of ten of dollars from
+// 10 up, each larger than the one before.
+func sellerAmountsOf(c *cobra.Command) (sellerAmounts, bool, error) {
+	a, set := sellerStart, false
+	for _, f := range []struct {
+		name string
+		to   *int
+	}{{"under-missed", &a.missed}, {"under-no-card", &a.noCard}, {"under-card", &a.card}} {
+		if !c.Flags().Changed(f.name) {
+			continue
+		}
+		set = true
+		v, _ := c.Flags().GetString(f.name)
+		d := len(v) - 2
+		if d < 0 || d >= sellerDecades || v != "1"+strings.Repeat("0", d+1) {
+			return a, set, cli.InputError("--" + f.name + " is a number of dollars that is a power of ten: 10, 100, 1000 and so on")
+		}
+		*f.to = d
+	}
+	if a.missed >= a.noCard || a.noCard >= a.card {
+		return a, set, cli.InputError("--under-missed, --under-no-card and --under-card must each be larger than the one before")
+	}
+	return a, set, nil
+}
+
+func addSellerAmountFlags(cmd *cobra.Command) {
+	cmd.Flags().String("under-missed", "10", "Selling pack only: a buyer who misses a rule is allowed orders under this many `DOLLARS`")
+	cmd.Flags().String("under-no-card", "1000", "Selling pack only: a buyer with no card is allowed orders under this many `DOLLARS`")
+	cmd.Flags().String("under-card", "10000", "Selling pack only: a buyer whose card passes every card rule is allowed orders under this many `DOLLARS`")
+}
+
+// withAmounts is the published pack in packBytes holding the shop's sizes:
+// the same pack id, digest and rows, with its two tiers and its one lift set.
+func withAmounts(packBytes []byte, a sellerAmounts) (*admission.Pack, error) {
+	p, err := retailPackOf(packBytes)
+	if err != nil {
+		return nil, err
+	}
+	p.Tiers[0].MaxDecade = map[string]int{"USD": a.missed}
+	p.Tiers[1].MaxDecade = map[string]int{"USD": a.noCard}
+	for i := range p.Rows {
+		if l := p.Rows[i].Lift; l != nil {
+			p.Rows[i].Lift = &admission.Lift{Tier: l.Tier, MaxDecade: map[string]int{"USD": a.card}}
+		}
+	}
+	return p, nil
+}
+
+// amountFlags is what the command that seals a selling pack's signed answer
+// must repeat: the answer covers the amounts, so they are given again.
+func amountFlags(p *admission.Pack, a sellerAmounts) string {
+	if !isSellerPack(p) || a == sellerStart {
+		return ""
+	}
+	given := func(decade int) string { return strings.NewReplacer("$", "", ",", "").Replace(dollars(decade)) }
+	return ", adding --under-missed " + given(a.missed) + " --under-no-card " + given(a.noCard) + " --under-card " + given(a.card)
+}
+
+// builtInLine is the built-in wording of key, for text a person signs: it
+// does not change with a wording pack pinned on the profile. It panics on a
+// key the built-in pack does not hold: a person would otherwise sign a page
+// with a blank line where the sentence stands.
+func builtInLine(key string) string {
+	var pack struct {
+		Entries map[string]json.RawMessage `json:"entries"`
+	}
+	var line string
+	if json.Unmarshal(dealWordingBytes, &pack) != nil || json.Unmarshal(pack.Entries[key], &line) != nil || line == "" {
+		panic("capsulectl-deal: the built-in wording has no line " + key)
+	}
+	return line
+}
+
+// sellerTerms are what a shop's person approves of a selling pack beside the
+// pack: the sizes they set and the witnesses whose time they take.
+type sellerTerms struct {
+	amounts   sellerAmounts
+	witnesses [][2]string
+}
+
+// sellerWitnesses are the witnesses a card may be time-stamped by: the one
+// this build ships and the ones the person's profile pins.
+func sellerWitnesses(p cli.Profile) ([][2]string, error) {
+	pins, err := pinnedWitnessPins(p)
+	if err != nil {
+		return nil, err
+	}
+	out := [][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}
+	for _, pin := range pins {
+		if !slices.Contains(out, pin) {
+			out = append(out, pin)
+		}
+	}
+	return out, nil
+}
+
+// sellerPackCard is retailPackCard for a selling pack on the terms approved.
+func sellerPackCard(p *admission.Pack, t sellerTerms) string {
+	a := t.amounts
+	var b strings.Builder
+	fmt.Fprintf(&b, "Approve the selling rules %s?\n", p.ID)
+	b.WriteString("Once approved, your agent may take an order from a buyer under these rules, until you withdraw them:\n")
+	for _, r := range p.Rows {
+		// What a card must be to count is said once, below.
+		if r.ID != "card-verified" && r.ID != "card-fresh" && r.ID != "card-history" {
+			fmt.Fprintf(&b, "- %s\n", sellerCardRows[r.ID])
+		}
+	}
+	b.WriteString("A buyer's History card counts only if it can be read, verifies, is tied to them, says how their disputes ended and which claims they raised, and was time-stamped by a witness you trust at most 7 days before the order. Any other card counts as no card, and the reason is printed.\n")
+	b.WriteString(builtInLine("disputes.taken_in_only") + "\n")
+	b.WriteString(sellerCardRows["card-history"] + "\n")
+	// The example holds only where a 5,000 USD order needs a card and a card
+	// can allow it.
+	if a.noCard < 3 && a.card >= 3 {
+		b.WriteString("An order of 5,000 USD needs 3 deals that are all from 100 to 999 USD, or all in one higher class, such as 1,000 to 9,999 USD.\n")
+	}
+	fmt.Fprintf(&b, "A card never lifts an order of %s or more.\n", dollars(a.card))
+	names := make([]string, len(t.witnesses))
+	for i, w := range t.witnesses {
+		names[i] = w[0]
+	}
+	fmt.Fprintf(&b, "Witnesses you trust: %s (the one shipped with this version always counts; another counts only if your profile pins it and you then approve these rules anew with your signed answer).\n", strings.Join(names, ", "))
+	b.WriteString("A buyer on your deny list, or with a ruling against them in your own records, is not allowed.\n")
+	fmt.Fprintf(&b, "Your amounts, which you set here: with no card, an order under %s is allowed; with a card that passes every rule above, under %s; if any other rule above is not met, or could not be checked, under %s.\n", dollars(a.noCard), dollars(a.card), dollars(a.missed))
+	b.WriteString("Each amount is 10, 100, 1,000 or a further step of ten, and nothing between.\n")
+	b.WriteString("These are starting values that you may change by withdrawing these rules and approving them again. Action State sets no reward and no score.\n")
+	b.WriteString("A buyer may show no card. They then get the no-card amount, whatever their history elsewhere.\n")
+	b.WriteString("An order priced in another currency than dollars is not allowed.")
+	return b.String()
+}
+
+// approvalShape is what a person approves. Its JSON bytes are what the signed
+// answer binds, so the fields stay in the order of their names.
+type approvalShape struct {
+	Card       string `json:"card"`
+	PackDigest string `json:"pack_digest"`
+	PackID     string `json:"pack_id"`
+	Witnesses  []any  `json:"witnesses,omitzero"`
+}
+
+func approvalRequest(p *admission.Pack) approvalShape {
+	return approvalRequestAt(p, sellerTerms{amounts: sellerStart, witnesses: [][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}})
+}
+
+// approvalRequestAt is approvalRequest on the terms a shop approves, which
+// only a selling pack's has: the card says them, and the request carries the
+// witnesses' keys, so a later change of witnesses changes neither.
+func approvalRequestAt(p *admission.Pack, t sellerTerms) approvalShape {
+	if !isSellerPack(p) {
+		return approvalShape{PackID: p.ID, PackDigest: p.Digest, Card: retailPackCard(p)}
+	}
+	witnesses := make([]any, len(t.witnesses))
+	for i, w := range t.witnesses {
+		witnesses[i] = []any{w[0], w[1]}
+	}
+	return approvalShape{PackID: p.ID, PackDigest: p.Digest, Card: sellerPackCard(p, t), Witnesses: witnesses}
+}
+
+// recordedWitnesses are the witnesses an approval record names.
+func recordedWitnesses(e packEntry) [][2]string {
+	rows, _ := e.payload["witnesses"].([]any)
+	var out [][2]string
+	for _, row := range rows {
+		if pair, ok := row.([]any); ok && len(pair) == 2 {
+			url, _ := pair[0].(string)
+			key, _ := pair[1].(string)
+			out = append(out, [2]string{url, key})
+		}
+	}
+	return out
+}
+
 // packActionDigest is the action digest a person's answer binds: the request
 // to approve (or to take a shop off the deny list), committing to the pack's
 // id and digest and the card's text. It names no command line, working
 // directory or program, so every later read computes it again from the pack.
-func packActionDigest(name string, request map[string]any) (string, []byte, error) {
+func packActionDigest(name string, request any) (string, []byte, error) {
 	body, err := json.Marshal(request)
 	if err != nil {
 		return "", nil, err
 	}
 	return cli.CheckActionDigest(name, "sha256:"+gateSHA256Hex(body), []string{name}, "", "", body), body, nil
-}
-
-func approvalRequest(p *admission.Pack) map[string]any {
-	return map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": retailPackCard(p)}
 }
 
 // packChecker is the session's cli.Checker over the check log. A profile with
@@ -375,9 +600,35 @@ func personAnswered(checker cli.Checker, e packEntry, actionDigest string) error
 // record id, "" when none. An approval stands while the person's answer it
 // rests on verifies and no withdrawal names it.
 func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker, entries []packEntry, p *admission.Pack) (string, error) {
-	digest, _, err := packActionDigest(packActionApprove, approvalRequest(p))
-	if err != nil {
-		return "", err
+	id, _, err := s.standingApprovalAt(ctx, checker, entries, p)
+	return id, err
+}
+
+// standingApprovalAt is standingApproval with the terms the approval was
+// signed on: the witnesses its record names, and whichever sizes make its
+// signed request.
+func (s *dealSession) standingApprovalAt(ctx context.Context, checker cli.Checker, entries []packEntry, p *admission.Pack) (string, sellerTerms, error) {
+	none := sellerTerms{amounts: sellerStart}
+	termsOf := func(e packEntry) (sellerTerms, bool, error) {
+		asked := []sellerTerms{none}
+		if isSellerPack(p) {
+			asked = nil
+			witnesses := recordedWitnesses(e)
+			for missed := range sellerDecades {
+				for noCard := missed + 1; noCard < sellerDecades; noCard++ {
+					for card := noCard + 1; card < sellerDecades; card++ {
+						asked = append(asked, sellerTerms{sellerAmounts{missed, noCard, card}, witnesses})
+					}
+				}
+			}
+		}
+		for _, t := range asked {
+			digest, _, err := packActionDigest(packActionApprove, approvalRequestAt(p, t))
+			if err != nil || digest == e.str("action_digest") {
+				return t, err == nil, err
+			}
+		}
+		return none, false, nil
 	}
 	withdrawn := map[string]bool{}
 	for _, e := range entries {
@@ -389,17 +640,23 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		if e.str("action_name") != packActionApprove || e.str("pack_digest") != p.Digest || withdrawn[e.id] {
 			continue
 		}
-		if e.str("action_digest") != digest {
+		terms, ours, err := termsOf(e)
+		if err != nil {
+			return "", none, err
+		}
+		if !ours {
 			continue
 		}
+		digest := e.str("action_digest")
 		if e.str("decision") == decisionChatYes { // no signature to read: the agent's own record of the person's yes
 			// It counts only while no approver key of the person is pinned, and never again once the
 			// book holds a signed answer of the person after it (a signed approval or removal): a person
 			// who used their key asked for more, so nothing falls back to the weaker yes in silence.
 			// A key pinned and later removed with nothing signed in between leaves the book as it was:
 			// the chat yes counts again then, and the doc says so.
-			if _, ok := e.payload["chat_yes"].(map[string]any); ok && !personKeyPinned(checker) && !signedAfter(entries, e.pos) {
-				return e.id, nil
+			shipped := !isSellerPack(p) || slices.Equal(terms.witnesses, chatWitnesses())
+			if _, ok := e.payload["chat_yes"].(map[string]any); ok && shipped && !personKeyPinned(checker) && !signedAfter(entries, e.pos) {
+				return e.id, terms, nil
 			}
 			continue
 		}
@@ -412,9 +669,9 @@ func (s *dealSession) standingApproval(ctx context.Context, checker cli.Checker,
 		if err := personAnswered(checker, e, digest); err != nil {
 			continue
 		}
-		return e.id, nil
+		return e.id, terms, nil
 	}
-	return "", nil
+	return "", none, nil
 }
 
 // askedBeforeWithdrawal is whether the request answerID names is missing
@@ -579,8 +836,20 @@ of a pack that already has one standing prints it and seals nothing.`,
 			if err != nil {
 				return err
 			}
+			amounts, amountsSet, err := sellerAmountsOf(c)
+			if err != nil {
+				return err
+			}
+			if amountsSet && !isSellerPack(p) {
+				return cli.InputError("--under-missed, --under-no-card and --under-card are a selling pack's")
+			}
 			approvalPath, _ := c.Flags().GetString("approval")
 			chatYes, _ := c.Flags().GetString("chat-yes")
+			// Nothing signed ties a yes in chat to the page shown, so the
+			// amounts it was said to are stated, never assumed.
+			if chatYes != "" && isSellerPack(p) && !(c.Flags().Changed("under-missed") && c.Flags().Changed("under-no-card") && c.Flags().Changed("under-card")) {
+				return cli.InputError("a yes in chat to selling rules is missing amounts: --under-missed, --under-no-card and --under-card, as the person was shown them")
+			}
 			if chatYes != "" && approvalPath != "" {
 				return cli.InputError("--chat-yes and --approval are two ways to approve: give one")
 			}
@@ -589,14 +858,14 @@ of a pack that already has one standing prints it and seals nothing.`,
 					return cli.InputError("--show-card only shows the card: give it alone")
 				}
 				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-					return s.packShowCard(ctx, c, p)
+					return s.packShowCard(ctx, c, p, amounts)
 				})
 			}
 			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				if chatYes != "" {
-					return s.packApproveByChat(ctx, c, p, chatYes)
+					return s.packApproveByChat(ctx, c, p, amounts, amountsSet, chatYes)
 				}
-				return s.packApprove(ctx, c, p, approvalPath)
+				return s.packApprove(ctx, c, p, amounts, amountsSet, approvalPath)
 			})
 		},
 	}
@@ -604,6 +873,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
 	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
 	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
+	addSellerAmountFlags(cmd)
 	return cmd
 }
 
@@ -655,20 +925,35 @@ func chatYesReceipt(own bool, date string) string {
 const chatYesRefusal = "this profile has an approver key pinned, so the retail rules are approved with the person's signed answer, not a yes in chat: " +
 	"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
 
+// chatWitnesses are the witnesses a yes in chat approves: the one this build
+// ships and no other. Nothing signed ties that yes to the page that was shown,
+// so a witness pinned in the profile takes the person's signed answer.
+func chatWitnesses() [][2]string {
+	return [][2]string{{DealDefaultWitness, DealDefaultWitnessKey}}
+}
+
 // packShowCard prints the card the person approves and says whether a yes in chat can approve it on
 // this profile (no approver key of the person pinned). It seals nothing; the agent shows the card,
 // and only the person's own yes to that text goes to --chat-yes.
-func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack) error {
+func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts) error {
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": approvalRequest(p)["card"], "chat_yes": !personKeyPinned(checker)}
-	if entries, err := s.packEntries(ctx, checker); err == nil {
-		if id, err := s.standingApproval(ctx, checker, entries, p); err == nil && id != "" {
-			out["approval"], out["note"] = id, "this pack is already approved"
+	terms := sellerTerms{a, chatWitnesses()}
+	if personKeyPinned(checker) {
+		if terms.witnesses, err = sellerWitnesses(s.p); err != nil {
+			return err
 		}
 	}
+	out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "chat_yes": !personKeyPinned(checker)}
+	if entries, err := s.packEntries(ctx, checker); err == nil {
+		// Once approved, the page is the one in force, not one that could be asked now.
+		if id, standing, err := s.standingApprovalAt(ctx, checker, entries, p); err == nil && id != "" {
+			out["approval"], out["note"], terms = id, "this pack is already approved", standing
+		}
+	}
+	out["card"] = approvalRequestAt(p, terms).Card
 	return cli.Output(c, out)
 }
 
@@ -676,7 +961,7 @@ func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *adm
 // yes in chat, which the agent records (decisionChatYes). It exists only where
 // no approver key of the person is pinned; it approves this pack's request
 // and nothing else: the deny list and held payments read only signed answers.
-func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p *admission.Pack, words string) error {
+func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, words string) error {
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -688,12 +973,15 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 	if err != nil {
 		return err
 	}
-	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+	if id, standing, err := s.standingApprovalAt(ctx, checker, entries, p); err != nil {
 		return err
 	} else if id != "" {
+		if amountsSet && standing.amounts != a {
+			return cli.InputError("this pack is approved with other amounts: withdraw it with `deal pack withdraw --pack PACK`, then approve it with the new ones")
+		}
 		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
 	}
-	request := approvalRequest(p)
+	request := approvalRequestAt(p, sellerTerms{a, chatWitnesses()})
 	actionDigest, _, err := packActionDigest(packActionApprove, request)
 	if err != nil {
 		return err
@@ -703,8 +991,11 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 	// no other record or shared copy repeats them (the admission names only the
 	// record's id).
 	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
-		"card": request["card"], "decision": decisionChatYes, "ran": true, "check": "chat_yes",
+		"card": request.Card, "decision": decisionChatYes, "ran": true, "check": "chat_yes",
 		"chat_yes": map[string]any{"words": words, "at": at.Format(time.RFC3339), "recorded_by": "agent", "signed_by_person": false}}
+	if w := request.Witnesses; w != nil {
+		record["witnesses"] = w
+	}
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
 	if err != nil {
 		return err
@@ -713,7 +1004,7 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		"note": chatYesReceipt(true, chatYesDay(true, at))})
 }
 
-func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, approvalPath string) error {
+func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, approvalPath string) error {
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -728,24 +1019,34 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 	if err != nil {
 		return err
 	}
-	if id, err := s.standingApproval(ctx, checker, entries, p); err != nil {
+	if id, standing, err := s.standingApprovalAt(ctx, checker, entries, p); err != nil {
 		return err
 	} else if id != "" {
+		if amountsSet && standing.amounts != a {
+			return cli.InputError("this pack is approved with other amounts: withdraw it with `deal pack withdraw --pack PACK`, then approve it with the new ones")
+		}
 		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
 	}
-	request := approvalRequest(p)
+	witnesses, err := sellerWitnesses(s.p)
+	if err != nil {
+		return err
+	}
+	request := approvalRequestAt(p, sellerTerms{a, witnesses})
 	actionDigest, _, err := packActionDigest(packActionApprove, request)
 	if err != nil {
 		return err
 	}
 	record := map[string]any{"action_name": packActionApprove, "action_digest": actionDigest, "pack_id": p.ID, "pack_digest": p.Digest,
-		"card": request["card"]}
+		"card": request.Card}
+	if w := request.Witnesses; w != nil {
+		record["witnesses"] = w
+	}
 	if approvalPath == "" {
-		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request["card"].(string))
+		answerID, err := s.sealAskHuman(ctx, checker, actionDigest, "approve_pack", request.Card)
 		if err != nil {
 			return err
 		}
-		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": request["card"], "answer_capsule_id": answerID, "next": packApproveNext}
+		out := map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "card": request.Card, "answer_capsule_id": answerID, "next": packApproveNext + amountFlags(p, a)}
 		if rec, gerr := checker.Log.Get(ctx, answerID); gerr == nil {
 			out["check_answer"] = rec
 		}

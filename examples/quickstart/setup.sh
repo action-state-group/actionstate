@@ -37,6 +37,7 @@ CONTINUED=0
 SCRIPT_SOURCE=${BASH_SOURCE[0]:-}  # non-empty only when read from a script file (empty when piped to bash via stdin)
 RETRY_ENV=  # QUICKSTART_REF, QUICKSTART_DIR and QUICKSTART_SETUP_MAIN as set now, each "NAME=value " to put before the command
 RETRY=  # retry command as a shell reads it back: what the older-Python stop tells a person to run again
+UV_RETRY=  # the same without Homebrew or admin rights
 
 say() { printf '%s\n' "$*"; }
 # repo_id <url>: github.com/<owner>/<name> for the HTTPS and SSH spellings of a GitHub repository, so they compare
@@ -64,7 +65,8 @@ prerequisites() {
   done
   # jevals 0.1.4 needs Python 3.10 or later
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1 \
-    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: $RETRY"
+    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: $RETRY
+Without Homebrew or admin rights, this installs Python 3.12 in your own folder with uv and runs the set-up again: $UV_RETRY"
   python3 -c 'import venv, ensurepip' >/dev/null 2>&1 \
     || stop "python3 cannot make a virtual environment (its venv module is missing). Install it (on Debian or Ubuntu: sudo apt install python3-venv), then run this again."
 }
@@ -211,10 +213,21 @@ main() {
   if [ "$#" -gt 0 ]; then
     retry_args=$(printf ' %q' "$@")
   fi
+  # Two ways to a newer Python: Homebrew's, and uv's, which needs no admin rights (actionstate#4065).
+  local brew_path="PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\""
+  local uv="\"\$HOME/.local/bin/uv\""
+  local uv_get="curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=\"\$HOME/.local/bin\" sh && $uv python install 3.12 && py=\"\$($uv python find --managed-python 3.12)\" && "
+  local uv_path="PATH=\"\$(dirname \"\$py\"):\$PATH\""
+  local rest
   if [ -n "$SCRIPT_SOURCE" ] && [ -f "$SCRIPT_SOURCE" ] && [ -r "$SCRIPT_SOURCE" ]; then
-    RETRY="PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" ${RETRY_ENV}/bin/bash $(printf '%q' "$0")${retry_args}"
+    rest="${RETRY_ENV}/bin/bash $(printf '%q' "$0")${retry_args}"
+    RETRY="$brew_path $rest"
+    UV_RETRY="$uv_get$uv_path $rest"
   else
-    RETRY="f=\$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o \"\$f\" && PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" ${RETRY_ENV}/bin/bash \"\$f\"${retry_args}"
+    local get="f=\$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/actionstate/main/examples/quickstart/setup.sh -o \"\$f\" && "
+    rest="${RETRY_ENV}/bin/bash \"\$f\"${retry_args}"
+    RETRY="$get$brew_path $rest"
+    UV_RETRY="$uv_get$get$uv_path $rest"
   fi
   for arg in ${1+"$@"}; do
     case "$arg" in

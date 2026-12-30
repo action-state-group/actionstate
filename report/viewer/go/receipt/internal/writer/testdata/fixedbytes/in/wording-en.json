@@ -1,0 +1,20 @@
+{
+  "zz_unknown_member": {"keep": [[9007199254740993, -9007199254740993, 18446744073709551617, 123456789012345678901234567890, 2.50, 1e400, -0, -0.0, 1E+2, 0.1000, 5e-400]], "text": "q\" b\\ s\/ \b\f\n\r\t \u0000 \u0001 \u001f \u007f \u0041 \u00e9 \ud83e\uddad é 中 🦭 𝄞      <a href=\"x\">&amp;</a> </script>"},
+  "id": "example.fixedbytes.wording/v0",
+  "language": "en",
+  "entries": {
+    "z.last_first": "q\" b\\ s\/ \b\f\n\r\t \u0000 \u0001 \u001f \u007f \u0041 \u00e9 \ud83e\uddad é 中 🦭 𝄞      <a href=\"x\">&amp;</a> </script>",
+    "record.rung.two": "rung two é 🦭",
+    "a.first_last": "a",
+    "receipt_page.title": "page\u2028title",
+    "rung.book_witness.line": "witness",
+    "deal.proof.check": "proof <&>",
+    "deal.stamp.countersigned.filled_copy": "filled",
+    "deal.stamp.countersigned.partial_copy": "partial",
+    "deal.stamp.countersigned.other": "not on the page",
+    "record.rung.one": "rung one",
+    "": "empty key",
+    "key \u0001 \" é 🦭  ": "odd key"
+  },
+  "after_entries": null
+}

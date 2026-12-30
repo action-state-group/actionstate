@@ -15,6 +15,7 @@ package main
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 
@@ -32,7 +33,9 @@ func verdict(statement []byte) string {
 	if err != nil {
 		return err.Error()
 	}
-	if err := record.VerifySignature(); err != nil {
+	// ErrEarlierForm comes after every check passed: it names the draft -01
+	// claims form, which the readers here still take.
+	if err := record.VerifySignature(); err != nil && !errors.Is(err, checkpoint.ErrEarlierForm) {
 		return err.Error()
 	}
 	if _, ok := mmr.LeafCount(record.MMRSize); !ok {

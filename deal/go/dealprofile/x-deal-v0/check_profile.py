@@ -581,7 +581,8 @@ def _strings(v, path="$"):
     elif isinstance(v, dict):
         for k, x in v.items():
             yield f"{path}.<key>", k
-            yield from _strings(x, f"{path}.{k}")
+            # A name holding "." or "[" is bracketed, so it never reads as the path of a nested member.
+            yield from _strings(x, f'{path}["{k}"]' if "." in k or "[" in k else f"{path}.{k}")
     elif isinstance(v, list):
         for i, x in enumerate(v):
             yield from _strings(x, f"{path}[{i}]")
@@ -589,6 +590,24 @@ def _strings(v, path="$"):
 
 def _hide_model_refs(s):
     return _AT_TOKEN.sub(lambda m: "_" if _is_model_ref(m.group()) else m.group(), s)
+
+
+# A build's own version, and the other payment system's reference: a run of digits there is no phone number
+# (actionstate#4158). A path is matched whole, so a member of the same name elsewhere is scanned as free text.
+_VERSION_PATHS = frozenset({"$.x-deal-v0.producer.version", "$.x-deal-v1.producer.version", "$.producer.version", "$.block.producer.version"})
+_PAYMENT_REF_PATHS = frozenset({"$.body.payment_ref", "$.settlement.payment_ref.value"})
+# An identifier is one token; a telephone URI, or "tel" set straight before digits, is not one.
+_TELEPHONE = re.compile(r"[Tt][Ee][Ll][._:/#-]?[0-9]")
+_TOKEN = re.compile(r"[A-Za-z0-9._:/#-]+")
+
+
+def _is_identifier_at(path, s):
+    """Whether the phone test is not run over s: a build's version, or a payment reference that is plainly an
+    identifier, letters and digits mixed. Digits alone there are tested as anywhere else."""
+    if path in _VERSION_PATHS:
+        return True
+    return (path in _PAYMENT_REF_PATHS and _TOKEN.fullmatch(s) is not None and re.search(r"[A-Za-z]", s) is not None
+            and re.search(r"[0-9]", s) is not None and _TELEPHONE.match(s) is None)
 
 
 def stage_personal_data(rec, local_store_values=()):
@@ -602,7 +621,8 @@ def stage_personal_data(rec, local_store_values=()):
         # or file name (PROFILE.md section 8); one that starts before the "@" or runs past it is not.
         refs = [m.span() for m in _AT_TOKEN.finditer(s) if _is_model_ref(m.group())]
         nxt = 0
-        for m in _PHONE.finditer(unhashed):
+        phones = () if _is_identifier_at(path, s) else _PHONE.finditer(unhashed)
+        for m in phones:
             while nxt < len(refs) and refs[nxt][1] < m.end():
                 nxt += 1
             if nxt < len(refs) and refs[nxt][0] <= m.start() and m.end() <= refs[nxt][1]:

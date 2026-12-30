@@ -26,6 +26,34 @@ send each its file. A sale's listings and buyer threads were x-deal-v0 only,
 and no new one starts: a sale opened before goes on only through its buyer
 threads already open (see [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md)).
 
+## Deciding on the buyer's History card
+
+A seller can weigh a buyer with the published selling rules
+(`packs/admission-seller/compiled/pack-definition.json`). The user approves them
+once, as a buyer approves shopping rules: `capsulectl --profile deal deal pack
+approve --pack PACK`. They may set three amounts there, each a power of ten of
+dollars: `--under-missed` (10), `--under-no-card` (1000) and `--under-card`
+(10000). The order is: your offer, the buyer's agreement (kept with
+`deal receive`), then admission, then your agreement:
+
+```sh
+capsulectl --profile deal deal admit --deal ID --pack PACK \
+  --card CARD.json --card-anchor CARD.json.anchor.json
+```
+
+Leave out `--card` when the buyer showed none. A card counts only when the
+buyer's agreement ties it to them; one that is not tied is decided as no card,
+and the output says why. A card lifts the
+limit only when it shows history (the approval page says what counts); one that
+shows none counts as no card. Tell the user the verdict, the rules not met and the
+claims the card counts.
+
+Without an agent or a deal book, `capsulectl --profile deal deal admission
+check-card --pack PACK --amount 40 --card CARD.json --card-anchor
+CARD.json.anchor.json --buyer-agreement AGREEMENT.json` runs the card rules
+alone. It seals nothing, names the rules it could not check, and exits 0 when
+admitted, 7 when limited, 8 when refused.
+
 ## Where the user sells: payment received, and what was delivered
 
 - **What the user received** is a payee leg, sealed when the payment shows

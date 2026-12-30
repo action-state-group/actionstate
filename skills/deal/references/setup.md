@@ -56,6 +56,11 @@ their own machine, never yours:
    --signing-key-file person.key --operator me --namespace person --log cll
    --log-id person --trusted-key DEAL_PUBLIC_KEY --trusted-key
    PERSON_PUBLIC_KEY`, then `capsulectl store init --profile person`.
+
+   A deal store made with `--record-key ml-dsa-65` has an ML-DSA key, which
+   `--trusted-key` refuses. There, write `--trusted-cose-key DEAL_COSE_KEY` in
+   place of `--trusted-key DEAL_PUBLIC_KEY`, with the `cose_key` value of
+   `record-key.json` in the deal folder ([Record key](record-key.md)).
 3. Pin the check that runs before each payment, with their key as its
    approver. These three commands do it, with the key from step 1 in place of
    PERSON_PUBLIC_KEY. The first two write the pin's files and compute the
@@ -211,8 +216,8 @@ Tell the user, in one message, exactly what this does: their deal steps are
 sealed on this device; about every 5 minutes, whether or not anything happened, one
 checkpoint of hashes goes to the witness; the witness never sees content. The
 size of each send shows how many parts of their record changed since the one
-before, and each deal is its own part, so the witness can tell that something
-was recorded in those minutes, and roughly how many deals it touched, but not
+before, and each deal is one part or more, so the witness can tell that something
+was recorded in those minutes, and how many of their deals it touched, but not
 what it was. A few steps also add a stamp with its own
 time, off the schedule: agreeing a deal with someone who keeps signed records
 too, ruling on a dispute, and completing a purchase while the scheduled task

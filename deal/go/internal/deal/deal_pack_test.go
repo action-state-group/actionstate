@@ -285,3 +285,23 @@ func TestADenyWithANewIdentityIsSealed(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrRefused, out)
 	assert.Contains(t, out, `"verdict":"NO"`)
 }
+
+// The embedded selling pack ids and digests are the catalog's.
+func TestSellerPacksAreTheCatalogs(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "packs", "catalog.json"))
+	require.NoError(t, err)
+	var catalog struct {
+		Packs []struct {
+			PackID string `json:"id"`
+			Digest string `json:"definition_digest"`
+		} `json:"packs"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &catalog))
+	found := map[string]string{}
+	for _, p := range catalog.Packs {
+		if strings.HasPrefix(p.PackID, "asg/admission_seller/") {
+			found[p.PackID] = p.Digest
+		}
+	}
+	assert.Equal(t, found, sellerPacks, "every selling pack of the catalog is embedded, at its digest")
+}

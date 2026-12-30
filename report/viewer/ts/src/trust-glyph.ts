@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// The Action State ball as the page's trust glyph (capsule-viewer#1285): the one mark, in three states, that the
+// The Action State ball as the page's trust glyph (capsule-viewer#1285): the one mark, in three shapes, that the
 // trust line and each case card draw, and the seal character's posture that goes with it. The state is computed from
 // the trust facts only (the banner's state and the witness status), never from a business outcome, so a case that is
 // not met leaves the glyph as the evidence says.
@@ -10,13 +10,23 @@ import type { WitnessStatus } from "./report-provenance.js";
 export type TrustGlyphState =
   | "sealed"
   | "checked"
+  | "partial"
   | "incomplete"
   | "conflicting";
+
+/** The headline of an x-deal-v1 copy, never "Sealed" or "Checks passed" above the deal rules this page does not run (actionstate#4117, Sherlock's words). */
+export const DEAL_PARTIAL_HEADLINE = "Checked in part";
+
+/** The line under it, and the command it ends with, drawn in code style (actionstate#4117, Sherlock's words). */
+export const DEAL_PARTIAL_LINE =
+  "This page did not check whether the deal details follow the deal rules. To check that, run: ";
+export const DEAL_PARTIAL_COMMAND = "capsulectl deal verify --bundle <file>";
 
 /** What the glyph says in words, for the accessible name and the visible word beside it. */
 export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "Sealed",
   checked: "Checks passed",
+  partial: DEAL_PARTIAL_HEADLINE,
   incomplete: "Incomplete",
   conflicting: "Conflicting",
 };
@@ -25,11 +35,12 @@ export const TRUST_GLYPH_WORDS: Readonly<Record<TrustGlyphState, string>> = {
 export const TRUST_GLYPH_MOOD: Readonly<Record<TrustGlyphState, string>> = {
   sealed: "done",
   checked: "waiting",
+  partial: "waiting",
   incomplete: "waiting",
   conflicting: "not_as_agreed",
 };
 
-/** The limit line under "Checks passed" (actionstate#3418, Sherlock's words). */
+/** The limit line under "Checks passed", and under an x-deal-v1 copy's own line (actionstate#3418, Sherlock's words). */
 export const CHECKS_PASSED_LIMIT =
   "Not checked here: an outside witness. This file carries no witness receipt.";
 
@@ -38,7 +49,8 @@ export const CHECKS_PASSED_LIMIT =
  * conflicting. Where every check passed (the verdict is `valid`, the banner verified or incomplete only for want of a
  * witness, and nothing else left open): sealed when a witness check passed (a receipt in the file, or the holder's
  * verifier on this copy), "Checks passed" when the file carries no witness receipt. Everything else, a receipt carried
- * but not checked, an unsigned page, a refused file, is incomplete.
+ * but not checked, an unsigned page, a refused file, is incomplete. Where the file holds deal rules this page does not
+ * run (`dealRules`, an x-deal-v1 copy), what would be sealed or "Checks passed" is "Checked in part" (actionstate#4117).
  */
 export function trustGlyphState(facts: {
   readonly bannerState: string;
@@ -48,6 +60,8 @@ export function trustGlyphState(facts: {
   readonly verdict?: string;
   /** Something else is not checked: a refusal, records outside the checkpoint, a module that refused the file. */
   readonly open?: boolean;
+  /** The file is an x-deal-v1 copy, whose deal rules only capsulectl checks. */
+  readonly dealRules?: boolean;
 }): TrustGlyphState {
   if (facts.bannerState === "failed") return "conflicting";
   const passed =
@@ -55,9 +69,11 @@ export function trustGlyphState(facts: {
     (facts.bannerState === "verified" ||
       (facts.bannerState === "incomplete" && facts.verdict === "valid"));
   if (!passed) return "incomplete";
-  if (facts.witness === "verified" || facts.bookWitnessVerified === true)
-    return "sealed";
-  return facts.witness === "absent" ? "checked" : "incomplete";
+  const witnessed =
+    facts.witness === "verified" || facts.bookWitnessVerified === true;
+  if (!witnessed && facts.witness !== "absent") return "incomplete";
+  if (facts.dealRules === true) return "partial";
+  return witnessed ? "sealed" : "checked";
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -96,10 +112,12 @@ export function trustBall(
     "data-trust-glyph": state,
   }))
     svg.setAttribute(k, v);
-  // "Checks passed" is never the sealed ball: it is drawn as the open one (#3418).
+  // "Checks passed" and "Checked in part" are never the sealed ball: each is drawn as the open one (#3418, #4117).
   return drawn(
     doc,
-    ballShapes(state === "checked" ? "incomplete" : state),
+    ballShapes(
+      state === "checked" || state === "partial" ? "incomplete" : state,
+    ),
     svg,
   );
 }

@@ -18,7 +18,12 @@ import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import { SUBJECT_HISTORY_CSS } from "./subject-history.js";
-import { caseSetFrontCss, frontCss, scrollCss } from "./report-front-styles.js";
+import {
+  caseSetFrontCss,
+  countLinesCss,
+  frontCss,
+  scrollCss,
+} from "./report-front-styles.js";
 import { caseTilesCss } from "./case-tiles.js";
 import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
@@ -225,6 +230,7 @@ export const OUTCOME_REPORT_CSS =
   levelCss("oi") +
   legendCss("oi") +
   frontCss(".oi") +
+  countLinesCss(".oi") +
   scrollCss(".oi") +
   caseTilesCss(".oi") +
   SUBJECT_HISTORY_CSS +
@@ -320,7 +326,6 @@ ${S} .oi table.rules td.n .nof{white-space: nowrap;}
   ${S} tr.rule td[data-column] :is(.convs, .conv-row, details, .cv-ev-body, .cv-ev-body > *){min-width: 0; max-width: 100%; box-sizing: border-box;}
   ${S} tr.rule td[data-column] .conv-row{flex-wrap: wrap; overflow-wrap: anywhere;}
   ${S} tr.rule td.desc .pill, ${S} tr.rule td.desc .tier{display: none;}
-  ${S} [data-section="lines"]{display: none;}
   ${S} .conv-h .cwhy{display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;}
   ${S} .oi .ccounts{gap: 0 8px; font-size: 11px;}
   ${S} details.lv2.conv > summary.conv-h{padding: 6px 10px; gap: 4px 8px;}

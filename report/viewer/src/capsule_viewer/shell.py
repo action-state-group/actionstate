@@ -28,7 +28,7 @@ from .context import VerifiedBundleContext
 from .kit.components import Markup, VerificationResult, page, verification_details
 from .kit.contract import KIT
 from .registry import RUNTIME_VERSION, AmbiguityError, Refusal, Registry
-from .verifier_report import SELECTION_NOT_CHECKABLE
+from .verifier_report import EARLIER_FORM, SELECTION_NOT_CHECKABLE
 
 REFUSAL = (
     "This bundle did not verify. Its records, rows and payloads are not shown; "
@@ -63,7 +63,10 @@ def _selection_unchecked(result: VerificationResult) -> bool:
     """The outcome is incomplete because the producer chose which records to
     carry and the verifier could not check that none is missing."""
     return result.outcome == "incomplete" and any(
-        check.name == "interval coverage" and check.detail == SELECTION_NOT_CHECKABLE for check in result.checks
+        check.name == "interval coverage"
+        # An older log's checkpoint adds the finding that names its form.
+        and [f for f in check.detail.split(", ") if f != EARLIER_FORM] == [SELECTION_NOT_CHECKABLE]
+        for check in result.checks
     )
 
 

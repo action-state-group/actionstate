@@ -10,7 +10,7 @@ This was the `capsulectl-book` skill. The book commands work on a book profile
 (a jsonl profile with `log_id`, `log: book` (the owner the core requires;
 `--log book` when you create it), `operator`, a signing key the profile trusts
 and a checkpoint signing key it trusts), never on the deal profile, and extend
-the [capsulectl skill](https://github.com/action-state-group/capsule-cli/tree/main/skills/capsulectl): the core verbs (`verify`, `disclose`, `get`, `cll`,
+the [capsulectl skill](https://github.com/action-state-group/capsule-evidence/tree/main/capsulectl/skills/capsulectl): the core verbs (`verify`, `disclose`, `get`, `cll`,
 `publish`, `plugin ls` and the rest) are that skill's. They never reason about
 business meaning, and never invent a workflow beyond the verb surface below.
 

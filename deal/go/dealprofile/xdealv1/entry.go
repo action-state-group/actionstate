@@ -138,7 +138,7 @@ func EntryOf(in EntryInput) (Entry, error) {
 			return Entry{}, caseErr("the bundle withholds the record at %d: the copy must carry every record and payload", seq)
 		}
 	}
-	signed, err := aacwitness.ParseSignedCheckpoint(vb.AnchorStatement)
+	signed, err := evidencebook.ParseSignedCheckpoint(vb.AnchorStatement)
 	if err != nil {
 		return Entry{}, caseErr("the copy's checkpoint: %v", err)
 	}

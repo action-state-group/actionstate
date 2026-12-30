@@ -1,0 +1,1 @@
+- The terms studio page: every column of the term table can be read on a phone; it has a heading, keeps the digests behind a line that says what they are, drops empty columns and zero counts, says what comes next, and follows a dark system.

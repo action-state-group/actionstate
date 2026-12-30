@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Example Independent Countersigner",
+    "key_ids": [
+      "579d04d742ad798f9a39812dab06f6827ba6476a1b429185c60cd09a8438def7"
+    ]
+  },
+  {
+    "name": "Listed Producer Key Should Still Be Not Independent",
+    "key_ids": [
+      "c0ab7a21b2c18f6d57867dce38671b8e208148f68834ad4e3e2f2c37078de988",
+      "2e398abdcc8862c27e641dae26259751529834e96f5d6d8b80d702d570aae7c8"
+    ]
+  }
+]

@@ -7,7 +7,7 @@
  */
 import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
 import { levelCss } from "./report-levels.js";
-import { frontCss } from "./report-front-styles.js";
+import { countLinesCss, frontCss } from "./report-front-styles.js";
 
 export const GENERIC_REPORT_CSS =
   `
@@ -48,6 +48,7 @@ export const GENERIC_REPORT_CSS =
 ` +
   levelCss("gr") +
   frontCss(".gr") +
+  countLinesCss(".gr") +
   // A claim's values are words or ids: a line breaks between words, and inside only what cannot fit whole (#2802).
   `
 .gr dl.pf dd{word-break:normal;overflow-wrap:anywhere}

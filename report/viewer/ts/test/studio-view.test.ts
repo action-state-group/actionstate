@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   READINESS_STATUSES,
   STUDIO_VIEW_WORDING,
@@ -10,6 +19,7 @@ import {
   studioViewDocument,
   studioViewHtml,
 } from "../src/studio-view.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
 
 const input = (): Record<string, any> =>
   JSON.parse(
@@ -312,5 +322,150 @@ describe("the Studio page as a file", () => {
     v["readiness"].terms[0].statement = "x </script><script>alert(1)</script>";
     const page = await studioViewDocument(v);
     expect(page.match(/<script/g)).toHaveLength(1);
+  });
+});
+
+// actionstate#4173: the page's wording and layout.
+describe("what a reader of the Studio page needs", () => {
+  it("has a heading and keeps the digests behind a line that says what they are", () => {
+    const html = studioViewHtml(input());
+    expect(html).toContain("<h1>Terms Pack Studio</h1>");
+    expect(html).toMatch(
+      /<details data-digests><summary>Digests: what this report was made from<\/summary>/,
+    );
+    expect(html.indexOf("Open report")).toBeLessThan(
+      html.indexOf("<details data-digests>"),
+    );
+  });
+
+  it("draws no empty column, no bare reads and no zero count", () => {
+    const v = input();
+    for (const t of v["readiness"].terms) {
+      t.missing_fields = [];
+      t.reads = [];
+    }
+    const html = studioViewHtml(v);
+    expect(html).not.toContain("<th>Missing</th>");
+    expect(html).not.toContain("<small>reads </small>");
+    const counts = /<p data-counts>([^<]*)<\/p>/.exec(html)![1]!;
+    expect(counts).not.toMatch(/ 0( |$)/);
+  });
+
+  it("says what comes next from what the runs were, and never to publish a rehearsal", () => {
+    const next = (rehearsal: boolean | null, run = true): string => {
+      const v = input();
+      const digest = v["packs"][0].pack_digest;
+      v["history"] = run
+        ? [
+            {
+              digest,
+              version: "0.1.0",
+              first_at: "2026-11-01T00:00:00Z",
+              last_at: "2026-11-01T00:00:00Z",
+              run: "runs/001",
+              rehearsal,
+              published: null,
+            },
+          ]
+        : [];
+      return (
+        /<p data-loop-note>([^<]*)<\/p>/.exec(studioViewHtml(v))?.[1] ?? ""
+      );
+    };
+    expect(next(null, false)).toContain("try these terms on your past records");
+    expect(next(true)).toContain("rehearsal, which is not published");
+    expect(next(true)).not.toContain("terms publish");
+    expect(next(false)).toContain("terms publish");
+    expect(next(null)).toBe("");
+  });
+
+  it("follows a dark system, lines the footer up and says what the snapshot is", async () => {
+    const page = await studioViewDocument(input());
+    expect(page).toContain("@media (prefers-color-scheme:dark)");
+    expect(page).toContain(
+      ".cv-snapshot{font-family:system-ui,sans-serif;max-width:1120px;margin:0 auto}",
+    );
+    expect(page).toContain("proves nothing to anyone else");
+  });
+});
+
+// actionstate#4172: on a phone every column of the term table can be read.
+const executablePath = [
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
+describe.skipIf(executablePath === undefined)("the page in a browser", () => {
+  let browser: Browser;
+  let directory: string;
+  beforeAll(async () => {
+    directory = mkdtempSync(join(tmpdir(), "cv-studio-phone-"));
+    browser = await launchChromium({ executablePath: executablePath! });
+  });
+  afterAll(async () => {
+    await browser?.close();
+    if (directory !== undefined)
+      rmSync(directory, { recursive: true, force: true });
+  });
+
+  it("names every value and keeps it inside the screen at 390 px", async () => {
+    const file = join(directory, "phone.html");
+    writeFileSync(file, await studioViewDocument(input()));
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(pathToFileURL(file).href);
+      const cells = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("td[data-col]")]
+          .filter((td) => td.textContent !== "")
+          .map((td) => {
+            const box = td.getBoundingClientRect();
+            return {
+              col: td.dataset["col"],
+              inside: box.width > 0 && box.right <= window.innerWidth,
+              label: getComputedStyle(td, "::before").content,
+            };
+          }),
+      );
+      expect(cells.some((c) => c.col === "reads")).toBe(true);
+      expect(cells.some((c) => c.col === "lacks")).toBe(true);
+      expect(cells.filter((c) => !c.inside)).toEqual([]);
+      expect(
+        cells.filter((c) => c.col !== "term" && c.label === "none"),
+      ).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  it("is dark under a dark system, with the footer in line with the page", async () => {
+    const file = join(directory, "dark.html");
+    writeFileSync(file, await studioViewDocument(input()));
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      colorScheme: "dark",
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(pathToFileURL(file).href);
+      const seen = await page.evaluate(() => ({
+        background: getComputedStyle(document.body).backgroundColor,
+        heading: document.querySelector("h1")!.getBoundingClientRect().left,
+        footer: document
+          .querySelector("[data-snapshot] p")!
+          .getBoundingClientRect().left,
+      }));
+      expect(seen.background).toBe("rgb(20, 24, 31)");
+      expect(Math.abs(seen.footer - seen.heading)).toBeLessThan(1);
+    } finally {
+      await context.close();
+    }
   });
 });

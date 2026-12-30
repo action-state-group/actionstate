@@ -1,0 +1,126 @@
+{
+ "deal/go": {
+  "nomonkeypatch": 72
+ },
+ "deal/go/dealprofile/xdealv1": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 3,
+  "noerrorassert": 1,
+  "nolaundering": 1,
+  "nomonkeypatch": 5,
+  "noreflect": 5,
+  "nountypedmap": 4,
+  "safetyassert": 1
+ },
+ "deal/go/internal/deal": {
+  "noadhoctypeswitch": 18,
+  "noanyreturn": 10,
+  "nomonkeypatch": 245,
+  "noreflect": 5,
+  "nountypedmap": 406,
+  "safetyassert": 71
+ },
+ "deal/go/test/interop/caller-sealed": {
+  "safetyassert": 1
+ },
+ "engine/go/guard": {
+  "noreflect": 1
+ },
+ "engine/go/guard/external": {
+  "safetyassert": 1
+ },
+ "engine/go/internal/refusalvec": {
+  "noadhoctypeswitch": 1,
+  "noanyreturn": 1
+ },
+ "engine/go/negotiation": {
+  "noadhoctypeswitch": 2
+ },
+ "engine/go/outcomes": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 5,
+  "nountypedmap": 6
+ },
+ "engine/go/pack": {
+  "noadhoctypeswitch": 14,
+  "noanyreturn": 9,
+  "nountypedmap": 1,
+  "safetyassert": 59
+ },
+ "engine/go/referee": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 3,
+  "nountypedmap": 5
+ },
+ "internal/plugin/contractplugin": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 5,
+  "noreflect": 1,
+  "nountypedmap": 13
+ },
+ "internal/plugin/presentationplugin": {
+  "noadhoctypeswitch": 1,
+  "nomonkeypatch": 4,
+  "nountypedmap": 20
+ },
+ "internal/plugin/resultplugin": {
+  "nountypedmap": 5
+ },
+ "internal/plugin/standardhistory": {
+  "noadhoctypeswitch": 2,
+  "noanyreturn": 2,
+  "noreflect": 1,
+  "nountypedmap": 2,
+  "safetyassert": 12
+ },
+ "judge/go": {
+  "noadhoctypeswitch": 1,
+  "nountypedmap": 2
+ },
+ "plugin/go/internal/actionstate": {
+  "noadhoctypeswitch": 2,
+  "noreflect": 2,
+  "nountypedmap": 6,
+  "safetyassert": 3
+ },
+ "plugin/go/internal/check": {
+  "nountypedmap": 1
+ },
+ "report/go": {
+  "noadhoctypeswitch": 1,
+  "noanyreturn": 1,
+  "nountypedmap": 29,
+  "safetyassert": 1
+ },
+ "report/go/internal/book": {
+  "noadhoctypeswitch": 3,
+  "noanyreturn": 2,
+  "noerrorassert": 1,
+  "nomonkeypatch": 29,
+  "noreflect": 1,
+  "nountypedmap": 22,
+  "safetyassert": 10
+ },
+ "report/viewer/go/chartspec": {
+  "noadhoctypeswitch": 5,
+  "noanyreturn": 3,
+  "nountypedmap": 26,
+  "safetyassert": 15
+ },
+ "report/viewer/go/emitter": {
+  "noadhoctypeswitch": 2,
+  "noanyreturn": 3,
+  "nountypedmap": 4
+ },
+ "report/viewer/go/presentation": {
+  "noanyreturn": 1,
+  "nountypedmap": 8
+ },
+ "test/interop/goose-capsule": {
+  "nountypedmap": 1
+ },
+ "test/interop/responder": {
+  "nountypedmap": 2,
+  "safetyassert": 1
+ }
+}

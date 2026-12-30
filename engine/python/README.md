@@ -8,8 +8,10 @@ compute, the Terms Packs runtime, policy activation, and the report computation
 pip install capsule-engine
 ```
 
-It installs the `capsule_engine` package, the `capsule-engine` command and `capsulectl-engine`, a
-capsulectl plugin (`capsulectl engine check --ruleset FILE`). Its dependencies,
+It installs the `capsule_engine` package, the `capsule-engine-py` command and `capsulectl-engine`, a
+capsulectl plugin (`capsulectl engine check --ruleset FILE`). The older command name
+`capsule-engine` still works and says it will go (not before actionstate 0.54.0): it is the name of
+the repository's Go program, which has `admission`. Its dependencies,
 `agent-action-capsule`, `checkpointed-local-log`, `capsule-emit`, `jsonschema` and `pyyaml`, come
 from PyPI.
 

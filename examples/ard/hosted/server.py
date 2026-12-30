@@ -13,10 +13,12 @@ Environment: ``ARD_HOSTED_BUCKET`` (the bucket; with ``ARD_HOSTED_STORE_DIR`` a 
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 from datetime import datetime, timezone
 import os
 import sys
+import tarfile
 import tempfile
 import threading
 import time
@@ -27,10 +29,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
-# Scenario B's hosted sellers count in US dollars, as the demo's main run does (payment simulated). party.CURRENCY is read when
-# the modules below load (evidencebook#1820).
+#: The rail of the hosted sellers: US dollars, payment simulated, as the demo's main run (evidencebook#1820, #2133).
+RAIL = "ucp"
+# party.CURRENCY is read when the modules below load, so the rail is set first. Scenario A's is set only for the program itself:
+# an import changes no environment under a process that has already read its own.
 if os.environ.get("ARD_SCENARIO") == "b":
-    os.environ.setdefault("ARD_RAIL", "ucp")
+    os.environ.setdefault("ARD_RAIL", RAIL)
+elif __name__ == "__main__":
+    if os.environ.setdefault("ARD_RAIL", RAIL) != RAIL:
+        raise SystemExit(f"ARD_RAIL={os.environ['ARD_RAIL']}: the hosted sellers take US dollars only (ARD_RAIL={RAIL}, or unset)")
 
 import books as bk  # noqa: E402
 import evidence_http  # noqa: E402
@@ -112,6 +119,51 @@ def offer_terms_file(seller: str) -> Path:
 
     own = HOSTED_TERMS / f"{seller}.md"
     return own if own.is_file() else sb.TERMS_DIR / f"{seller}.md"
+
+
+#: The rail an alder or kestrel book was seeded on, in the seller's own folder, so that every copy of the book holds it.
+RAIL_FILE = "rail"
+
+
+class WrongBook(RuntimeError):
+    """A stored alder or kestrel book this server must not serve."""
+
+
+class DollarBooks:
+    """The store of a serving alder or kestrel. Every read of the base or the live book, the one a request restores included, is refused
+    unless the book was seeded in dollars (#2133) and has the base's own key, so neither an old msat book nor a live book left
+    from the seller before a replacement is ever stamped or written. Scenario B's sellers have always counted in dollars and
+    are served from their store as it is."""
+
+    def __init__(self, store: state.ObjectStore, seller: str):
+        self.store, self.seller, self.key = store, seller, None
+        for obj in (f"base/{seller}.tar", f"live/{seller}.tar"):  # both now, before anything starts; the base's key first
+            self.get(obj)
+
+    def get(self, name: str) -> tuple[bytes, int] | None:
+        got = self.store.get(name)
+        if got is not None and name in (f"base/{self.seller}.tar", f"live/{self.seller}.tar"):
+            self._check(name, got[0])
+        return got
+
+    def generation(self, name: str) -> int:
+        return self.store.generation(name)
+
+    def put(self, name: str, data: bytes, if_generation_match: int) -> int:
+        return self.store.put(name, data, if_generation_match)
+
+    def _check(self, name: str, data: bytes) -> None:
+        import publish
+
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            mark = f"{self.seller}/{RAIL_FILE}"
+            rail = t.extractfile(mark).read().decode() if mark in t.getnames() else None
+        if rail != RAIL:
+            raise WrongBook(f"{name} was not seeded in US dollars: replace the seller (DEPLOY.md 8)")
+        key = publish._key_id(data, self.seller)
+        self.key = self.key or key
+        if key != self.key:
+            raise WrongBook(f"{name} holds another identity than the seller's base: retire it (DEPLOY.md 8)")
 
 
 def seller_agent_class():
@@ -271,10 +323,12 @@ def base_pages(root: Path, seller: str, origin: str):
     """The seller's public pages from its base: ``/.well-known/ard.json``, its signed commitment and its policy file."""
     import ard
     import stage
-    from cast import SELLERS
+    from cast import SCENARIO, SELLERS
 
     base = root / "base"
-    entry = {**SELLERS[seller], "catalog_url": stage.catalog_url(seller, SELLERS[seller]["product"])}
+    entry = {**SELLERS[seller], "catalog_url": stage.catalog_url(seller, SELLERS[seller]["product"]),
+             # scenario B sells by negotiation and serves no checkout, so it has no order number to pay under
+             **({"payment": ard.TEST_PAYMENT} if SCENARIO != "b" else {})}
 
     def get(path: str) -> bytes | None:
         f = base / "stage" / "commitments" / f"{seller}.json"
@@ -365,7 +419,9 @@ def build_app(seller: str, store: state.ObjectStore, root: Path, origin: str, mo
     if evidence_http.enabled():  # default off (evidencebook-skills#1203): a seller without the switch serves none of its paths
         signer = evidence_http.Signer(root / "base" / seller / "deal" / "signing.seed")
         provider.reserve = evidence_http.reserve_for(seller)
-        app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(provider, seller, origin, signer), hosts)
+        app = evidence_http.EvidenceRoutes(app, evidence_http.EvidenceHttp(
+            provider, seller, origin, signer,
+            listed=evidence_http.listed_derivations(root / "base" / "stage" / "commitments" / f"{seller}.json")), hosts)
     limited = hostlimits.IpLimits(app)
     limited.provider = provider
     return limited
@@ -418,6 +474,8 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
 
         (home / seller / ADJUDICATOR_FILE).write_text(json.dumps(named))
         az.seal_terms(s, ot.load(offer_terms_file(seller)))
+    else:
+        (home / seller / RAIL_FILE).write_text(os.environ.get("ARD_RAIL", ""))
     b = pt.Party(home, sample_buyer(seller)).create("person", neutral=True, witness=False)
     window_end = int(time.time()) + sd.MAKE_S
     errors: list[str] = []
@@ -486,6 +544,11 @@ def main(argv: list[str]) -> None:
         raise SystemExit("ARD_HOSTED_BOOK is shared: books forked from one seller share one witness chain, and the witness refuses "
                          "all but the first fork to stamp (409), so only a shared book is served (DESIGN.md 3)")
     adj.enable()
+    if os.environ.get("ARD_SCENARIO") != "b":
+        try:
+            store = DollarBooks(store, seller)
+        except WrongBook as exc:
+            raise SystemExit(str(exc)) from None
     app = build_app(seller, store, root, os.environ["ARD_HOSTED_ORIGIN"], mode)
     if adj.public_url():  # a dispute's ruling arrives when no buyer is calling: rounds are run for it (evidencebook#1744)
         threading.Thread(target=dispute_timer, args=(app.provider, root), daemon=True).start()

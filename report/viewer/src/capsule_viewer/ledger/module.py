@@ -76,6 +76,8 @@ class Row:
     chain: str
     time: str
     refusal: bool
+    executed_anyway: bool
+    dispatched_unconfirmed: bool
     gate_checks: tuple[GateCheck, ...]
 
 
@@ -87,6 +89,14 @@ class LedgerModel:
     @property
     def refusals(self) -> int:
         return sum(1 for row in self.rows if row.refusal)
+
+    @property
+    def refused_but_executed(self) -> int:
+        return sum(1 for row in self.rows if row.executed_anyway)
+
+    @property
+    def refused_but_dispatched(self) -> int:
+        return sum(1 for row in self.rows if row.dispatched_unconfirmed)
 
 
 def _get(value: Frozen, key: str) -> Frozen:
@@ -132,6 +142,7 @@ def row(record: Frozen) -> Row:
     relation, parent = _text(_get(chain, "relation")), _text(_get(chain, "parent_capsule_id"))
     # A refusal of something not yet run names its effect "rejected"; once it ran, the effect says what happened.
     shown_status = "rejected" if decision in _REFUSING and status in ("", "planned") else _STATUS.get(status, status)
+    refusal = decision in _REFUSING or verdict in ("blocked", "denied")
     action_id = _text(_get(record, "action_id")) or "?"
     chain_label = ""
     if parent:
@@ -144,7 +155,10 @@ def row(record: Frozen) -> Row:
         effect=":".join(part for part in (_text(_get(effect, "type")), shown_status) if part),
         chain=chain_label,
         time=(_text(_get(record, "ts")) or _text(_get(record, "timestamp")))[:19],
-        refusal=decision in _REFUSING or verdict in ("blocked", "denied"),
+        refusal=refusal,
+        # The count of refusals must not read as "nothing was done". A dispatch alone does not say the action ran.
+        executed_anyway=refusal and (verdict == "executed" or status == "confirmed"),
+        dispatched_unconfirmed=refusal and verdict != "executed" and status == "dispatched",
         gate_checks=_gate_checks(record),
     )
 
@@ -205,7 +219,14 @@ class LedgerModule:
         return LedgerModel(self.source, tuple(row(r) for r in records if isinstance(r, Mapping)))
 
     def render(self, model: LedgerModel, services: KitServices) -> str:
-        metrics = [Metric("Records", str(len(model.rows))), Metric("Refusals", str(model.refusals))]
+        ran, sent = model.refused_but_executed, model.refused_but_dispatched
+        said = [f"{ran} executed anyway"] if ran else []
+        if sent:
+            said.append(f"{sent} dispatched, unconfirmed")
+        metrics = [
+            Metric("Records", str(len(model.rows))),
+            Metric("Refusals", str(model.refusals), "; ".join(said)),
+        ]
         if model.source:
             metrics.insert(0, Metric("Ledger", model.source))
         table = services.data_table(

@@ -410,6 +410,9 @@ type dealDifference struct {
 	Rule     string `json:"rule"`
 	Field    string `json:"field,omitempty"`
 	Text     string `json:"text"`
+	// Seen is, on failed_payment_before, the failed payments the check asked
+	// about, kept locally: differencesBody seals none of it.
+	Seen []string `json:"seen,omitempty"`
 }
 
 type dealOption struct {
@@ -1241,6 +1244,9 @@ type dealState struct {
 	// offerConditions are the conditions of the x-deal-v1 offer this deal rests on, read from this
 	// device's held offer when a card is drawn; display only, never sealed from here.
 	offerConditions map[string]string
+	// shopSaysTest is whether the shop signed that this deal's payment is a test; set when a card
+	// is drawn, display only.
+	shopSaysTest bool
 	// accepted are the terms of the other side's counter the holder's agreement cites, or nil, and
 	// acceptedFrom that side ("seller" or "buyer"); set when a card is drawn, display only
 	// (actionstate#3660).

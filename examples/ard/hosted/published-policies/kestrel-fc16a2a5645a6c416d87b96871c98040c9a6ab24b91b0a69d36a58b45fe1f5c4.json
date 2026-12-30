@@ -1,0 +1,58 @@
+{
+  "key_id": "8433684ff0afe6366f2c4b2cd99b3010de8ee473e93e259735b66252a00d88cd",
+  "policy": {
+    "baseline": "disclosure-baseline@1",
+    "judged": [],
+    "max_request_bytes": 65536,
+    "private": [
+      "payload_content",
+      "amounts",
+      "counterparty_identities",
+      "free_text",
+      "reasoning",
+      "other_customers",
+      "exact_timestamps"
+    ],
+    "profile": "disclosure-pack/0",
+    "tiers": {
+      "counterparty": {
+        "answers": [
+          "deal_half"
+        ],
+        "budget": {
+          "asks": null,
+          "per": "P7D",
+          "placeholder": true
+        }
+      },
+      "identified": {
+        "answers": [],
+        "budget": {
+          "asks": null,
+          "per": "P7D",
+          "placeholder": true
+        }
+      },
+      "stranger": {
+        "answers": [
+          "history_card/2"
+        ],
+        "budget": {
+          "asks": 3,
+          "per": "P7D",
+          "placeholder": true,
+          "shared": true
+        }
+      },
+      "under_contract": {
+        "answers": []
+      }
+    }
+  },
+  "profile": "disclosure-policy/0",
+  "sig": {
+    "alg": "Ed25519",
+    "canon": "jcs",
+    "value": "Afj5bCuqy7xx1R81bYR0ce1sgggQE2CfnNtQjCndDMwjlZ0J9fOHgMGxscW0CkEUmOxWKJklPScydvGuc0SBBw"
+  }
+}

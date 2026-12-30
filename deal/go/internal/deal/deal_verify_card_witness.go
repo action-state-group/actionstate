@@ -28,6 +28,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 )
 
@@ -182,11 +183,18 @@ const (
 	// servedCardUntied is one that could not be checked: it limits this
 	// order, and is never held against the shop (Sherlock2, #1715).
 	servedCardUntied = "untied"
+	// servedCardUnread is a buyer's card a seller cannot use, which counts
+	// as no card (actionstate#3586).
+	servedCardUnread = "not_read"
 )
 
 // servedCard is what a buyer read of a card a shop showed.
 type servedCard struct {
-	State string `json:"state"`
+	// anchor is the digest of the checkpoint the answer says the card is as of.
+	anchor string
+	// signed is whether the answer verifies under the key it names.
+	signed bool
+	State  string `json:"state"`
 	// Reason says why the card is not verified, or which card rows a verified
 	// one did not pass; "" otherwise.
 	Reason string `json:"reason,omitempty"`
@@ -194,9 +202,12 @@ type servedCard struct {
 	Digest string `json:"digest,omitempty"`
 	// Responder is the key that signed the answer.
 	Responder string `json:"responder,omitempty"`
+	// ClaimsRaised counts the claims a buyer's tied card says they raised.
+	ClaimsRaised *admission.Raised `json:"claims_raised,omitempty"`
 	// ReadAt orders the cards a shop showed across deals (failedCardHeld).
 	ReadAt time.Time `json:"read_at"`
 
+	bands         []admission.BandCount
 	disputes      *admission.Disputes
 	witness       string
 	witnessedTime time.Time
@@ -222,38 +233,67 @@ var cardCounts = map[string]func([]byte) ([]admission.BandCount, *admission.Disp
 // It returns an error only for a file that is no card at all: a signed
 // refusal.
 func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trusted [][2]string) (servedCard, error) {
+	card, sound, err := checkServedCard(raw)
+	if err != nil || !sound {
+		return card, err
+	}
 	untied := func(why string) (servedCard, error) {
 		return servedCard{State: servedCardUntied, Reason: cardNotTied + ": " + why}, nil
+	}
+	if domain == "" {
+		return untied("the deal's opening names no website of the shop's own")
+	}
+	keys, err := shopRecordKeys(ctx, domain)
+	if err != nil {
+		return untied(err.Error())
+	}
+	if !slices.Contains(keys, card.Responder) {
+		card.State, card.Reason = servedCardFailed, "the answer is signed by a key "+domain+" does not publish"
+		return card, nil
+	}
+	card.State = servedCardVerified
+	card.witness, card.witnessedTime, card.Reason = cardWitnessedAt(card.anchor, anchor, trusted)
+	return card, nil
+}
+
+// checkServedCard checks what a served answer and its card show on their own,
+// whoever they are from. sound is whether nothing failed, so who the card is of
+// is the next question; when it is false the card says why.
+func checkServedCard(raw []byte) (servedCard, bool, error) {
+	untied := func(why string) (servedCard, bool, error) {
+		return servedCard{State: servedCardUntied, Reason: cardNotTied + ": " + why}, false, nil
 	}
 	reply, err := evidencerequest.ParseReply(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
 	if err != nil {
 		return untied("the file is not a History answer")
 	}
 	if reply.Refusal != nil {
-		return servedCard{}, cli.InputError("--card is the shop's signed refusal (" + reply.Refusal.Reason + "), not a History card: a shop that shows no card is admitted without --card")
+		return servedCard{}, false, cli.InputError("--card is the shop's signed refusal (" + reply.Refusal.Reason + "), not a History card: a shop that shows no card is admitted without --card")
 	}
 	e := reply.Envelope
 	if e.Profile != evidencerequest.ProfileID {
 		return untied("the answer is of profile " + e.Profile + ", not " + evidencerequest.ProfileID)
 	}
-	card := servedCard{Digest: e.ArtifactDigest, Responder: e.Responder}
-	failed := func(why string) (servedCard, error) {
+	card := servedCard{Digest: e.ArtifactDigest, Responder: e.Responder, anchor: e.Anchor.Digest}
+	failed := func(why string) (servedCard, bool, error) {
 		card.State, card.Reason = servedCardFailed, why
-		return card, nil
+		return card, false, nil
 	}
 	if err := e.Verify(); err != nil {
 		return failed("the answer does not verify under the key it names")
 	}
+	card.signed = true
 	counts, ok := cardCounts[e.Derivation]
 	if !ok || e.Subject.Kind != evidencerequest.SubjectFullHistory {
-		return untied("the answer is not a full History card this capsulectl-deal reads (" + e.Derivation + ")")
+		card.State, card.Reason = servedCardUntied, cardNotTied+": the answer is not a full History card this capsulectl-deal reads ("+e.Derivation+")"
+		return card, false, nil
 	}
 	// The policy, the deal entries and the stream's start do not travel with
 	// an answer, so the properties that need them are not checked. Every one
 	// that is must pass.
 	properties, err := standardhistory.CheckAs(e.Derivation, e.Artifact, nil, nil, nil)
 	if err != nil {
-		return servedCard{}, err
+		return servedCard{}, false, err
 	}
 	for _, name := range []string{"card_form", "counts_integral", "denominator"} {
 		if properties[name] != standardhistory.Pass {
@@ -265,7 +305,7 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 			return failed("the card does not check (" + name + ")")
 		}
 	}
-	if _, card.disputes, err = counts(e.Artifact); err != nil {
+	if card.bands, card.disputes, err = counts(e.Artifact); err != nil {
 		return failed("the card's counts cannot be read")
 	}
 	var names struct {
@@ -274,20 +314,99 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 	if json.Unmarshal(e.Artifact, &names) != nil || names.Anchor != e.Anchor.Digest {
 		return failed("the card is not as of the checkpoint its answer names")
 	}
-	if domain == "" {
-		return untied("the deal's opening names no website of the shop's own")
+	return card, true, nil
+}
+
+// cardStatement is the signed checkpoint that came with a card, given in hex,
+// once it is the one the card is as of and verifies; or why not.
+func cardStatement(anchor, given string) ([]byte, string) {
+	statement, err := hex.DecodeString(given)
+	if err != nil || cli.BytesDigest(statement) != anchor {
+		return nil, "the checkpoint given with the card is not the one the card is as of"
 	}
-	keys, err := shopRecordKeys(ctx, domain)
+	if _, err := cli.SignedCheckpoint(statement); err != nil {
+		return nil, "the checkpoint given with the card does not verify"
+	}
+	return statement, ""
+}
+
+// cardHolder is who a card must be of: the other side's record key and the
+// checkpoint key and shelf log its agreement names.
+type cardHolder struct{ recordKey, checkpointKey, shelfLogID string }
+
+const cardNotTiedToBuyer = "this card could not be tied to the buyer"
+
+// readBuyerCard checks the answer a buyer served to a seller. The card is the
+// buyer's only when the answer, which carries the card's content, is signed by
+// the record key of their agreement and the card's checkpoint verifies under
+// that agreement's checkpoint_key and shelf_log_id: the checkpoint alone does
+// not bind the content, since any signer can put another card beside it. A
+// card not tied this way says nothing about them, whatever else it shows.
+func readBuyerCard(raw, anchor []byte, holder cardHolder, trusted [][2]string, now time.Time) (servedCard, error) {
+	card, sound, err := checkServedCard(raw)
 	if err != nil {
-		return untied(err.Error())
+		return card, err
 	}
-	if !slices.Contains(keys, e.Responder) {
-		return failed("the answer is signed by a key " + domain + " does not publish")
+	untied := func(why string) (servedCard, error) {
+		return servedCard{State: servedCardUntied, Reason: cardNotTiedToBuyer + ": " + why, Digest: card.Digest, Responder: card.Responder}, nil
 	}
-	card.State = servedCardVerified
-	card.witness, card.witnessedTime, card.Reason = cardWitnessedAt(e.Anchor.Digest, anchor, trusted)
+	if !card.signed {
+		return untied("the file is not a signed History answer that verifies")
+	}
+	if card.Responder != holder.recordKey {
+		return untied("the answer is not signed by the record key of the buyer's agreement")
+	}
+	var file map[string]json.RawMessage
+	var block struct {
+		AsOf struct {
+			Checkpoint string `json:"checkpoint"`
+		} `json:"as_of"`
+	}
+	if json.Unmarshal(anchor, &file) != nil || json.Unmarshal(file[shExtension], &block) != nil {
+		return untied("no checkpoint came with the card (--card-anchor)")
+	}
+	statement, why := cardStatement(card.anchor, block.AsOf.Checkpoint)
+	if why != "" {
+		return untied(why)
+	}
+	signed, err := witness.ParseSignedCheckpoint(statement)
+	if err != nil || signed.KeyID != holder.checkpointKey || signed.LogID != holder.shelfLogID {
+		return untied("the card's checkpoint is not of the log and key the buyer's agreement names")
+	}
+	if card.disputes != nil {
+		card.ClaimsRaised = card.disputes.Raised
+	}
+	// A card must never cost a buyer more than showing none, so one the
+	// rules cannot use counts as none, with the reason; one that reads and
+	// states something bad is for the pack's rows.
+	unread := func(why string) (servedCard, error) {
+		card.State, card.Reason = servedCardUnread, "this card was not read: "+why
+		return card, nil
+	}
+	switch {
+	case !sound:
+		return unread(card.Reason)
+	case card.disputes == nil || card.disputes.Decided == nil:
+		return unread("it does not say how the disputes about the buyer were decided")
+	case card.ClaimsRaised == nil:
+		return unread("it does not say which claims the buyer raised")
+	}
+	witness, witnessed, why := cardWitnessedAt(card.anchor, anchor, trusted)
+	switch {
+	case witnessed.IsZero():
+		return unread(why)
+	case witnessed.After(now):
+		return unread("it was witnessed at " + witnessed.Format(time.RFC3339) + ", after the time of this order")
+	case now.Sub(witnessed) > sellerCardMaxAge:
+		return unread("it was last witnessed at " + witnessed.Format(time.RFC3339) + ", not within the 7 days before this order")
+	}
+	card.State, card.witness, card.witnessedTime = servedCardVerified, witness, witnessed
 	return card, nil
 }
+
+// sellerCardMaxAge is how old a buyer's card may be and still count, the
+// selling pack's card-fresh.
+const sellerCardMaxAge = 7 * 24 * time.Hour
 
 // cardWitnessedAt is the earliest time a trusted witness (an endpoint and its key) registered the
 // checkpoint a card is as of, read from the file served beside the card, and
@@ -311,12 +430,9 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 	if json.Unmarshal(raw, &file) != nil || json.Unmarshal(file[shExtension], &block) != nil {
 		return none("the file given with the card holds no checkpoint")
 	}
-	statement, err := hex.DecodeString(block.AsOf.Checkpoint)
-	if err != nil || cli.BytesDigest(statement) != anchor {
-		return none("the checkpoint given with the card is not the one the card is as of")
-	}
-	if _, err := cli.SignedCheckpoint(statement); err != nil {
-		return none("the checkpoint given with the card does not verify")
+	statement, why := cardStatement(anchor, block.AsOf.Checkpoint)
+	if why != "" {
+		return none(why)
 	}
 	name, at, registered := "", time.Time{}, false
 	take := func(who string, seconds *int64) {
@@ -336,7 +452,7 @@ func cardWitnessedAt(anchor string, raw []byte, trusted [][2]string) (string, ti
 	if err != nil {
 		return none("the witnesses you trust cannot be read")
 	}
-	signed, err := witness.ParseSignedCheckpoint(statement)
+	signed, err := evidencebook.ParseSignedCheckpoint(statement)
 	if err != nil {
 		return none("the checkpoint given with the card does not verify")
 	}

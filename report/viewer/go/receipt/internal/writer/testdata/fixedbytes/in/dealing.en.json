@@ -1,0 +1,8 @@
+{
+  "technical": ["t2", "t1"],
+  "unknown_top": "dropped from the script, covered by the pack sha256",
+  "entries": {"shared.z": "q\" b\\ s\/ \b\f\n\r\t \u0000 \u0001 \u001f \u007f \u0041 \u00e9 \ud83e\uddad é 中 🦭 𝄞      <a href=\"x\">&amp;</a> </script>", "shared.a": "A 🦭"},
+  "trust": {"z": 2.50, "a": [[9007199254740993, -9007199254740993, 18446744073709551617, 123456789012345678901234567890, 2.50, 1e400, -0, -0.0, 1E+2, 0.1000, 5e-400]], "unknown": {"é": false}},
+  "layers": ["verdict", "facts"],
+  "id": "example.fixedbytes.shared/v0"
+}

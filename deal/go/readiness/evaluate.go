@@ -30,6 +30,10 @@ type Facts struct {
 	Rails []string
 	// Held is each named fact's state.
 	Held map[string]State
+	// Files are the files the seller's records name, by the check each one is
+	// for. Nothing here reads them, so a named file never meets a row. No
+	// record states one yet (actionstate#3420).
+	Files map[string]NamedFile
 	// Notes is what a row says beside its verdict: whose statement a fact is,
 	// what the file holds instead, or how a claim was answered.
 	Notes map[string]string
@@ -109,12 +113,32 @@ const (
 	OwnerAgentHost  = "agent_host"
 )
 
+// NamedFile is a file the seller's record names by its commitment.
+type NamedFile struct {
+	// Kind is the record's word for the file.
+	Kind string
+	// SignedAt is when the naming record says it was signed, by the seller's
+	// own clock; zero when it says no time.
+	SignedAt time.Time
+	// CommittedBy is the time of a witnessed checkpoint covering the record;
+	// zero when nobody else confirms when it was sealed.
+	CommittedBy time.Time
+	// AfterDispute is that the record naming the file was sealed after the
+	// dispute was opened.
+	AfterDispute bool
+}
+
 // The answers for one reason and side, and the row verdicts.
 const (
 	Ready        = "ready"
 	Missing      = "missing"
 	NotEvaluable = "not_evaluable"
 	DoesNotApply = "does_not_apply"
+	// ReadyIfFiles is a side that is ready only if the files the seller's
+	// record names show what the seller says.
+	ReadyIfFiles = "ready_if_files"
+	// FileNamed is a row resting on such a file. It is not met.
+	FileNamed = "file_named"
 
 	Met    = "met"
 	NotMet = "not_met"
@@ -129,6 +153,9 @@ const (
 	SayUnseen       = "this record has no field for it yet"
 	SayNoAuth       = "authentication result: not available in this flow"
 	SayNoRows       = "the pack checks nothing for this reason and side"
+	SayFileNamed    = "File named by the seller, not read here"
+	// SayReadyIfFiles leads the kinds of file a side rests on.
+	SayReadyIfFiles = "Ready if these files show what the seller says: "
 	// SayAnswer leads the name of the answer a ready side holds.
 	SayAnswer = "answered by: "
 )
@@ -142,6 +169,8 @@ type Answer struct {
 	Pack    string      `json:"pack"`
 	Edition string      `json:"rulebook_edition"`
 	Rows    []RowAnswer `json:"rows,omitempty"`
+	// Files are the kinds of file a ready_if_files side rests on.
+	Files []string `json:"files,omitempty"`
 }
 
 // RowAnswer is one row's verdict, with the rule it rests on.
@@ -156,6 +185,8 @@ type RowAnswer struct {
 	Rule  string `json:"rule"`
 	// Answer names the answer the row is part of: any one answer is enough.
 	Answer string `json:"answer,omitempty"`
+	// optional is a row that never counts against its answer.
+	optional bool
 }
 
 // The cancellation counts as the attempt to resolve under these two reasons
@@ -174,6 +205,8 @@ var (
 const answerGet = "receive the seller's answer to your cancel request (send them its file if you have not; then `capsulectl deal receive FILE`)"
 
 const (
+	sideMerchant            = "merchant"
+	checkLimitedPolicy      = "limited_policy_shown"
 	checkAttempt            = "attempt_to_resolve"
 	checkReturnDetails      = "return_details"
 	factReturnMade          = "return_made"
@@ -239,6 +272,8 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 		return a
 	}
 	a.State = Ready
+	// The kind of file each file_named row rests on.
+	files := map[string]string{}
 	// Each named answer's state, in the pack's order.
 	var names []string
 	answers := map[string]string{}
@@ -299,8 +334,12 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 			// What is short is the contact, whatever else the file holds.
 			say, get = asSaid, contactGet
 		}
+		if file, ok := f.Files[row.Check]; ok && verdict != Met && side == sideMerchant {
+			verdict, say, get = FileNamed, fileNamedSay(row.Check, file), ""
+			files[row.ID] = file.Kind
+		}
 		r := RowAnswer{ID: row.ID, Statement: row.Statement, Verdict: verdict, Say: say, Rule: row.Rule, Answer: row.Answer,
-			Named: verdict == Met && named}
+			Named: verdict == Met && named, optional: optional}
 		if verdict != Met {
 			r.Get = get
 		}
@@ -319,16 +358,65 @@ func Evaluate(p Pack, f Facts, reason, side string) Answer {
 	if len(names) > 0 {
 		a.oneOf(names, answers)
 	}
+	if a.State == ReadyIfFiles {
+		a.listFiles(files, answers)
+	}
 	return a
 }
 
+// listFiles names the kinds of file the side rests on: those of the rows every
+// answer needs, and of the one answer that stands (the first such one).
+func (a *Answer) listFiles(files, answers map[string]string) {
+	chosen := ""
+	for _, r := range a.Rows {
+		if r.Answer != "" && answers[r.Answer] == Ready {
+			chosen = r.Answer
+			break
+		}
+		if r.Answer != "" && chosen == "" && answers[r.Answer] == ReadyIfFiles {
+			chosen = r.Answer
+		}
+	}
+	for _, r := range a.Rows {
+		if kind, ok := files[r.ID]; ok && (r.Answer == "" || r.Answer == chosen) && !slices.Contains(a.Files, kind) {
+			a.Files = append(a.Files, kind)
+		}
+	}
+	a.Say = SayReadyIfFiles + strings.Join(a.Files, ", ")
+}
+
+// fileNamedSay is a file_named row's words: when the naming record was signed,
+// whether a witness confirms it, and what naming it does not show.
+func fileNamedSay(check string, file NamedFile) string {
+	say := SayFileNamed
+	if !file.SignedAt.IsZero() {
+		say += "; signed " + file.SignedAt.UTC().Format(time.RFC3339Nano) + " by the seller's clock"
+	}
+	if file.CommittedBy.IsZero() {
+		say += "; time not confirmed by anyone else"
+	} else {
+		say += "; a witness confirms it was committed before " + file.CommittedBy.UTC().Format(time.RFC3339Nano)
+	}
+	if file.AfterDispute {
+		say += "; named after the dispute was opened"
+	}
+	if check == checkLimitedPolicy {
+		say += "; it is the seller's own note and does not show the buyer saw the policy"
+	}
+	return say
+}
+
 // worse is a state after one more row's verdict: a row not met makes it
-// missing, a row nothing can see makes a ready one not evaluable.
+// missing, a row nothing can see makes it not evaluable unless it is missing, a
+// row resting on an unread file makes a ready one ready only if the files show
+// it.
 func worse(state, verdict string) string {
 	switch {
 	case verdict == NotMet:
 		return Missing
-	case verdict != Met && state == Ready:
+	case verdict == FileNamed && state == Ready:
+		return ReadyIfFiles
+	case verdict != Met && verdict != FileNamed && state != Missing:
 		return NotEvaluable
 	}
 	return state
@@ -352,12 +440,77 @@ func (a *Answer) oneOf(names []string, answers map[string]string) {
 			}
 			return
 		case NotEvaluable:
-			best = NotEvaluable
+			if best == Missing {
+				best = NotEvaluable
+			}
+		case ReadyIfFiles:
+			best = ReadyIfFiles
 		}
 	}
-	if a.State == Ready || best == Missing {
+	if best == ReadyIfFiles {
+		// The rows of the other answers ask for nothing more.
+		chosen := ""
+		for i, r := range a.Rows {
+			if r.Answer != "" && chosen == "" && answers[r.Answer] == ReadyIfFiles {
+				chosen = r.Answer
+			}
+			if r.Answer != "" && r.Answer != chosen {
+				a.Rows[i].Get = ""
+			}
+		}
+		if a.State == Ready {
+			a.State = ReadyIfFiles
+		}
+		return
+	}
+	if a.State == Ready || a.State == ReadyIfFiles || best == Missing {
 		a.State = best
 	}
+}
+
+// SayNotCheckable is the required row's word for a side that neither holds a
+// whole answer nor is seen to lack one.
+const SayNotCheckable = "not checkable yet"
+
+// OneAnswer is the pack contract's required row for a reason and side that has
+// alternative answers (actionstate#3465): its requirement id and verdict. It is
+// met when every row of one named answer is met, not met when each answer has a
+// row the file does not meet, and otherwise not evaluable, never met. ok is
+// false where the answer holds no alternative rows.
+func (a Answer) OneAnswer() (r RowAnswer, ok bool) {
+	states := map[string]string{}
+	var names []string
+	for _, row := range a.Rows {
+		if row.Answer == "" || row.optional {
+			continue
+		}
+		if _, seen := states[row.Answer]; !seen {
+			names, states[row.Answer] = append(names, row.Answer), Ready
+		}
+		states[row.Answer] = worse(states[row.Answer], row.Verdict)
+	}
+	if len(names) == 0 {
+		return RowAnswer{}, false
+	}
+	r = RowAnswer{
+		ID:        "r" + strings.ReplaceAll(a.Reason, ".", "_") + "_" + a.Side + "_one_answer",
+		Statement: "One whole answer is held: " + strings.Join(names, ", or "),
+		Verdict:   NotMet,
+	}
+	for _, name := range names {
+		switch states[name] {
+		case Ready:
+			r.Verdict, r.Say = Met, SayAnswer+name
+			return r, true
+		case ReadyIfFiles:
+			r.Verdict, r.Say = NotEvaluable, SayFileNamed
+		case NotEvaluable:
+			if r.Say != SayFileNamed {
+				r.Verdict, r.Say = NotEvaluable, SayNotCheckable
+			}
+		}
+	}
+	return r, true
 }
 
 // A cancelled order may never have arrived: its day is then the one expected.

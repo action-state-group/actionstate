@@ -5,7 +5,12 @@ import type {
   ViewRequirement,
   ViewSource,
 } from "./report-view-panels.js";
-import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
+import {
+  breakName,
+  claimText,
+  claimsDerived,
+  expandMarksIn,
+} from "./report-marks.js";
 import {
   caseJudgmentLines,
   differingJudgmentCounts,
@@ -592,6 +597,13 @@ function claimRowLink(claim: ResultClaim, label: HTMLElement): HTMLElement {
   return link;
 }
 
+/** A claim id's code element: `expandMarksIn` gives a long one places to break (#4187). */
+function claimIdCode(claim: ResultClaim, w: Words): HTMLElement {
+  const code = el("code", "cid", claimText(w, claim, "id", claim.id));
+  code.dataset.breakable = "";
+  return code;
+}
+
 function claimItem(
   claim: ResultClaim,
   w: Words,
@@ -603,10 +615,7 @@ function claimItem(
   // Where the line under the counts lands (#3585).
   if (differingJudgmentLines(claim).length > 0) item.id = claimRowId(claim);
   const head = el("span", "");
-  const id = tagSource(
-    el("code", "cid", claimText(w, claim, "id", claim.id)),
-    "producer",
-  );
+  const id = tagSource(claimIdCode(claim, w), "producer");
   head.append(id, " ", verdictPill(shownVerdict(claim), w, isUnchecked(claim)));
   // The claim's proofs sit in the row's own body, not behind a second toggle
   // of their own: a row opens one level (#556, V2).
@@ -914,13 +923,7 @@ const GENERIC_DRAW: Readonly<
           for (const claim of count.claims) {
             const item = el("li", "");
             item.append(
-              claimRowLink(
-                claim,
-                tagSource(
-                  el("code", "cid", claimText(w, claim, "id", claim.id)),
-                  "producer",
-                ),
-              ),
+              claimRowLink(claim, tagSource(claimIdCode(claim, w), "producer")),
               " ",
               verdictPill(shownVerdict(claim), w, isUnchecked(claim)),
               ...differingJudgmentLines(claim),
@@ -1027,11 +1030,21 @@ const GENERIC_DRAW: Readonly<
     );
   },
   "human-checks": (d) => {
+    const calibration = calibrationOf(d.result);
+    const cited = calibrationClaimsOf(d.result);
+    // A blind check re-grades a judge's rows: with no judged claim, no summary
+    // and none cited, there is nothing for the block to be about (#4187).
+    if (
+      calibration.length === 0 &&
+      cited === 0 &&
+      !d.result.claims.some((claim) => claim.tier === "judged")
+    )
+      return;
     renderHumanChecks(
       d.views.L1,
-      calibrationOf(d.result),
+      calibration,
       d.w,
-      calibrationClaimsOf(d.result),
+      cited,
       false,
       undefined,
       d.result.records,
@@ -1234,7 +1247,9 @@ function genericViewSource(
     cases: [],
     claimRow: (claim) => {
       const row = el("span", "vs-claim");
-      row.append(el("code", "", claim.id));
+      const id = el("code", "", claim.id);
+      breakName(id);
+      row.append(id);
       const verdict = verdictOf.get(claim.id) ?? claim.verdict;
       row.append(
         " ",

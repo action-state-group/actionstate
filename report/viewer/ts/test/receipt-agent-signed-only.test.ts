@@ -58,6 +58,15 @@ const MUST_NOT_APPEAR: readonly RegExp[] = [
 const rowOf = (el: HTMLElement): Element | null =>
   el.querySelector('[data-trust-row="counterparty_half"]');
 
+/** The page's bundle with the report saying the other side signed. The same flag in the book is sealed: changing it there fails the page (#4117). */
+function reportSaysSigned(bundle: unknown): Obj {
+  const copy = structuredClone(bundle) as Obj;
+  const extensions = copy["extensions"] as Record<string, Obj>;
+  const input = extensions["x-deal-report/v0"]!["agent_input"] as Obj;
+  (input["rests_on"] as Obj)["counterparty_layer"] = true;
+  return copy;
+}
+
 describe("a deal receipt whose shop signed nothing", () => {
   for (const name of ["shop", "agent"] as const) {
     it(`${name} fixture: the row, its note and none of the false sentences`, async () => {
@@ -113,11 +122,7 @@ describe("a deal receipt whose shop signed nothing", () => {
 
   it("an open offer the other side then signed keeps 'Both sides signed' and shows none of these rows", async () => {
     const p = unsigned("shop");
-    const signed = JSON.parse(
-      JSON.stringify(p.bundle)
-        .split('"counterparty_layer":false')
-        .join('"counterparty_layer":true'),
-    ) as Obj;
+    const signed = reportSaysSigned(p.bundle);
     const report = { ...p.report } as Obj;
     report.bundle_digest = createHash("sha256")
       .update(jcs(signed))
@@ -152,11 +157,7 @@ describe("a deal receipt whose shop signed nothing", () => {
 
   it("where the shop could still sign, the waiting lines stay but the first step is not 'Deal agreed'", async () => {
     const p = unsigned("shop");
-    const open = JSON.parse(
-      JSON.stringify(p.bundle)
-        .split('"counterparty_layer":false')
-        .join('"counterparty_layer":true'),
-    ) as Obj;
+    const open = reportSaysSigned(p.bundle);
     const report = { ...p.report } as Obj;
     report.bundle_digest = createHash("sha256").update(jcs(open)).digest("hex");
     const el = await draw({ bundle: open, report });

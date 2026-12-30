@@ -69,7 +69,7 @@ type Leg struct {
 	Label string
 	// Capsule is the leg decoded with json.Number preserved, without the
 	// local-only signature and key_id fields.
-	Capsule map[string]any
+	Capsule map[string]any //nolint:antislop // the whole Capsule as received: a member of any JSON value is part of what the verifier checks
 	// Envelope is the leg's Producer Envelope; nil when it carries none.
 	Envelope []byte
 }
@@ -145,9 +145,25 @@ type Result struct {
 // Verify runs agent-action-capsule's settlement verifier over the legs and
 // reports its answer by the caller's labels.
 func Verify(in Input) Result {
-	capsules := make([]interface{}, 0, len(in.Legs))
-	for _, l := range in.Legs {
-		capsules = append(capsules, wireCapsule(l))
+	// Each leg as the verifier reads it: the Capsule carrying its Producer
+	// Envelope as signature (hex). The verifier authenticates the envelope
+	// itself and names the key it authenticates. A leg with no Capsule stays
+	// an untyped nil.
+	capsules := make([]interface{}, len(in.Legs))
+	for i, l := range in.Legs {
+		if l.Capsule == nil {
+			continue
+		}
+		wire := make(map[string]any, len(l.Capsule)+1)
+		for name, value := range l.Capsule {
+			wire[name] = value
+		}
+		delete(wire, "signature")
+		delete(wire, "key_id")
+		if l.Envelope != nil {
+			wire["signature"] = hex.EncodeToString(l.Envelope)
+		}
+		capsules[i] = wire
 	}
 	aac := aacsettlement.VerifyWithKeys(aacsettlement.Input{Capsules: capsules, WrappedObjects: in.Objects, KeyPolicy: in.Policy}, in.Candidates)
 	views := make([]legView, len(in.Legs))
@@ -210,21 +226,33 @@ func Verify(in Input) Result {
 	return result
 }
 
-// wireCapsule is the leg as the verifier reads it: the Capsule carrying its
-// Producer Envelope as signature (hex). The verifier authenticates the
-// envelope itself and names the key it authenticates.
-func wireCapsule(l Leg) interface{} {
-	if l.Capsule == nil {
-		return nil
+// legSettlement is what the mapping reads of a leg's settlement member. A
+// member that is absent, or not of the form named, reads as absent.
+type legSettlement struct {
+	leg string
+	// termsRef is nil unless terms_ref is a string.
+	termsRef *string
+	// direction is delivery.direction.
+	direction string
+	// wrapped are the types of the wrapped entries.
+	wrapped []string
+}
+
+func readSettlement(value any) legSettlement {
+	var out legSettlement
+	s, _ := value.(map[string]any)
+	out.leg, _ = s["leg"].(string)
+	if ref, ok := s["terms_ref"].(string); ok {
+		out.termsRef = &ref
 	}
-	out := make(map[string]any, len(l.Capsule)+1)
-	for name, value := range l.Capsule {
-		out[name] = value
-	}
-	delete(out, "signature")
-	delete(out, "key_id")
-	if l.Envelope != nil {
-		out["signature"] = hex.EncodeToString(l.Envelope)
+	d, _ := s["delivery"].(map[string]any)
+	out.direction, _ = d["direction"].(string)
+	entries, _ := s["wrapped"].([]any)
+	for _, item := range entries {
+		entry, _ := item.(map[string]any)
+		if kind, ok := entry["type"].(string); ok {
+			out.wrapped = append(out.wrapped, kind)
+		}
 	}
 	return out
 }
@@ -239,7 +267,7 @@ type legView struct {
 	// it (Result.Keys): the raw Ed25519 key, or an ML-DSA key's SHA-256 COSE
 	// Key Thumbprint; "" when none.
 	key string
-	s   map[string]any
+	s   legSettlement
 	// failures are its record-level failure codes and findings its
 	// record-level finding codes, from verifying the leg alone: everything
 	// that does not depend on another leg. terms_ref_unresolved, which a leg
@@ -263,7 +291,7 @@ func newLegView(l Leg, wire interface{}, in Input) legView {
 	if id, isString := l.Capsule["capsule_id"].(string); isString {
 		v.id = &id
 	}
-	v.s, _ = l.Capsule["settlement"].(map[string]any)
+	v.s = readSettlement(l.Capsule["settlement"])
 	alone := aacsettlement.VerifyWithKeys(aacsettlement.Input{Capsules: []interface{}{wire}, WrappedObjects: in.Objects, KeyPolicy: in.Policy}, in.Candidates)
 	for _, f := range alone.Failures {
 		if f.Code != "terms_ref_unresolved" {
@@ -296,7 +324,10 @@ func markUnresolved(views []legView) {
 		}
 	}
 	for i, v := range views {
-		ref, _ := v.s["terms_ref"].(string)
+		var ref string
+		if v.s.termsRef != nil {
+			ref = *v.s.termsRef
+		}
 		views[i].unresolved = v.live() && v.leg() != LegTerms && !terms[ref]
 	}
 }
@@ -305,7 +336,7 @@ func markUnresolved(views []legView) {
 // of its own.
 func (v legView) live() bool { return v.id != nil && len(v.failures) == 0 }
 
-func (v legView) leg() string { text, _ := v.s["leg"].(string); return text }
+func (v legView) leg() string { return v.s.leg }
 
 func (v legView) names(id *string) bool {
 	return (id == nil && v.id == nil) || (id != nil && v.id != nil && *id == *v.id)
@@ -448,21 +479,17 @@ func conflated(payer, payee *string, views []legView) []string {
 func deliveryEvidence(termsID string, views []legView) []string {
 	sources := map[string]bool{}
 	for _, v := range views {
-		if !v.live() || v.leg() != LegDelivered || v.s["terms_ref"] != termsID {
+		if !v.live() || v.leg() != LegDelivered || v.s.termsRef == nil || *v.s.termsRef != termsID {
 			continue
 		}
-		d, _ := v.s["delivery"].(map[string]any)
-		switch d["direction"] {
+		switch v.s.direction {
 		case "sent":
 			sources[EvidenceSellerHandoff] = true
 		case "received":
 			sources[EvidenceBuyerReceipt] = true
 		}
-		entries, _ := v.s["wrapped"].([]any)
-		for _, item := range entries {
-			if w, _ := item.(map[string]any); w["type"] == "delivery.proof" {
-				sources[EvidenceCarrierConfirmation] = true
-			}
+		if slices.Contains(v.s.wrapped, "delivery.proof") {
+			sources[EvidenceCarrierConfirmation] = true
 		}
 	}
 	var evidence []string

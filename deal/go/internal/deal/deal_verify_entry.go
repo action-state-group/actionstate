@@ -10,6 +10,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -53,6 +54,13 @@ func CheckDealStandaloneReport(value map[string]interface{}) error {
 		note, _ := entry["note"].(string)
 		return errors.Join(cli.ErrBundleInvalid, errors.New("the copy's other-party half fails ("+DealV1CounterpartyHalfFailed+"): "+note))
 	}
+	// A report this version cannot check is still not admitted, as something
+	// not shown rather than a failed check (actionstate#3787).
+	findings, _ := entry["findings"].([]string)
+	note, _ := entry["note"].(string)
+	if err := dealReportUnknownRefusal(findings, note); err != nil {
+		return err
+	}
 	if (carried || entry["kind"] == DealProfileV1) && entry["status"] == "fail" || carried && entry["status"] != "pass" {
 		return errors.Join(cli.ErrBundleInvalid, errors.New("the copy's standalone report does not verify (sealed_report_unverified)"))
 	}
@@ -60,6 +68,29 @@ func CheckDealStandaloneReport(value map[string]interface{}) error {
 		return errors.Join(cli.ErrBundleInvalid, errors.New("the copy carries report text instead of naming its sealed report (sealed_report_not_named)"))
 	}
 	return nil
+}
+
+// DealReportFormUnknown is the finding of a report that holds a value this
+// version does not know and fails no other check (actionstate#3787).
+const DealReportFormUnknown = "report_form_unknown"
+
+// unknownReportNote is the sentence for such a report, and false when err is
+// any other error: verify reads that report INCOMPLETE, never VALID or INVALID.
+func unknownReportNote(err error) (string, bool) {
+	var unknown *xdealv1.UnknownValueError
+	if !errors.As(err, &unknown) {
+		return "", false
+	}
+	return unknown.Note(), true
+}
+
+// dealReportUnknownRefusal is CheckDealStandaloneReport's refusal of an entry
+// with these findings and this note, or nil when the report's form is known.
+func dealReportUnknownRefusal(findings []string, note string) error {
+	if !slices.Contains(findings, DealReportFormUnknown) {
+		return nil
+	}
+	return errors.Join(cli.ErrPartial, errors.New(note))
 }
 
 // dealV1ReportEntry is DealReportEntry for a bundle whose extension is

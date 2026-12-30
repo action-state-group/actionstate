@@ -1,0 +1,174 @@
+{
+  "target": "deal/go/internal/deal.(*dealSession).ownDealHalf",
+  "cases": [
+    {
+      "name": "received_agreed_terms",
+      "has_half": true,
+      "record_id": "603535d3ab02a567cafdc795b7335c49601927df82c6907a28ee38f204ad1b08",
+      "book": "37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df",
+      "digest": "3a8a124a17bf3655c703aca434d586a600d257b07652245ad89baa9e6cd82dc7",
+      "octets": "{\"action_id\":\"deal-0123456789abcdef/2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"603535d3ab02a567cafdc795b7335c49601927df82c6907a28ee38f204ad1b08\",\"chain\":{\"parent_capsule_id\":\"8c781f8871ea8347f915efc64e56c85e452f1a6a653eb90c2d26b8f25026ed0b\",\"relation\":\"follows\"},\"deal_id\":\"deal-0123456789abcdef\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"8d71687d28f1002224a12ad97366f54f929972eeb0a2049c69b70930a926d8ac\",\"currency\":\"744e0e7970f2dbb188d95047d9d91509f75648599f4129d865229439a5e9e085\",\"deal_local\":\"122c387f4b7d45604ed3a8fd076800eaef8a742142e661f9cc6bd31aa53d6906\"},\"links\":[{\"target\":\"8c781f8871ea8347f915efc64e56c85e452f1a6a653eb90c2d26b8f25026ed0b\",\"type\":\"cites\"}],\"payload_commitments\":[\"3334410da355523bacb3216f9fe7175a660e4b64db2722eb6a46617aa1aac91b\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"3334410da355523bacb3216f9fe7175a660e4b64db2722eb6a46617aa1aac91b\"}},\"operator\":\"deal\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582037c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df0127a05820603535d3ab02a567cafdc795b7335c49601927df82c6907a28ee38f204ad1b0858406b0a22d521f56eadcab347146c9ceece6ed1a85ce519414d58c637b62941877259b5ac138e19797a6282ad7d8b1aedcfd0c80e8b1e6cd45ed28c35a54e3bbe0b\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-10-19T10:00:10Z\"}",
+      "octets_sha256": "3a8a124a17bf3655c703aca434d586a600d257b07652245ad89baa9e6cd82dc7",
+      "recorded_at": "2026-10-19T10:00:10Z",
+      "header_jcs": "{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"8d71687d28f1002224a12ad97366f54f929972eeb0a2049c69b70930a926d8ac\",\"currency\":\"744e0e7970f2dbb188d95047d9d91509f75648599f4129d865229439a5e9e085\",\"deal_local\":\"122c387f4b7d45604ed3a8fd076800eaef8a742142e661f9cc6bd31aa53d6906\"},\"links\":[{\"target\":\"8c781f8871ea8347f915efc64e56c85e452f1a6a653eb90c2d26b8f25026ed0b\",\"type\":\"cites\"}],\"payload_commitments\":[\"3334410da355523bacb3216f9fe7175a660e4b64db2722eb6a46617aa1aac91b\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1}",
+      "openings": {
+        "amount": {
+          "nonce": "56e5514cb565675e8f80cc944cb5ae918769f255c387150a03d6a1364edb814e",
+          "text": "190000"
+        },
+        "currency": {
+          "nonce": "ecdec30ba038c0afbf11add5c9a90c2a9fd958f005f464da9b4398c21fd370d7",
+          "text": "USD"
+        }
+      }
+    },
+    {
+      "name": "received_delivered_override_with_later_evidence",
+      "has_half": true,
+      "record_id": "a11afc51efb366a193cb9bf50bfddb757d85fcfc583c17115907f7f20a98869f",
+      "book": "37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df",
+      "digest": "1fc2be2316b286f99dec2ed142b062f37a330f2a64741565471b5dabff83eb57",
+      "octets": "{\"action_id\":\"deal-0123456789abcdef/2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"a11afc51efb366a193cb9bf50bfddb757d85fcfc583c17115907f7f20a98869f\",\"chain\":{\"parent_capsule_id\":\"d505f5bba6787a815525868550ed21588e2fbc988c75f2e506657f0af1b086d8\",\"relation\":\"follows\"},\"deal_id\":\"deal-0123456789abcdef\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"c495e1773d55bcef346c591619fd8d0fb57a173a3dab2755e3d11e708ed465dc\",\"currency\":\"26e82e0e6cf241e34c3f261e96f28a8fa6b7d9c2e0870cfc5ed9c823d882f709\",\"deal_local\":\"3c50ef5d95c4ac68bf495203119d2938349625295df4599d598094dbe6b52eee\"},\"links\":[{\"target\":\"d505f5bba6787a815525868550ed21588e2fbc988c75f2e506657f0af1b086d8\",\"type\":\"cites\"}],\"payload_commitments\":[\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"}},\"operator\":\"deal\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582037c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df0127a05820a11afc51efb366a193cb9bf50bfddb757d85fcfc583c17115907f7f20a98869f5840aecaf01c4421e8b8f63e96670f251bb0b1da3c3d5536a0db82286b3289f1e4002c0c0194b50516667bf656cc193366298921a080948d972f72595a1046982803\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-10-19T10:00:10Z\"}",
+      "octets_sha256": "1fc2be2316b286f99dec2ed142b062f37a330f2a64741565471b5dabff83eb57",
+      "recorded_at": "2026-10-19T10:00:10Z",
+      "header_jcs": "{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"c495e1773d55bcef346c591619fd8d0fb57a173a3dab2755e3d11e708ed465dc\",\"currency\":\"26e82e0e6cf241e34c3f261e96f28a8fa6b7d9c2e0870cfc5ed9c823d882f709\",\"deal_local\":\"3c50ef5d95c4ac68bf495203119d2938349625295df4599d598094dbe6b52eee\"},\"links\":[{\"target\":\"d505f5bba6787a815525868550ed21588e2fbc988c75f2e506657f0af1b086d8\",\"type\":\"cites\"}],\"payload_commitments\":[\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1}",
+      "openings": {
+        "amount": {
+          "nonce": "eefeb6e0f83bd67f8ee3947fc16360b53920dd04d368640fdb48cc8b0b3a3490",
+          "text": "185000"
+        },
+        "currency": {
+          "nonce": "7136ffcb8b81edd3510824663b8029f677cbf32baf9ef8276aa84ad8e8fa901f",
+          "text": "EUR"
+        }
+      }
+    },
+    {
+      "name": "received_typed_records",
+      "has_half": true,
+      "record_id": "0601eb1ae007a673010e49acd349804f6434042527f7d7e5e78f429112e39cdc",
+      "book": "37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df",
+      "digest": "3ad5970e8e241479bc0f12419e09e688d4dc5753e324c804e99108f5ef0e83f6",
+      "octets": "{\"action_id\":\"deal-0123456789abcdef/4\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"0601eb1ae007a673010e49acd349804f6434042527f7d7e5e78f429112e39cdc\",\"chain\":{\"parent_capsule_id\":\"3cb7bf6a8d408d1802a09f2abb0d5d3a16eb828845bc43b0874e11617785d20e\",\"relation\":\"follows\"},\"deal_id\":\"deal-0123456789abcdef\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:30Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"28187acdcb55585eb8c4f4667c7d2bb939c4bfc1a1069f8332f8fe02fe4af309\",\"currency\":\"624993ceca7a7e6f2cb192238d725e1722f2899f86b5ba3fd9adc2b202a18f9e\",\"deal_local\":\"749f506cc2bc1eea506c05987ecedda3b2f6eb92b34d3332b88e0b3754aa9e9d\"},\"links\":[{\"target\":\"3cb7bf6a8d408d1802a09f2abb0d5d3a16eb828845bc43b0874e11617785d20e\",\"type\":\"cites\"}],\"payload_commitments\":[\"375eb21f0a65350f01704fab410290e0d0b026a60bdbdaba924440529b070d9c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-0123456789abcdef/4\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"375eb21f0a65350f01704fab410290e0d0b026a60bdbdaba924440529b070d9c\"}},\"operator\":\"deal\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582037c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df0127a058200601eb1ae007a673010e49acd349804f6434042527f7d7e5e78f429112e39cdc58400645e09f2c3f2cc90cb601beb2356446e23f55d3f8af16bffad5f3b6e5eb97fecd0e63a4c2ef5dc452e41182dd67bad8f24ebcd1cf0f8a268de88cd11b5e4602\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-10-19T10:00:30Z\"}",
+      "octets_sha256": "3ad5970e8e241479bc0f12419e09e688d4dc5753e324c804e99108f5ef0e83f6",
+      "recorded_at": "2026-10-19T10:00:30Z",
+      "header_jcs": "{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:30Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"28187acdcb55585eb8c4f4667c7d2bb939c4bfc1a1069f8332f8fe02fe4af309\",\"currency\":\"624993ceca7a7e6f2cb192238d725e1722f2899f86b5ba3fd9adc2b202a18f9e\",\"deal_local\":\"749f506cc2bc1eea506c05987ecedda3b2f6eb92b34d3332b88e0b3754aa9e9d\"},\"links\":[{\"target\":\"3cb7bf6a8d408d1802a09f2abb0d5d3a16eb828845bc43b0874e11617785d20e\",\"type\":\"cites\"}],\"payload_commitments\":[\"375eb21f0a65350f01704fab410290e0d0b026a60bdbdaba924440529b070d9c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":4,\"subject_ref\":\"deal-0123456789abcdef/4\",\"v\":1}",
+      "openings": {
+        "amount": {
+          "nonce": "103c1204e608c4310b6b77507261ce1053855091cebf22e61027ff89b0ab5ee6",
+          "text": "190000"
+        },
+        "currency": {
+          "nonce": "0ab6e14906f83198c6dae4dbd2591460fdbf676dced72f7def644d4b3aa896ef",
+          "text": "USD"
+        }
+      }
+    },
+    {
+      "name": "not_received_empty_openings",
+      "has_half": true,
+      "record_id": "2cd9b0ecf41a7a1fa3c073d061f0b018247faf35c36f4557a90b6cdfb508d2bc",
+      "book": "37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df",
+      "digest": "b08e4006b1c0e27096679492014f46c16fb690a8b4102550c611da46dd695804",
+      "octets": "{\"action_id\":\"deal-0123456789abcdef/2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"2cd9b0ecf41a7a1fa3c073d061f0b018247faf35c36f4557a90b6cdfb508d2bc\",\"chain\":{\"parent_capsule_id\":\"c873a34fa8686d12adb89fce4af2045dd5bf47857ffdb3b0979bdf0ee101792c\",\"relation\":\"follows\"},\"deal_id\":\"deal-0123456789abcdef\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"9b88bb6a4e0ea715fcab04a1519bd7ad1b39f1830b94f889ca7195d7daca9471\",\"currency\":\"250b337a639b2032a52cb950479c0fb54cd2b61e4c1b098136c099d0c70b25d0\",\"deal_local\":\"8019c769a211f39261bf188b361c580391203eb1f983cc34f33b96aa02f7e6c5\"},\"links\":[{\"target\":\"c873a34fa8686d12adb89fce4af2045dd5bf47857ffdb3b0979bdf0ee101792c\",\"type\":\"cites\"}],\"payload_commitments\":[\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1},\"format_version\":\"4\",\"key_id\":\"37c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"}},\"operator\":\"deal\",\"signature\":\"d284584ca30378236170706c69636174696f6e2f6167656e742d616374696f6e2d63617073756c652d696404582037c3dc5ad6201492ff4951a390f6c96a95f01cfc1986ad3aa09c9688891345df0127a058202cd9b0ecf41a7a1fa3c073d061f0b018247faf35c36f4557a90b6cdfb508d2bc5840415334c0938d21a97952471b6988b23edd592a3b7a74ba9634d49a6fed3aee693e0afb773beec01af7a605544c8c8466677fe5227e3c5c7b3fcd6bd34af4db03\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-10-19T10:00:10Z\"}",
+      "octets_sha256": "b08e4006b1c0e27096679492014f46c16fb690a8b4102550c611da46dd695804",
+      "recorded_at": "2026-10-19T10:00:10Z",
+      "header_jcs": "{\"book_id\":\"deal/deal-0123456789abcdef\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-10-19T10:00:10Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"amount\":\"9b88bb6a4e0ea715fcab04a1519bd7ad1b39f1830b94f889ca7195d7daca9471\",\"currency\":\"250b337a639b2032a52cb950479c0fb54cd2b61e4c1b098136c099d0c70b25d0\",\"deal_local\":\"8019c769a211f39261bf188b361c580391203eb1f983cc34f33b96aa02f7e6c5\"},\"links\":[{\"target\":\"c873a34fa8686d12adb89fce4af2045dd5bf47857ffdb3b0979bdf0ee101792c\",\"type\":\"cites\"}],\"payload_commitments\":[\"eb009bfd962a3a7026ec19f8ff6dd98720ae2e8b2e083ee8c512dd1c8db1ba5c\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-0123456789abcdef/2\",\"v\":1}",
+      "openings": {
+        "amount": {
+          "nonce": "2b48db3a62fa5fd56d3182f20f9d10b0cd0b90d57a22c9e3b929a8b497775b30",
+          "text": ""
+        },
+        "currency": {
+          "nonce": "c6c3b697e6d6cb86137830d3cc4dc2abd00923e0f5f80a1c781a425240e69113",
+          "text": ""
+        }
+      }
+    },
+    {
+      "name": "open_deal_no_final_close",
+      "has_half": false
+    },
+    {
+      "name": "non_final_close_outcome_open",
+      "has_half": false
+    },
+    {
+      "name": "refuse_legacy_deal",
+      "has_half": false,
+      "error_kind": "ErrInput",
+      "error": "deal deal-0123456789abcdef is a legacy deal: it has no record header and no field commitments, so it has no halves",
+      "safe_error": "deal deal-0123456789abcdef is a legacy deal: it has no record header and no field commitments, so it has no halves"
+    },
+    {
+      "name": "refuse_read_only_nil_book",
+      "has_half": false,
+      "error_kind": "ErrReadOnlyCLL",
+      "error": "operation requires writes; profile is read-only",
+      "safe_error": "operation requires writes; profile is read-only"
+    },
+    {
+      "name": "refuse_unknown_deal",
+      "has_half": false,
+      "error_kind": "ErrInput",
+      "error": "unknown deal: deal-fedcba9876543210",
+      "safe_error": "unknown deal: deal-fedcba9876543210"
+    },
+    {
+      "name": "refuse_uncovered_by_checkpoint",
+      "has_half": false,
+      "error_kind": "ErrInput",
+      "error": "the deal's final close is not under a checkpoint yet: run `deal checkpoint` first",
+      "safe_error": "the deal's final close is not under a checkpoint yet: run `deal checkpoint` first"
+    },
+    {
+      "name": "refuse_wrong_signing_key",
+      "has_half": false,
+      "error_kind": "ErrConflict",
+      "error": "the deal's final close is not signed under this profile's signing key",
+      "safe_error": "stored state conflicts with the selected target or identity: the deal's final close is not signed under this profile's signing key"
+    },
+    {
+      "name": "refuse_missing_amount_opening",
+      "has_half": false,
+      "error_kind": "other",
+      "error": "record a5f2f773e4a029d8992ec3ce74bd981d5ed3aaa1a86964bf4a5ccb385c58028f of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: a5f2f773e4a029d8992ec3ce74bd981d5ed3aaa1a86964bf4a5ccb385c58028f",
+      "safe_error": "stored record integrity failure: record a5f2f773e4a029d8992ec3ce74bd981d5ed3aaa1a86964bf4a5ccb385c58028f of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: a5f2f773e4a029d8992ec3ce74bd981d5ed3aaa1a86964bf4a5ccb385c58028f"
+    },
+    {
+      "name": "refuse_tampered_amount_opening",
+      "has_half": false,
+      "error_kind": "other",
+      "error": "record bcd2b3b2d979b6cd9d36935cd0ad0b0f430601f18950c86c718ffdd4c0c2999e of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: bcd2b3b2d979b6cd9d36935cd0ad0b0f430601f18950c86c718ffdd4c0c2999e",
+      "safe_error": "stored record integrity failure: record bcd2b3b2d979b6cd9d36935cd0ad0b0f430601f18950c86c718ffdd4c0c2999e of deal deal-0123456789abcdef cannot be read. Nothing can repair this record yet, and checks will keep stopping here until it can be read. Keep the folder as it is and don't send it to anyone (it holds your signing keys). Report only the record number, not the deal or anything from the folder, at https://github.com/action-state-group/actionstate/issues.\nRecord number: bcd2b3b2d979b6cd9d36935cd0ad0b0f430601f18950c86c718ffdd4c0c2999e"
+    },
+    {
+      "name": "refuse_record_commits_no_amount_field",
+      "has_half": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: record 691bdbc84533435cfb99fe7fd1437f355e2100dfcb321571efd2dcacba25a7ac commits no amount",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_opening_fails_commitment_check",
+      "has_half": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: record 35e7822f22c83ad53774863e45ca3d2f4893ef41df7f8de56ea834a8ced28f4f's amount opening does not open its commitment",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_opening_artifact_absent",
+      "has_half": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: the artifact store holds no amount opening of record 5b220b7d31148ed6501f8f93475be07492b61de13cb64cd7ebf7ce99ef00f5eb",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "refuse_step_correlated_to_other_deal",
+      "has_half": false,
+      "error_kind": "ErrConflict",
+      "error": "stored state conflicts with the selected target or identity: step record 89f57b2540bc68cd5f79776978bf7a3e05866d2e10ac588e6ae1b97822401afa of deal-0123456789abcdef is correlated to another deal",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    }
+  ]
+}

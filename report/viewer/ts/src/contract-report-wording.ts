@@ -782,6 +782,16 @@ const EARLIER_LOCKED_WORDS: Readonly<Record<string, readonly string[]>> = {
     "the reports for {of} results are not in this bundle, so their judge is not stated",
   ],
   "prov.judge.nothing": ["not stated in this bundle"],
+  "prov.judge.approval.approved": [
+    "The producer states that a person's yes to these criteria is on record and that the judge's general instructions have not changed since.",
+  ],
+  "prov.judge.approval.criteria_only": [
+    "The approval covers the criteria only: the judge's general instructions changed after the approval.",
+  ],
+  "prov.judge.approval.not_approved": [
+    "Not approved: approval of these criteria is not on record for every judged result.",
+  ],
+  "prov.judge.approval.skipped": ["Not approved: nobody was asked."],
   "prov.witness.stated": [
     "{witnesses}: stated by the bundle, not checked here.",
   ],
@@ -1248,6 +1258,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "prov.judge.recomputed",
   "prov.judge.unnamed",
   "prov.judge.nothing",
+  "prov.judge.approval.approved",
+  "prov.judge.approval.criteria_only",
+  "prov.judge.approval.not_approved",
+  "prov.judge.approval.skipped",
   "prov.witness.stated",
   "prov.witness.verified",
   "prov.witness.invalid",
@@ -2025,9 +2039,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e77716e3e6e8594fa1cff138a2306f2a7ba74b6ec12951aff4c014444d789e2f",
-  groups: "0a71a3b164064f5fd3f24676f46f558363242e32097640f1ecaf7829389d910a",
-  generic: "0b4a15ed8723301856e7b7d566e1e38aa967b5c1af0d155eded831e5606e7860",
+  lines: "7782e6480c78b8751a7f777a211be3813e9fa2296905d1da5efb35ee753097ec",
+  groups: "7f170988cb5a6be3aa7831b77350871751f439e16b4082ef6335f61c8133ee5e",
+  generic: "8d6fce3c68bf7024e49af2c2f679ecd89f3867a06ae1655a9b46c8ed9382ae0d",
 });
 
 export interface Words {

@@ -1197,8 +1197,9 @@ func agentEffortOf(capsuleID string, events []sealedEvent) agentEffort {
 
 // agentEffortRefused is the whole refusal of a checker whose input schema does
 // not have agent_effort: one failure, an unknown member at the top. A checker
-// that has it and refuses its content fails below "/".
-var agentEffortRefused = regexp.MustCompile(`^([a-z-]+: )*external-check-input-v0\.schema\.json: does not validate: at '/': additionalProperties$`)
+// that has it and refuses its content fails below "/". The second form is
+// the Action State plugin 0.0.19's (actionstate#4064).
+var agentEffortRefused = regexp.MustCompile(`^(?:(?:[a-z-]+: )*external-check-input-v0\.schema\.json: does not validate|capsulectl actionstate: external-check-input-v0\.schema\.json: the input does not validate): at '/': additionalProperties$`)
 
 // withoutAgentEffort is input with agent_effort left out, and whether it had
 // one.
@@ -1744,7 +1745,11 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 				scope.Complete = false
 				continue
 			}
-			record, complete := a.store.v1HistoryAct(a.deal, a.id, evs)
+			read, counted := a.store.failedSendHistory(ctx, a.deal, a.id, evs)
+			if !counted {
+				continue
+			}
+			record, complete := a.store.v1HistoryAct(a.deal, a.id, read)
 			if !complete {
 				scope.Complete = false
 			}
@@ -2129,7 +2134,21 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 		}
 		out = append(out, v1RulesAct{deal, v1EventID(deal, n), at})
 	}
-	return out, len(failed) > 0, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, false, err
+	}
+	// A test payment moved no money: it uses up no limit, and is no earlier
+	// payment to the shop. Only the shop's own word counts, so an agent
+	// cannot take a payment out of the count by calling it a test.
+	tests := map[string]bool{}
+	return slices.DeleteFunc(out, func(a v1RulesAct) bool {
+		test, seen := tests[a.deal]
+		if !seen {
+			test = s.shopSaysTest(ctx, a.deal)
+			tests[a.deal] = test
+		}
+		return test
+	}), len(failed) > 0, nil
 }
 
 // reconcileAllV1 reconciles every x-deal-v1 deal whose book this profile holds

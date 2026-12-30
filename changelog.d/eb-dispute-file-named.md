@@ -1,0 +1,1 @@
+- The dispute readiness evaluator can show a row as resting on a file the seller names and nobody has read ("File named by the seller, not read here"), and a side as ready only if those files show what the seller says. No record can name a file yet, so no output changes.

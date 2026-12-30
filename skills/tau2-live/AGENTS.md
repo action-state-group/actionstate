@@ -15,6 +15,12 @@ it. `evaluate.py` judges with [`airline-support`](../airline-support/SKILL.md)'s
 (`packs/airline-support-outcomes/compiled/`) and builds an Evidence Result and its report page; a report over many
 results is [`evidencebook-report`](../evidencebook-report/SKILL.md).
 
+**Read the JSON.** Run `export CAPSULECTL_JSON=1` before the first command. It
+matters when your tool runs a command in a terminal: a `capsulectl` that prints
+plain lines there prints its JSON object instead, and an older one ignores the
+variable. Output that is piped or captured is the same with or without it. A
+command that prints text unless given `--json` still needs `--json`.
+
 ## Commands
 
 Run from `examples/tau2-live`, in a shell with the README's `export` line, after `uv sync`.

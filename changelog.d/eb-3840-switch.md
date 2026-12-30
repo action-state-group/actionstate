@@ -1,0 +1,1 @@
+- The shipped skills and demo scripts set `CAPSULECTL_JSON=1`, so that running capsulectl at a terminal still prints the JSON object they read (part of actionstate#3964).

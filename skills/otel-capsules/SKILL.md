@@ -164,7 +164,7 @@ capsule = seal(
     {"claim_id": decision.claim_id, "amount": f"{decision.payout:.2f}", "currency": "USD"},
     action="pay_claim",
     agent_output=payment,
-    effect={"type": "pay_claim", "status": "confirmed"},
+    effect={"type": "pay_claim", "status": "confirmed", "irreversibility_class": "one_way_consequential"},
     extra_compute=correlation(span, "payments.pay"),
     operator=OPERATOR, developer=DEVELOPER, ledger=LEDGER,
 )

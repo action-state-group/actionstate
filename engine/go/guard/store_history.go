@@ -175,6 +175,10 @@ func DecodeCapsule(capsule []byte) (Record, error) {
 			rec.Stated = &Statement{Class: s.Class, SourceKind: s.SourceKind, DealID: s.DealID, Claim: s.Claim}
 		}
 		rec.LiveHistory = c.Payload.LiveHistory
+		var direction string
+		if json.Unmarshal(c.Payload.Direction, &direction) == nil && direction != "" {
+			rec.ledgerDirection = &direction
+		}
 		rec.SpendUnreadable = c.Payload.SpendUnreadable != nil && *c.Payload.SpendUnreadable
 		if c.Payload.Checkpoint != nil {
 			rec.DryRun = c.Payload.Checkpoint.DryRun

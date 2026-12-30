@@ -1,0 +1,1 @@
+- Standard History §20 proposes `standard_history_slice/1`, a History card for one value range that shows no total (actionstate#4212). Proposed text: nothing reads or writes it yet.

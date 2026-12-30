@@ -26,8 +26,10 @@ FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine"
         "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under examples/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live"]
-# the temporary repositories have no commit of this checkout's: CHECK_BASE (pre-push.sh sets it) and ASG_CHECK_BASE never reach them
-GIT_ENV = {**{k: v for k, v in os.environ.items() if k not in ("CHECK_BASE", "ASG_CHECK_BASE")}, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+# the temporary repositories have no commit of this checkout's: CHECK_BASE (pre-push.sh sets it) and ASG_CHECK_BASE never reach them.
+# Nor does ASG_GATE_TICKET: a gated skills-check.sh prunes in a detached process, which would still write into a test's
+# temporary folder while it is removed.
+GIT_ENV = {**{k: v for k, v in os.environ.items() if k not in ("CHECK_BASE", "ASG_CHECK_BASE", "ASG_GATE_TICKET")}, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1"}
 
@@ -213,6 +215,15 @@ job_tau2_live() {
             self.assertRegex(run.stdout, rf"(?m)^{job} +skipped \(scripts/skills-check.sh --full runs it\)$")
         self.assertFalse((self.dir / "grandchild").exists(), "the tau2-live stub ran")
 
+    def await_grandchild(self, proc, marker):
+        """Wait for the stub job's grandchild: long, since a busy machine is slow to start it (#3369), and no
+        longer than the runner lives."""
+        deadline = time.monotonic() + 300
+        while not marker.exists() or not marker.read_text().strip():
+            self.assertIsNone(proc.poll(), "the check ended before the stub job started its grandchild")
+            self.assertLess(time.monotonic(), deadline, "the stub job never started its grandchild")
+            time.sleep(0.1)
+
     def test_a_term_stops_every_job_and_what_it_started(self):
         env = {**self.env, "HANG": "1"}
         proc = subprocess.Popen([str(self.repo / "scripts" / "skills-check.sh"), "--full"], cwd=self.repo, env=env,
@@ -232,10 +243,7 @@ job_tau2_live() {
                 if not self.gone(pid):
                     os.kill(pid, signal.SIGKILL)
         self.addCleanup(stop)
-        deadline = time.monotonic() + 30
-        while not marker.exists() or not marker.read_text().strip():
-            self.assertLess(time.monotonic(), deadline, "the stub job never started its grandchild")
-            time.sleep(0.1)
+        self.await_grandchild(proc, marker)
         grandchild = int(marker.read_text())
         started = time.monotonic()
         proc.send_signal(signal.SIGTERM)
@@ -271,10 +279,7 @@ job_tau2_live() {
             if runner_tmp.exists() and runner_tmp.read_text().strip():
                 shutil.rmtree(runner_tmp.read_text().strip(), ignore_errors=True)
         self.addCleanup(stop)
-        deadline = time.monotonic() + 30
-        while not marker.exists() or not marker.read_text().strip():
-            self.assertLess(time.monotonic(), deadline, "the stub job never started its grandchild")
-            time.sleep(0.1)
+        self.await_grandchild(proc, marker)
         grandchild = int(marker.read_text())
         pgid = os.getpgid(grandchild)
         self.assertNotIn(pgid, (os.getpgid(0), os.getpgid(proc.pid)), "the job runs in a process group of its own")

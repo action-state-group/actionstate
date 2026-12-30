@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import tempfile
 import threading
 import time
 from datetime import datetime, timezone
@@ -68,8 +69,13 @@ def parties(home: Path) -> dict[str, pt.Party]:
 
 
 def buyer_profile(home: Path) -> pt.Party:
-    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`)."""
-    return pt.Party(home, BUYER).create("person")
+    """Maya's profile: the one thing a Maya-only home needs (the hosted path, :func:`seed_hosted`). A new one takes a
+    checkpoint at once: ``deal init`` schedules the first at its own five minutes, before the demo's one-minute cadence is
+    written, so a purchase right after setup would wait for one in vain (#4159)."""
+    maya = pt.Party(home, BUYER)
+    if not maya.exists:
+        maya.create("person").stamp("routine")
+    return maya
 
 
 def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
@@ -165,6 +171,8 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         if ps[name].deals():
             raise SystemExit(f"{name} has sample deals from a seed that did not finish: their windows are over, so they "
                              f"can never count as held. Run `demo.py reset`, then `{_seed_word()}`")
+    if os.environ.get("ARD_WITNESS") == "local" and (why := _local_witness_refusal()):
+        raise SystemExit(f"seed stopped before any sample deal was made: {why}.")
     started = time.monotonic()
     for attempt in range(1, WINDOWS + 1):
         window_s = MAKE_S * 2 ** (attempt - 1)
@@ -195,6 +203,17 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         p.close()
 
 
+def _local_witness_refusal() -> str:
+    """Whether the run's local witness refuses a first checkpoint, asked with a throwaway profile before the minutes the sample
+    deals take (actionstate#4171); "" when it takes it or is only slow."""
+    with tempfile.TemporaryDirectory(prefix="ard-first-stamp-") as d:
+        p = pt.Party(Path(d), "first-stamp").create("node", neutral=True)
+        try:
+            return pt.refused_for_good(p.stamp())
+        finally:
+            p.close()
+
+
 def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int,
                   say: Callable[[str], None]) -> tuple[int, list[str], bool]:
     """One try at every sample deal and the stamps that time them, inside a window of ``window_s`` seconds: the window's
@@ -206,9 +225,10 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int,
     # every deal's window end are the same instant.
     window_end = int(time.time()) + window_s
 
-    def fail(message: str) -> None:
+    def fail(message: str, slow: bool = True) -> None:
+        """``slow`` False: a failure no longer window would mend, whenever it comes."""
         errors.append(message)
-        if time.time() < window_end - MIN_LEFT_S:
+        if not slow or time.time() < window_end - MIN_LEFT_S:
             early.append(message)
 
     finished: set[str] = set()  # a seller is done only when its worker says so: any other way out is a failure
@@ -261,6 +281,9 @@ def _make_history(ps: dict[str, pt.Party], named: dict, window_s: int,
             # and goes with a later tick.
             if wait.add(got) and time.time() < window_end:
                 finished.add(name)
+                return
+            if why := pt.refused_for_good(got):
+                fail(f"{name}: {why}", slow=False)
                 return
             if time.time() > window_end - 5:
                 fail(f"{name}: its sample deals were not stamped by the witness within their window ({window_s} s): "

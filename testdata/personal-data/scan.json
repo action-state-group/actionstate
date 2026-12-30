@@ -1,0 +1,522 @@
+[
+ {
+  "name": "check payment_ref identifier order-031067735af0",
+  "record": {
+   "body": {
+    "payment_ref": "order-031067735af0"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref identifier order-031067735af0",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "order-031067735af0"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref identifier 031067735af0",
+  "record": {
+   "body": {
+    "payment_ref": "031067735af0"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref identifier 031067735af0",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "031067735af0"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref identifier order-0310677359",
+  "record": {
+   "body": {
+    "payment_ref": "order-0310677359"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref identifier order-0310677359",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "order-0310677359"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref identifier inv_2026/000012345",
+  "record": {
+   "body": {
+    "payment_ref": "inv_2026/000012345"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref identifier inv_2026/000012345",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "inv_2026/000012345"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref identifier ORD:4155550100",
+  "record": {
+   "body": {
+    "payment_ref": "ORD:4155550100"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref identifier ORD:4155550100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "ORD:4155550100"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref 4155550",
+  "record": {
+   "body": {
+    "payment_ref": "4155550"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref 4155550",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "4155550"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref 41555501",
+  "record": {
+   "body": {
+    "payment_ref": "41555501"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref 41555501",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "41555501"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref 415555010012345",
+  "record": {
+   "body": {
+    "payment_ref": "415555010012345"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref 415555010012345",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "415555010012345"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref 4155550100123456",
+  "record": {
+   "body": {
+    "payment_ref": "4155550100123456"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "leg payment_ref 4155550100123456",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "4155550100123456"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref +14155550100",
+  "record": {
+   "body": {
+    "payment_ref": "+14155550100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref +14155550100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "+14155550100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref (415)5550100",
+  "record": {
+   "body": {
+    "payment_ref": "(415)5550100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref (415)5550100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "(415)5550100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref 415 555 0100",
+  "record": {
+   "body": {
+    "payment_ref": "415 555 0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref 415 555 0100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "415 555 0100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref 415-555-0100",
+  "record": {
+   "body": {
+    "payment_ref": "415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref 415-555-0100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "415-555-0100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref call a1 415-555-0100",
+  "record": {
+   "body": {
+    "payment_ref": "call a1 415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref call a1 415-555-0100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "call a1 415-555-0100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref tel:4155550100",
+  "record": {
+   "body": {
+    "payment_ref": "tel:4155550100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref tel:4155550100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "tel:4155550100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "check payment_ref TEL-415-555-0100",
+  "record": {
+   "body": {
+    "payment_ref": "TEL-415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "leg payment_ref TEL-415-555-0100",
+  "record": {
+   "settlement": {
+    "payment_ref": {
+     "type": "acp.order_id",
+     "value": "TEL-415-555-0100"
+    }
+   }
+  },
+  "refused": "raw phone number at $.settlement.payment_ref.value"
+ },
+ {
+  "name": "v0 build version",
+  "record": {
+   "x-deal-v0": {
+    "producer": {
+     "name": "capsulectl",
+     "version": "eval-90cb59174250"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "v0 build version of digits",
+  "record": {
+   "x-deal-v0": {
+    "producer": {
+     "name": "capsulectl",
+     "version": "1.0.0-20261229153000"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "record build version",
+  "record": {
+   "producer": {
+    "version": "eval-90cb59174250"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "block build version",
+  "record": {
+   "block": {
+    "producer": {
+     "version": "eval-90cb59174250"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "phone in claim text",
+  "record": {
+   "body": {
+    "claim": "call 415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.claim"
+ },
+ {
+  "name": "identifier in free text",
+  "record": {
+   "body": {
+    "claim": "order-031067735af0"
+   }
+  },
+  "refused": "raw phone number at $.body.claim"
+ },
+ {
+  "name": "version elsewhere",
+  "record": {
+   "body": {
+    "version": "eval-90cb59174250"
+   }
+  },
+  "refused": "raw phone number at $.body.version"
+ },
+ {
+  "name": "a condition named payment_ref",
+  "record": {
+   "body": {
+    "terms": {
+     "conditions": {
+      "payment_ref": "order-031067735af0"
+     }
+    }
+   }
+  },
+  "refused": "raw phone number at $.body.terms.conditions.payment_ref"
+ },
+ {
+  "name": "email in payment_ref",
+  "record": {
+   "body": {
+    "payment_ref": "a1@shop.example"
+   }
+  },
+  "refused": "raw email address at $.body.payment_ref"
+ },
+ {
+  "name": "email in build version",
+  "record": {
+   "x-deal-v0": {
+    "producer": {
+     "name": "capsulectl",
+     "version": "a1@shop.example"
+    }
+   }
+  },
+  "refused": "raw email address at $.x-deal-v0.producer.version"
+ },
+ {
+  "name": "local value at $.body.payment_ref",
+  "record": {
+   "body": {
+    "payment_ref": "order-local-77"
+   }
+  },
+  "local_values": [
+   "local-77"
+  ],
+  "refused": "raw local-store identifier at $.body.payment_ref"
+ },
+ {
+  "name": "local value at $.x-deal-v0.producer.version",
+  "record": {
+   "x-deal-v0": {
+    "producer": {
+     "name": "capsulectl",
+     "version": "order-local-77"
+    }
+   }
+  },
+  "local_values": [
+   "local-77"
+  ],
+  "refused": "raw local-store identifier at $.x-deal-v0.producer.version"
+ },
+ {
+  "name": "v1 build version",
+  "record": {
+   "x-deal-v1": {
+    "producer": {
+     "version": "eval-90cb59174250"
+    }
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref teller-031067735af0",
+  "record": {
+   "body": {
+    "payment_ref": "teller-031067735af0"
+   }
+  },
+  "refused": null
+ },
+ {
+  "name": "check payment_ref tel4155550100",
+  "record": {
+   "body": {
+    "payment_ref": "tel4155550100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "check payment_ref tel-415-555-0100",
+  "record": {
+   "body": {
+    "payment_ref": "tel-415-555-0100"
+   }
+  },
+  "refused": "raw phone number at $.body.payment_ref"
+ },
+ {
+  "name": "a name that spells a version path",
+  "record": {
+   "producer.version": "call 415-555-0100"
+  },
+  "refused": "raw phone number at $[\"producer.version\"]"
+ },
+ {
+  "name": "a name that spells a payment_ref path",
+  "record": {
+   "body.payment_ref": "order-031067735af0"
+  },
+  "refused": "raw phone number at $[\"body.payment_ref\"]"
+ }
+]

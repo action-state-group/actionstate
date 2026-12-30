@@ -371,14 +371,17 @@ it("an obligation is a group heading with no tally; its tests, every result unde
     );
     expect(pill.classList.contains("ne")).toBe(true);
   }
-  expect(group.textContent).not.toContain("0 Not met");
+  expect(group.textContent).not.toMatch(/Met in \d/u);
   // a test every session met still reads clean
   const clean = [
     ...root.querySelectorAll<HTMLElement>(
       'tbody[data-obligation-group="art26"] tr.test .st',
     ),
   ].map((pill) => pill.textContent);
-  expect(clean).toContain("0 Not met");
+  expect(clean).toContainEqual(
+    expect.stringMatching(/^Met in (\d+) of \1 conversations?$/u),
+  );
+  expect(clean).not.toContain("0 Not met");
 });
 
 it("an unknown severity gets no colour of its own, never 'medium'", async () => {
@@ -393,7 +396,17 @@ it("an unknown severity gets no colour of its own, never 'medium'", async () => 
   expect(sev.textContent).toBe("Critical");
 });
 
+/** A row whose counted conversations are s0, s1, ... in the order met, not met, undecided, unverified. */
 function row(over: Partial<ObligationRowModel>): ObligationRowModel {
+  let next = 0;
+  const ids = (n = 0): string[] =>
+    Array.from({ length: n }, () => `s${next++}`);
+  const sessionsByVerdict: ObligationRowModel["sessionsByVerdict"] = new Map([
+    ["met", ids(over.metCount)],
+    ["not_met", ids(over.notMetCount)],
+    ["not_evaluable", ids(over.notEvaluableCount)],
+    ["unverified", ids(over.unverifiedCount)],
+  ]);
   return {
     byTier: [],
     criterionId: "x.y",
@@ -408,7 +421,7 @@ function row(over: Partial<ObligationRowModel>): ObligationRowModel {
     outOfScopeCount: 0,
     notYetInForceCount: 0,
     unverifiedCount: 0,
-    sessionsByVerdict: new Map(),
+    sessionsByVerdict,
     ...over,
   };
 }
@@ -427,16 +440,16 @@ function obligationOf(rows: ObligationRowModel[]): ObligationModel {
   } as ObligationModel;
 }
 
-it("'0 Not met' in the ok tone only when every test was met by some session: one test met and one undecided everywhere is neutral, and says how many could not be checked", () => {
+it("'Met in' in the ok tone only when every test was met by some session: one test met and one undecided everywhere is neutral, and says how many could not be checked", () => {
   const met = row({ criterionId: "x.a", metCount: 3 });
   const undecided = row({ criterionId: "x.b", notEvaluableCount: 3 });
   expect(obligationStatus(obligationOf([met, undecided]))).toEqual({
     cls: "ne",
-    text: "0 Not met · 1 of 2 requirements could not be checked",
+    text: "Met in 0 of 3 conversations · 1 of 2 requirements could not be checked",
   });
   expect(obligationStatus(obligationOf([met, met]))).toEqual({
     cls: "ok",
-    text: "0 Not met",
+    text: "Met in 3 of 3 conversations",
   });
   // exceptions beside a test nobody could check say both
   const exc = row({ criterionId: "x.c", metCount: 1, notMetCount: 2 });
@@ -451,7 +464,7 @@ it("'0 Not met' in the ok tone only when every test was met by some session: one
   } as ObligationModel;
   expect(obligationStatus(future)).toEqual({
     cls: "ok",
-    text: "0 Not met",
+    text: "Met in 3 of 3 conversations",
   });
 });
 
@@ -480,7 +493,7 @@ it("a claim that failed verification or whose evidence is missing is never an ex
   expect(status.note).toContain("1 could not be verified");
   expect(obligationStatus(obligationOf([metAndUnverified]))).toEqual({
     cls: "ne",
-    text: "0 Not met · 1 result could not be verified",
+    text: "Met in 2 of 3 conversations · 1 result could not be verified",
   });
 });
 
@@ -503,7 +516,7 @@ it("a wholly later test is not counted as one that could not be checked", () => 
   const clean = row({ criterionId: "x.b", metCount: 2 });
   expect(obligationStatus(obligationOf([allLater, clean]))).toEqual({
     cls: "ok",
-    text: "0 Not met",
+    text: "Met in 2 of 2 conversations",
   });
 });
 
@@ -553,6 +566,27 @@ it("a session whose claim cites evidence the bundle does not hold is counted apa
   expect(tr.textContent).toContain("could not be verified");
 });
 
+it("a passed requirement says in how many of the conversations it applied to it was met, never out of the ones it did not apply to (#3994)", () => {
+  const w = DEFAULT_WORDS.groups;
+  expect(rowStatus(row({ metCount: 1 }), w).text).toBe(
+    "Met in 1 of 1 conversation",
+  );
+  expect(
+    rowStatus(row({ metCount: 2, notEvaluableCount: 1, outOfScopeCount: 4 }), w)
+      .text,
+  ).toBe("Met in 2 of 3 conversations");
+  // nothing was met: no "Met in"
+  for (const none of [
+    row({ outOfScopeCount: 2 }),
+    row({ notEvaluableCount: 2 }),
+    row({ metCount: 1, notMetCount: 1 }),
+  ])
+    expect(rowStatus(none, w).text).not.toMatch(/Met in/u);
+  expect(obligationStatus(obligationOf([row({ outOfScopeCount: 2 })]))).toEqual(
+    { cls: "na", text: rowStatus(row({ outOfScopeCount: 2 }), w).text },
+  );
+});
+
 it("a test or obligation with no result at all never falls through to a pass wording", () => {
   const empty: ObligationRowModel = {
     byTier: [],
@@ -573,7 +607,7 @@ it("a test or obligation with no result at all never falls through to a pass wor
   for (const words of [DEFAULT_WORDS.groups, ladderWords("groups")]) {
     const status = rowStatus(empty, words);
     expect(status.cls).toBe("ne");
-    expect(status.text).not.toMatch(/0 Not met|Established/u);
+    expect(status.text).not.toMatch(/Met in|Established/u);
   }
   const obligation = {
     key: "x",
@@ -940,6 +974,14 @@ describe("an EU session card for a session whose only applicable tests are infor
     );
   const both = "tau2:airline:task-0:trial-0";
   const second = "tau2:airline:task-1:trial-0";
+
+  it("counts, on a clean conversation, the requirements it met of those that applied (#3994)", async () => {
+    const card = (await cards([], allMet("task-1")))[second]!;
+    expect(pills(card)).toEqual(["ok: Met in 3 of 3 requirements"]);
+    // An informational requirement decides nothing, so it is not counted.
+    const one = (await cards([ids[0]!], allMet("task-1")))[second]!;
+    expect(pills(one)).toEqual(["ok: Met in 2 of 2 requirements"]);
+  });
 
   it("reads only informational requirements applied, whatever the raw verdicts: not met, then met", async () => {
     // task-0 holds an informational not met, task-1 (set to met) none.

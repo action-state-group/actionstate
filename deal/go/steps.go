@@ -51,8 +51,8 @@ type StepFacts struct {
 // carry.
 type JournalRecord struct {
 	RecordType  string
-	Block       map[string]any
-	Body        map[string]any
+	Block       map[string]any //nolint:antislop // exported; its typed form is xdealv1.Block, which buildJournalRecord decodes it into
+	Body        map[string]any //nolint:antislop // exported; a body of any journal record type, which xdealv1.Decode reads into that type's body
 	Nonce       string
 	LocalValues []string
 }

@@ -1,0 +1,113 @@
+# admission-seller@1.0 -- the selling rules pack a shop's person approves once
+# (actionstate#3586), in admission pack profile v0
+# (docs/skills/admission-pack-profile-v0.md). The holder sells; the card is the
+# buyer's, and counts only when it is tied to them by the agreement they signed.
+#
+#   - A first order from a buyer that shows no History card is admitted under
+#     $1,000; a card that passes every card row raises that to under $10,000.
+#     One that shows no history counts as no card.
+#   - A buyer who misses a row is admitted only under $10; one on the person's
+#     deny list, or with a ruling against them in the person's own records, is
+#     refused.
+#
+# Outcomes are quoted: YAML 1.1 reads a plain NO as false.
+pack_id: asg/admission_seller/1.0.0
+pack_version: 1.0.0
+scope:
+  kind: admission
+source: "actionstate#3586"
+
+outcomes: ["GO", "LIMIT", "NO"]
+missing: "LIMIT"
+
+# Dollars only: an order priced in another currency is not admitted.
+accept:
+  USD: {band: USD, scale: 0}
+
+tiers:
+  - id: T0
+    max_decade: {USD: 0}
+  - id: T1
+    max_decade: {USD: 2}
+
+budget:
+  max_asks: 0                   # the pack asks for nothing
+  deadline_s: 86400
+
+# Whose word counts: placeholders until the operator names its own.
+trust_roots:
+  controllers: [placeholder-controller]
+  witnesses: [placeholder-witness]
+  judges: [placeholder-judge]
+
+rows:
+  - id: deny-list
+    statement: "The buyer is not on your deny list."
+    source: operator
+    check: operator.not_deny_listed
+    from: T0
+    on_fail: "NO"
+  - id: adverse-adjudication
+    statement: "No ruling in your own records went against the buyer in the last 180 days."
+    source: own_history
+    check: own.no_adverse_adjudication
+    params: {window_days: 180}
+    from: T0
+    on_fail: "NO"
+  - id: no-conflicting-deal
+    statement: "You have no deal with the buyer where your records and the buyer's disagree."
+    source: own_history
+    check: own.no_conflicting
+    from: T1
+    on_fail: "LIMIT"
+  - id: card-verified
+    statement: "If the buyer shows a History card, the card verifies."
+    source: card
+    check: card.verified
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+    lift: {tier: T1, max_decade: {USD: 3}}
+  # A card that shows no history counts as no card: this row is recorded, so
+  # failing it lowers nothing and only withholds the lift. A size class is a
+  # power of ten; the three deals are of one class, the one below the order's
+  # or a higher one. trust_roots pins no rail, so no stake passes it.
+  - id: card-history
+    statement: "A buyer's History card raises their limit only when it shows at least 3 decided deals in one size class (such as 100 to 999 USD), the class just below the order's or a higher one, with at most 1 in 10 of them not held."
+    source: card
+    check: card.band_history_or_stake
+    params: {k: 3, step_decades: 1, max_adverse_permille: 100}
+    from: T1
+    on_fail: "record"
+  - id: card-fresh
+    statement: "If the buyer shows a History card, a witness you trust time-stamped their records behind it at most 7 days before the order."
+    source: card
+    check: card.fresh
+    params: {max_age_s: 604800}
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+  - id: disputes-against
+    statement: "If the buyer shows a History card, no dispute raised against them was decided against them."
+    source: card
+    check: card.disputes_against
+    params: {max: 0}
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+  - id: claims-open
+    statement: "If the buyer shows a History card, at most 2 disputes they raised are still open."
+    source: card
+    check: card.claims_raised_open
+    params: {max: 2}
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"
+  - id: claims-lost
+    statement: "If the buyer shows a History card, at most 2 disputes they raised were decided against them."
+    source: card
+    check: card.claims_raised_against
+    params: {max: 2}
+    from: T1
+    on_fail: "LIMIT"
+    on_unread: "no_card"

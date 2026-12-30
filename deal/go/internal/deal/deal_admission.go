@@ -95,7 +95,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	// deal's side says so even before its opening is recorded. The events are
 	// read as stored, so the refusal writes nothing, not even a step a stopped
 	// run left to append. An admission already under way is still finished.
-	if d.Role == dealRoleSeller {
+	sale := d.Role == dealRoleSeller
+	if !sale && isSellerPack(p) {
+		return s.refusedByRules("retail.refused.buying", p.ID+" is for sales: deal "+dealID+" is a purchase (this side is the buyer), so it is not admitted under it")
+	}
+	if sale && !isSellerPack(p) {
 		stored, err := s.v1StoredEvents(ctx, dealID)
 		if err != nil {
 			return err
@@ -112,7 +116,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.record_unreadable"), "no retail order is admitted: "+err.Error())
 	}
-	approval, err := s.standingApproval(ctx, checker, entries, p)
+	approval, terms, err := s.standingApprovalAt(ctx, checker, entries, p)
 	if err != nil {
 		return err
 	}
@@ -176,6 +180,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return err
 	}
+	facts.sale = sale
 	facts.wire.Operator.DenyListed = list.denies(facts.shop)
 	own, err := s.ownHistory(ctx, dealID, facts.shop)
 	if err != nil {
@@ -189,12 +194,45 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return err
 	}
 	facts.wire.Own = own
-	card, err := s.shownCard(ctx, facts, events, shown)
+	var card *servedCard
+	if sale && shown.answer != nil {
+		// The card is judged at the time the rules judge it.
+		now, perr := time.Parse(time.RFC3339, facts.wire.Now)
+		if perr != nil {
+			return perr
+		}
+		card, err = s.buyersCard(ctx, d, shown, now, terms.witnesses)
+	} else {
+		card, err = s.shownCard(ctx, facts, events, shown)
+	}
 	if err != nil {
 		return err
 	}
-	if card != nil {
+	// A card not tied to the buyer says nothing about them: a sale is decided
+	// as with no card, and still names the card it received.
+	untiedSale := sale && card != nil && card.State != servedCardVerified
+	// Nor does it stand in for one that failed: a buyer whose card failed is
+	// no more admitted on an untied one than on none.
+	if untiedSale {
+		// One already read as theirs on this order and not admitted, for
+		// want of a trusted time too, is not replaced by one that is not.
+		for _, e := range events {
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && ev.Card.State == servedCardVerified && !showsNoHistory(ev) {
+				return s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order that the selling rules did not pass, so it is not decided on one that is not tied to them")
+			}
+		}
+		if failed, err := s.failedCardHeld(ctx, facts.shop, true); err != nil {
+			return err
+		} else if failed {
+			return s.refusedByRules("retail.refused.buyer_card_before", "this buyer showed a History card before that did not pass your selling rules, so they are not admitted on one that is not tied to them")
+		}
+	}
+	if card != nil && !untiedSale {
 		facts.wire.Card = card.wire()
+		// Only a selling pack reads the claims the holder raised.
+		if d := facts.wire.Card.Disputes; sale && d != nil {
+			d.Raised = card.disputes.Raised
+		}
 	}
 	inputs, err := json.Marshal(facts.wire)
 	if err != nil {
@@ -204,8 +242,19 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		return fmt.Errorf("the admission inputs this deal gives cannot be read: %w", err)
 	}
-	dec := admission.Evaluate(p, in)
-	if card != nil {
+	evaluated := p
+	if sale {
+		// At the sizes the shop set when it approved.
+		if evaluated, err = withAmounts(packBytes, terms.amounts); err != nil {
+			return err
+		}
+	}
+	dec := admission.Evaluate(evaluated, in)
+	if untiedSale && card.Digest != "" {
+		received := true
+		dec.CardReceived = &received
+	}
+	if card != nil && !sale {
 		if rows := card.failedRows(dec.Rows); rows != "" && card.Reason != "" {
 			card.Reason += "; and " + rows
 		} else if rows != "" {
@@ -223,7 +272,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if _, err := rand.Read(nonce); err != nil {
 			return err
 		}
-		refs = &admission.AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: card == nil, Nonce: hex.EncodeToString(nonce)}
+		refs = &admission.AdmitRefs{Asks: []string{}, Answers: []string{}, NoCard: card == nil || card.Digest == "", Nonce: hex.EncodeToString(nonce)}
 		if card != nil {
 			refs.CardDigest = card.Digest
 		}
@@ -246,6 +295,18 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	if err := admissionStored(); err != nil {
 		return err
+	}
+	if !dec.AdmitsDeal && sale {
+		result := admissionResult(dealID, ev, dec.Verdict, "")
+		failed, raised, why := saleWhy(dec, card)
+		result["rules_failed"] = failed
+		if raised != nil {
+			result["claims_raised"] = raised
+		}
+		if err := cli.Output(c, result); err != nil {
+			return err
+		}
+		return cli.Hint(cli.ErrRefused, "your selling rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed. "+why)
 	}
 	if !dec.AdmitsDeal {
 		result := admissionResult(dealID, ev, dec.Verdict, "")
@@ -286,6 +347,9 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 	}
 	_ = json.Unmarshal(ev.Output, &out) // the output was parsed above
 	result := admissionResult(dealID, ev, out.Verdict, digest)
+	if ev.Card != nil && ev.Card.ClaimsRaised != nil {
+		result["claims_raised"] = ev.Card.ClaimsRaised
+	}
 	// The point 6 sentence: said when a retail admission with no card
 	// admits the deal (design section 7).
 	if w, _ := cli.ActiveWording(s.p); admittedNoCard(w, &ev) != "" {
@@ -445,10 +509,20 @@ type retailVerdict struct {
 
 // retailCard is the part of the input form's card the retail pack reads.
 type retailCard struct {
-	State              string              `json:"state"`
-	LatestCheckpointAt string              `json:"latest_checkpoint_at,omitempty"`
-	Witness            string              `json:"witness,omitempty"`
-	Disputes           *admission.Disputes `json:"disputes,omitempty"`
+	State              string          `json:"state"`
+	LatestCheckpointAt string          `json:"latest_checkpoint_at,omitempty"`
+	Witness            string          `json:"witness,omitempty"`
+	Disputes           *retailDisputes `json:"disputes,omitempty"`
+	// Bands are the card's deals per amount band, which a history row reads.
+	Bands []admission.BandCount `json:"bands,omitempty"`
+}
+
+// retailDisputes is a card's dispute tally as the input form reads it: the
+// engine's own type does not write what the card's holder raised, which a
+// selling pack reads.
+type retailDisputes struct {
+	admission.Disputes
+	Raised *admission.Raised `json:"raised,omitempty"`
 }
 
 // wire is the card as the pack reads it. One that failed, or could not be
@@ -458,7 +532,10 @@ func (c servedCard) wire() *retailCard {
 	if c.State != servedCardVerified {
 		return &retailCard{State: admission.CardUnverifiable}
 	}
-	w := &retailCard{State: admission.CardVerified, Witness: c.witness, Disputes: c.disputes}
+	w := &retailCard{State: admission.CardVerified, Witness: c.witness, Bands: c.bands}
+	if c.disputes != nil {
+		w.Disputes = &retailDisputes{Disputes: *c.disputes}
+	}
 	if !c.witnessedTime.IsZero() {
 		w.LatestCheckpointAt = c.witnessedTime.Format(time.RFC3339)
 	}
@@ -467,6 +544,9 @@ func (c servedCard) wire() *retailCard {
 
 // cardFreshRow is the pack's row on a card's age.
 const cardFreshRow = "card-fresh"
+
+// cardHistoryRow is the selling pack's recorded row on the deals a card shows.
+const cardHistoryRow = "card-history"
 
 // failedRows says, for a card that verified, which card rows it did not pass
 // and why; "" when it passed them all. A card of no known time already says
@@ -511,6 +591,88 @@ func shownCardWhy(c *servedCard) string {
 	return ". The shop's History card: " + c.Reason
 }
 
+// buyersCard reads the card a buyer showed for a sale: tied to them only by
+// the agreement they signed, so one read before they agreed is not.
+func (s *dealSession) buyersCard(ctx context.Context, d *v1Deal, shown cardFiles, now time.Time, approved [][2]string) (*servedCard, error) {
+	holder, err := s.buyerOf(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	current, err := sellerWitnesses(s.p)
+	if err != nil {
+		return nil, err
+	}
+	// The witnesses the person approved and still trusts: one pinned since
+	// widens nothing until they approve again, one dropped is dropped here.
+	var trusted [][2]string
+	for _, w := range approved {
+		if slices.Contains(current, w) {
+			trusted = append(trusted, w)
+		}
+	}
+	card, err := readBuyerCard(shown.answer, shown.anchor, holder, trusted, now)
+	if err != nil {
+		return nil, err
+	}
+	if holder == (cardHolder{}) && card.State == servedCardUntied {
+		card.Reason = cardNotTiedToBuyer + ": their agreement of this offer is not held, so nothing names their keys"
+	}
+	card.ReadAt = cli.Clock().UTC()
+	return &card, nil
+}
+
+// buyerOf is the keys the buyer's agreement of this deal names, zero when the
+// seller holds none.
+func (s *dealSession) buyerOf(ctx context.Context, d *v1Deal) (cardHolder, error) {
+	if d.CounterpartyAgreement == "" {
+		return cardHolder{}, nil
+	}
+	held, err := s.shelf.HeldByDeal(ctx, d.DealID)
+	if err != nil {
+		return cardHolder{}, err
+	}
+	for _, h := range held {
+		if h.SenderKey != d.CounterpartyKey {
+			continue
+		}
+		b, err := xdealv1.VerifyBook(h.Record)
+		if err != nil || b.RecordID != d.CounterpartyAgreement && b.Digest != d.CounterpartyAgreement {
+			continue
+		}
+		if ag, ok := agreeOf(b.Record); ok && ag.Offer.Digest == d.OfferDigest {
+			return cardHolder{recordKey: d.CounterpartyKey, checkpointKey: ag.CheckpointKey, shelfLogID: ag.ShelfLogID}, nil
+		}
+	}
+	return cardHolder{}, nil
+}
+
+// failedRule is a rule a refused sale did not meet, in its words.
+type failedRule struct {
+	Rule  string `json:"rule"`
+	Words string `json:"words"`
+}
+
+// saleWhy is why a sale was refused: the rules that failed, the claims the card
+// counts, and those with why a card was not read as one sentence.
+func saleWhy(dec admission.Decision, card *servedCard) (failed []failedRule, raised *admission.Raised, why string) {
+	var said []string
+	for _, r := range dec.Rows {
+		if r.Effect != admission.LIMIT && r.Effect != admission.NO {
+			continue
+		}
+		failed = append(failed, failedRule{Rule: r.Row, Words: sellerCardRows[r.Row]})
+		said = append(said, "Not met: "+r.Row+".")
+	}
+	if card != nil && card.disputes != nil && card.disputes.Raised != nil {
+		raised = card.disputes.Raised
+		said = append(said, fmt.Sprintf("The buyer's card counts %d claim(s) they raised: %d open, %d decided against them.", raised.Of, raised.Open, raised.Against))
+	}
+	if card != nil && card.Reason != "" {
+		said = append(said, "The buyer's History card: "+card.Reason+".")
+	}
+	return failed, raised, strings.Join(said, " ")
+}
+
 // cardFiles are the files of a card the shop showed: its signed answer, and
 // the checkpoint and receipt that came with it. Both nil when it showed none.
 type cardFiles struct{ answer, anchor []byte }
@@ -524,15 +686,23 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 		// One shown on this order, whatever was read of it, is never then
 		// said to be no card. The reason given is the latest card's.
 		for _, e := range slices.Backward(events) {
-			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil {
+			// For a sale only a card that was read counts as shown: one the
+			// rules could not use costs no more than none.
+			if ev := e.Event.Admission; e.Event.Kind == "admission" && ev != nil && ev.Card != nil && (!facts.sale || ev.Card.State == servedCardVerified && !showsNoHistory(ev)) {
+				if facts.sale {
+					return nil, s.refusedByRules("retail.refused.buyer_card_missing", "the buyer showed a History card for this order, so it is not decided as if there were none")
+				}
 				return nil, s.refusedByRules(facts.key("retail.refused.card_missing"), "the shop showed a History card for this order, so it is not decided as if there were none: pass the shop's card with --card"+shownCardWhy(ev.Card))
 			}
 		}
-		failed, err := s.failedCardHeld(ctx, facts.shop)
+		failed, err := s.failedCardHeld(ctx, facts.shop, facts.sale)
 		if err != nil {
 			return nil, err
 		}
 		if failed {
+			if facts.sale {
+				return nil, s.refusedByRules("retail.refused.buyer_card_before", "this buyer showed a History card before that did not pass your selling rules, so they are not admitted as one who shows none")
+			}
 			return nil, s.refusedByRules(facts.key("retail.refused.card_before"), "this shop showed a History card before that did not pass your retail rules, so it is not admitted as a shop that shows none: ask it for its current card and pass it with --card")
 		}
 		return nil, nil
@@ -557,7 +727,7 @@ func (s *dealSession) shownCard(ctx context.Context, facts retailDealFacts, even
 // nothing about it, and neither does one whose only fault is that no trusted
 // receipt gives it a time: a shop on capsulectl v0.1.19 or earlier sends none
 // (Sherlock2, #1715). The shop is matched as the deny list is (shopMatches).
-func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, error) {
+func (s *dealSession) failedCardHeld(ctx context.Context, shop []string, sale bool) (bool, error) {
 	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return false, err
@@ -574,13 +744,20 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, 
 			if err != nil {
 				return false, fmt.Errorf("the cards this shop showed before cannot be read (deal %s): %w", id, err)
 			}
+			// A card they showed as a buyer says nothing of them as a shop,
+			// nor the other way round.
+			if d, err := st.v1DealOf(ctx, id); err != nil {
+				return false, libErr(err)
+			} else if d != nil && (d.Role == dealRoleSeller) != sale {
+				continue
+			}
 			// The latest within the deal is its last; across deals, by the time
 			// the card was read. Of two at one instant the failure stands.
 			var at time.Time
 			bad := false
 			for _, e := range events {
 				ev := e.Event.Admission
-				if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || !shopMatches(ev.Shop, shop) {
+				if e.Event.Kind != "admission" || ev == nil || ev.Card == nil || ev.Card.State == servedCardUntied || ev.Card.State == servedCardUnread || !shopMatches(ev.Shop, shop) {
 					continue
 				}
 				timeless, others, err := cardRowsFailed(ev)
@@ -598,6 +775,31 @@ func (s *dealSession) failedCardHeld(ctx context.Context, shop []string) (bool, 
 		}
 	}
 	return failed, nil
+}
+
+// showsNoHistory reports a card that passed every rule but the history one,
+// which counts as no card (actionstate#3586). One that cannot be read is not
+// reported as such.
+func showsNoHistory(ev *dealAdmission) bool {
+	timeless, others, err := cardRowsFailed(ev)
+	if err != nil || timeless || others {
+		return false
+	}
+	var out struct {
+		Rows []struct {
+			Row    string `json:"row"`
+			Result string `json:"result"`
+		} `json:"rows"`
+	}
+	if json.Unmarshal(ev.Output, &out) != nil {
+		return false
+	}
+	for _, r := range out.Rows {
+		if r.Row == cardHistoryRow {
+			return r.Result != admission.Pass
+		}
+	}
+	return false
 }
 
 // cardRowsFailed reads which card rows of an admission's pack did not pass:
@@ -625,7 +827,9 @@ func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 	}
 	noTime := ev.Card.State == servedCardVerified && in.Card != nil && in.Card.LatestCheckpointAt == ""
 	for _, r := range p.Rows {
-		if r.Source != admission.SourceCard {
+		// A recorded row decides nothing: a card that shows no history did not
+		// fail the rules (actionstate#3586).
+		if r.Source != admission.SourceCard || r.OnFail == admission.Record {
 			continue
 		}
 		for _, o := range out.Rows {
@@ -642,6 +846,8 @@ func cardRowsFailed(ev *dealAdmission) (timeless, others bool, err error) {
 }
 
 type retailDealFacts struct {
+	// sale is whether this side sells, so the card is the buyer's.
+	sale bool
 	// business is set under a business rules pack.
 	business bool
 	wire     retailWire
@@ -1279,6 +1485,10 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 // 7), "" when it does not apply: derived from the event, never stored, so a
 // later withdrawal changes nothing it shows.
 func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
+	// The sentence speaks of the shop: a sale has none of it to say.
+	if ev != nil && isSellerDigest(ev.PackDigest) {
+		return ""
+	}
 	if ev == nil || ev.AdmitDigest == "" || ev.Approval == "" || ev.CardReceived || !isRetailDigest(ev.PackDigest) {
 		return ""
 	}

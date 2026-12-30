@@ -82,6 +82,8 @@ export interface JudgePinCount {
 }
 
 export interface JudgeTally {
+  /** What the judged claims' `x-spec-approval` says of the run; absent where none states it. */
+  readonly approval?: SpecApproval;
   /** Claims citing a report, carried or not. */
   readonly cited: number;
   /** Claims citing a report this bundle does not carry. */
@@ -224,8 +226,19 @@ export interface StatedJudgePin {
 
 const stated = new WeakMap<ResultClaim, StatedJudgePin>();
 
+// Worst first: the page says the worst any claim states, so one unapproved claim is never hidden by others.
+const APPROVALS = [
+  "not_approved",
+  "skipped",
+  "criteria_only",
+  "approved",
+] as const;
+/** Whether a person's yes to the judge's criteria is on record (actionstate#3944, judge/pack_approval.py). */
+export type SpecApproval = (typeof APPROVALS)[number];
+const approvals = new WeakMap<ResultClaim, SpecApproval>();
+
 /**
- * Remember each claim's `x-judge-pin` as the Result document states it, by
+ * Remember each claim's `x-judge-pin` and `x-spec-approval` as the Result document states it, by
  * the claim object (evidencebook-skills#749's run_case_set.py writes it on a
  * judged claim; a recomputed claim carries none). AAC's `ResultClaim` drops
  * claim members it does not read, so they are read from the document, where
@@ -241,9 +254,17 @@ export function registerStatedJudgePins(
   const byId = new Map<string, unknown>();
   for (const claim of document.claims)
     if (isObject(claim) && asString(claim.id) !== undefined)
-      byId.set(claim.id as string, claim["x-judge-pin"]);
+      byId.set(claim.id as string, claim);
   for (const claim of result.claims) {
-    const pin = byId.get(claim.id);
+    const raw = byId.get(claim.id);
+    if (!isObject(raw)) continue;
+    const approval = raw["x-spec-approval"];
+    if (isObject(approval)) {
+      // A status this page does not know is not read as a yes.
+      const known = APPROVALS.find((a) => a === approval.status);
+      approvals.set(claim, known ?? "not_approved");
+    }
+    const pin = raw["x-judge-pin"];
     if (!isObject(pin)) continue;
     const digest = asString(pin.pin_digest);
     // A blank digest names no pin, so it never disagrees with a stated one.
@@ -356,6 +377,27 @@ export async function tallyJudges(
     else entry.parts.set(new TextDecoder().decode(jcs(parts)), parts);
     pins.set(digest, entry);
   };
+  // Where any claim states a status, a judged claim that states none is not approved.
+  const said = new Set(
+    claims
+      .filter(
+        (c) =>
+          c.type !== "calibration" &&
+          // A claim the page draws as judged, or counts a judge for, is judged
+          // whatever its tier says.
+          (c.tier !== "recomputed" ||
+            claimJudgePin(records, c) !== undefined ||
+            (c.evidence[0]?.digest !== undefined &&
+              asString(reportPayload(records, c)?.epistemic_type) ===
+                "semantic_judgment")),
+      )
+      .map((c) => approvals.get(c)),
+  );
+  const approval = claims.some((c) => approvals.has(c))
+    ? APPROVALS.find(
+        (a) => said.has(a) || (a === "not_approved" && said.has(undefined)),
+      )
+    : undefined;
   for (const claim of claims) {
     // A claim with no evidence cites no report; one whose report is not in
     // the bundle still counts toward "N of M", as not carried.
@@ -463,6 +505,7 @@ export async function tallyJudges(
   }
   counted.sort((a, b) => b.count - a.count || (a.digest < b.digest ? -1 : 1));
   return {
+    ...(approval === undefined ? {} : { approval }),
     cited,
     notCarried,
     pins: counted,
@@ -668,11 +711,15 @@ export function judgeLine(
       count: t(field, fmt(n)),
       total: t("cited", fmt(tally.cited)),
     });
+  const approved = (judged: string): string =>
+    tally.approval === undefined
+      ? judged
+      : `${judged}. ${w.t(`prov.judge.approval.${tally.approval}`)}`;
   if (tally.cited === 0)
     return {
       key: "judge",
       label,
-      text: w.t("prov.judge.none"),
+      text: approved(w.t("prov.judge.none")),
       brief: w.t("prov.brief.judge.not-stated"),
       state: "not-stated",
     };
@@ -768,7 +815,7 @@ export function judgeLine(
   return {
     key: "judge",
     label,
-    text: sourcedList(w, parts, "; "),
+    text: approved(sourcedList(w, parts, "; ")),
     // "mixed" with one pin means some results name no pin; only two or
     // more pins are "several".
     // A mock judge is said once, by the L0 mark (report-front.ts,

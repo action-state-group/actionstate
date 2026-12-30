@@ -81,15 +81,15 @@ def test_the_reported_eleven_deal_card_counts_the_cards_totals_and_names_its_sam
     real = pages.real_counts(card(), AS_OF, 10, T)
     assert screens.card_line(card(), samples=(10, real)) == (
         f"11 deals, 1 didn't go as agreed (10 of these 11 deals are sample data; {TAIL}. "
-        "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
+        "Disputes received from other parties, across all counted deals: 1 (1 ruled against them). " + wording.DISPUTES_TAKEN_IN_ONLY)
     # the name the page gives the holder, or "them" (#829)
-    assert screens.card_line(card(), samples=(10, real), holder="Kestrel Print").endswith("1 (1 ruled against Kestrel Print).")
+    assert screens.card_line(card(), samples=(10, real), holder="Kestrel Print").endswith("1 (1 ruled against Kestrel Print). " + wording.DISPUTES_TAKEN_IN_ONLY)
 
 
 def test_a_card_that_cannot_be_split_keeps_its_totals_and_says_only_that_it_may_hold_samples():
     assert screens.card_line(card(), samples=(10, None)) == (
         f"11 deals, 1 didn't go as agreed {MAY}. "
-        "Disputes received from other parties, across all counted deals: 1 (1 ruled against them).")
+        "Disputes received from other parties, across all counted deals: 1 (1 ruled against them). " + wording.DISPUTES_TAKEN_IN_ONLY)
 
 
 def test_a_card_of_samples_only_counts_them_and_names_them():
@@ -104,7 +104,7 @@ def test_a_sellers_own_count_names_its_samples_and_who_made_them():
         "1 deal, and it was met (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data).")  # none received: no sentence
     c = card(of=16, held=16, dnh=0, against=1)
     assert screens.card_line(c, own=True, samples=(15, pages.real_counts(c, AS_OF, 15, T))).endswith(
-        "labelled as sample data). Disputes received from other parties, across all counted deals: 1 (1 ruled against you).")
+        "labelled as sample data). Disputes received from other parties, across all counted deals: 1 (1 ruled against you). " + wording.DISPUTES_TAKEN_IN_ONLY)
 
 
 def test_a_sellers_one_sample_deal_is_said_in_the_singular():
@@ -124,7 +124,7 @@ def test_a_sellers_longest_own_count_is_said_whole_with_its_samples():
 def test_without_a_sample_count_the_line_is_todays(samples):
     assert screens.card_line(card(), samples=samples) == (
         "11 deals, 1 didn't go as agreed. Disputes received from other parties, across all counted deals: 1 "
-        "(1 ruled against them).")
+        "(1 ruled against them). " + wording.DISPUTES_TAKEN_IN_ONLY)
 
 
 def test_the_sample_clause_says_the_pages_two_sentences():
@@ -284,7 +284,7 @@ def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_pa
     out = ds.ard_seller_activity()
     line = next(x for x in out.splitlines() if x.startswith("your History card"))
     assert line.endswith(": No deals in the window (plus the operator's 10 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no "
-                         "disputes."), line
+                         "disputes. " + wording.DISPUTES_TAKEN_IN_ONLY), line
 
 
 # -- #818: opening a card as a page ------------------------------------------------------------------------

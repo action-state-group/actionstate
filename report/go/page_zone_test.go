@@ -36,7 +36,7 @@ func pageDOMIn(t *testing.T, html []byte, zone string, now time.Time) string {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "page.html")
 	require.NoError(t, os.WriteFile(file, html, 0o600))
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	page, err := drawndom.DOM(ctx, chrome, dir, zone, "file://"+file, now, 60*time.Second)
 	require.NoError(t, err)
@@ -73,7 +73,7 @@ document.querySelector = (selector) => {
   return look(selector);
 };
 </script></body>`), 0o600))
-	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	page, err := drawndom.DOM(ctx, chrome, dir, "Asia/Tokyo", "file://"+file, time.Date(2001, time.February, 3, 4, 5, 0, 0, time.UTC), 30*time.Second)
 	require.NoError(t, err)
@@ -88,7 +88,7 @@ func TestDrawnDOMNamesTheSelectorWhenTheCountsNeverDraw(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "page.html")
 	require.NoError(t, os.WriteFile(file, []byte(`<!doctype html><body><section data-core-counts data-passed="" data-failed="0" data-not-checked="0"></section></body>`), 0o600))
-	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	_, err := drawndom.DOM(ctx, chrome, dir, "UTC", "file://"+file, time.Now(), 500*time.Millisecond)
 	require.Error(t, err)

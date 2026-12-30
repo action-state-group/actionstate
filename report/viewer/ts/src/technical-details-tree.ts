@@ -428,8 +428,8 @@ export const CHECKED_OVERVIEW_CSS = `
 .cv-over-totals span{white-space:nowrap}
 
 .cv-over-totals strong{display:block;font-size:23px}
-.cv-over-bar{display:flex;justify-content:space-between;align-items:center}
-.cv-over-copy{min-width:60px;padding:6px 10px;cursor:pointer}
+.cv-over-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cv-over-copy{flex:none;min-width:60px;padding:6px 10px;cursor:pointer}
 .cv-over code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 .cv-over code.cv-over-command{overflow-wrap:normal;overflow-x:auto}
 .cv-over-detail-title,.cv-over-detail{font-size:12px}
@@ -444,11 +444,15 @@ export const CHECKED_OVERVIEW_CSS = `
 /**
  * The stylesheet a report page carries: the section's own, then its dark values (capsule-viewer#1275). The History page
  * embeds TECHNICAL_DETAILS_CSS alone and keeps its own tokens. Inside @supports, so a browser without light-dark() keeps
- * the section's light colours; the light value of each pair is the colour the section already had. Scoped to a report page's own chrome, so a
- * receipt that embeds the section under a host's declared scheme keeps its light colours. A record page's
- * .cv-l3 declares its own --l3-* tokens and keeps them.
+ * the section's light colours; the light value of each pair is the colour the section already had. The --l3-* values are scoped to a report
+ * page's own chrome: a receipt takes them from its kit (actionstate#2306). The result block's own colours follow the scheme on every page.
+ * A record page's .cv-l3 declares its own --l3-* tokens and keeps them.
  */
 export const TECHNICAL_DETAILS_REPORT_CSS = `${TECHNICAL_DETAILS_CSS}${CHECKED_OVERVIEW_CSS}@supports (color: light-dark(#000, #fff)){
+.cv-over{--tone:light-dark(#225969,#8fc7d6);--wash:light-dark(#eef3f6,#1f3238);border-color:light-dark(#d3dfe4,#3d4954);border-top-color:var(--tone)}
+.cv-over:not([data-failed="0"]){--tone:light-dark(#9f321d,#ff9a92);--wash:light-dark(#fff1eb,#46271f)}
+.cv-over-scope,.cv-over-tile{border-top-color:light-dark(#d3dfe4,#3d4954)}
+.cv-over-group{border-bottom-color:light-dark(#d3dfe4,#3d4954)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td:not(.cv-l3 *){--l3-line:light-dark(#e8e8ed,#3d4954);--l3-muted:light-dark(#8e8e93,#c2cad1);--l3-sunken:light-dark(#f5f5f7,#2c353e);--l3-neutral-bg:light-dark(#f5f5f7,#2c353e);--l3-ok-bg:light-dark(#eef8f0,#243b2d);--l3-ok:light-dark(#1e7d3a,#7fd8a2);--l3-bad-bg:light-dark(#fdf1f0,#46271f);--l3-bad:light-dark(#c4271b,#ff9a92);--l3-caution-bg:light-dark(#fff7e8,#3a3122);--l3-caution:light-dark(#a05a00,#e8a33d);--td-foot:light-dark(#6e6e73,#c2cad1);--td-label:light-dark(#8e8e93,#c2cad1);--td-ink:light-dark(#1d1d1f,#dee3e7);--td-ink-fg:light-dark(#fff,#121212)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td h3.td-h{color:var(--td-label)}
 html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td-n{background:var(--td-ink);color:var(--td-ink-fg)}
@@ -605,6 +609,8 @@ export function layoutCheckedOverview(
   if (checks.length === 0) return;
   const count = (status: string): number =>
     [...checks].filter((li) => li.dataset.checkStatus === status).length;
+  // A value shown (the Bundle digest) is no check.
+  const checked = checks.length - count("shown");
   const passed = count("pass");
   const failed = count("fail") + overview.pageFailed;
 
@@ -671,7 +677,7 @@ export function layoutCheckedOverview(
     const split = make(
       "p",
       "cv-over-split",
-      `${word("split-file", { failed: count("fail"), total: checks.length })}, ${word("split-page", { n: overview.pageFailed })}`,
+      `${word("split-file", { failed: count("fail"), total: checked })}, ${word("split-page", { n: overview.pageFailed })}`,
     );
     split.dataset.failedSplit = "";
     result.append(split);
@@ -809,6 +815,185 @@ export function copyTile(
   return node;
 }
 
+/** One of the two counts lines: every check in it is in exactly one of these (actionstate#3612). */
+export interface CountLine {
+  passed: number;
+  /** The checks passed for only some of what they cover, by name. */
+  readonly partial: string[];
+  failed: number;
+  /** The checks not checked here, by name, so their number is the list's length. */
+  readonly notChecked: string[];
+  /** Those of `notChecked` that ran, but hold only against a checkpoint this page could not authenticate (#542). */
+  readonly unanchored: string[];
+}
+
+/** The two lines the trust section and Technical details both show. */
+export interface CountLines {
+  readonly signatures: CountLine;
+  readonly structure: CountLine;
+}
+
+type Outcome = "failed" | "partial" | "passed" | "notChecked";
+
+/** The ten checks that are one check with a ladder rung: counted there, once. */
+const CHECK_RUNG: Readonly<Record<string, string>> = {
+  "Capsule ID matches contents": "1",
+  "Chain parent": "4",
+  "Per-record membership": "5",
+};
+
+/** The page's listed checks that are one check with a ladder rung. */
+const LISTED_RUNG: Readonly<Record<string, string>> = {
+  disclosures: "2",
+  "deal-report-payloads": "2",
+  "producer-signatures": "3",
+  "witness-receipts": "7",
+  countersignatures: "11",
+};
+
+/** The witness and judge rungs: counted in their own rows, in neither line. */
+export const OWN_ROW_RUNGS: readonly string[] = ["7", "10"];
+
+/** A rung's one outcome; none where the file has nothing for it to compare. */
+export function rungOutcome(li: HTMLElement): Outcome | undefined {
+  const states = (li.dataset.rungStatus ?? "").split(" ");
+  if (states.includes("FAIL")) return "failed";
+  const open =
+    states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE");
+  if (!states.includes("PASS")) return open ? "notChecked" : undefined;
+  // A rung the verifier did not run for every record is not a pass.
+  return open || li.dataset.withheld !== undefined ? "partial" : "passed";
+}
+
+const rungTitle = (li: HTMLElement): string =>
+  li.querySelector(".td-t")?.firstChild?.textContent ?? "";
+
+const lowerFirst = (text: string): string =>
+  text.charAt(0).toLowerCase() + text.slice(1);
+
+/**
+ * The two counts (actionstate#3612): the ladder's rungs, then the named
+ * checks on how the records are built. A named check that is one check with a
+ * rung takes the worse of the two outcomes there. A rung with nothing to
+ * compare, and the Bundle digest (computed, compared with nothing), are in
+ * neither count.
+ */
+export function countLines(
+  rungs: Iterable<HTMLElement>,
+  checks: readonly { readonly name: string; readonly status: string }[],
+  extra: {
+    /** The other side's signatures, which no rung of this file reads. */
+    readonly otherSide?: "passed" | "unchecked" | undefined;
+    /** The page's listed failures outside the named checks' ground, by id. */
+    readonly pageFailed?: readonly string[];
+  } = {},
+): CountLines {
+  const line = (): CountLine => ({
+    passed: 0,
+    partial: [],
+    failed: 0,
+    notChecked: [],
+    unanchored: [],
+  });
+  const signatures = line();
+  const structure = line();
+  const add = (
+    to: CountLine,
+    outcome: Outcome,
+    name: string,
+    unanchored = false,
+  ): void => {
+    if (outcome === "notChecked") {
+      to.notChecked.push(name);
+      if (unanchored) to.unanchored.push(name);
+    } else if (outcome === "partial") to.partial.push(name);
+    else to[outcome] += 1;
+  };
+  const named = (status: string): Outcome =>
+    status === "fail" ? "failed" : status === "pass" ? "passed" : "notChecked";
+  const rows = [...rungs];
+  for (const li of rows) {
+    const number = li.dataset.rung ?? "";
+    if (OWN_ROW_RUNGS.includes(number)) continue;
+    let outcome = rungOutcome(li);
+    let unanchored = false;
+    for (const check of checks) {
+      if (CHECK_RUNG[check.name] !== number) continue;
+      const other = named(check.status);
+      if (check.status === "unanchored") unanchored = true;
+      // A named pass adds nothing to a rung: over nothing, it compared nothing.
+      if (other === "failed") outcome = "failed";
+      else if (
+        other === "notChecked" &&
+        (outcome === "passed" || outcome === "partial")
+      )
+        outcome = "notChecked";
+    }
+    if (outcome === undefined) continue;
+    const own = (REPORT_PAGE_PACK.entries as Record<string, string>)[
+      `overview.name.rung-${number}`
+    ];
+    add(signatures, outcome, own ?? lowerFirst(rungTitle(li)), unanchored);
+  }
+  if (extra.otherSide !== undefined)
+    add(
+      signatures,
+      extra.otherSide === "passed" ? "passed" : "notChecked",
+      word("name.other-side"),
+    );
+  for (const check of checks) {
+    if (check.name === "Bundle digest") {
+      // Counted only where it could not be computed.
+      if (check.status === "fail") signatures.failed += 1;
+    } else if (CHECK_RUNG[check.name] === undefined)
+      add(
+        structure,
+        named(check.status),
+        check.name === "Graph closure"
+          ? word("name.closure")
+          : lowerFirst(check.name),
+        check.status === "unanchored",
+      );
+  }
+  // A listed failure is one already counted only where the rung that makes the same check failed.
+  const failedRung = (number: string | undefined): boolean =>
+    rows.some(
+      (li) => li.dataset.rung === number && rungOutcome(li) === "failed",
+    );
+  for (const id of extra.pageFailed ?? [])
+    if (!failedRung(LISTED_RUNG[id])) signatures.failed += 1;
+  return { signatures, structure };
+}
+
+/** The two lines' words, a state with no cases left out; a line with no check at all is not drawn. */
+export function countLineTexts(
+  lines: CountLines,
+): { readonly key: keyof CountLines; readonly text: string }[] {
+  return (["signatures", "structure"] as const).flatMap((key) => {
+    const line = lines[key];
+    const parts: string[] = [];
+    if (line.failed > 0) parts.push(word("tests.failed", { n: line.failed }));
+    if (line.partial.length > 0)
+      parts.push(
+        word("lines.partial", {
+          n: line.partial.length,
+          names: line.partial.join(", "),
+        }),
+      );
+    if (line.passed > 0) parts.push(word("tests.passed", { n: line.passed }));
+    if (line.notChecked.length > 0)
+      parts.push(
+        word("lines.not-checked", {
+          n: line.notChecked.length,
+          names: line.notChecked.join(", "),
+        }),
+      );
+    return parts.length === 0
+      ? []
+      : [{ key, text: `${word(`lines.${key}`)}: ${parts.join(", ")}` }];
+  });
+}
+
 /**
  * The same layout over the ladder's section (actionstate#3307). Every count is
  * the number of rows listed or numbered under it: a rung that passed for some
@@ -816,7 +1001,10 @@ export function copyTile(
  * not checked. No value is dropped: each numbered part folds under its own
  * heading, and the re-check line moves up with its Copy button.
  */
-export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
+export function layoutLadderOverview(
+  root: HTMLElement,
+  lines?: CountLines,
+): void {
   const doc = root.ownerDocument;
   const make = (tag: string, className: string, text?: string): HTMLElement => {
     const node = doc.createElement(tag);
@@ -863,47 +1051,29 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   box.dataset.failed = String(failedCount);
   if (failed.length > 0)
     result.append(make("h4", "", word("failed-here")), list(failed, "failed"));
-  const totals = make("div", "cv-over-totals");
-  for (const [key, value, label] of [
-    ["run", passed.length + partial.length + failedCount, word("run")],
-    ["passed", passed.length, word("passed")],
-    ["partial", partial.length, word("partial")],
-    ["failed", failedCount, word("failed")],
-  ] as const) {
-    if (key === "partial" && value === 0) continue;
-    const part = make("div", "");
-    part.dataset.total = key;
-    part.append(make("strong", "", String(value)), make("span", "", label));
-    totals.append(part);
+  if (lines !== undefined)
+    for (const { key, text } of countLineTexts(lines)) {
+      const line = make("p", "cv-over-tests", text);
+      line.dataset.countLine = key;
+      result.append(line);
+    }
+  else {
+    // A section with no checks of its own to count: its rows, by state.
+    const totals = make("div", "cv-over-totals");
+    for (const [key, value, label] of [
+      ["run", passed.length + partial.length + failedCount, word("run")],
+      ["passed", passed.length, word("passed")],
+      ["partial", partial.length, word("partial")],
+      ["failed", failedCount, word("failed")],
+    ] as const) {
+      if (key === "partial" && value === 0) continue;
+      const part = make("div", "");
+      part.dataset.total = key;
+      part.append(make("strong", "", String(value)), make("span", "", label));
+      totals.append(part);
+    }
+    result.append(totals);
   }
-  if (oneLine) {
-    // Each listed row is in exactly one class, so the classes add up to the rows; a class with none is left out (#3457).
-    const absent =
-      rows.length -
-      passed.length -
-      partial.length -
-      failed.length -
-      unchecked.length;
-    const classes = (
-      [
-        ["failed", failed.length],
-        ["partial", partial.length],
-        ["passed", passed.length],
-        ["not-checked", unchecked.length],
-        ["absent", absent],
-      ] as const
-    )
-      .filter(([, n]) => n > 0)
-      .map(([name, n]) => word(`tests.${name}`, { n }))
-      .join(", ");
-    const line = make(
-      "p",
-      "cv-over-tests",
-      word("tests", { total: rows.length, classes }),
-    );
-    line.dataset.testsLine = "";
-    result.append(line);
-  } else result.append(totals);
   // What the page's own lists say failed is above the folds too.
   if (failed.length === 0) lift(result, ownFailed);
   const reading = root.querySelector('ul[data-checks="capsulectl"]');
@@ -914,17 +1084,20 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   box.append(result);
   // The page's own list of what it did not check, with its pointer and note.
   const own = root.querySelector('ul[data-checks="not-checked"]');
-  if (unchecked.length + partial.length > 0 || own !== null) {
+  // The lines name what was not checked themselves: a second list would count it again.
+  const listUnchecked = lines === undefined ? unchecked : [];
+  const listPartial = lines === undefined ? partial : [];
+  if (listUnchecked.length + listPartial.length > 0 || own !== null) {
     const scope = make("div", "cv-over-scope");
-    if (unchecked.length > 0)
+    if (listUnchecked.length > 0)
       scope.append(
-        make("h4", "", word("not-checked", { n: unchecked.length })),
-        list(unchecked, "not-checked"),
+        make("h4", "", word("not-checked", { n: listUnchecked.length })),
+        list(listUnchecked, "not-checked"),
       );
-    if (partial.length > 0)
+    if (listPartial.length > 0)
       scope.append(
-        make("h4", "", word("in-part", { n: partial.length })),
-        list(partial, "partial"),
+        make("h4", "", word("in-part", { n: listPartial.length })),
+        list(listPartial, "partial"),
       );
     if (own !== null) {
       const after = [own.nextElementSibling];
@@ -938,7 +1111,15 @@ export function layoutLadderOverview(root: HTMLElement, oneLine = false): void {
   // The fingerprint and the re-check line move up, so each is shown once; a
   // deal's own block of commands stays.
   const digest = liftDigest(root, "dl.td-foot > dd");
-  if (digest !== undefined) box.append(digest);
+  if (digest !== undefined) {
+    // With a countersignature in the file, that row compares the digest.
+    const countersigned = rows.some(
+      (li) => li.dataset.rung === "11" && rungOutcome(li) !== undefined,
+    );
+    if (!countersigned)
+      digest.append(make("p", "cv-over-note", word("digest-note")));
+    box.append(digest);
+  }
   const recheck = liftCommand(root);
   if (recheck !== undefined) box.append(recheck);
   // A deal's block of commands stays where it is; the command that checks this

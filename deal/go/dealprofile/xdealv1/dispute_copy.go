@@ -262,7 +262,10 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("the yes's checkpoint: %v", err)
 	}
-	if _, err := verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed); err != nil {
+	// A dispute copy takes no value this version does not know.
+	var unknown unknownValues
+	_, err = verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed, &unknown)
+	if err = unknown.verdict(err); err != nil {
 		return bad("the yes: %v", err)
 	}
 	rec, err := Decode(d.Record)

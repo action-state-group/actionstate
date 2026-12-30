@@ -1,0 +1,1 @@
+- The terms pack skill now says where the `terms` program is and how to put it on PATH (#4147).

@@ -1,0 +1,296 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_events.go (pure functions)",
+  "v1_note_refusal": [
+    {
+      "kind": "act",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind act` has no x-deal-v1 form; an act is recorded with `deal perform`, and a payment with `deal settle`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind act` has no x-deal-v1 form; an act is recorded with `deal perform`, and a payment with `deal settle`"
+    },
+    {
+      "kind": "payment_received",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind payment_received` has no x-deal-v1 form; what you received is recorded with `deal settle`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind payment_received` has no x-deal-v1 form; what you received is recorded with `deal settle`"
+    },
+    {
+      "kind": "delivered",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind delivered` has no x-deal-v1 form; it is recorded with `deal perform`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind delivered` has no x-deal-v1 form; it is recorded with `deal perform`"
+    },
+    {
+      "kind": "dispute",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind dispute` has no x-deal-v1 form; a dispute is recorded with `deal dispute`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind dispute` has no x-deal-v1 form; a dispute is recorded with `deal dispute`"
+    },
+    {
+      "kind": "ruling",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind ruling` has no x-deal-v1 form; a ruling is the adjudicator's own record, in its case book",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind ruling` has no x-deal-v1 form; a ruling is the adjudicator's own record, in its case book"
+    },
+    {
+      "kind": "acceptance",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind acceptance` has no x-deal-v1 form; on x-deal-v1 a sale is an agreed offer (`deal agree`), and the other buyers' offers are declined with `deal offer decline`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind acceptance` has no x-deal-v1 form; on x-deal-v1 a sale is an agreed offer (`deal agree`), and the other buyers' offers are declined with `deal offer decline`"
+    },
+    {
+      "kind": "platform_approval",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind platform_approval` has no x-deal-v1 form; on x-deal-v1 a sale is an agreed offer (`deal agree`), and the other buyers' offers are declined with `deal offer decline`",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind platform_approval` has no x-deal-v1 form; on x-deal-v1 a sale is an agreed offer (`deal agree`), and the other buyers' offers are declined with `deal offer decline`"
+    },
+    {
+      "kind": "close",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind close` has no x-deal-v1 form and is not recorded on this deal",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind close` has no x-deal-v1 form and is not recorded on this deal"
+    },
+    {
+      "kind": "",
+      "deal_id": "deal-1122334455667788",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind ` has no x-deal-v1 form and is not recorded on this deal",
+      "safe_error": "deal deal-1122334455667788 is an x-deal-v1 deal: `deal note --kind ` has no x-deal-v1 form and is not recorded on this deal"
+    }
+  ],
+  "v1_event_id": [
+    {
+      "deal_id": "deal-1122334455667788",
+      "n": 0,
+      "id": "3c15cd487fdbb463b07ba3ff6a0d168a963418b74c7f9fa1c4bb89c0ae27295f"
+    },
+    {
+      "deal_id": "deal-1122334455667788",
+      "n": 1,
+      "id": "0d0d54dc2bb21182411ea8633faa77af26fc25db2590de56cd4cd86730415c27"
+    },
+    {
+      "deal_id": "deal-1122334455667788",
+      "n": 2,
+      "id": "07f51b7182600e0dd3e97b1504e5075ae077aa10289090c424808464d65cd06d"
+    },
+    {
+      "deal_id": "deal-1122334455667788",
+      "n": 10,
+      "id": "c20b266368f21a7eda1d76695534b679b230947334bdefeb6c46e45d805db69d"
+    },
+    {
+      "deal_id": "deal-1122334455667788",
+      "n": -1,
+      "id": "36a2290d5844a2734e251427fb76ebb863f1fbf3ae589e3f1acd16593ab6c165"
+    },
+    {
+      "deal_id": "deal-8877665544332211",
+      "n": 1,
+      "id": "e4b54d3202971d2794e705124f706ea8cc29e42d1ba5628ed6f8dc612e2d72a5"
+    }
+  ],
+  "digest_bytes_hex": [
+    {
+      "name": "nil",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "empty",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "ascii",
+      "digest": "72fccdf79a21c911558cb2d4e07f80510c3a49cb84c6dd119b45a315871065ab"
+    },
+    {
+      "name": "utf8",
+      "digest": "41aea5c54a00f749a1c547dc12241a35c05d9ba800a2bd574697f4ac86a722e2"
+    },
+    {
+      "name": "binary",
+      "digest": "89273d2f70b93285bb7ddb4bcee86a5347ca7159352e3cbdd20c23e9d1e507d3"
+    }
+  ],
+  "v1_events_of": [
+    {
+      "name": "empty_nil",
+      "events_jcs": "[]",
+      "events_jcs_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "multi_step",
+      "events_jcs": "[{\"capsule_id\":\"0d0d54dc2bb21182411ea8633faa77af26fc25db2590de56cd4cd86730415c27\",\"digest\":\"dccb1dd2b11a9160efa764cb3e427183bb005c6a00263fdd05f89bef60850d77\",\"event\":{\"at\":\"2026-11-01T09:00:00Z\",\"deal_id\":\"deal-1122334455667788\",\"kind\":\"open\",\"n\":1,\"open\":{\"channel\":\"web\",\"intent\":{\"allowed\":[\"pay\"],\"asked\":{},\"verbatim\":\"buy lamp\"},\"recourse\":{\"rail\":\"card\",\"refundable\":true},\"terms\":{\"currency\":\"USD\",\"item\":\"lamp\",\"price_minor\":4500},\"type\":\"purchase\",\"who\":{\"domain\":\"seller.example\",\"name\":\"Example Seller\"}},\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}},\"sequence\":1},{\"capsule_id\":\"07f51b7182600e0dd3e97b1504e5075ae077aa10289090c424808464d65cd06d\",\"digest\":\"0eedb415d0ba20d9b9e9018c5892a1c008da019d79f36003846c188230902e70\",\"event\":{\"at\":\"2026-11-01T09:01:00Z\",\"deal_id\":\"deal-1122334455667788\",\"kind\":\"message\",\"message\":{\"from\":\"counterparty\",\"text\":\"ships today\"},\"n\":2,\"prev\":\"dccb1dd2b11a9160efa764cb3e427183bb005c6a00263fdd05f89bef60850d77\",\"producer\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"capsulectl-deal\",\"version\":\"0.51.0\"}},\"sequence\":2}]",
+      "events_jcs_sha256": "69af3342da56c4deb5c9bbdc7792b74065001d781cd9336aaa0f374bae28e743"
+    },
+    {
+      "name": "extra_unknown_member_dropped",
+      "events_jcs": "[{\"capsule_id\":\"0d0d54dc2bb21182411ea8633faa77af26fc25db2590de56cd4cd86730415c27\",\"digest\":\"d2ed1492dfb9447fc8d81807ba8d95655561a6ac2cb51b3d9e2266338a9982b2\",\"event\":{\"at\":\"2026-11-01T09:02:00Z\",\"deal_id\":\"deal-1122334455667788\",\"kind\":\"message\",\"n\":1},\"sequence\":1}]",
+      "events_jcs_sha256": "fde01deb2b1977132822a2129a6077cfa298a62aebda322aa137c51b6ef10003"
+    },
+    {
+      "name": "refuse_null_local_form",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1122334455667788's step 2 was written by a program that calls evidencebook's package deal directly, without this command line's local form: its card cannot be read here, so continue the deal with that program",
+      "safe_error": "deal deal-1122334455667788's step 2 was written by a program that calls evidencebook's package deal directly, without this command line's local form: its card cannot be read here, so continue the deal with that program"
+    },
+    {
+      "name": "refuse_corrupt_json",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: deal deal-1122334455667788's local event 3: invalid character 'n' looking for beginning of object key string",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "refuse_wrong_json_type_array",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: deal deal-1122334455667788's local event 4: json: cannot unmarshal array into Go value of type deal.dealEvent",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    }
+  ],
+  "steps_moved_error": [
+    {
+      "name": "direct_before_record",
+      "error_kind": "ErrConflict",
+      "is_conflict": true,
+      "after_record": false,
+      "error": "stored state conflicts with the selected target or identity: deal deal-1122334455667788's local events moved while a step was sealed; this step was not recorded. The person decides what to do.",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "direct_after_record",
+      "error_kind": "ErrConflict",
+      "is_conflict": true,
+      "after_record": true,
+      "error": "stored state conflicts with the selected target or identity: deal deal-1122334455667788's local events moved while a step was sealed; the record is in your deal book, but the local list of steps was not updated. The person decides what to do.",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "afterRecord_rewrites_moved",
+      "error_kind": "ErrConflict",
+      "is_conflict": true,
+      "after_record": true,
+      "error": "stored state conflicts with the selected target or identity: deal deal-1122334455667788's local events moved while a step was sealed; the record is in your deal book, but the local list of steps was not updated. The person decides what to do.",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "afterRecord_rewrites_wrapped_moved",
+      "error_kind": "ErrConflict",
+      "is_conflict": true,
+      "after_record": true,
+      "error": "stored state conflicts with the selected target or identity: deal deal-1122334455667788's local events moved while a step was sealed; the record is in your deal book, but the local list of steps was not updated. The person decides what to do.",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "afterRecord_preserves_other_error",
+      "error_kind": "ErrInput",
+      "is_conflict": false,
+      "after_record": false,
+      "error": "other failure",
+      "safe_error": "other failure"
+    },
+    {
+      "name": "afterRecord_nil",
+      "is_conflict": false,
+      "after_record": false
+    },
+    {
+      "name": "afterRecordStep_pass",
+      "is_conflict": false,
+      "after_record": false
+    },
+    {
+      "name": "afterRecordStep_rewrites_moved",
+      "error_kind": "ErrConflict",
+      "is_conflict": true,
+      "after_record": true,
+      "error": "stored state conflicts with the selected target or identity: deal deal-1122334455667788's local events moved while a step was sealed; the record is in your deal book, but the local list of steps was not updated. The person decides what to do.",
+      "safe_error": "stored state conflicts with the selected target or identity"
+    },
+    {
+      "name": "afterRecordStep_preserves_other",
+      "error_kind": "ErrInput",
+      "is_conflict": false,
+      "after_record": false,
+      "error": "step failed",
+      "safe_error": "step failed"
+    }
+  ],
+  "seller_member": [
+    {
+      "name": "with_key_and_domain",
+      "member_jcs": "{\"domain_commitment\":\"121e3ef8c83e02fad7526ebbad0d6c425c9a23abac6cf106a6ccd9d66b2aceaa\",\"key\":\"c241a4bd1365b65ea0d07c8cb377cfaf2abffd13b96c360c08d11ac7f3a663b7\",\"name_commitment\":\"f7413780274107e912c82297411f7c7b6e818fc9cc5a317e8843f57327098b19\"}",
+      "member_jcs_sha256": "8790a511f9dfa037d65464a78d3af1e8c7aa7db9d2af59ecde988464d7d11ea1"
+    },
+    {
+      "name": "nil_key_no_domain",
+      "member_jcs": "{\"key\":null,\"name_commitment\":\"105bc823d46544a89970560491de9fa076b3fba3107799f6625b7a9493d39e99\"}",
+      "member_jcs_sha256": "1c8efd3a78deea1f6a25e6e38d5ed3ed6aae0fe14962d3cc90d51bdf605b84e5"
+    },
+    {
+      "name": "nil_key_with_unicode_name_and_domain",
+      "member_jcs": "{\"domain_commitment\":\"82e3a697e42f16addd70e9a15a3e826b991deb1422522922069c2821f362cc38\",\"key\":null,\"name_commitment\":\"44511ce5a5f6c92af8c280a20bd25f4f1847d4433c5bfbf7d5e2985a15ad26c6\"}",
+      "member_jcs_sha256": "3d53a82a79ffe286df2c62e30d24818996d28461391c669280a4156bc68c1527"
+    },
+    {
+      "name": "refuse_missing_seller_name_nonce",
+      "error_kind": "ErrInput",
+      "error": "missing commitment nonce for seller_name",
+      "safe_error": "missing commitment nonce for seller_name"
+    },
+    {
+      "name": "refuse_missing_seller_domain_nonce",
+      "error_kind": "ErrInput",
+      "error": "missing commitment nonce for seller_domain",
+      "safe_error": "missing commitment nonce for seller_domain"
+    }
+  ],
+  "v1_opening_seller": [
+    {
+      "name": "seller_role_returns_nil",
+      "is_nil": true
+    },
+    {
+      "name": "buyer_empty_who_name_returns_nil",
+      "is_nil": true
+    },
+    {
+      "name": "buyer_received_offer_uses_offer_signer",
+      "is_nil": false,
+      "seller_jcs": "{\"domain\":\"seller.example\",\"key\":\"c241a4bd1365b65ea0d07c8cb377cfaf2abffd13b96c360c08d11ac7f3a663b7\",\"name\":\"Example Seller\"}"
+    },
+    {
+      "name": "buyer_own_offer_uses_prop_to",
+      "is_nil": false,
+      "seller_jcs": "{\"domain\":\"seller.example\",\"key\":\"c241a4bd1365b65ea0d07c8cb377cfaf2abffd13b96c360c08d11ac7f3a663b7\",\"name\":\"Example Seller\"}"
+    },
+    {
+      "name": "buyer_own_offer_null_to_leaves_key_nil",
+      "is_nil": false,
+      "seller_jcs": "{\"domain\":\"shop.example\",\"key\":null,\"name\":\"Example Shop\"}"
+    }
+  ],
+  "deal_terms_of": [
+    {
+      "name": "full_terms",
+      "terms_jcs": "{\"conditions\":{\"packaging\":\"boxed\",\"warranty\":\"30d\"},\"currency\":\"USD\",\"deposit_minor\":500,\"handover\":\"shipped\",\"item\":\"example lamp\",\"place\":\"Example Depot\",\"price_minor\":4500,\"quantity\":2,\"when\":\"2026-11-05\"}",
+      "terms_jcs_sha256": "6736c7fbdfd2a84bc465a9fafc32fca97995053ea6252c0b4260e483e8b59209"
+    },
+    {
+      "name": "zero_terms",
+      "terms_jcs": "{}",
+      "terms_jcs_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "empty_conditions_map_omitted",
+      "terms_jcs": "{\"item\":\"lamp\"}",
+      "terms_jcs_sha256": "096ec503917deafa235df495bac634051ab1d29a7adaa95a243e4965a17104a7"
+    }
+  ]
+}

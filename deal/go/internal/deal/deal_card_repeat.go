@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -91,6 +92,69 @@ func actedInThisDeal(state dealState, snap dealSnapshot, currency string, events
 		was := payee(sent.Event.Snapshot)
 		return was == to || was != "" && sameID("payee", was, to)
 	})
+}
+
+var (
+	digitsShape = regexp.MustCompile(`^[0-9]([0-9 ./-]*)[0-9]$`)
+	// A North American phone number, which is none.
+	phoneShape = regexp.MustCompile(`^(1[ .-])?[0-9]{3}[ .-][0-9]{3}[ .-][0-9]{4}$`)
+)
+
+// accountPayee is whether a payee is a bank account number: an IBAN whose
+// check digits hold, or 6 to 17 digits, however they are grouped. A name, a
+// phone number (with +, or grouped as one), and a node id are none.
+func accountPayee(v string) bool {
+	v = strings.TrimSpace(v)
+	n := strings.ToUpper(accountSeparators.Replace(v))
+	if digitsShape.MatchString(v) && !phoneShape.MatchString(v) {
+		return len(n) >= 6 && len(n) <= 17
+	}
+	return isIBAN(v)
+}
+
+// accountMask says each payee of the deal that is a bank account number by its
+// last four, wherever a line quotes it (actionstate#4022). No record changes.
+func accountMask(w cli.Wording, state dealState, snap dealSnapshot, events []sealedEvent) *strings.Replacer {
+	var numbers []string
+	seen := map[string]bool{}
+	add := func(who dealWho) {
+		for _, v := range []string{who.Payee, who.Name} {
+			if v = strings.TrimSpace(v); !seen[v] && accountPayee(v) {
+				seen[v] = true
+				numbers = append(numbers, v)
+			}
+		}
+	}
+	for _, who := range []dealWho{state.who, state.open.Who, state.legFirst} {
+		add(who)
+	}
+	if snap.Who != nil {
+		add(*snap.Who)
+	}
+	for _, se := range events {
+		if sn := se.Event.Snapshot; sn != nil && sn.Who != nil {
+			add(*sn.Who)
+		}
+	}
+	// The longest first: a number inside another is not said for it.
+	slices.SortStableFunc(numbers, func(a, b string) int { return len(b) - len(a) })
+	var pairs []string
+	for _, v := range numbers {
+		pairs = append(pairs, v, w.Line("card.account.ending", cli.V{"ending": lastFour(referenceForm(v))}))
+	}
+	return strings.NewReplacer(pairs...)
+}
+
+func maskAccountAsk(m *strings.Replacer, ask cli.Ask) cli.Ask {
+	for _, s := range []*string{&ask.Question, &ask.Facts, &ask.Terms, &ask.GoodToKnow, &ask.Next, &ask.Reply, &ask.HoldSay} {
+		*s = m.Replace(*s)
+	}
+	why := slices.Clone(ask.Why)
+	for i := range why {
+		why[i] = m.Replace(why[i])
+	}
+	ask.Why = why
+	return ask
 }
 
 // sameName compares two parties that carry no identity key: by name, or by

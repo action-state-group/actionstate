@@ -33,7 +33,9 @@ gcloud storage buckets create gs://fluxxom-ard-demo-state --location=us-central1
 ```
 
 The bucket is private. The first design kept each guest's book as a `fork/` object with a one-day lifecycle rule; the shared-book design writes only
-`base/SELLER.tar` and `live/SELLER.tar`, so no lifecycle rule is needed (an existing one on `fork/` is harmless).
+`base/SELLER.tar`, `live/SELLER.tar` and, for each checkpoint a History card was answered as of, `anchors/SELLER/DIGEST.json` (about 2 KB,
+at most 200 a day per seller, the API's own limit on new requests). They are not deleted: under 150 MB a year for each seller, so no lifecycle rule is
+needed (an existing one on `fork/` is harmless).
 
 ## 2. Build the image (the pinned release set)
 
@@ -119,6 +121,10 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   Before approving, read the `resolve` job's summary: the commit, the capsulectl version, the core's commit (the `capsule-evidence-capsulectl` line from release set 6, the `capsule-cli` line before) and the evidencebook
   commit and the capsule-engine asset (name and digest) the image must contain. The run deploys nothing if the built image's record differs from them. A run that
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
+  Its last step, **A new buyer's retail rules admit each seller**, runs `hosted/buyer_check.py`: a new buyer with the released plugin asks each
+  seller by its public name, and the retail rules decide an order of $9.99 and one of $200.00, paid as the
+  seller's listing says. When only that step is red, the sellers stay on. `REFUSED` names a seller such a buyer cannot buy from, and why (after a
+  new key, section 12 is the usual cure). `could not check` means that a seller or a tool did not answer: run the check again.
 - The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`; it runs hourly, and GitHub may start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
   release set or cannot be checked". A guest may be refused while the sellers are behind. When the check confirms a
@@ -143,11 +149,11 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 
 ## 7. Hand run of the hosted flow (before guests are told)
 
-As a guest does it, on a Mac with only the buyer side installed by the README (the hosted path is chosen with `.venv/bin/python examples/ard/goose/open-windows.py --rail fake --hosted`, Maya's window only, after the release set-up (no `--main`), the reset and `demo.py seed --hosted`; `demo.py run --hosted` is a development-only terminal tool, never the hand run; the path is in `examples/ard/RUNBOOK-DNS.md`): install, start the demo, confirm the first screen
+As a guest does it, on a Mac with only the buyer side installed by the README (the hosted path is chosen with `.venv/bin/python examples/ard/goose/open-windows.py --hosted`, Maya's window only, after the release set-up (no `--main`), the reset and `demo.py seed --hosted`; `demo.py run --hosted` is a development-only terminal tool, never the hand run; the path is in `examples/ard/RUNBOOK-DNS.md`): install, start the demo, confirm the first screen
 says it found the sellers through DNS-AID and that they are demo sellers run by Action State; run one deal to the end on the
 simulated rail; open Maya's view of the seller's card and check that after the witness stamps the deal (about a minute) the card shows N+1 deals, 1 not final yet (a guest's deal is on the card and stays not final for 7 days; the guest screen says so, and that the seller's history is shared by every guest); try a dispute and read the plain refusal; then repeat from a second Mac or
 a second home folder at the same time; stop in the middle of a deal, wait for the instance to scale to zero, and continue.
-**Ethan's rule (2026-11-30): a demo test or hand run is done in Goose Desktop only; a goose CLI or terminal-script run (`demo.py run`, `--agents cli`) is never the hand run and is not merge evidence.** So everything recorded below was run in a terminal (`demo.py run --hosted`) and is development evidence only: the by-hand hosted run of this section is NOT RUN until it is done in Goose Desktop (`open-windows.py --rail fake --hosted`, Maya's window). Record each screen's text and every defect. Status (2026-11-29, 18:46 to 19:08 CST, after the records on `yzhang.io` went live and both certificates were issued): what was run by hand in tmux from a scratch home (`ARD_HOME`), on the terminal path the README calls "Without Goose" (`demo.py seed`, then `demo.py run`), with the default discovery: the first screen said "found through DNS-AID: the dns-aid client read TXT _index._agents.yzhang.io, SVCB alder.yzhang.io, SVCB kestrel.yzhang.io" and named the sellers as demo sellers run by Action State with a simulated rail and no disputes in the guest run; both commitments verified; both History cards verified with the witness's receipt (Alder 19 deals, Kestrel 14, "4 not final yet" each: other guests' earlier deals); Maya picked Kestrel, the offer, both signatures, the invoice and the delivery went through the hosted Kestrel; Kestrel's card then read 15 deals, 5 not final yet (this deal counted). Transcript: `~/.claude/coordinator/notes/eskills-526-hosted-sellers-evidence/guest-run-demo-py-2026-11-29.txt`. Defects found: (1) `demo.py run` always disputes deal 1; against a hosted seller `buyer.dispute` refuses with the right sentence ("The guest run does not include disputes: this is a demo seller.") but `demo.py` does not catch it, so the guest sees a Python traceback and the story never reaches deal 2; (2) `demo.py seed` still makes the local sample history (20 s) that the hosted run does not use; (3) the card lines say "Its first 15 deals are sample history the operator made" and do not say the rest are other guests' deals. The terminal development run was redone on 2026-11-30 on main after the fixes (`demo.py run --hosted`, scratch home, own stage port 50481): discovery through DNS-AID, both commitments verified, Kestrel's card with the new line, pick, payment, offer, signatures, invoice, delivery, the received-question and the plain end ("The guest run does not include disputes: this is a demo seller. This run ends here.", no traceback); this run's own post-deal card count was not read (the earlier run of 2026-11-29 read Kestrel's card at 16 deals, 6 not final yet, with its deal counted). **Stop in the middle of a deal and continue after scale to zero: verified in the terminal only; Goose Desktop NOT RUN** (04:14:56 to 04:33:08 CST: stopped at the payment dialog, 18 minutes idle; the next request started a new instance, system log `Starting new instance. Reason: AUTOSCALING` at 04:33:09 CST with the startup probe passing 2 s later, and the deal went on to the end). Transcripts: `~/.claude/coordinator/notes/eskills-526-hosted-sellers-evidence/guest-run-hosted-flag-2026-11-30.txt` and `guest-run-stop-and-continue-2026-11-30.txt`. The terminal development run of 2026-11-29 also found a defect that is fixed (PR 569: the body-read limit, 10 s, was also applied to the transport's wait for the client to disconnect, so a request that took longer than that, such as a card read on a cold instance that makes the seller stamp, died with an ExceptionGroup). After the redeploy of run 46343181084 the same kind of read, on alder after hours idle, took 20.8 s and succeeded (04:38 CST 2026-11-30), with no error line in the service log. NOT RUN, by name: the README's set-up script on a fresh Mac, Goose Desktop and its Maya window, the model sign-in, the dispute refusal as an agent says it in a window, the card's "still open for 7 days" wording as the agent shows it, a second computer at the same time, the third-deal-per-key and the 100-deal limit lines. Scripted, not by hand: `hosted/tests/hand_guests.py` (N guests at once over signed MCP, card counts read back; 2 guests on `https://alder-svc.yzhang.io/mcp` counted, card 23 deals, 8 not final yet) and `hosted/signed_check.py`.
+**Ethan's rule (2026-11-30): a demo test or hand run is done in Goose Desktop only; a goose CLI or terminal-script run (`demo.py run`, `--agents cli`) is never the hand run and is not merge evidence.** So everything recorded below was run in a terminal (`demo.py run --hosted`) and is development evidence only: the by-hand hosted run of this section is NOT RUN until it is done in Goose Desktop (`open-windows.py --hosted`, Maya's window). Record each screen's text and every defect. Status (2026-11-29, 18:46 to 19:08 CST, after the records on `yzhang.io` went live and both certificates were issued): what was run by hand in tmux from a scratch home (`ARD_HOME`), on the terminal path the README calls "Without Goose" (`demo.py seed`, then `demo.py run`), with the default discovery: the first screen said "found through DNS-AID: the dns-aid client read TXT _index._agents.yzhang.io, SVCB alder.yzhang.io, SVCB kestrel.yzhang.io" and named the sellers as demo sellers run by Action State with a simulated rail and no disputes in the guest run; both commitments verified; both History cards verified with the witness's receipt (Alder 19 deals, Kestrel 14, "4 not final yet" each: other guests' earlier deals); Maya picked Kestrel, the offer, both signatures, the invoice and the delivery went through the hosted Kestrel; Kestrel's card then read 15 deals, 5 not final yet (this deal counted). Transcript: `~/.claude/coordinator/notes/eskills-526-hosted-sellers-evidence/guest-run-demo-py-2026-11-29.txt`. Defects found: (1) `demo.py run` always disputes deal 1; against a hosted seller `buyer.dispute` refuses with the right sentence ("The guest run does not include disputes: this is a demo seller.") but `demo.py` does not catch it, so the guest sees a Python traceback and the story never reaches deal 2; (2) `demo.py seed` still makes the local sample history (20 s) that the hosted run does not use; (3) the card lines say "Its first 15 deals are sample history the operator made" and do not say the rest are other guests' deals. The terminal development run was redone on 2026-11-30 on main after the fixes (`demo.py run --hosted`, scratch home, own stage port 50481): discovery through DNS-AID, both commitments verified, Kestrel's card with the new line, pick, payment, offer, signatures, invoice, delivery, the received-question and the plain end ("The guest run does not include disputes: this is a demo seller. This run ends here.", no traceback); this run's own post-deal card count was not read (the earlier run of 2026-11-29 read Kestrel's card at 16 deals, 6 not final yet, with its deal counted). **Stop in the middle of a deal and continue after scale to zero: verified in the terminal only; Goose Desktop NOT RUN** (04:14:56 to 04:33:08 CST: stopped at the payment dialog, 18 minutes idle; the next request started a new instance, system log `Starting new instance. Reason: AUTOSCALING` at 04:33:09 CST with the startup probe passing 2 s later, and the deal went on to the end). Transcripts: `~/.claude/coordinator/notes/eskills-526-hosted-sellers-evidence/guest-run-hosted-flag-2026-11-30.txt` and `guest-run-stop-and-continue-2026-11-30.txt`. The terminal development run of 2026-11-29 also found a defect that is fixed (PR 569: the body-read limit, 10 s, was also applied to the transport's wait for the client to disconnect, so a request that took longer than that, such as a card read on a cold instance that makes the seller stamp, died with an ExceptionGroup). After the redeploy of run 46343181084 the same kind of read, on alder after hours idle, took 20.8 s and succeeded (04:38 CST 2026-11-30), with no error line in the service log. NOT RUN, by name: the README's set-up script on a fresh Mac, Goose Desktop and its Maya window, the model sign-in, the dispute refusal as an agent says it in a window, the card's "still open for 7 days" wording as the agent shows it, a second computer at the same time, the third-deal-per-key and the 100-deal limit lines. Scripted, not by hand: `hosted/tests/hand_guests.py` (N guests at once over signed MCP, card counts read back; 2 guests on `https://alder-svc.yzhang.io/mcp` counted, card 23 deals, 8 not final yet) and `hosted/signed_check.py`.
 
 ## 8. Replacing a seller (the guest-deal limit, rolling out the shared book, or any reason to start over) — manual, needs Ethan's approval each time
 
@@ -168,7 +174,44 @@ overlapping (DESIGN.md, which also names one narrow stall case); an instance tha
 2. While the seller still serves: the `seed-SELLER` job keeps the image it was last given, which no redeploy changes. Build an
    image (section 2) and set it: `gcloud run jobs update seed-SELLER --region us-central1 --image $IMAGE`.
 3. Scale the service to 0 (`gcloud run services update SELLER --region us-central1 --scaling=0`), then wait 180 s so no request is still writing state.
-4. Delete `base/SELLER.tar` and `live/SELLER.tar` in `gs://fluxxom-ard-demo-state` (and any `fork/SELLER/` objects, which only the first design wrote, and any `backup/SELLER-*` objects of section 9, which hold the old key).
+4. Retire the old book: move `base/SELLER.tar`, and `live/SELLER.tar` if there is one, to names of their own inside the same private
+   bucket. `move FROM TO` makes a copy that replaces nothing and deletes the original only once the copy has the same hash.
+   Paste the block, then the two moves with a `RUN` no earlier replacement used:
+
+   ```
+   B=gs://fluxxom-ard-demo-state
+   move() {
+     local all gen md5 copy new
+     all=$(gcloud storage ls "$B/**") || return 1
+     case $(printf '%s\n' "$all" | grep -cxF "$B/$1") in 1) ;; 0) echo "none $1"; return ;; *) return 1 ;; esac
+     gen=$(gcloud storage objects describe "$B/$1" --format='value(generation)') && [ -n "$gen" ] || return 1
+     md5=$(gcloud storage objects describe "$B/$1#$gen" --format='value(md5_hash)') && [ -n "$md5" ] || return 1
+     gcloud storage cp --if-generation-match=0 "$B/$1#$gen" "$B/$2" || return 1
+     copy=$(gcloud storage objects describe "$B/$2" --format='value(md5_hash)') || return 1
+     new=$(gcloud storage objects describe "$B/$2" --format='value(generation)') && [ -n "$new" ] || return 1
+     [ "$copy" = "$md5" ] || { echo "the copy of $1 differs: the original is kept"; return 1; }
+     echo "copied $1 to $2, hash $md5, generation $new"
+     gcloud storage rm --if-generation-match="$gen" "$B/$1" && echo "moved $1"
+   }
+
+   SELLER=alder RUN=$(date +%Y%m%d-%H%M%S)
+   move "base/$SELLER.tar" "retired/$RUN/base/$SELLER.tar" && move "live/$SELLER.tar" "retired/$RUN/live/$SELLER.tar"
+   ```
+
+   Go on only when it says `moved base/...` and `moved live/...`, or `none live/...` for a seller that never served. Keep all its lines.
+   If `copied ...` has no `moved ...` after it, the answer may have been lost: list the bucket. The original is listed: it was not
+   moved, and a new try takes a new `RUN`. Only the copy is listed: it was moved.
+
+   The person who runs the replacement deletes the retired copies the same day, one command for each
+   `copied` line of every try (`gcloud storage rm --if-generation-match=GENERATION`, with its name and generation), once the new seller has answered: its signed check passes, a guest's deal went through and its listing shows its prices. They hold the old key. If the
+   new seller has not answered after 7 days, delete nothing: undo the replacement, or ask the coordinator how long to keep
+   them. With them go any `fork/SELLER/` objects (only the first design wrote them) and any `backup/SELLER-*` objects of section 9.
+
+   **To undo** before that, with no seed execution running and no workflow run active, and the service at scaling 0 for 180 s: if
+   step 5 made a new base, move it and its `live/SELLER.tar` to `retired/RUN/new/...`; then move back every object step 4
+   moved, to its old name, and check that `copied` prints the hash step 4 printed. Never start a seller whose `live/` object was
+   retired and is not back: its older base would be refused by the witness. Then run the workflow for this seller with `ref` set
+   to the commit it served before. A guest on a newer release cannot buy from it (section 6), so a fix forward usually serves them better.
 5. Execute the seed job (the second command of section 3; do not create it again): a new key, a new chain, a new base.
 6. Run the redeploy workflow, choosing this seller only, not `both`, and approve what its `resolve` job shows (section 6). A build
    that differs from what that job showed fails the run before any Cloud Run change: start a new run. The workflow never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
@@ -227,7 +270,8 @@ Before anything is switched off:
    was lost, the rerun prints the generation and the failed run's log names the backup. If the run fails, keep both services off and run the same command again: it
    leaves a published base alone and finishes the rest. Deploy only after a run that ends without an error.
 4. Run the redeploy workflow (section 6) for both sellers with `ref` set to that full SHA. It switches them on again.
-5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history`; its
+5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history` and has the
+   `derivations` of `examples/ard/sellers/SELLER.yaml` at that commit, and a request for each of them gets an artifact; its
    `lcap.policy_digest` is the SHA-256 of the file at `lcap.policy_uri`; and that file's `policy` member equals
    `packs/ard-demo-disclosure/compiled/compiled.json` at that commit.
 6. Once both read back right, delete the backups the log named (`gcloud storage rm
@@ -239,6 +283,36 @@ since). Then run the redeploy workflow with `ref` set to the commit you noted: o
 commit, else once per seller with its own. Only that run switches a seller on again: do not set `--scaling=auto` by hand.
 Each seller's commitment must now have the SHA-256 you noted before step 1 (the checks of step 5 are for the new
 publication, not for this one).
+
+## 10. The dollar sellers (evidencebook#2133): one replacement of both, needs the coordinator's approval
+
+Alder and Kestrel list and take US dollars, payment simulated. The image sets its own rail (`ARD_RAIL=ucp`; any other is refused),
+for the seed and for serving, so no job or workflow variable changes. A seed marks the book as a dollar one, and the
+server does not start on a book of either seller without the mark, `live/` included. So the first image with this change
+serves only a seller that was replaced; on an old book its health check fails and the workflow rolls back. It also refuses a
+`live/` book under another key than the base's, one left from the seller before.
+
+A guest's demo files follow main, and a buyer and a seller in different currencies refuse each other's listing before any
+payment. A guest who sets up between the merge and this deploy cannot buy and has paid nothing. Either `demo.py seed --hosted` or
+opening the window stops first, because the sellers run another build of the deal software ("The hosted demo sellers run the deal
+software built from evidencebook ..."): once the deploy is done, they do the set-up again. Or both sellers are found with
+"listing refused: the listing's offer is not the one the catalog lists for this seller": a new search works then. So
+the change is merged right before this deploy, with nothing else waiting between them:
+
+1. What asks and verifies is on the release already (section 11, step 1), and `examples/release-set.pin` at the merge commit names the
+   release set of `actionstate/v0.51.0` or a later one: `examples/ard/release_set.sh pinned set.json`, then
+   `examples/ard/release_set.sh get set.json components.capsulectl.tag` prints the tag. The image of the seed jobs and the redeploy
+   both install that set. Books seeded from an earlier set (`release-set/v12`, v0.47.0, or older) would refuse `evidence-interop/3`
+   and have to be replaced again (section 11). The approval names the merge commit, the set and its capsulectl tag.
+2. No **hosted sellers deploy** run is active or waiting for approval. One that waits from before the merge is rejected, and none is
+   approved until step 5: it would put the old code on the new books.
+3. Note, for each seller, the commit (`/build.json`), the serving revision and its image digest.
+4. Section 8, steps 2 to 5, for both sellers, with one image of the merge commit for both seed jobs. Step 1's approval is this one.
+5. One run of the redeploy workflow with `both` and `ref` set to that same full commit.
+6. Check each seller: section 7's signed check, the price in `https://SELLER-svc.yzhang.io/.well-known/ard.json` (`"currency":"USD"`), and
+   the hand run in Goose Desktop. Then delete the retired copies.
+
+The host names, and so the records on `yzhang.io`, stay as they are.
 
 ## 11. Moving the demo books to `evidence-interop/3`: needs Ethan's approval
 
@@ -269,7 +343,26 @@ file from a new log changed, so the readers go first.
      the new store. Until the first tick, about five minutes later, a History card is refused with
      `coverage_unsatisfiable`.
 3. **Ask it once from another machine.** Section 7 for a seller.
-4. **Its commitment last.** Publish it again only when the answer in step 3 is an artifact, not a refusal.
+4. **Its commitment last.** Publish it again only when the answer in step 3 is an artifact, not a refusal. A hosted seller replaced
+   as in section 8 needs no publishing: its seed wrote the commitment and policy of the image's commit.
 
 The old log stays readable as `NAME-retired-YYYYMMDD` on a machine that keeps its store. Open deals and past records stay
 with it, so any record the demo has to show is made again on the new log.
+
+## 12. The shop's key file on `yzhang.io` (actionstate#4161): published by the domain's owner
+
+A buyer's retail rules take a History card as a shop's only when `https://yzhang.io/.well-known/ucp` names the key that signed it: the
+check reduces `SELLER.yzhang.io` and `SELLER-svc.yzhang.io` to `yzhang.io`, follows no redirect and reads no other host. One file names both
+sellers. It holds public keys only.
+
+1. Write it from the sellers' live signed commitments, with the Python environment `setup.sh` makes:
+   `python examples/ard/hosted/shop_profile.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io > ucp`.
+2. The owner of `yzhang.io` publishes it at `/.well-known/ucp`.
+3. Check it: `python examples/ard/hosted/shop_profile.py --check https://yzhang.io https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io`
+   exits 0.
+
+Each replacement of a seller (section 8) makes a new key, so these three steps are run again right after it. Until then a buyer
+under the retail rules is refused, because the answer is signed by a key the shop does not publish.
+
+The file is not a complete `evidence_link` configuration: the extension's schema also requires `sealed_terms`, and the sellers have no sealed
+standing terms to point to. The buyer's check reads `record_kids` and `keys` only.
