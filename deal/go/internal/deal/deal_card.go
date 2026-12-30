@@ -1140,7 +1140,9 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	snap = state.withDue(snap, r)
 	// The account heads the card: it is the invoice's, not the agent's pick
 	// (actionstate#4289).
-	if _, first := state.cardAccount(snap, r); first {
+	// Nor is an account already agreed the agent's pick (actionstate#4286).
+	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != ""
+	if _, first := state.cardAccount(snap, r); first || agreedAccount {
 		isAccount := func(a dealcheck.MaterialityAttribute) bool { return strings.Contains(a.Field, bankAccountCondition) }
 		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
 		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)

@@ -4099,11 +4099,18 @@ func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
 	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
 		// The person is asked about a first account by its ending, so a value
 		// with none is no account (actionstate#4286). Never repeated back.
+		// The one stated here, else the one noted earlier; "" says the
+		// invoice names none.
+		_, proposed, _ := state.proposal(&snap)
+		v, stated := proposed.Conditions[bankAccountCondition], false
 		if snap.Terms != nil {
-			if v := strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition]); v != "" &&
-				!accountEnding.MatchString(v) && !accountFingerprint.MatchString(v) && numbersIn(v) < accountMinDigits {
-				return cli.InputError(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the invoice states, or "" when it names none`)
+			var own string
+			if own, stated = snap.Terms.Conditions[bankAccountCondition]; stated {
+				v = own
 			}
+		}
+		if strings.TrimSpace(v) != "" && !isAccountValue(v) {
+			return cli.InputError(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the invoice states, or "" when it names none`)
 		}
 		return nil
 	}
@@ -4132,7 +4139,13 @@ func accountNotCompared(s dealState, snap dealSnapshot) bool {
 // firstAccount says a payment names a bank account while none is agreed.
 func firstAccount(s dealState, snap dealSnapshot, proposed dealTerms) bool {
 	return snap.Action == "pay" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" &&
-		strings.TrimSpace(proposed.Conditions[bankAccountCondition]) != ""
+		isAccountValue(proposed.Conditions[bankAccountCondition])
+}
+
+// isAccountValue says v reads as an account number or an ending of one.
+func isAccountValue(v string) bool {
+	v = strings.TrimSpace(v)
+	return accountEnding.MatchString(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
 }
 
 // bankAccountCondition is the condition the skill agrees a bank account as.

@@ -163,6 +163,15 @@ func cardTermsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		return ""
 	}
 	keys, agreed, proposed := state.cardChangedTerms(snap)
+	if a, ok := state.cardAccount(snap, r); ok && a.first {
+		// A first account is said at the head of the card (sayAccount), and
+		// only there: elsewhere it is a term like any other.
+		now, _ := proposed["terms.conditions"].(map[string]string)
+		rest := maps.Clone(now)
+		delete(rest, bankAccountCondition)
+		proposed = maps.Clone(proposed)
+		proposed["terms.conditions"] = rest
+	}
 	account, proposed := changedAccountLine(w, agreed, proposed)
 	line := changedTermsLine(w, keys, agreed, proposed)
 	if _, first := state.cardAccount(snap, r); first {
@@ -184,14 +193,6 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 	was, _ := agreed["terms.conditions"].(map[string]string)
 	now, _ := proposed["terms.conditions"].(map[string]string)
 	a, b := was[bankAccountCondition], now[bankAccountCondition]
-	if _, first, _ := compareAccounts(b, b); a == "" && first != "" {
-		// A first account is said at the head of the card (sayAccount).
-		rest := maps.Clone(proposed)
-		conditions := maps.Clone(now)
-		delete(conditions, bankAccountCondition)
-		rest["terms.conditions"] = conditions
-		return "", rest
-	}
 	if a == "" || b == "" || a == b {
 		return "", proposed
 	}
