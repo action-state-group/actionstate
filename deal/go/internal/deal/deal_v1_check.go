@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -29,6 +30,9 @@ func (s *dealSession) useV1Check(ctx context.Context, dealID string) ([]sealedEv
 	}
 	s.dkey = dealprofile.DealKey(s.secret, dealID)
 	s.v1 = true
+	// The limit, the intent and the approvals are not used before they match
+	// what was sealed: every read below is verified (actionstate#4319).
+	s.decides = dealID
 	// An act a stopped run appended to the book but did not record locally is
 	// recorded first, so the card's spend so far and used approvals count it
 	// (xdealv1-write-path §13 item 8).
@@ -234,7 +238,10 @@ func (s *dealSession) v1JournalRecords(ctx context.Context) ([]journalRecordV1, 
 		for _, c := range r.Header.PayloadCommitments {
 			payload, err := j.ResolvePayload(ctx, r.RecordID, c)
 			var gone *evidencebook.UnavailableError
-			if errors.As(err, &gone) {
+			// A payment leaves out one found unusable that is not this
+			// deal's (verifyRead refused this deal's own); every other
+			// read refuses it.
+			if errors.As(err, &gone) || err != nil && dealapi.IsForPayment(ctx) && s.badRecords[r.RecordID] {
 				continue
 			}
 			if err != nil {

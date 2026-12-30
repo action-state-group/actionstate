@@ -27,12 +27,16 @@ const (
 
 // ActGateInput is what GateAct reads. Own is the holder's deal book before
 // the act, in book order, opening with the holder's agreement. Act is the act
-// to seal. CounterpartAgreement and CommitmentShelfLog are CanAct's.
+// to seal. CounterpartAgreement and CommitmentShelfLog are CanAct's. LeaveOut,
+// read only when Act is a payer settle leg, names by payload commitment the
+// records the gate may do without when they were lost outside the store: those
+// certainly another deal's. Otherwise any such record refuses the act.
 type ActGateInput struct {
 	Own                  []Record
 	Act                  Record
 	CounterpartAgreement string
 	CommitmentShelfLog   string
+	LeaveOut             func(digest string) bool
 }
 
 // ActGate is GateAct's answer. Gated says the act is a first perform or payer
@@ -72,7 +76,11 @@ func (p *ReceiveProfile) GateAct(ctx context.Context, in ActGateInput) (ActGate,
 	deal := in.Own[0].Block.DealID
 	// The flags read below are the holder's own agreement's: the
 	// counterparty's says whether the holder runs the layer, the reverse.
-	o, err := p.ours(ctx)
+	// Only a payment does without a lost record.
+	if s, ok := bodyOf[SettleBody](in.Act.Body); !ok || s.Leg != LegPayer {
+		in.LeaveOut = nil
+	}
+	o, err := p.oursLeaving(ctx, in.LeaveOut)
 	if err != nil {
 		return ActGate{}, err
 	}
@@ -107,7 +115,7 @@ func (p *ReceiveProfile) GateAct(ctx context.Context, in ActGateInput) (ActGate,
 	if ag.CounterpartyLayer == nil || !*ag.CounterpartyLayer {
 		return ActGate{Gated: true, Allowed: true, Unguarded: true, Reason: GateNoLayer}, nil
 	}
-	covered, err := p.CanAct(ctx, CanActInput{DealID: deal, CounterpartAgreement: in.CounterpartAgreement, CommitmentShelfLog: in.CommitmentShelfLog})
+	covered, err := p.canAct(ctx, CanActInput{DealID: deal, CounterpartAgreement: in.CounterpartAgreement, CommitmentShelfLog: in.CommitmentShelfLog}, in.LeaveOut)
 	if err != nil {
 		return ActGate{}, err
 	}

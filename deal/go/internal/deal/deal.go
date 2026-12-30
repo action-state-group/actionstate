@@ -119,6 +119,13 @@ type dealSession struct {
 	// store is the x-deal-v1 deal store (evidencebook's package deal), opened
 	// by the first x-deal-v1 code that needs it (deal_v1_store.go).
 	store *dealapi.Store
+	// decides is the deal a payment decision is being made on, whose steps
+	// every read verifies (decide). The last such read left badRecords, the
+	// sealed records no reader opens, and uncompared, those no deal can be
+	// told for, any of which may have held a limit.
+	decides    string
+	badRecords map[string]bool
+	uncompared []string
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.
@@ -533,10 +540,13 @@ func (s *dealSession) load(ctx context.Context, dealID string) (_ []sealedEvent,
 			}
 		}
 		if content == nil || !checks["payload"].Verified {
-			return nil, cli.ErrConflict
+			return nil, &unreadableError{cli.ErrConflict}
 		}
 		payload, digest, err := encodeDealRecord(ev, events, s.dkey)
-		if err != nil || !bytes.Equal(payload, content) || digest != r.Digest {
+		if err == nil && (!bytes.Equal(payload, content) || digest != r.Digest || !approvalAsSealed(events, ev)) {
+			return nil, altered(dealID, r.CapsuleID, ev.Kind)
+		}
+		if err != nil {
 			return nil, cli.ErrConflict
 		}
 		events = append(events, sealedEvent{CapsuleID: r.CapsuleID, Digest: digest, Sequence: entries[i].Seq, Event: ev})
@@ -1062,6 +1072,7 @@ func dealCommands() *cobra.Command {
 // runDeal selects the profile, opens a locked session, loads the named deal
 // (when dealID is set) and refuses further steps on a finally closed deal.
 func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error) (err error) {
+	defer func() { err = checkNotPaid(c.Name(), err) }()
 	p, err := cli.Selected(c)
 	if err != nil {
 		return err
@@ -1122,6 +1133,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 			if c.Name() == "check" {
 				// A check on a v1 deal runs the v0 check code over the deal's
 				// local event list (xdealv1-write-path §12 items 5-6).
+				ctx = dealapi.ForPayment(ctx)
 				events, verr := s.useV1Check(ctx, dealID)
 				if verr != nil {
 					return verr
@@ -1157,6 +1169,11 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 						return err
 					}
 				}
+			}
+			// An answer to a check is part of its payment; a changed limit
+			// is not.
+			if choice, _ := c.Flags().GetString("choice"); kind == xdealv1.TypeApproval && choice != "confirm_limits" {
+				ctx = dealapi.ForPayment(ctx)
 			}
 			events, opened, verr := s.useV1Note(ctx, dealID, kind, raw, opening)
 			if verr == nil && !opened && opening != nil {
@@ -2845,6 +2862,11 @@ func dealCheckCommand() *cobra.Command {
 			}
 			state.promisedAsk = state.promisedAsk || offerOwes != ""
 			result := evaluateDeal(state, snap)
+			// A record nothing accounts for may have held a limit, so it asks.
+			unplaced := s.unplacedLines()
+			for _, text := range unplaced {
+				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleRecordUnplaced, Text: text})
+			}
 			sayOfferOwes(&result, offerOwes)
 			result.Materiality = predicate.Ref()
 			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {
@@ -2944,6 +2966,8 @@ func dealCheckCommand() *cobra.Command {
 			if failedBefore != "" {
 				card.Why = append([]string{failedBefore}, card.Why...)
 			}
+			// Said on the card itself, so the person sees why it asks.
+			card.Why = append(unplaced, card.Why...)
 			approvalText := cli.AskText(words, card)
 			if result.Verdict != "pass" {
 				result.Card = approvalText

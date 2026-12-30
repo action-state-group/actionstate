@@ -66,7 +66,11 @@ func (s *Store) DealJournalView(ctx context.Context, dealID string) (JournalView
 	if err != nil {
 		return JournalView{}, err
 	}
-	all, unread, err := s.journalV1Gap(ctx)
+	leaveOut := func(digest string) bool {
+		_, mine := own[digest]
+		return !mine && other[digest]
+	}
+	all, unread, err := s.journalV1Gap(ctx, func(digest string) bool { return IsForPayment(ctx) && leaveOut(digest) })
 	if err != nil {
 		return JournalView{}, err
 	}
@@ -187,6 +191,22 @@ type journalGapAt struct {
 	withheld bool
 }
 
+type forPayment struct{}
+
+// ForPayment marks ctx as a payment's: its check, the person's answer to it,
+// and the send and leg that pay it. A journal read under it leaves out a record
+// lost outside the store that is certainly another deal's, which does not stop
+// this payment. Every other read refuses it.
+func ForPayment(ctx context.Context) context.Context {
+	return context.WithValue(ctx, forPayment{}, true)
+}
+
+// IsForPayment reports whether ForPayment marked ctx.
+func IsForPayment(ctx context.Context) bool {
+	marked, _ := ctx.Value(forPayment{}).(bool)
+	return marked
+}
+
 // journalRecordV1 is one x-deal-v1 record of the journal and its digest.
 type journalRecordV1 struct {
 	digest string
@@ -196,8 +216,10 @@ type journalRecordV1 struct {
 
 // journalV1Gap reads the journal's x-deal-v1 records in order, each with its
 // place in the journal, and the payloads it cannot read: withheld or deleted
-// ones and ones that are no x-deal-v1 record.
-func (s *Store) journalV1Gap(ctx context.Context) ([]journalRecordV1, []journalGapAt, error) {
+// ones and ones that are no x-deal-v1 record. One changed or lost outside the
+// store is an error, unless it is lost and notOurs says to leave it out: under ForPayment,
+// for a record that is certainly another deal's (actionstate#4319).
+func (s *Store) journalV1Gap(ctx context.Context, notOurs func(digest string) bool) ([]journalRecordV1, []journalGapAt, error) {
 	j, records, err := s.journalRecords(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -212,6 +234,10 @@ func (s *Store) journalV1Gap(ctx context.Context) ([]journalRecordV1, []journalG
 				gaps = append(gaps, journalGapAt{pos: i, digest: c, withheld: true})
 				continue
 			}
+			if errors.Is(err, evidencebook.ErrCorrupt) && notOurs(c) {
+				gaps = append(gaps, journalGapAt{pos: i, digest: c})
+				continue
+			}
 			if err != nil {
 				return nil, nil, err
 			}
@@ -224,6 +250,23 @@ func (s *Store) journalV1Gap(ctx context.Context) ([]journalRecordV1, []journalG
 		}
 	}
 	return out, gaps, nil
+}
+
+// certainlyOthers is whether a record digest is certainly another deal's: a
+// step of another deal sealed it and no step of dealID did.
+func (s *Store) certainlyOthers(ctx context.Context, dealID string) (func(digest string) bool, error) {
+	steps, _, _, err := s.storedSteps(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	other, err := s.stepsOfOtherDeals(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
+	for _, st := range steps {
+		delete(other, st.Digest)
+	}
+	return func(digest string) bool { return other[digest] }, nil
 }
 
 // stepsOfOtherDeals is the set of record digests that other deals' steps

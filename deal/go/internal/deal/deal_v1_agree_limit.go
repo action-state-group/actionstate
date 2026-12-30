@@ -33,6 +33,12 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 		return nil // Agree says it is not an offer
 	}
 	dealID := offer.Record.Block.DealID
+	// The limit agreed under is held to the sealed records, before anything a
+	// stopped run left is appended (actionstate#4319).
+	events, err := s.decide(ctx, dealID)
+	if err != nil {
+		return err
+	}
 	// An agreement already sealed is written again as it was (Store.Agree).
 	if d, err := s.store.Repair(ctx, dealID); err != nil {
 		return libErr(err)
@@ -41,10 +47,6 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 	}
 	if _, ok := orderTotal(prop.Terms.PriceMinor, statedQuantity(prop.Terms.Quantity)); !ok {
 		return cli.InputError("the offer's quantity times its price_minor is no amount an order can come to: check both, and ask for an offer that states them")
-	}
-	events, err := s.v1Events(ctx, dealID)
-	if err != nil {
-		return err
 	}
 	role := prop.Role
 	switch {
@@ -370,29 +372,45 @@ func listedOverLimit(prop *xdealv1.ProposeBody, limit int64) (total, owed *int64
 	return nil, nil
 }
 
-// listedOverOwed speaks both totals of an offer whose buyer rows owe less
-// than its price times its quantity, nil for any other: the pay check passes
-// a charge up to the listed total, so the person hears the two figures when
-// they agree.
-func (s *dealSession) listedOverOwed(ctx context.Context, offerDigest string) (func(map[string]any) map[string]any, error) {
+// agreementSaid is what `deal agree` says to the person, nil when it says
+// nothing: both totals of an offer whose buyer rows owe less than its price
+// times its quantity, since the pay check passes a charge up to the listed
+// total; and the records that no deal can be told for.
+func (s *dealSession) agreementSaid(ctx context.Context, offerDigest string) (func(map[string]any) map[string]any, error) {
 	offer, err := s.offerByDigest(ctx, offerDigest)
 	if err != nil || offer == nil {
 		return nil, err
 	}
-	prop, ok := proposeOf(offer.Record)
+	var total, owed *int64
+	currency := ""
 	// Only the buyer is told what they pay.
-	if !ok || (prop.Role == xdealv1.RoleBuyer) != offer.Own {
-		return nil, nil
+	if prop, ok := proposeOf(offer.Record); ok && (prop.Role == xdealv1.RoleBuyer) == offer.Own {
+		total, owed, currency = rowsUnderListed(prop)
 	}
-	total, owed, currency := rowsUnderListed(prop)
-	if owed == nil {
+	unplaced := s.unplacedLines()
+	if owed == nil && len(unplaced) == 0 {
 		return nil, nil
 	}
 	return func(res map[string]any) map[string]any {
 		return cli.Speak(res, s.p, func(w cli.Wording) cli.Narration {
-			return line(w.Line("agree.note.rows_below", cli.V{"total": spokenMoney(*total, currency), "owed": spokenMoney(*owed, currency)}))
+			var lines []string
+			if owed != nil {
+				lines = append(lines, w.Line("agree.note.rows_below", cli.V{"total": spokenMoney(*total, currency), "owed": spokenMoney(*owed, currency)}))
+			}
+			return line(append(lines, unplaced...)...)
 		})
 	}, nil
+}
+
+// unplacedLines says, for each record in s.uncompared, that it is missing, that
+// no deal can be told for it, and what that means for the person's yes.
+func (s *dealSession) unplacedLines() []string {
+	lines := make([]string, len(s.uncompared))
+	for i, id := range s.uncompared {
+		lines[i] = "A record (" + id + ") is missing on this computer, and I can't tell which deal it belonged to. " +
+			"If it was a payment, your running total is too low and this order may already be paid. Check your bank or card before you say yes."
+	}
+	return lines
 }
 
 // rowsUnderListed is the listed total (price times quantity) and what the buyer's rows owe, when the rows owe less; nils otherwise.

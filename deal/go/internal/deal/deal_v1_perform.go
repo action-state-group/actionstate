@@ -74,6 +74,11 @@ func (s *dealSession) v1ActSession(ctx context.Context, dealID string) (*dealapi
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	// An act is taken on the limit and the answers as sealed, read before
+	// anything a stopped run left is appended (actionstate#4319).
+	if _, err := s.decide(ctx, dealID); err != nil {
+		return nil, nil, nil, err
+	}
 	d, err := st.Repair(ctx, dealID)
 	if err != nil {
 		return nil, nil, nil, libErr(err)

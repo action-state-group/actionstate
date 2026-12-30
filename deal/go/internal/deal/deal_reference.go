@@ -140,6 +140,18 @@ func (s *dealSession) recordedAccounts(ctx context.Context, dealID string) ([]st
 	return given, nil
 }
 
+// shownReference is the reference as a refusal repeats it: not at all, type
+// included, when either is read as an account or card number, or cannot be read
+// for one.
+func (s *dealSession) shownReference(ctx context.Context, dealID, refType, ref string) string {
+	for _, v := range []string{refType, ref} {
+		if refuseCardData("--payment-ref", v) != nil || s.refuseAccountReference(ctx, dealID, v, nil) != nil {
+			return "not shown, it looks like an account number"
+		}
+	}
+	return ref
+}
+
 // refuseAccountReference refuses a payment reference that is an IBAN, or that
 // writes an account the deal recorded or stated gives. No value is echoed.
 func (s *dealSession) refuseAccountReference(ctx context.Context, dealID, ref string, stated *dealTerms) error {

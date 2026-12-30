@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 
@@ -78,6 +79,18 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				if err := s.ensureV1Tables(ctx); err != nil {
 					return err
 				}
+				// The deal's steps are verified before anything below reads
+				// them: a read appends what a stopped run left pending, and an
+				// edited one is not to be sealed (actionstate#4319).
+				offer, err := s.offerByDigest(ctx, offerDigest)
+				if err != nil {
+					return err
+				}
+				if offer != nil {
+					if _, err := s.decide(ctx, offer.Record.Block.DealID); err != nil {
+						return err
+					}
+				}
 				given := intent
 				if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
 					return err
@@ -95,11 +108,11 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				if err != nil {
 					return libErr(err)
 				}
-				said, err := s.listedOverOwed(ctx, offerDigest)
+				said, err := s.agreementSaid(ctx, offerDigest)
 				if err != nil {
 					return err
 				}
-				return writeAgreement(c, ag, out, said)
+				return writeAgreement(c, ag, out, said, s.unplacedLines())
 			})
 		},
 	}
@@ -247,8 +260,10 @@ func (s *dealSession) openingIntent(ctx context.Context, offerDigest string) (st
 }
 
 // writeAgreement writes the holder's agreement as the file to send, with its
-// stamp proof, taken right after the agreement (design §7.2).
-func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string, said func(map[string]any) map[string]any) error {
+// stamp proof, taken right after the agreement (design §7.2). With the file on
+// standard output, what the person must be told (unplaced) goes to standard
+// error.
+func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string, said func(map[string]any) map[string]any, unplaced []string) error {
 	proof := ag.StampProof
 	push := v1Push{Record: ag.Pair, StampProof: &proof}
 	if ag.NotWitnessed {
@@ -260,6 +275,11 @@ func writeAgreement(c *cobra.Command, ag dealapi.Agreement, out string, said fun
 	}
 	data = append(data, '\n')
 	if out == "" {
+		for _, l := range unplaced {
+			if _, err := fmt.Fprintln(c.ErrOrStderr(), l); err != nil {
+				return err
+			}
+		}
 		_, err = c.OutOrStdout().Write(data)
 		return err
 	}
