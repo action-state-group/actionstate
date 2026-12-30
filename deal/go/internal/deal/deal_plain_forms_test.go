@@ -31,7 +31,7 @@ func TestAPassingChecksPlainFormKeepsEveryWarning(t *testing.T) {
 		"The remote check was not available.",
 		"Cancel by 2026-10-05. Nothing cancels it for you.",
 		"Due by 2026-10-06",
-		"Valid until 2026-10-03 12:15 UTC. Deal deal-1, check c1.",
+		"Valid until 2026-10-03 12:14 UTC. Deal deal-1, check c1.",
 	}, "\n"), got)
 	for _, verdict := range []string{"pause", "deny", ""} {
 		assert.Empty(t, plainCheck([]byte(`{"verdict":"`+verdict+`","deal_id":"d","check_id":"c"}`)), verdict)
@@ -47,8 +47,8 @@ func TestAReportsPlainFormSaysWhatWasWrittenAndItsNotices(t *testing.T) {
 			"share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item.","tracking_numbers_included":true}}`)))
 	assert.Contains(t, plainReport([]byte(`{"html":"p.html","audience":"counterparty"}`)), "A copy for the other side is written: p.html.")
 	assert.Empty(t, plainReport([]byte(`{"report":{}}`)), "no file written")
-	assert.Equal(t, "Already said.\nOne exchange only.\nSealed here.\nNot countersigned.\nWritten: r.json",
-		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned."}}`)))
+	assert.Equal(t, "Already said.\nOne exchange only.\nSealed here.\nNot countersigned.\nCountersignature not checked: directory_unreadable\nWritten: r.json",
+		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned.","unchecked_reason":"directory_unreadable"}}`)))
 }
 
 func TestAnOffersPlainForm(t *testing.T) {

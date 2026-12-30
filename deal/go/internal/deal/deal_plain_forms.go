@@ -113,7 +113,9 @@ func plainCheck(result []byte) string {
 	valid := ""
 	var minutes int
 	if at, err := time.Parse(time.RFC3339, f.text("checked_at")); err == nil && json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
-		valid = "Valid until " + at.Add(time.Duration(minutes)*time.Minute).UTC().Format("2006-01-02 15:04 UTC") + ". "
+		// checked_at is read after the sealed expiry was fixed, so a minute is
+		// taken off: never a later time than the check is held to.
+		valid = "Valid until " + at.Add(time.Duration(minutes-1)*time.Minute).UTC().Format("2006-01-02 15:04 UTC") + ". "
 	}
 	return plainLines(append(lines, valid+"Deal "+deal+", check "+check+".")...)
 }
@@ -130,10 +132,8 @@ func plainReport(result []byte) string {
 	// say here (scope and assurance on a receipt, what a countersignature
 	// covers).
 	countersign := f.object("countersign")
-	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers")}
-	if string(countersign["flag"]) == "true" {
-		limits = append(limits, countersign.text("note"))
-	}
+	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers"),
+		countersign.text("note"), prefixed("Countersignature not checked: ", countersign.text("unchecked_reason"))}
 	// A result with a sentence of its own keeps it; one that wrote no file
 	// is left whole.
 	if say := f.text("say"); say != "" {
