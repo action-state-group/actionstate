@@ -645,11 +645,25 @@ export function ruleWord(
 }
 
 /**
+ * The line the Jev backend synthesizes where it took no verdict: its answer was
+ * below the pinned minimum confidence (judge/judges/jev_judge.py).
+ */
+const UNTAKEN =
+  /^jev choice \S+ at confidence=\S+ is below the pinned min_confidence=/u;
+
+/** Whether `rationale` is a line the Jev backend synthesized, not the judge's words. */
+export function isJudgeLine(rationale: string): boolean {
+  return /^jev choice:/u.test(rationale) || UNTAKEN.test(rationale);
+}
+
+/**
  * The judge's note in plain words. A sealed rationale that is the judge
  * backend's own synthesized line ("jev choice: not_met (probabilities={...},
- * confidence=...)") reads "The judge was 78% sure." (`judge.note.sure`); any
- * other rationale (a recomputed check's own explanation) is shown as sealed.
- * Display only: the proofs always carry the rationale exactly as sealed.
+ * confidence=...)") reads "The judge gave this verdict a probability of 78%."
+ * (`judge.note.sure`); any other rationale (a recomputed check's own
+ * explanation) is shown as sealed.
+ * Display only: the sealed record keeps the line. The pages' proofs show the
+ * note too, not the line.
  */
 export function judgeNote(
   rationale: string,
@@ -662,6 +676,7 @@ export function judgeNote(
   // A mock judge's synthesized line is not a reading of the conversation (#1353).
   if (pin !== undefined && w.mockPins?.has(pin) === true)
     return w.t("judge.note.mock");
+  if (UNTAKEN.test(rationale)) return w.t("judge.note.untaken");
   if (!/^jev choice:/u.test(rationale))
     return from === undefined
       ? rationale

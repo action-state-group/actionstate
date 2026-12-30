@@ -116,32 +116,23 @@ func VerifySent(pair []byte, offer *OfferContext) (Sent, error) {
 		return bad("agent_input is not the record the Capsule commits (agent_input_digest)")
 	}
 	if err := Check([]byte(p.AgentInput)); err != nil {
+		// "From a newer version" is said only of a file whose one fault is
+		// members this version does not know, so a fault of the pair takes it
+		// away (actionstate#4028).
+		var se *StageError
+		if errors.As(err, &se) && len(se.Unknown) > 0 && !pairStands(c.ActionID, p.Record[SettlementMember], p.AgentInput) {
+			se.Unknown = nil
+		}
 		return Sent{}, err
 	}
 	r, err := Decode(p.AgentInput)
 	if err != nil {
 		return Sent{}, err
 	}
-	if err := checkTermsMember(p.Record[SettlementMember], r); err != nil {
+	if err := checkPair(c.ActionID, p.Record[SettlementMember], r); err != nil {
 		return Sent{}, err
 	}
-	// A message may be sent before there is a deal, so its action_id is its
-	// conversation's (#3410); every other sent record's is its deal's.
-	scope, scopeName := r.Block.DealID, "deal_id"
-	msg, isMessage := r.Body.(*SentMessageBody)
-	if isMessage {
-		scope, scopeName = msg.Conversation, "conversation"
-	}
-	if c.ActionID != scope+SentSuffix {
-		return bad("action_id %q is not the record's %s followed by %s", c.ActionID, scopeName, SentSuffix)
-	}
 	ag, isAgree := asAgree(r.Body)
-	switch {
-	case r.Block.RecordType == TypePropose, isMessage:
-	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
-	default:
-		return bad("a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
-	}
 	out := Sent{Record: r, Digest: digest, CapsuleID: capsuleID, KeyID: signer}
 	if offer == nil || !isAgree {
 		return out, nil
@@ -233,4 +224,41 @@ func verifySignature(capsuleID string, envelope []byte, keyID string, publicKey 
 		return "", errors.New("the Capsule is signed by another key than its public_key")
 	}
 	return text, nil
+}
+
+// checkPair is what a sent pair's Capsule and record must agree on: the
+// settlement member, the action_id, and a record that is sent whole.
+func checkPair(actionID string, member json.RawMessage, r Record) error {
+	if err := checkTermsMember(member, r); err != nil {
+		return err
+	}
+	// A message may be sent before there is a deal, so its action_id is its
+	// conversation's (#3410); every other sent record's is its deal's.
+	scope, scopeName := r.Block.DealID, "deal_id"
+	msg, isMessage := r.Body.(*SentMessageBody)
+	if isMessage {
+		scope, scopeName = msg.Conversation, "conversation"
+	}
+	if actionID != scope+SentSuffix {
+		return stageErr(StageSent, "action_id %q is not the record's %s followed by %s", actionID, scopeName, SentSuffix)
+	}
+	ag, isAgree := asAgree(r.Body)
+	switch {
+	case r.Block.RecordType == TypePropose, isMessage:
+	case isAgree && (ag.Kind == KindDecline || ag.Kind == KindCancellation):
+	default:
+		return stageErr(StageSent, "a %s is not sent whole: only an offer, a message, a decline or a cancellation is", r.Block.RecordType)
+	}
+	return nil
+}
+
+// pairStands is whether the pair passes checkPair once the members this
+// version does not know are taken out of its record.
+func pairStands(actionID string, member, input json.RawMessage) bool {
+	_, known := withoutUnknownMembers(input)
+	if known == nil {
+		return false
+	}
+	r, err := Decode(known)
+	return err == nil && checkPair(actionID, member, r) == nil
 }

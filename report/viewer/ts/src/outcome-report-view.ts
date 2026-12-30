@@ -67,6 +67,7 @@ import {
   byCaseNumber,
   caseParts,
   judgeNote,
+  isJudgeLine,
   assuranceRow,
   withheldMark,
   reportSummary,
@@ -1350,7 +1351,7 @@ function conversationNotes(
   const rationales = conversations
     .flatMap((c) => c.criteria.map((cr) => cr.rationale))
     .filter((r): r is string => r !== undefined);
-  const lines = rationales.filter((r) => /^jev choice:/u.test(r)).length;
+  const lines = rationales.filter(isJudgeLine).length;
   if (lines > 0 && lines === rationales.length)
     note(w.t("lines.pf.derived"), "derived");
   else if (rationales.length > 0) {
@@ -1610,7 +1611,21 @@ function conversationProofs(
         modelText(w, criterion, "rationale", criterion.rationale),
       );
       sealed.dataset.rationale = "sealed";
-      rationale.append(sealed);
+      const note = judgeNote(
+        criterion.rationale,
+        criterion.verdict,
+        w,
+        criterion,
+      );
+      // A judge backend's synthesized line reads as words; the line itself
+      // stays in the report's sealed record (actionstate#4139).
+      if (note === modelText(w, criterion, "rationale", criterion.rationale))
+        rationale.append(sealed);
+      else {
+        const words = el("p", "", note);
+        words.dataset.rationale = "words";
+        rationale.append(words);
+      }
     } else rationale.append(el("span", "muted", "–"));
     tr.append(rationale);
     // contract-report/v1 section 2: assurance stays on the claim.

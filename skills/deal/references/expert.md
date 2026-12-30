@@ -13,11 +13,15 @@ in [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md).
 This one is yours to run when Purchase step 11
 ([references/purchase.md](purchase.md#purchase)) sends you here.
 
-`deal settlement --deal ID` and `deal report --deal ID` read your book only
-up to its last checkpoint, and refuse a book with records after it. Run
-`deal tick`: if it prints `state: not_due`, wait until the `due` time it
-prints and run it again (the scheduled cadence does this by itself every 5
-minutes). Then run the report again.
+`deal settlement --deal ID` and `deal report --deal ID` read your book only up
+to its last checkpoint, and refuse a book with records after it. When step 11
+sends you here, or a report is refused for a missing checkpoint, ask your
+person first: with no schedule running the next command contacts the witness,
+if one is set up. On a yes, run `deal tick --unless-scheduled` once, then the
+report again. It never prints `not_due`: while the schedule runs it
+checkpoints your books on this computer and contacts no one, except that a
+profile that joined a host has its host send right away. Without a yes, after
+any other refusal, or after a second one, hold.
 
 `deal settlement --deal ID` gives each payment row's check on both sides'
 legs you hold. On a deal whose other side keeps no signed records, it says
@@ -36,7 +40,7 @@ each gives every flag.
 | `deal tick` | The checkpoint cadence's poll. Prints `state` (`ticked` or `not_due`) and `due`. Schedule `cll checkpoint cadence --wait-up-to 5m` every 5 minutes ([setup.md](setup.md)). |
 | `deal settlement --deal ID` | Each payment row's check over both sides' legs you hold, as your records read it now. |
 | `deal audit-host --executions FILE` | The daily check of host actions (below). |
-| `deal found-later add --executions FILE --id ID --source muse_stripe_link\|goose_activity` / `list` / `deal found-later show --source S --id ID` | Records a payment from that file that no deal holds, marked found later, and prints its card. It claims no offer, agreement, seller or approval of the user's. |
+| `deal found-later add --executions FILE --id ID --source muse_stripe_link\|goose_activity` / `list` / `deal found-later show --source S --id ID [--html FILE]` | Records a payment from that file that no deal holds, marked found later, and prints its card; `--html` also writes the card as a page to a new file, for the user only. It claims no offer, agreement, seller or approval of the user's. |
 | `deal set-version x-deal-v1 --migrate` | Moves a store made before x-deal-v1 was the default to the new layout, once, keeping a backup. The user's step: never run it yourself. |
 
 ## Daily check of host actions

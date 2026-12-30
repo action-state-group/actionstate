@@ -1128,6 +1128,13 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 				}
 				return fn(ctx, s, dealID, events)
 			}
+			if c.Name() == "verify-object" {
+				events, verr := s.useV1Held(ctx, dealID)
+				if verr != nil {
+					return verr
+				}
+				return fn(ctx, s, dealID, events)
+			}
 			if c.Name() != "note" {
 				return v1Refusal(c.Name(), dealID)
 			}

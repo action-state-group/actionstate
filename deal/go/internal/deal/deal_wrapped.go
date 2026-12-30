@@ -470,6 +470,20 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				if s.v1 {
+					sealed, err := s.v1SealedHolds(ctx, dealID, se)
+					if err != nil {
+						return err
+					}
+					if !sealed {
+						r["sealed_record"], r["code"], pass = verifyFail, "sealed_record_mismatch", false
+					} else {
+						r["sealed_record"] = verifyPass
+					}
+				}
+				if note := differsNote(se, e.Wrapped, object, r["object_digest"] == verifyFail && r["sealed_record"] != verifyFail); note != "" {
+					r["note"] = note
+				}
 				ok = ok && pass
 				results = append(results, r)
 				held = append(held, e.Wrapped)
@@ -484,12 +498,20 @@ func dealVerifyObjectCommand() *cobra.Command {
 				if len(held) != 1 {
 					return cli.InputError("--out writes one held object: name its step with --step")
 				}
+				// What --object names was checked above; what is written
+				// is the kept copy, checked here on its own.
+				if held[0].Object != nil && (!keptSound(held[0]) || results[0]["sealed_record"] == verifyFail) {
+					return cli.InputError("nothing written: the kept copy does not match its sealed record")
+				}
 				// A held object written out is a copy of it (actionstate#3954).
 				if err := s.refuseAccounts(ctx, []string{dealID}, held[0].Object, held[0].Headers); err != nil {
 					return err
 				}
 				if err := writeHeld(dir, held[0]); err != nil {
 					return err
+				}
+				if note, ok := results[0]["note"].(string); ok {
+					results[0]["note"] = note + " It is written to " + filepath.Join(dir, "object") + "."
 				}
 			}
 			if err := cli.Output(c, map[string]any{"deal_id": dealID, "scope": wrappedScopeLine, "matches": ok, "objects": results}); err != nil {

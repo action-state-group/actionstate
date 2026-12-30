@@ -2461,15 +2461,32 @@ function sessionProofs(
           ),
         );
       if (test.rationale !== undefined) {
-        const sealed = el(
-          "div",
-          "sealed",
-          w.t("groups.pf.rationale", {
-            rationale: modelText(w, test, "rationale", test.rationale),
-          }),
+        const text = modelText(w, test, "rationale", test.rationale);
+        const note = judgeNote(
+          test.rationale,
+          test.claim?.verdict ?? test.verdict,
+          w,
+          test,
         );
-        sealed.dataset.rationale = "sealed";
-        ev.append(sealed);
+        // A judge backend's synthesized line reads as words, as in the outcome
+        // report's proofs (actionstate#4139).
+        // `judgeNote` hands back a line it cannot read as it was sealed.
+        const words = note !== text && note !== test.rationale;
+        const shown = el(
+          "div",
+          words ? "" : "sealed",
+          words ? note : w.t("groups.pf.rationale", { rationale: text }),
+        );
+        shown.dataset.rationale = words ? "words" : "sealed";
+        // A note that says how sure the judge was; `renderSessionProofs` says
+        // once how it was derived.
+        if (
+          words &&
+          note !== w.t("judge.note.mock") &&
+          note !== w.t("judge.note.untaken")
+        )
+          shown.dataset.sureness = "";
+        ev.append(shown);
       }
       if (test.reportDigest === undefined)
         ev.append(element("span", w.t("groups.pf.absent")));
@@ -2580,6 +2597,11 @@ function renderSessionProofs(
       sessionProofs(session, model, w),
     );
     part.append(box);
+  }
+  if (part.querySelector("[data-sureness]") !== null) {
+    const derived = el("p", "asl", w.t("groups.pf.sureness-derived"));
+    derived.dataset.surenessDerived = "";
+    part.append(derived);
   }
   host.append(part);
 }

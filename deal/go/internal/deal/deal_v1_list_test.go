@@ -13,6 +13,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -215,8 +216,8 @@ func TestAV1ListSeveralPaymentRows(t *testing.T) {
 }
 
 // v0 and v1 deals are listed together in deal id order; a range lists a v1
-// deal when one of its records falls in it, says how, and counts it in no
-// total.
+// deal when one of its records falls in it, says how, and counts it by its
+// state now.
 func TestAV1ListMixedAndRange(t *testing.T) {
 	newV1Side(t)
 	res := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))
@@ -230,9 +231,9 @@ func TestAV1ListMixedAndRange(t *testing.T) {
 
 	in, r := v1List(t, "--since", "2026-09-27", "--until", "2026-09-28")
 	assert.Contains(t, in, v1ID)
-	assert.Contains(t, r["x_deal_v1_note"], "not yet counted in the totals")
+	assert.Contains(t, r["x_deal_v1_note"], "A deal counts if any of its records falls in this period.")
 	_, stderr := invokeSplit(t, "--profile", "deal", "deal", "list", "--since", "2026-09-27", "--until", "2026-09-28")
-	assert.Contains(t, stderr, "not yet counted in the totals", "the plain range says it too")
+	assert.Contains(t, stderr, "A deal counts if any of its records falls in this period.", "the plain range says it too")
 	out, _ := v1List(t, "--since", "2026-09-28")
 	assert.NotContains(t, out, v1ID)
 }
@@ -277,6 +278,9 @@ func TestAV1ListWithNoReadableName(t *testing.T) {
 		sum := deals[dealID]["summary"].(map[string]any)
 		assert.Equal(t, "not recorded", sum["counterparty"], local)
 		assert.Contains(t, sum["text"], " · counterparty: keeps no signed records · ", local)
+		_, r := v1List(t, "--since", "2000-01-01")
+		assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"], local)
+		assert.Contains(t, r["x_deal_v1_note"], dealID+" can't be read on this computer, so what they record isn't counted.", local)
 	}
 }
 
@@ -301,8 +305,8 @@ func invokeSplit(t *testing.T, args ...string) (string, string) {
 }
 
 // A range picks a v1 deal by a later own-book record when its offer is
-// outside it, Since inclusive and Until exclusive, and the deal changes
-// neither the totals nor the disclosures.
+// outside it, Since inclusive and Until exclusive, and counts it by its state
+// now.
 func TestAV1ListRangeByABookRecord(t *testing.T) {
 	h := newHandshakeV1(t) // the offer and the acceptor's agreement at the fixture's clock
 	h.seller.act(t)
@@ -319,7 +323,12 @@ func TestAV1ListRangeByABookRecord(t *testing.T) {
 	in, r := v1List(t, "--since", at.Format(time.RFC3339), "--until", at.Add(time.Second).Format(time.RFC3339))
 	assert.Contains(t, in, h.dealID, "the book record is in the range though the offer is not")
 	assert.Equal(t, last, in[h.dealID]["last_record_at"])
-	assert.Equal(t, float64(0), r["totals"].(map[string]any)["deals"], "a v1 deal is not counted in the totals")
+	assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"])
+	assert.Equal(t, float64(1), r["totals"].(map[string]any)["outcomes"].(map[string]any)["open"])
+	require.Equal(t, v1ListNotCheckpointed, in[h.dealID]["state"])
+	assert.NotContains(t, in[h.dealID], "say", "no line says a state that is not worked out")
+	assert.Contains(t, r["x_deal_v1_note"], v1RangeNotCheckpointedOne)
+	assert.Equal(t, map[string]any{"seller_amounts": float64(1), "not_checkpointed": float64(1), "unreadable_steps": float64(0)}, r["x_deal_v1_uncounted"])
 	for _, d := range r["disclosures"].([]any) {
 		assert.Equal(t, float64(0), d.(map[string]any)["recipients"])
 	}
@@ -399,4 +408,98 @@ func TestV1OpenRows(t *testing.T) {
 	assert.Equal(t, []v1OpenRow{{ID: "a", Status: rowstatus.Ruled, Value: &met, Remedy: &due, RemedyMade: true,
 		Check: xdealv1.CheckFailed, Due: "2026-11-01T00:00:00Z", WindowEnd: xdealv1.NotSet}}, rows)
 	assert.Equal(t, []v1OpenRow{}, v1OpenRows(xdealv1.Report{}), "a deal not started lists no rows")
+}
+
+// A purchase just made is in the range's totals, once, with its money and
+// check, and has its line (actionstate#732).
+func TestAV1PurchaseIsCountedInTheRange(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	_, err := invoke(t, "", sentArgs(h, check)...)
+	require.NoError(t, err)
+
+	in, r := v1List(t, "--since", "2000-01-01")
+	require.Contains(t, in, h.dealID)
+	totals := r["totals"].(map[string]any)
+	assert.Equal(t, float64(1), totals["deals"])
+	assert.Equal(t, float64(1), totals["outcomes"].(map[string]any)["open"])
+	money := totals["money"].([]any)
+	require.Len(t, money, 1, "%v", totals)
+	assert.Equal(t, float64(4500), money[0].(map[string]any)["spent_out_minor"])
+	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
+	require.Equal(t, v1ListOpen, in[h.dealID]["state"])
+	assert.Contains(t, in[h.dealID]["say"], "lamp: open since")
+
+	assert.NotContains(t, r, "x_deal_v1_uncounted", "nothing is uncounted")
+
+	_, later := v1List(t, "--since", "2030-01-01")
+	assert.Equal(t, float64(0), later["totals"].(map[string]any)["deals"])
+}
+
+// A settled purchase's line is dated by the payment that moved money, not a
+// failed try before it or a refund after it; and disclosures count when the
+// opening cannot be read (actionstate#732).
+func TestV1ListingDatesAndDisclosuresFromSteps(t *testing.T) {
+	newV1Side(t)
+	paid := int64(4500)
+	at := func(day int) string { return time.Date(2026, 3, day, 12, 0, 0, 0, time.UTC).Format(time.RFC3339) }
+	l := dealListing{DealID: "deal-1", Role: dealRoleBuyer, State: v1ListSettled, Summary: dealSummary{What: "lamp"}, local: []sealedEvent{
+		{Event: dealEvent{Kind: "act", At: at(1), Act: &dealAct{Action: "pay"}}},
+		{Event: dealEvent{Kind: "act", At: at(2), Act: &dealAct{Action: "pay", AmountMinor: &paid}}},
+		{Event: dealEvent{Kind: "disclosure", At: at(3), Disclosure: &dealDisclosure{To: "counterparty", Fields: []dealDisclosureField{{Class: "email"}}}}},
+		{Event: dealEvent{Kind: "act", At: at(4), Act: &dealAct{Action: "cancel", AmountMinor: &paid}}},
+	}}
+	w, _ := cli.ActiveWording(v1Profile(t))
+	require.NotNil(t, w)
+	assert.Contains(t, v1ListingSay(w, l), listingDate(at(2)))
+
+	r, err := dealListInRange(nil, []dealListing{l}, dealListBounds{})
+	require.NoError(t, err)
+	var told int
+	for _, d := range r.Told {
+		told += d.Recipients
+	}
+	assert.Equal(t, 1, told, "%+v", r.Told)
+}
+
+// A range that holds only a step in the deal's own journal, after its offer
+// and book records, lists and counts the deal (actionstate#732).
+func TestAV1ListRangeByAStepOfItsOwn(t *testing.T) {
+	h := openedV1(t)
+	deals, _ := v1List(t)
+	later := v1Time(t, deals[h.dealID]["last_record_at"].(string)).Add(72 * time.Hour)
+	clockAt(t, later)
+	note(t, h.dealID, "claim", `{"text":"the kettle is new","source_kind":"agent","class":"condition"}`)
+
+	in, r := v1List(t, "--since", later.Format(time.RFC3339))
+	assert.Contains(t, in, h.dealID)
+	assert.Equal(t, float64(1), r["totals"].(map[string]any)["deals"])
+}
+
+// One unreadable step leaves the deal's other steps counted
+// (actionstate#732).
+func TestAV1ListCountsTheReadableStepsBesideAnUnreadableOne(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	_, err := invoke(t, "", sentArgs(h, check)...)
+	require.NoError(t, err)
+	_, err = openWritableDB(t).Exec(`UPDATE deal_v1_events SET local=? WHERE deal_id=? AND kind='open'`, `"another program's"`, h.dealID)
+	require.NoError(t, err)
+
+	_, r := v1List(t, "--since", "2000-01-01")
+	totals := r["totals"].(map[string]any)
+	assert.Equal(t, float64(1), totals["checks"].(map[string]any)["verdicts"].(map[string]any)["pass"], "%v", totals["checks"])
+	assert.Contains(t, r["x_deal_v1_note"], h.dealID+" can't be read on this computer")
+	assert.Equal(t, float64(1), r["x_deal_v1_uncounted"].(map[string]any)["unreadable_steps"])
+}
+
+// The range note says only what applies to the list (actionstate#732).
+func TestTheRangeNoteAddsOnlyWhatApplies(t *testing.T) {
+	buyer := dealListing{Role: dealRoleBuyer}
+	seller := dealListing{Role: dealRoleSeller}
+	pending := dealListing{Role: dealRoleBuyer, State: v1ListNotCheckpointed}
+
+	assert.Equal(t, v1RangeNote, v1RangeNoteFor([]dealListing{buyer}, false))
+	assert.Equal(t, v1RangeNote+" "+v1RangeSeller, v1RangeNoteFor([]dealListing{seller}, false))
+	assert.Equal(t, v1RangeNote+" "+v1RangeOlder+" "+v1RangeSellerWithOlder, v1RangeNoteFor([]dealListing{seller}, true))
+	assert.Equal(t, v1RangeNote+" "+v1RangeNotCheckpointedOne, v1RangeNoteFor([]dealListing{pending}, false))
+	assert.Contains(t, v1RangeNoteFor([]dealListing{pending, pending}, false), "2 deals are counted as open, but may already be finished: their")
 }

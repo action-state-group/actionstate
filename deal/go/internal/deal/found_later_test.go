@@ -3,9 +3,15 @@ package deal
 import (
 	"encoding/json"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
+	"html"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func foundAt(s string) time.Time {
@@ -24,13 +30,13 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 		date, standing           string
 	}{
 		{foundSourceMuse, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
-		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Not paid (declined)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Not paid (expired)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Paid", "Up to $11.00 · amount charged not known", "Dated ", "made this purchase"},
+		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (declined)", "Up to $11.00", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (expired)", "Up to $11.00", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Muse's Stripe Link list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Goose's list says: paid", "Up to $11.00 · amount charged not known", "Goose's list gives the date ", "shows this purchase without the deal check"},
 		{foundSourceGoose, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
-		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Goose's list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Goose's list gives the date ", "shows this purchase attempt"},
 	} {
 		r := testFoundRecord(c.source, c.observed, c.status, "ceiling")
 		// A card is made only of a record the decoder accepts.
@@ -39,8 +45,13 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 		}
 		card := r.card()
 		n := len(card.Lines)
-		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[1] != c.amount || card.Lines[2] != c.shown ||
-			card.Lines[n-4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[n-1], c.standing) {
+		// Said on every row but a declined or expired one, among the unknowns.
+		const order = "Whether the order went through: not known"
+		if said := c.status != "declined" && c.status != "expired"; said != slices.Contains(card.Lines, order) || said && card.Lines[n-5] != order {
+			t.Errorf("%s %s %s: order line %q", c.source, c.observed, c.status, card.Lines)
+		}
+		if card.Title != c.title || !strings.Contains(card.Lines[0], c.standing) || card.Lines[1] != "Shop: stickers.example" || card.Lines[2] != c.amount ||
+			card.Lines[3] != c.shown || card.Lines[n-3] != c.date+"Oct 3, 2026 · found Dec 22, 2026" {
 			t.Errorf("%s %s %s: %q %q", c.source, c.observed, c.status, card.Title, card.Lines)
 		}
 	}
@@ -53,11 +64,27 @@ func testFoundRecord(source, observed, status, kind string) foundRecord {
 }
 
 func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
-	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[1]; got != "Charged $11.00, from Goose's activity list" {
+	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[2]; got != "Charged $11.00, from Goose's activity list" {
 		t.Error(got)
 	}
-	if got := testFoundRecord(foundSourceGoose, "action", "failed", "listed").card().Lines[1]; got != "Amount listed: $11.00" {
-		t.Error(got)
+	// An expired row is the list's word too.
+	for source, want := range map[string]string{
+		foundSourceMuse:  "Muse's Stripe Link list says: not paid (expired)",
+		foundSourceGoose: "Goose's list says: not paid (expired)",
+	} {
+		assert.Equal(t, want, testFoundRecord(source, "approval", "expired", "ceiling").card().Lines[3])
+	}
+	// A listed amount is not a charge, and says so unless the row was not paid.
+	for _, c := range []struct{ observed, status, want string }{
+		{"action", "failed", "Amount listed: $11.00 · amount charged not known"},
+		{"action", "unknown", "Amount listed: $11.00 · amount charged not known"},
+		{"approval", "succeeded", "Amount listed: $11.00 · amount charged not known"},
+		{"action", "declined", "Amount listed: $11.00"},
+		{"action", "expired", "Amount listed: $11.00"},
+	} {
+		r := testFoundRecord(foundSourceGoose, c.observed, c.status, "listed")
+		require.NoError(t, r.validate())
+		assert.Equal(t, c.want, r.card().Lines[2], "%s %s", c.observed, c.status)
 	}
 	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
 	r.AmountMinor, r.AmountKind, r.Currency, r.MerchantDomain = nil, "", "", ""
@@ -67,7 +94,7 @@ func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
 	}
 	card := r.card()
 	want := "An earlier deal check, on Oct 1, 2026, may have been for this purchase. I can't tell. This only records what Muse's list shows."
-	if card.Lines[0] != "Shop: not known" || card.Lines[1] != "Amount not known" || card.Lines[len(card.Lines)-1] != want {
+	if card.Lines[0] != want || card.Lines[1] != "Shop: not known" || card.Lines[2] != "Amount not known" {
 		t.Errorf("%q", card.Lines)
 	}
 }
@@ -157,8 +184,8 @@ func TestFoundLaterSaysHowToFindTheCharge(t *testing.T) {
 	} {
 		lines := c.record.card().Lines
 		got := ""
-		if strings.HasPrefix(lines[3], "To see ") {
-			got = lines[3]
+		if strings.HasPrefix(lines[4], "To see ") {
+			got = lines[4]
 		}
 		if got != c.want {
 			t.Errorf("%s: %q", name, lines)
@@ -224,7 +251,7 @@ func TestFoundLaterUpdates(t *testing.T) {
 	}
 	lines := entries[0].card().Lines
 	want := "Updated Dec 30, 2026. First recorded Dec 22, 2026 as outcome not known."
-	if lines[2] != "Not paid (declined)" || lines[3] != want {
+	if lines[3] != "Goose's list says: not paid (declined)" || lines[4] != want {
 		t.Errorf("%q", lines)
 	}
 	// A charge not known still says how to find it out, after the update line.
@@ -232,7 +259,7 @@ func TestFoundLaterUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lines = entries[0].card().Lines; !strings.HasPrefix(lines[3], "Updated ") || !strings.HasPrefix(lines[4], "To see if you were charged") {
+	if lines = entries[0].card().Lines; !strings.HasPrefix(lines[4], "Updated ") || !strings.HasPrefix(lines[5], "To see if you were charged") {
 		t.Errorf("%q", lines)
 	}
 }
@@ -338,4 +365,70 @@ func TestAuditHostListsDeclinedAndExpiredAsFailedAttempts(t *testing.T) {
 	if len(out["failed_attempts"].([]map[string]any)) != 2 || len(out["unrecorded"].([]map[string]any)) != 0 {
 		t.Errorf("%v", out)
 	}
+}
+
+var foundPageText = regexp.MustCompile(`<(h1|p)>(.*?)</(?:h1|p)>`)
+
+// foundPageWords is the title and every line a page shows, in order, unescaped.
+func foundPageWords(page string) []string {
+	var words []string
+	for _, m := range foundPageText.FindAllStringSubmatch(page, -1) {
+		words = append(words, html.UnescapeString(m[2]))
+	}
+	return words
+}
+
+// assertFoundPage checks that a page says the card and nothing else, runs and
+// fetches nothing, and does not pass for a checked receipt.
+func assertFoundPage(t *testing.T, page string, card foundCard) {
+	t.Helper()
+	want := append(append([]string{card.Title}, card.Lines...), card.Details...)
+	assert.Equal(t, want, foundPageWords(page))
+	assert.Contains(t, page, "<title>"+html.EscapeString(card.Title)+"</title>")
+	assert.Contains(t, card.Title, "found later")
+	assert.Contains(t, page, "default-src 'none'")
+	lower := strings.ToLower(page)
+	for _, no := range []string{"<script", "<link", "<img", "<iframe", "<object", "<a ", "<form", "src=", "href=", "url(", "@import", "http://", "https://",
+		"verified", "receipt", "seal", "✓", "✔", "✅"} {
+		assert.NotContains(t, lower, no)
+	}
+}
+
+func TestFoundLaterPageSaysTheCard(t *testing.T) {
+	for _, source := range []string{foundSourceMuse, foundSourceGoose} {
+		for _, observed := range []string{"approval", "action"} {
+			if source == foundSourceMuse && observed == "action" {
+				continue
+			}
+			for _, status := range []string{"succeeded", "failed", "declined", "expired", "unknown"} {
+				full := testFoundRecord(source, observed, status, "ceiling")
+				bare := full
+				bare.MerchantDomain, bare.AmountMinor, bare.AmountKind, bare.Currency = "", nil, "", ""
+				for _, r := range []foundRecord{full, bare} {
+					require.NoError(t, r.validate())
+					page, err := foundPageHTML(r.card())
+					require.NoError(t, err)
+					assertFoundPage(t, string(page), r.card())
+					words := foundPageWords(string(page))
+					assert.Contains(t, words, "Item: not known")
+					if r.MerchantDomain == "" {
+						assert.Contains(t, words, "Shop: not known")
+						assert.Contains(t, words, "Amount not known")
+					}
+				}
+			}
+		}
+	}
+}
+
+// What a row or the store gives is text on the page, never markup.
+func TestFoundLaterPageEscapes(t *testing.T) {
+	const hostile = `<script src="https://x.example/a.js">alert(1)</script>`
+	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
+	r.SourceID = hostile
+	page, err := foundPageHTML(r.card())
+	require.NoError(t, err)
+	assert.NotContains(t, string(page), "<script")
+	assert.Contains(t, string(page), "&lt;script src=&#34;https://x.example/a.js&#34;&gt;")
+	assert.Equal(t, "Muse's id: "+hostile, foundPageWords(string(page))[len(r.card().Lines)+1])
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -87,9 +88,9 @@ func TestFoundLaterCommands(t *testing.T) {
 	assert.NotEqual(t, first["record_id"], declined["record_id"])
 	assert.Equal(t, "Purchase attempt found later", declined["card"].(map[string]any)["title"])
 	updated := declined["card"].(map[string]any)["lines"].([]any)
-	assert.Equal(t, "Not paid (declined)", updated[2])
+	assert.Equal(t, "Muse's Stripe Link list says: not paid (declined)", updated[3])
 	day := cli.Clock().UTC().Format("Jan 2, 2006")
-	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[3])
+	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[4])
 	// An input error, so the reason is printed: a conflict's text is replaced.
 	final, err := add(file, "found-777")
 	require.ErrorIs(t, err, cli.ErrInput)
@@ -103,7 +104,7 @@ func TestFoundLaterCommands(t *testing.T) {
 	earlier := noted["record"].(map[string]any)["earlier_check"].(map[string]any)
 	assert.Equal(t, h.dealID, earlier["deal_id"])
 	lines := noted["card"].(map[string]any)["lines"].([]any)
-	assert.Contains(t, lines[len(lines)-1], "An earlier deal check, on ")
+	assert.Contains(t, lines[0], "An earlier deal check, on ")
 
 	// An update names the earlier check of what it now says: another amount
 	// is not what buyerChecked checked.
@@ -226,4 +227,116 @@ func TestFoundLaterForeignRecord(t *testing.T) {
 		_, err = s.foundRecordsOf(t.Context())
 		require.ErrorContains(t, err, "is not a found_later record")
 	})
+}
+
+func TestFoundLaterShowPage(t *testing.T) {
+	buyerChecked(t, v1LnHash)
+	dir := t.TempDir()
+	run := func(args ...string) (map[string]any, error) {
+		t.Helper()
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "found-later"}, args...)...)
+		var m map[string]any
+		if err == nil {
+			require.NoError(t, json.Unmarshal([]byte(out), &m), out)
+		}
+		return m, err
+	}
+	add := func(source, row string) {
+		t.Helper()
+		file := filepath.Join(t.TempDir(), "executions.jsonl")
+		require.NoError(t, os.WriteFile(file, []byte(row+"\n"), 0o600))
+		var r struct{ ID string }
+		require.NoError(t, json.Unmarshal([]byte(row), &r))
+		_, err := run("add", "--executions", file, "--id", r.ID, "--source", source, "--from", "2027-03-01T00:00:00Z", "--to", "2027-04-01T00:00:00Z")
+		require.NoError(t, err)
+	}
+	// page shows one record into a new file and checks it against the card.
+	page := func(source, id string) (string, map[string]any) {
+		t.Helper()
+		path := filepath.Join(dir, source+"-"+strconv.Itoa(len(mustReadDir(t, dir)))+".html")
+		out, err := run("show", "--source", source, "--id", id, "--html", path)
+		require.NoError(t, err)
+		assert.Equal(t, path, out["html"])
+		words := cli.BuiltinWording()
+		assert.Equal(t, map[string]any{"path": path, "media_type": "text/html", "label": words.Line("report.private", nil)}, out["attach"])
+		assert.Equal(t, words.Line("report.view_details", nil), out["say"])
+		// The voice is what has a host deliver the attachment (SKILL.md).
+		assert.Equal(t, cli.VoiceReport, out["voice"])
+		raw, err := json.Marshal(out["card"])
+		require.NoError(t, err)
+		var card foundCard
+		require.NoError(t, json.Unmarshal(raw, &card))
+		written := string(mustRead(t, path))
+		assertFoundPage(t, written, card)
+		return path, out
+	}
+
+	add(foundSourceMuse, `{"id":"p-1","at":"2027-03-01T18:00:00Z","tool":"link","action":"pay","status":"succeeded","observed":"approval","currency":"USD","amount_minor":1100,"amount_kind":"ceiling","merchant_domain":"stickers.example"}`)
+	add(foundSourceGoose, `{"id":"p-2","at":"2027-03-01T19:00:00Z","tool":"link","action":"pay","status":"succeeded"}`)
+	first, out := page(foundSourceMuse, "p-1")
+	assert.Equal(t, "Approval found later", out["card"].(map[string]any)["title"])
+	_, out = page(foundSourceGoose, "p-2")
+	assert.Equal(t, "Purchase found later", out["card"].(map[string]any)["title"])
+
+	// Without --html the output is as before.
+	plain, err := run("show", "--source", foundSourceMuse, "--id", "p-1")
+	require.NoError(t, err)
+	for _, member := range []string{"html", "attach", "say"} {
+		assert.NotContains(t, plain, member)
+	}
+	assert.Equal(t, cli.VoiceSilent, plain["voice"])
+
+	// An updated record's page says when it changed.
+	add(foundSourceMuse, `{"id":"p-1","at":"2027-03-01T18:00:00Z","tool":"link","action":"pay","status":"declined","observed":"approval","currency":"USD","amount_minor":1100,"amount_kind":"ceiling","merchant_domain":"stickers.example"}`)
+	updated, _ := page(foundSourceMuse, "p-1")
+	assert.Contains(t, string(mustRead(t, updated)), "First recorded ")
+
+	// Refusals write no file, and an existing file stays as it was.
+	before := mustRead(t, first)
+	files := mustReadDir(t, dir)
+	never := filepath.Join(dir, "never.html")
+	for want, args := range map[string][]string{
+		"--source and --id are required":  {"--id", "p-1", "--html", never},
+		"--source and --id are required ": {"--source", foundSourceMuse, "--html", never},
+		"nothing is recorded":             {"--source", foundSourceMuse, "--id", "p-9", "--html", never},
+		"nothing is recorded ":            {"--source", foundSourceGoose, "--id", "p-1", "--html", never},
+		"needs the name of a new file":    {"--source", foundSourceMuse, "--id", "p-1", "--html", ""},
+		"already exists":                  {"--source", foundSourceMuse, "--id", "p-1", "--html", first},
+	} {
+		_, err := run(append([]string{"show"}, args...)...)
+		require.ErrorIs(t, err, cli.ErrInput, want)
+		require.ErrorContains(t, err, strings.TrimSpace(want))
+	}
+	assert.Equal(t, files, mustReadDir(t, dir))
+	assert.Equal(t, before, mustRead(t, first))
+
+	// A log with a record that is not one of ours, or a bad one, gives no page.
+	for _, bad := range []evidencebook.Entry{
+		{RecordType: "note", EpistemicType: evidencebook.ProducerClaim, Statement: []byte(`{}`)},
+		{RecordType: foundLaterRecordType, EpistemicType: evidencebook.ProducerClaim, Statement: []byte(`{"schema":"found-later/v0"}`)},
+	} {
+		t.Run(bad.RecordType, func(t *testing.T) {
+			buyerChecked(t, v1LnHash)
+			withSession(t, func(s *dealSession) {
+				book, err := s.shelf.Open(t.Context(), foundLaterLogID)
+				require.NoError(t, err)
+				_, err = book.Append(t.Context(), bad)
+				require.NoError(t, err)
+			})
+			_, err := invoke(t, "", "--profile", "deal", "deal", "found-later", "show", "--source", foundSourceMuse, "--id", "p-1", "--html", never)
+			require.ErrorIs(t, err, cli.ErrConflict)
+			assert.NoFileExists(t, never)
+		})
+	}
+}
+
+func mustReadDir(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	names := []string{}
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
 }

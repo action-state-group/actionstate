@@ -130,6 +130,15 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			l.OwnLegs = &legs
 		}
 	}
+	if in != nil || named {
+		if l.local, l.unread, err = s.v1ReadableSteps(ctx, dealID); err != nil {
+			return dealListing{}, false, err
+		}
+		// A check or a disclosure may be in the deal's own steps alone.
+		for _, se := range l.local {
+			l.times = append(l.times, se.Event.At)
+		}
+	}
 	if in != nil {
 		if ok, err = v1InRange(l, *in); err != nil || !ok {
 			return dealListing{}, false, err
@@ -312,10 +321,152 @@ func v1InRange(l dealListing, b dealListBounds) (bool, error) {
 	return false, nil
 }
 
-// v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a): a
-// historical v1 report cannot be computed, so each is listed with its state
-// now, and none is in the totals or the disclosures yet (evidencebook#732).
-const v1RangeNote = "x-deal-v1 deals are listed when any of their records falls in the range, each with its state now (outcome_as_of); they are not yet counted in the totals or the disclosures"
+// v1RangeNote is the range object's word on x-deal-v1 deals (#626 B4a,
+// actionstate#732): a historical v1 report cannot be computed, so each is
+// counted with its state now. v1RangeNoteFor adds what applies to the list.
+const v1RangeNote = "A deal counts if any of its records falls in this period. Its state is today's, not the one at the end of the period. Money, checks and shared details count only if they happened in the period."
+
+// The sentences v1RangeNoteFor adds. An older-format deal where the person
+// sold still has its price in the totals, so the seller sentence names the
+// newer format when the list also holds older deals.
+const (
+	v1RangeOlder               = "Deals in the older format are shown as they stood at the end of the period."
+	v1RangeSeller              = "Amounts are left out for deals where you are the seller."
+	v1RangeSellerWithOlder     = "Amounts are left out for deals in the newer format where you are the seller."
+	v1RangeNotCheckpointedOne  = "1 deal is counted as open, but may already be finished: its newest records aren't in a checkpoint yet. List again after the next checkpoint."
+	v1RangeNotCheckpointedMany = "%d deals are counted as open, but may already be finished: their newest records aren't in a checkpoint yet. List again after the next checkpoint."
+	v1RangeUnread              = "Some steps of %s can't be read on this computer, so what they record isn't counted."
+)
+
+// v1ReadableSteps are the deal's local steps that can be read and say when
+// they were; unread reports that another program wrote one that cannot.
+func (s *dealSession) v1ReadableSteps(ctx context.Context, dealID string) (events []sealedEvent, unread bool, _ error) {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	steps, err := st.StoredSteps(ctx, dealID)
+	if err != nil {
+		return nil, false, libErr(err)
+	}
+	for i := range steps {
+		one, err := v1EventsOf(dealID, steps[i:i+1])
+		if err != nil {
+			unread = true
+			continue
+		}
+		if _, err := stepTime(one[0].Event); err != nil {
+			unread = true
+			continue
+		}
+		events = append(events, one[0])
+	}
+	return events, unread, nil
+}
+
+// v1Uncounted counts the listed x-deal-v1 deals a range cannot fully count.
+type v1Uncounted struct {
+	// SellerAmounts are the deals where the holder is the seller.
+	SellerAmounts   int `json:"seller_amounts"`
+	NotCheckpointed int `json:"not_checkpointed"`
+	// UnreadableSteps are the deals with a step that cannot be read here.
+	UnreadableSteps int `json:"unreadable_steps"`
+}
+
+func v1UncountedOf(v1 []dealListing) *v1Uncounted {
+	var u v1Uncounted
+	for _, l := range v1 {
+		if l.Role == dealRoleSeller {
+			u.SellerAmounts++
+		}
+		if l.State == v1ListNotCheckpointed {
+			u.NotCheckpointed++
+		}
+		if l.unread {
+			u.UnreadableSteps++
+		}
+	}
+	if u == (v1Uncounted{}) {
+		return nil
+	}
+	return &u
+}
+
+// v1RangeNoteFor is v1RangeNote with the sentences that apply to the listed
+// v1 deals; older says the range lists older-format deals too.
+func v1RangeNoteFor(v1 []dealListing, older bool) string {
+	note := []string{v1RangeNote}
+	if older {
+		note = append(note, v1RangeOlder)
+	}
+	if u := v1UncountedOf(v1); u != nil {
+		switch {
+		case u.SellerAmounts > 0 && older:
+			note = append(note, v1RangeSellerWithOlder)
+		case u.SellerAmounts > 0:
+			note = append(note, v1RangeSeller)
+		}
+		switch {
+		case u.NotCheckpointed == 1:
+			note = append(note, v1RangeNotCheckpointedOne)
+		case u.NotCheckpointed > 1:
+			note = append(note, fmt.Sprintf(v1RangeNotCheckpointedMany, u.NotCheckpointed))
+		}
+	}
+	var unread []string
+	for _, l := range v1 {
+		if l.unread {
+			unread = append(unread, l.DealID)
+		}
+	}
+	if len(unread) > 0 {
+		note = append(note, fmt.Sprintf(v1RangeUnread, strings.Join(unread, ", ")))
+	}
+	return strings.Join(note, " ")
+}
+
+// v1CalledOff reports a state in which a v1 deal ended with nothing agreed or
+// sent.
+func v1CalledOff(state string) bool { return state == "declined" || state == "cancelled" }
+
+// v1ListingSay is a v1 deal's line for "show my receipts", in the words v0's
+// lines use. No amount is said: the listing's is the offer's, not one paid.
+func v1ListingSay(w cli.Wording, l dealListing) string {
+	item := ""
+	if l.Summary.What != dealNotRecorded {
+		item = shortTitle(l.Summary.What)
+	}
+	if item == "" {
+		item = w.Line("say.list.untitled", nil)
+	}
+	if len(l.local) > 0 && l.local[0].Event.Open != nil && l.local[0].Event.Open.Demo {
+		item = w.Line("say.list.demo", cli.V{"item": item})
+	}
+	// A line says a date only where a record gives it. A deal called off, or
+	// one whose state is not worked out yet, has no line: none of the words
+	// is true of it without a date it does not record.
+	key, date := "", ""
+	switch {
+	case l.State == v1ListSettled:
+		key = "say.list.deal.bought.no_amount"
+		if l.Role == dealRoleSeller {
+			key = "say.list.deal.sold.no_amount"
+		}
+		// The latest payment that moved money: a failed one keeps its act
+		// with no amount, and a refund is not the purchase.
+		for _, se := range l.local {
+			if a := se.Event.Act; a != nil && a.Action == "pay" && a.AmountMinor != nil && a.Reverses == "" {
+				date = se.Event.At
+			}
+		}
+	case !v1CalledOff(l.State) && l.State != v1ListNotCheckpointed:
+		key, date = "say.list.deal.open", l.OpenedAt
+	}
+	if date == "" {
+		return ""
+	}
+	return w.Line(key, cli.V{"item": item, "date": listingDate(date)})
+}
 
 // mergeListings puts v1 listings among v0's, in deal id order.
 func mergeListings(v0, v1 []dealListing) []dealListing {
