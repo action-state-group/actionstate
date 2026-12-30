@@ -27,7 +27,7 @@ kestrel:
       price_cents: 7000
       keywords: [stickers, vinyl]
 sparrow:
-  label: Marlowick Press
+  label: Marlowick Refurb
   products:
     - id: dock-usb4
       title: USB4 laptop dock

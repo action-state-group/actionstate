@@ -140,11 +140,11 @@ def test_no_yes_to_the_payment_pays_nothing(world):
     _limit(becket, 10_000)
     tallbrook = sellers["tallbrook"].p
     thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow"), seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow Desk Supply"), seconds=30)
     assert agreed.kind == "agree"
     deal = bb.agreed_deal("tallbrook", tallbrook.key_id, agreed, rails.FakeRail.SEALED, becket.name)
     rail = rails.FakeRail()
-    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Brackwillow", rail, "Pay?", lambda q: "no",
+    assert bb.pay_agreed(home, becket, deal, "USB4 laptop dock", "Brackwillow Desk Supply", rail, "Pay?", lambda q: "no",
                          simulated=True, payee={}) is None
     assert rail.paid == [] and not wire.path(home, "tallbrook", deal.deal_id, "paid").exists()
 
@@ -226,7 +226,7 @@ def test_both_sides_copies_export_after_the_wire_carries_the_signed_files(world)
     _limit(becket, 10_000)
     tallbrook = sellers["tallbrook"].p
     thread, opening = bb.ask_offer(home, becket, "tallbrook", tallbrook.key_id, "dock-usb4", 1500, seconds=30)
-    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow"), seconds=30)
+    agreed = bb.accept(home, becket, "tallbrook", tallbrook.key_id, thread, opening, _opening(1500, "Brackwillow Desk Supply"), seconds=30)
     for q in (becket, tallbrook):
         q.stamp()
         assert q.bundle(agreed.deal_id).is_file()

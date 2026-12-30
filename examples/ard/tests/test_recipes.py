@@ -278,7 +278,7 @@ def test_the_runbook_s_ruling_step_has_the_ruling_tool_answer_at_once():
     assert f'the line that begins "{start}" when the tool printed it' in prompt
 
 
-# -- scenario B (evidencebook#1818): Brackwillow, the adjudicator, Becket and Marlowick Refurb, Sherlock2's drafts (#1819) --
+# -- scenario B (evidencebook#1818): Brackwillow Desk Supply, the adjudicator, Becket and Marlowick Refurb, Sherlock2's drafts (#1819) --
 
 @pytest.fixture
 def b(monkeypatch):

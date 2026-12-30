@@ -19,7 +19,7 @@ import wording
 import pay as rails
 from test_buyer_b import _limit, world  # noqa: F401  (world is a fixture)
 
-LABELS = {"tallbrook": "Brackwillow", "sparrow": "Marlowick Refurb"}
+LABELS = {"tallbrook": "Brackwillow Desk Supply", "sparrow": "Marlowick Refurb"}
 _real_payee = buyer.payee  # before the fixture stands it in
 
 
@@ -66,16 +66,16 @@ def becket(world, monkeypatch):  # noqa: F811
 
 def test_ask_then_a_counter_the_seller_declines_keeps_the_offer_that_stands(becket):
     s, sellers = becket
-    out = ds.ard_ask_offer("Brackwillow")
-    assert "Brackwillow offers:" in out and "price 1,500 msat" in out and "sealed terms file" in out
-    out = ds.ard_counter("Brackwillow", delivery_days=2)
-    assert "Brackwillow declined your counter, signed. Its offer still stands:" in out
+    out = ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "Brackwillow Desk Supply offers:" in out and "price 1,500 msat" in out and "sealed terms file" in out
+    out = ds.ard_counter("Brackwillow Desk Supply", delivery_days=2)
+    assert "Brackwillow Desk Supply declined your counter, signed. Its offer still stands:" in out
 
 
 def test_a_counter_with_no_term_and_one_before_any_offer_send_nothing(becket):
-    assert "Ask it for its offer first" in ds.ard_counter("Brackwillow", delivery_days=2)
-    ds.ard_ask_offer("Brackwillow")
-    assert "Say which term to change" in ds.ard_counter("Brackwillow")
+    assert "Ask it for its offer first" in ds.ard_counter("Brackwillow Desk Supply", delivery_days=2)
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "Say which term to change" in ds.ard_counter("Brackwillow Desk Supply")
 
 
 def test_the_owners_yes_agrees_and_becket_confirms(becket, monkeypatch):
@@ -110,10 +110,10 @@ def test_the_owners_no_declines_and_nothing_else_waits(becket, monkeypatch):
 
 
 def test_accept_agrees_at_the_offer_as_it_stands(becket):
-    ds.ard_ask_offer("Brackwillow")
-    out = ds.ard_accept("Brackwillow")
-    assert "Brackwillow agreed:" in out and "price 1,500 msat" in out
-    assert "already agreed" in ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    out = ds.ard_accept("Brackwillow Desk Supply")
+    assert "Brackwillow Desk Supply agreed:" in out and "price 1,500 msat" in out
+    assert "already agreed" in ds.ard_accept("Brackwillow Desk Supply")
 
 
 def test_the_claim_dialog_says_sherlock2s_words_with_the_records_numbers():
@@ -146,7 +146,7 @@ def test_the_owners_counter_dialog_says_sherlock2s_words(counter):
 def test_a_sellers_answer_says_once_which_disputes_a_card_counts(monkeypatch, capsys):
     # #3792: once per block where the shop's lines count lost disputes, the agree record included; nothing without a count
     rows, standing = "as buyer 7, disputes lost 0", "7 deals as buyer on record, paid or not, no disputes lost"
-    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Brackwillow"}})
+    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Brackwillow Desk Supply"}})
     for kind, why, n in (("offer", {"rows": rows}, 1), ("agree", {"rows": rows, "standing": standing}, 1),
                          ("agree", {"standing": "7 deals, 1 dispute lost"}, 1), ("offer", {"rows": "as buyer 7"}, 0),
                          ("offer", {"rows": 1}, 0)):
@@ -189,7 +189,7 @@ def test_a_watch_that_printed_an_event_never_also_says_nothing_changed(monkeypat
 
 def test_tallbrooks_owner_approves_its_terms_file_once_and_only_a_yes_seals_it(world, monkeypatch):  # noqa: F811
     # design note §3.3 step 3a: a file with auto_agree approves nothing until its owner's yes seals its digest; the
-    # end-to-end run of #1818 found no step that asked, so Brackwillow never offered per-buyer terms or agreed on its own
+    # end-to-end run of #1818 found no step that asked, so Brackwillow Desk Supply never offered per-buyer terms or agreed on its own
     import authorize as az
 
     home, p, sellers = world
@@ -263,10 +263,10 @@ def test_an_agreement_is_assessed_at_its_own_amount_and_only_a_go_agrees(becket)
     s, sellers = becket
     s.assessed["tallbrook"] = _assessed(900)  # an earlier assessment at another amount
     s.verdicts[1500] = "LIMIT"
-    ds.ard_ask_offer("Brackwillow")
-    out = ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    out = ds.ard_accept("Brackwillow Desk Supply")
     assert s.reassessed == [("ev-tallbrook", 1500)]
-    assert "do not say Good to buy for Brackwillow at 1,500 msat, so nothing was agreed" in out
+    assert "do not say Good to buy for Brackwillow Desk Supply at 1,500 msat, so nothing was agreed" in out
     assert ds._b_offers["tallbrook"][1].kind == "offer"  # nothing agreed
 
 
@@ -276,8 +276,8 @@ def test_the_persons_own_words_for_another_item_are_what_its_deal_seals(becket, 
     monkeypatch.setattr(ds.buyer_b, "Opening", lambda *a: sealed.append(a[1]) or (_ for _ in ()).throw(RuntimeError("x")))
     ds.ard_ask_offer("Marlowick", said="Ask it for its offer on the used laptop.")
     ds.ard_accept("Marlowick")
-    ds.ard_ask_offer("Brackwillow")
-    ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    ds.ard_accept("Brackwillow Desk Supply")
     assert sealed == ["Ask it for its offer on the used laptop.", "a USB4 dock by Friday"]
 
 
@@ -291,7 +291,7 @@ def test_a_pick_in_scenario_b_pays_the_agreed_deal(becket, monkeypatch):
     paid = []
     monkeypatch.setattr(ds, "SCENARIO", "b")
     monkeypatch.setattr(ds, "_pay_b", lambda s, key: paid.append(key))
-    ds.ard_pick("Brackwillow")
+    ds.ard_pick("Brackwillow Desk Supply")
     assert paid == ["tallbrook"]
 
 
@@ -385,8 +385,8 @@ def test_the_owner_answering_a_counter_already_closed_is_told_the_deal_stands_on
 def test_a_payment_naming_no_seller_names_scenario_bs_sellers(monkeypatch):
     # Sherlock2's line for B (#1920); scenario A keeps "Aldermoss or Kestrelwick" (test_pick.py)
     monkeypatch.setattr(ds, "SCENARIO", "b")
-    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Brackwillow"}, "sparrow": {"label": "Marlowick Refurb"}})
-    assert "Say which seller to pay, Brackwillow or Marlowick Refurb. Nothing was paid." in ds.ard_pay("")
+    monkeypatch.setattr(ds, "SELLERS", {"tallbrook": {"label": "Brackwillow Desk Supply"}, "sparrow": {"label": "Marlowick Refurb"}})
+    assert "Say which seller to pay, Brackwillow Desk Supply or Marlowick Refurb. Nothing was paid." in ds.ard_pay("")
 
 
 def test_the_watch_says_a_ruling_entered_in_full_once(monkeypatch):
@@ -432,7 +432,7 @@ def test_an_order_on_the_dollar_run_counts_against_the_7_day_limit(monkeypatch, 
 
 
 def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket(becket, monkeypatch, tmp_path):
-    """The Scenario B hand run's last step, over the wire (evidencebook#1629): Becket asks for Brackwillow's offer, agrees to it,
+    """The Scenario B hand run's last step, over the wire (evidencebook#1629): Becket asks for Brackwillow Desk Supply's offer, agrees to it,
     and asks for his own History card. The page was refused twice with a KeyError ('amount', then 'amount_is_floor') and was
     headed 'History · Maya'; it is now written, headed with Becket, and the agreed deal is a row with its own price."""
     import re
@@ -444,8 +444,8 @@ def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket
     monkeypatch.setattr(ds, "label", lambda name: {"becket": "Becket"}.get(name, name))
     monkeypatch.setattr(pages, "write", lambda name, kind, text: (written.update(text=text, kind=kind), tmp_path / "p.html")[1])
     monkeypatch.setattr(pages, "open_page", lambda path: True)
-    ds.ard_ask_offer("Brackwillow")
-    assert "Both sides signed the agreement" in ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "Both sides signed the agreement" in ds.ard_accept("Brackwillow Desk Supply")
     ds.ard_open_card_page()
     assert written["kind"] == "history"
     assert html.unescape(re.search(r"<title>(.*?)</title>", written["text"]).group(1)) == "History · Becket"
@@ -458,17 +458,17 @@ def test_becket_agrees_a_deal_then_opens_his_own_history_page_headed_with_becket
 def test_a_second_purchase_on_the_same_assessment_is_refused_in_plain_words_before_anything_is_sent(becket):
     """A decision admits one deal (evidencebook#2589): the second purchase says what to ask next, never a command."""
     s, sellers = becket
-    ds.ard_ask_offer("Brackwillow")
-    assert "agreed" in ds.ard_accept("Brackwillow")
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "agreed" in ds.ard_accept("Brackwillow Desk Supply")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     inbox = sorted(p.name for p in s.home.rglob("*") if p.is_file() and "outbox" in p.parts)
-    out = ds.ard_accept("Brackwillow")
+    out = ds.ard_accept("Brackwillow Desk Supply")
     assert "Ask me to assess the sellers again" in out, out
     assert "deal admit" not in out and "--" not in out, out
     assert ds._b_offers["tallbrook"][1].kind == "offer"  # nothing was agreed
     assert sorted(p.name for p in s.home.rglob("*") if p.is_file() and "outbox" in p.parts) == inbox
     s.assessed["tallbrook"] = _assessed(1500)  # assessed again, as asked
-    assert "agreed" in ds.ard_accept("Brackwillow")
+    assert "agreed" in ds.ard_accept("Brackwillow Desk Supply")
 
 
 @pytest.mark.parametrize("assessed_at", [1500, 1400], ids=["agreed-at-the-assessed-price", "decided-at-another-price"])
@@ -477,12 +477,12 @@ def test_a_retry_of_the_same_deal_keeps_its_decision_and_goes_through(becket, mo
     one (a new nonce would conflict) and never refused as used (evidencebook#2589)."""
     s, sellers = becket
     s.assessed["tallbrook"] = _assessed(assessed_at)
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     real, failures = s.maya.agree, [flow.pt.Refused("the agreement did not finish")]
     monkeypatch.setattr(s.maya, "agree", lambda *a, **k: (_ for _ in ()).throw(failures.pop()) if failures else real(*a, **k))
-    assert "the agreement did not finish" in ds.ard_accept("Brackwillow")
+    assert "the agreement did not finish" in ds.ard_accept("Brackwillow Desk Supply")
     decided = list(s.reassessed)
-    assert "Brackwillow agreed:" in ds.ard_accept("Brackwillow")
+    assert "Brackwillow Desk Supply agreed:" in ds.ard_accept("Brackwillow Desk Supply")
     assert s.reassessed == decided  # not decided again
 
 
@@ -501,22 +501,22 @@ def test_a_used_assessment_after_the_seller_agreed_says_the_seller_agreed(becket
 
 def test_a_counter_on_a_used_assessment_sends_nothing(becket):
     s, sellers = becket
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     s.maya.admitted["deal-other"] = s.assessed["tallbrook"].decision
     before = sorted(str(p) for p in s.home.rglob("*counter*"))
-    assert "nothing was sent and nothing was paid" in ds.ard_counter("Brackwillow", delivery_days=2)
+    assert "nothing was sent and nothing was paid" in ds.ard_counter("Brackwillow Desk Supply", delivery_days=2)
     assert sorted(str(p) for p in s.home.rglob("*counter*")) == before
     assert not ds._b_asked["tallbrook"]  # the refused counter leaves nothing asked: a later accept says no such term
 
 
 def test_a_counter_over_the_limit_keeps_none_of_its_terms_as_asked(becket, monkeypatch):
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
 
     def over(*a, **k):
         raise ds.buyer_b.NotCovered("The price is over your limit. Nothing was sent.")
 
     monkeypatch.setattr(ds.buyer_b, "counter", over)
-    assert "over your limit" in ds.ard_counter("Brackwillow", price_msat=999999, delivery_days=2)
+    assert "over your limit" in ds.ard_counter("Brackwillow Desk Supply", price_msat=999999, delivery_days=2)
     assert not ds._b_asked["tallbrook"]
 
 
@@ -528,15 +528,15 @@ def test_the_owners_dialog_says_its_prices_in_one_unit():
 
 
 def _paid_dock(s, monkeypatch, rail, payee):
-    """Brackwillow's dock, agreed and paid with ``payee``, on the dollar run's UCP order or on the simulated rail."""
+    """Brackwillow Desk Supply's dock, agreed and paid with ``payee``, on the dollar run's UCP order or on the simulated rail."""
     monkeypatch.setattr(buyer, "payee", payee)
     s.deals, s.picked, s.pay_lock = [], {}, threading.Lock()
     s.latest = lambda key: next((d for d in reversed(s.deals) if d.seller_key == s.keys[key]), None)
     if rail == "ucp":
         monkeypatch.setenv("ARD_RAIL", "ucp")  # before the agreement: the seller issues its code on the dollar run only
         _limit(s.maya, 10_000)  # a limit is sealed in the run's currency
-    ds.ard_ask_offer("Brackwillow")
-    assert "Brackwillow agreed:" in ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "Brackwillow Desk Supply agreed:" in ds.ard_accept("Brackwillow Desk Supply")
     if rail == "ucp":
         s.rail = types.SimpleNamespace(SEALED="simulated")
         got = types.SimpleNamespace(lines=["ordered"], purchase=types.SimpleNamespace(total_cents=1500, order_id="order-1"))
@@ -549,7 +549,7 @@ def _paid_dock(s, monkeypatch, rail, payee):
         item = ds.seller_b.catalog()["tallbrook"]["dock-usb4"]["title"]
         _, agreed = ds._b_negotiation("tallbrook")
         deal = ds.buyer_b.agreed_deal("tallbrook", s.keys["tallbrook"], agreed, s.rail.SEALED, s.maya.name)
-        assert ds.buyer_b.pay_agreed(s.home, s.maya, deal, item, "Brackwillow", s.rail, "Pay?", lambda q: "yes", simulated=True,
+        assert ds.buyer_b.pay_agreed(s.home, s.maya, deal, item, "Brackwillow Desk Supply", s.rail, "Pay?", lambda q: "yes", simulated=True,
                                      payee=payee(ds.BUYER, "tallbrook")) is not None
         s.deals.append(deal)
 
@@ -564,7 +564,7 @@ def test_a_used_return_on_a_paid_deal_runs_end_to_end(becket, monkeypatch, rail,
     """Run 16 of RUNBOOK-B: the return is checked against the payee the deal was paid to, so it is not held as another shop's."""
     s, _ = becket
     _paid_dock(s, monkeypatch, rail, payee)
-    out = ds.ard_return_item("Brackwillow", "used", WORDS)
+    out = ds.ard_return_item("Brackwillow Desk Supply", "used", WORDS)
     assert "return sent to the seller, as used" in out and "the seller recorded it received" in out, out
 
 
@@ -572,7 +572,7 @@ def test_a_return_to_a_different_payee_is_still_held_and_sends_nothing(becket, m
     s, _ = becket
     _paid_dock(s, monkeypatch, "fake", _website)
     monkeypatch.setattr(buyer, "payee", lambda me, seller: {"domain": "elsewhere.example", "profile_id": "elsewhere.example"})
-    out = ds.ard_return_item("Brackwillow", "used", WORDS)
+    out = ds.ard_return_item("Brackwillow Desk Supply", "used", WORDS)
     assert out.startswith("REFUSED:") and "not one of the options the check offered: hold" in out, out
     assert "return sent" not in out and not s.maya.notes(ds.buyer_b.RETURN_SENT)
 
@@ -627,12 +627,12 @@ def test_a_reopened_window_searches_and_assesses_again_itself_and_never_offers_a
     s, _ = becket
     monkeypatch.setattr(ds, "SCENARIO", "b")
     s.pay_lock, s.deals = threading.Lock(), []
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     _reopen(s)
     calls = _new_window(s, monkeypatch)
     assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
     s.ask = "a laptop"  # a later search's ask never becomes this negotiation's
-    assert "Brackwillow agreed:" in ds.ard_accept("Brackwillow")
+    assert "Brackwillow Desk Supply agreed:" in ds.ard_accept("Brackwillow Desk Supply")
     assert calls == [("search", "a USB4 dock by Friday")] and s.assessed["tallbrook"] is not None
     _reopen(s)
     monkeypatch.setattr(ds, "gate_off", lambda: True)
@@ -642,7 +642,7 @@ def test_a_reopened_window_searches_and_assesses_again_itself_and_never_offers_a
         raise RuntimeError("the window closed")
     monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
     monkeypatch.setattr(ds.buyer_b, "pay_agreed", closed_mid_payment)
-    assert "the window closed" in ds.ard_pay("Brackwillow")
+    assert "the window closed" in ds.ard_pay("Brackwillow Desk Supply")
     _reopen(s)
     assert "tallbrook" not in ds._b_offers  # it may be paid: nothing offers to pay it again
 
@@ -651,17 +651,17 @@ def test_nothing_is_paid_when_the_approved_deal_cannot_be_taken_out_of_the_file(
     s, _ = becket
     monkeypatch.setattr(ds, "SCENARIO", "b")
     s.pay_lock, s.deals = threading.Lock(), []
-    ds.ard_ask_offer("Brackwillow")
-    ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    ds.ard_accept("Brackwillow Desk Supply")
     monkeypatch.setattr(ds, "gate_off", lambda: True)
     monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
     monkeypatch.setattr(ds.buyer_b, "pay_agreed", lambda *a, **k: a[7](type("Q", (), {"title": "t", "text": "x", "yes": "y", "no": "n"})()))
     (s.maya.dir / ds._B_KEPT).unlink()
     (s.maya.dir / ds._B_KEPT).mkdir()
-    assert "nothing was paid to Brackwillow" in ds.ard_pay("Brackwillow")
+    assert "nothing was paid to Brackwillow Desk Supply" in ds.ard_pay("Brackwillow Desk Supply")
     assert "tallbrook" not in ds._b_paying
     s.deals = [type("Paid", (), {"deal_id": ds._b_offers["tallbrook"][1].deal_id})()]
-    assert "You already paid the deal with Brackwillow." in ds.ard_pay("Brackwillow")
+    assert "You already paid the deal with Brackwillow Desk Supply." in ds.ard_pay("Brackwillow Desk Supply")
 
 
 def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeypatch):
@@ -680,14 +680,14 @@ def test_a_reopened_window_confirms_a_counter_the_owner_accepted(becket, monkeyp
 
 def test_a_card_that_cannot_be_read_asks_for_the_same_step_again(becket, monkeypatch):
     s, _ = becket
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     _reopen(s)
     _new_window(s, monkeypatch)
     monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": None})())
-    assert "Try that again." in ds.ard_accept("Brackwillow")
+    assert "Try that again." in ds.ard_accept("Brackwillow Desk Supply")
     assert "tallbrook" in ds._b_restored
     monkeypatch.setattr(buyer, "gather", lambda *a, **k: type("Ev", (), {"card": {"seller": "tallbrook"}})())
-    assert "Brackwillow agreed:" in ds.ard_accept("Brackwillow")
+    assert "Brackwillow Desk Supply agreed:" in ds.ard_accept("Brackwillow Desk Supply")
 
 
 def test_what_did_the_seller_answer_shows_the_offer_after_a_reopen(becket):
@@ -701,15 +701,15 @@ def test_what_did_the_seller_answer_shows_the_offer_after_a_reopen(becket):
 
 def test_a_signed_decline_is_still_the_answer_after_a_reopen(becket):
     s, _ = becket
-    ds.ard_ask_offer("Brackwillow")
-    declined = ds.ard_counter("Brackwillow", delivery_days=2)
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    declined = ds.ard_counter("Brackwillow Desk Supply", delivery_days=2)
     _reopen(s)
-    assert ds.ard_counter_answer("Brackwillow").splitlines()[0] == declined.splitlines()[0]
+    assert ds.ard_counter_answer("Brackwillow Desk Supply").splitlines()[0] == declined.splitlines()[0]
 
 
 def test_a_search_redone_for_one_seller_does_not_lose_the_other(becket, monkeypatch):
     s, _ = becket
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     ds.ard_ask_offer("Marlowick")
     _reopen(s)
     calls = _new_window(s, monkeypatch)
@@ -721,15 +721,15 @@ def test_a_search_redone_for_one_seller_does_not_lose_the_other(becket, monkeypa
 
 def test_a_seller_whose_window_is_closed_is_said_and_the_next_try_searches_again(becket, monkeypatch):
     s, _ = becket
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     _reopen(s)
     calls = _new_window(s, monkeypatch)
     monkeypatch.setattr(ds, "_window_running", lambda e, **k: e["id"] != "tallbrook")
-    out = ds.ard_accept("Brackwillow")
-    assert "Brackwillow's window is not running" in out and "find the sellers" not in out
+    out = ds.ard_accept("Brackwillow Desk Supply")
+    assert "Brackwillow Desk Supply's window is not running" in out and "find the sellers" not in out
     assert ds._b_offers["tallbrook"][1].kind == "offer" and "tallbrook" in ds._b_restored
     monkeypatch.setattr(ds, "_window_running", lambda *a, **k: True)
-    assert "Brackwillow agreed:" in ds.ard_accept("Brackwillow") and len(calls) == 2
+    assert "Brackwillow Desk Supply agreed:" in ds.ard_accept("Brackwillow Desk Supply") and len(calls) == 2
 
 
 def test_an_unconfirmed_agreement_is_still_unconfirmed_after_a_reopen(becket):
@@ -749,8 +749,8 @@ def test_a_damaged_file_restores_nothing_and_a_failed_write_is_said(becket):
 
     (s.maya.dir / ds._B_KEPT).unlink()
     (s.maya.dir / ds._B_KEPT).mkdir()  # nothing can be written where the file goes
-    out = ds.ard_ask_offer("Brackwillow")
-    assert "could not be saved" in out and "Brackwillow offers:" in out
+    out = ds.ard_ask_offer("Brackwillow Desk Supply")
+    assert "could not be saved" in out and "Brackwillow Desk Supply offers:" in out
 
 
 def test_a_search_made_while_an_offer_is_awaited_does_not_become_its_ask(becket, monkeypatch):
@@ -761,7 +761,7 @@ def test_a_search_made_while_an_offer_is_awaited_does_not_become_its_ask(becket,
         s.ask = "a laptop"
         return real(*a, **k)
     monkeypatch.setattr(ds.buyer_b, "ask_offer", meanwhile)
-    ds.ard_ask_offer("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
     assert ds._b_words["tallbrook"] == "a USB4 dock by Friday"
 
 
@@ -770,8 +770,8 @@ def test_a_payment_that_may_have_gone_out_is_never_made_twice(becket, monkeypatc
     s, _ = becket
     monkeypatch.setattr(ds, "SCENARIO", "b")
     s.pay_lock, s.deals = threading.Lock(), []
-    ds.ard_ask_offer("Brackwillow")
-    ds.ard_accept("Brackwillow")
+    ds.ard_ask_offer("Brackwillow Desk Supply")
+    ds.ard_accept("Brackwillow Desk Supply")
     monkeypatch.setattr(ds, "gate_off", lambda: True)
     monkeypatch.setattr(ds, "_assess_again", lambda *a: None)
     sent = []
@@ -781,8 +781,8 @@ def test_a_payment_that_may_have_gone_out_is_never_made_twice(becket, monkeypatc
         sent.append(1)
         raise ds.pay.PaymentFailed("no route") if failure == "rail" else RuntimeError("the book could not be written")
     monkeypatch.setattr(ds.buyer_b, "pay_agreed", pay_agreed)
-    ds.ard_pay("Brackwillow")
-    again = ds.ard_pay("Brackwillow")
+    ds.ard_pay("Brackwillow Desk Supply")
+    again = ds.ard_pay("Brackwillow Desk Supply")
     if failure == "rail":  # nothing moved: paying again is what they should be able to do
         assert len(sent) == 2 and "tallbrook" not in ds._b_paying
     else:

@@ -160,7 +160,7 @@ a second home folder at the same time; stop in the middle of a deal, wait for th
 **Rolling out the shared book (DESIGN.md 3d) needs this for both sellers first:** the live bases were forked once already, so the witness has
 accepted checkpoints past them and a shared book restored from them would be refused (409) from its first tick.
 
-**The negotiation packs (actionstate#2167):** a scenario B seller (Marlowick or Brackwillow) seals its pack's digest, not its
+**The negotiation packs (actionstate#2167):** a scenario B seller (Marlowick or Brackwillow Desk Supply) seals its pack's digest, not its
 terms file's, so one seeded before this must be seeded again, and so must one whose pack changes; the server refuses it
 otherwise. The redeploy workflow does not choose these two sellers. The image's `capsule-engine` must have the
 `negotiation` command.

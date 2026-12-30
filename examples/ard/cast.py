@@ -14,7 +14,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2] / "compiler"))
 import disclosure_pack  # noqa: E402  the pack compiler's disclosure kind
 
 #: Which demo this process runs (evidencebook#1818): ``a``, Maya buying badges from Aldermoss and Kestrelwick (the default), or
-#: ``b``, Becket buying from Brackwillow and Marlowick, which agree off their listings from their owners' offer-terms files
+#: ``b``, Becket buying from Brackwillow Desk Supply and Marlowick, which agree off their listings from their owners' offer-terms files
 #: (``scenario_b/``). Read once at import, like every fact here.
 SCENARIO_ENV = "ARD_SCENARIO"
 SCENARIO = "b" if os.environ.get(SCENARIO_ENV) == "b" else "a"
@@ -38,7 +38,7 @@ SHIPS = {"alder": FULL_SHIP,
 #: Kestrelwick states its delivery not met, so the adjudicator rules on Kestrelwick's own signed word, without a person
 #: (evidencebook ``xdealv1.DecideCase``; evidencebook-skills#416). Aldermoss states its rows in a statement of its own.
 STATES = {"kestrel": {"delivered": "not_met"}}
-#: Scenario B's shipments: Brackwillow's dock in full; Marlowick's used laptop with the battery reading it shipped at, the
+#: Scenario B's shipments: Brackwillow Desk Supply's dock in full; Marlowick's used laptop with the battery reading it shipped at, the
 #: figure its warranty row is held to (evidencebook#1818 issuecomment-7742495225). Neither states a row unmet.
 SHIPS_B = {"tallbrook": ("delivered:dock_1_of_1", "1 of 1 dock"),
            "sparrow": ("delivered:laptop_1_of_1_battery_91", "1 used laptop, battery at 91%")}
@@ -212,7 +212,7 @@ SAMPLE_DEALS = {"tallbrook": 15, "sparrow": 10} if _B else {"alder": 15, "kestre
 BUYER = "becket" if _B else "maya"
 SAMPLE_BUYER = "sample-buyer"
 #: Scenario B's buyer history, made by ``demo.py seed`` like the sellers' (evidencebook#1818): Becket's purchases from a
-#: sample seller of the operator's, so his card has a record for Brackwillow's terms file to read. Labelled wherever it is
+#: sample seller of the operator's, so his card has a record for Brackwillow Desk Supply's terms file to read. Labelled wherever it is
 #: shown as "sample history, backfilled by the demo operator" (:data:`BACKFILL_LABEL`).
 BACKFILL = {"becket": 7} if _B else {}
 BACKFILL_LABEL = "sample history, backfilled by the demo operator"

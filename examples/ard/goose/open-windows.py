@@ -9,7 +9,7 @@ Each window is a recipe with its own embedded extension (``desktop_server.py`` w
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
 Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
-With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Brackwillow, the adjudicator, Becket (buyer) and
+With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Brackwillow Desk Supply, the adjudicator, Becket (buyer) and
 Marlowick Refurb instead, Marlowick's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
 It starts Goose itself on the demo's own root (:data:`GOOSE_ROOT_DEFAULT`, or ``ARD_GOOSE_ROOT``), so the demo's
 provider and extension settings never touch your own Goose; ``--goose-only`` starts that Goose and opens no window.
@@ -185,8 +185,8 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
                          "this session names, never listed or in bold, and")
 
 
-#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Brackwillow and Marlowick Refurb, and Becket the buyer,
-#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Brackwillow agrees inside its
+#: Scenario B (``ARD_SCENARIO=b``, evidencebook#1818): two merchants, Brackwillow Desk Supply and Marlowick Refurb, and Becket the buyer,
+#: in Sherlock2's drafts (#1819, comment 7699250143, with the v6 deltas of comment 7699250246: Brackwillow Desk Supply agrees inside its
 #: owner's sealed terms file and never asks its owner). Marlowick's is the main window of the seller-perspective video.
 #: Each seller's first reply is its activity, as in scenario A; then it watches (ard_seller_watch, a long poll), so
 #: each event shows in its window as it happens.
@@ -200,9 +200,9 @@ SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its l
                    "ard_confirm, then ard_seller_watch again. " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED + " " + wording.REPEAT_TOOL_WORDS)
 PARTIES_B = {
     "tallbrook": {
-        "title": "Brackwillow (seller, national brand)", "skill": "sell-with-evidence",
-        "facts": "You are the selling agent of Brackwillow, which sells a USB4 laptop dock at 1,500 msat. The person typing "
-                 "to you is Brackwillow's owner: say I for yourself and you for them. Brackwillow agrees to terms other than its "
+        "title": "Brackwillow Desk Supply (seller, national brand)", "skill": "sell-with-evidence",
+        "facts": "You are the selling agent of Brackwillow Desk Supply, which sells a USB4 laptop dock at 1,500 msat. The person typing "
+                 "to you is Brackwillow Desk Supply's owner: say I for yourself and you for them. Brackwillow Desk Supply agrees to terms other than its "
                  "listing only inside the standing approval of its owner's sealed offer-terms file, and otherwise "
                  "declines; it never asks its owner mid-deal. Name deals only as your tools do: sample history, or made "
                  "in this run.",
@@ -346,7 +346,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
             elif placeholders and var in PLACEHOLDER:
                 env.append(f"{var}={PLACEHOLDER[var]}")
     p = ALL_PARTIES[role]
-    return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {role}, following the {p['skill']} skill.",
+    return {"version": "1.0.0", "title": p["title"], "description": f"The ARD two-seller deal: {p['title'].split(' (')[0]}, following the {p['skill']} skill.",
               "instructions": instructions(role, rail, src), "prompt": p["prompt"],
               "extensions": [{"type": "stdio", "name": f"ard_{role}", "description": f"The {role} side of the ARD two-seller deal",
                               "cmd": "/usr/bin/env", "args": [*env, sys.executable, str(SERVER)], "timeout": TOOL_TIMEOUT_S}]}

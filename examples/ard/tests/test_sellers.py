@@ -298,7 +298,7 @@ def test_a_pack_that_answers_anyone_what_the_seller_does_not_list_is_refused(tmp
 
 
 def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
-    # evidencebook#1818: ARD_SCENARIO=b brings Becket, Brackwillow and Marlowick; without it the cast is scenario A's
+    # evidencebook#1818: ARD_SCENARIO=b brings Becket, Brackwillow Desk Supply and Marlowick; without it the cast is scenario A's
     import subprocess
     import sys
     script = ("import cast; print(cast.SCENARIO, sorted(cast.SELLERS), cast.BUYER, cast.label(cast.BUYER), "
@@ -312,7 +312,7 @@ def test_scenario_b_is_its_own_cast_and_a_stays_the_default():
 
 
 def test_scenario_b_takes_scenario_as_ports_and_lists_its_terms():
-    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Brackwillow's and Marlowick's ports, on A's offsets
+    # evidencebook#1818: a reset under ARD_SCENARIO=b frees Brackwillow Desk Supply's and Marlowick's ports, on A's offsets
     import subprocess
     import sys
     here = os.path.dirname(os.path.abspath(cast.__file__))

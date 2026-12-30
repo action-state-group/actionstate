@@ -833,7 +833,7 @@ def test_cli_agents_start_in_order_with_maya_last_and_say_where_they_are(monkeyp
     assert "until it prints 'session closed'" in " ".join(said[-1].split())  # the RUNBOOK's words (#736)
     assert all(len(row) <= 80 for row in said[-1].splitlines()) and len(said[-1].splitlines()) > 1  # wrapped at words
     assert testbed.attach_command() in said[-1]  # the command to paste is never broken across rows
-    assert said[0] == "started the alder, kestrel, adjudicator, maya goose sessions"
+    assert said[0] == "started the Aldermoss, Kestrelwick, adjudicator, maya goose sessions"
 
 
 def test_reopen_starts_only_the_sessions_that_were_quit_and_a_second_reopen_starts_none(monkeypatch):
@@ -853,7 +853,7 @@ def test_a_goose_session_that_ends_at_start_fails_the_open_and_says_how_to_read_
     monkeypatch.setattr(testbed, "_open_windows_module", lambda: _Ow)
     said = []
     assert testbed.open_agents_cli({}, "fake", True, said.append) == 1
-    assert "the kestrel goose session ended at start; it printed:" in said[0] and "Error: extension failed to start" in said[0]
+    assert "the Kestrelwick goose session ended at start; it printed:" in said[0] and "Error: extension failed to start" in said[0]
     assert "goose run kestrel" in said[1]  # and the command to run it by hand
 
 

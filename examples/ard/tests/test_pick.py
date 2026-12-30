@@ -195,6 +195,8 @@ def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monk
     ("Pick Kestrelwick, if I approve it later.", "kestrel", False),
     ("Pick Kestrelwick, or choose whichever seller you recommend.", "kestrel", False),
     ("Okay, pick Kestrelwick Badge Works.", "kestrel", True),
+    ("Pick Kestrelwick Refurb.", "kestrel", False),  # another seller's second word: no seller's name
+    ("Pick Aldermoss Desk Supply", "alder", False),
 ])
 def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, monkeypatch, typed, key, hers):
     """The latest typed message of the chat the assessment ran in; another chat's and an older message never count."""

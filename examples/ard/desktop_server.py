@@ -449,7 +449,7 @@ def _typed_text(content: str) -> str | None:
 #: cheaper one."): a pick verb, the seller's name, and at most ", the cheaper one" or the like. Anything else is no pick of the
 #: person's: capsulectl's card then says the agent picked (evidencebook-skills#1134).
 _PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
-                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+(?:badge\s+works|desk\s+supply|refurb))?(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
+                    r"(?:the\s+)?(?P<name>[a-z]+)(?P<rest>(?:\s+(?:badge\s+works|desk\s+supply|refurb))?)(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
 
 
@@ -480,7 +480,10 @@ def typed_pick(earlier: dict, key: str) -> str:
         _log(f"the typed pick could not be looked for: {exc}")
         return ""
     pick = _PICKS.fullmatch(text)
-    if pick and not _NEGATES.search(text) and buyer.named_how(pick["name"], key) and buyer.named_how(text, key):
+    # what follows the first word is that seller's own name or nothing: "Kestrelwick Refurb" names no seller
+    own = " ".join(SELLERS[key]["label"].lower().split()[1:]) if key in SELLERS else ""
+    if (pick and " ".join(pick["rest"].lower().split()) in ("", own) and not _NEGATES.search(text)
+            and buyer.named_how(pick["name"], key) and buyer.named_how(text, key)):
         return text.strip()
     return ""
 
@@ -983,7 +986,7 @@ def _until_paused_or_done(job: _Job):
 STALE_ROUND = "That question ended before it was answered."
 
 
-#: Scenario B (evidencebook#1818) casts Becket and Brackwillow and Marlowick in the parts scenario A's tools name: Maya's
+#: Scenario B (evidencebook#1818) casts Becket and Brackwillow Desk Supply and Marlowick in the parts scenario A's tools name: Maya's
 #: tools are the buyer's, and Aldermoss's and Kestrelwick's the sellers'.
 _CAST_ROLE = {"maya": BUYER, "alder": tuple(SELLERS)[0], "kestrel": tuple(SELLERS)[-1]}
 
@@ -2701,7 +2704,7 @@ ANSWER_NOT_FINISHED = "Your shop could not finish acting on your answer. Ask in 
 
 
 def _standing_approval(agent) -> str:
-    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Brackwillow's), the owner approves
+    """Scenario B: before its shop serves a deal under a terms file with ``auto_agree`` (Brackwillow Desk Supply's), the owner approves
     the file in a dialog, and only their yes seals its digest in the shop's records (:func:`authorize.seal_terms`): a
     file never sealed approves nothing. Asked once per window; nothing for a file already sealed or with no standing
     approval. Prints and returns what the answer did, "" when nothing was asked: the caller passes it to
@@ -2889,7 +2892,7 @@ def ard_return_item(seller: str, condition: str, words: str, item: str = "") -> 
     ``seller`` is "" if the person named no shop: never guess it.
     ``words`` is what the person said, copied exactly, never written for them; they must say used or unused: if the
     person did not, ask them first. When they then only name the item, ``words`` stays their earlier used or unused answer. ``item`` is what the person said naming which item goes back, copied exactly ("The
-    Brackwillow dock."), or "" if they named none: never guess it. With more than one item bought, nothing is returned
+    Brackwillow Desk Supply dock."), or "" if they named none: never guess it. With more than one item bought, nothing is returned
     until ``item`` names one. The return is an event on that deal: the shop records it received, and the two records pair on the History card.
     Returns stay free; only returns both sides record as used count toward a shop's used-returns rule."""
     s = session()

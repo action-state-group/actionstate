@@ -536,7 +536,7 @@ def test_under_claude_code_every_dialog_is_asked_by_typed_reply_without_a_form(m
 
 
 def test_under_claude_code_a_scenario_b_seller_s_dialog_is_asked_by_typed_reply_without_a_form(monkeypatch, record):
-    # #2044 on a seller window: the tester's hand run of #1920 found Brackwillow's terms-file question tried as a form and
+    # #2044 on a seller window: the tester's hand run of #1920 found Brackwillow Desk Supply's terms-file question tried as a form and
     # declined first (agent.log "dialog 'Your offer-terms file' not shown: 'decline'"); the scenario B sellers' dialogs
     # are typed (#1818), so on the Claude Code route they skip the form too
     monkeypatch.setattr(ds, "ROLE", "tallbrook")

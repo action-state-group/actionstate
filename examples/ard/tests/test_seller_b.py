@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Brackwillow's opening
+"""Scenario B's seller over a real capsulectl-deal (evidencebook#1818; design note §3.3 steps 3 and 3a): Brackwillow Desk Supply's opening
 offer with per-buyer terms, a counter declined with the offer that stands, one agreed under standing approval, Marlowick's
 owner asked, and the buyer agreeing first to a seller's offer."""
 from __future__ import annotations

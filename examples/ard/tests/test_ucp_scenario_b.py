@@ -202,7 +202,7 @@ def test_on_the_dollar_run_a_price_term_reads_in_dollars_and_a_limit_refusal_too
 def test_the_dialog_shows_the_agreed_terms_and_the_listed_price_only_when_it_differs(world):
     home, eps, asked = world
     code = _code(home, agreed=1500)
-    got = _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
+    got = _demo(eps, asked).buy_agreed("tallbrook", "Brackwillow Desk Supply", "dock-usb4", 1500, code, DEAL, "delivery (days) 2; returns (days) 30")
     assert "for $15.00, the price you agreed? Agreed terms: delivery (days) 2; returns (days) 30. " in asked[0] and "listed at" not in asked[0]
     assert "at the price you agreed, $15.00. Order " in got.lines[0] and "listed at" not in got.lines[0]
 

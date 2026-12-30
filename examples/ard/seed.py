@@ -161,7 +161,7 @@ def seed(home: Path, say: Callable[[str], None] = print) -> None:
         except pt.Refused:
             continue
         if card["outcomes"]["did_not_hold"] or card["disputes"]["received"]["of"] or card["outcomes"]["of"] > SAMPLE_DEALS[name]:
-            raise SystemExit(f"{name}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
+            raise SystemExit(f"{SELLERS[name]['label']}'s card already counts deals of a run ({card['outcomes']['of']} deals, "
                              f"{card['disputes']['received']['of']} disputes): run `demo.py reset`, then `{_seed_word()}`")
 
     if (home / HELD_FROM).is_file():
