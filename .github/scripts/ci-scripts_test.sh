@@ -519,13 +519,16 @@ rm "$d/Google Chrome for Testing"
 mkdir -p "$d/Google Chrome for Testing/x"
 gotd=$(find_chrome FAKE_ARCH=arm64)
 rm -rf "$fc/cache/chrome/199.0.0.0-mac-arm64"
-# A version folder holding a newline: neither half of its path is run.
-nl="$fc/cache/chrome/200"$'\n'"0-mac-arm64/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
-mkdir -p "$nl"
-printf '#!/bin/sh\necho "200\n0 "\n' > "$nl/Google Chrome for Testing"
-chmod +x "$nl/Google Chrome for Testing"
+# A version folder holding a newline: what its path would be split into is not run. The first half is an
+# executable that leaves a mark.
+nl="$fc/cache/chrome/999"$'\n'"0-mac-arm64"
+mkdir -p "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
+printf '#!/bin/sh\n' > "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+chmod +x "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+printf '#!/bin/sh\n: > "%s"\necho " 999 "\n' "$fc/ran" > "$fc/cache/chrome/999"
+chmod +x "$fc/cache/chrome/999"
 gotn=$(find_chrome FAKE_ARCH=arm64)
-rm -rf "$fc/cache/chrome/200"$'\n'"0-mac-arm64"
+rm -rf "$nl" "$fc/cache/chrome/999"
 got2=$(find_chrome FAKE_ARCH=arm64)
 if [[ "$got" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that is not executable is skipped\n'; else
   printf 'FAIL find-chrome: a non-executable build hid the good one: %s vs %s\n' "$got" "$got2"; fails=$((fails + 1)); fi
@@ -533,7 +536,7 @@ if [[ "$gote" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose 
   printf 'FAIL find-chrome: an empty program hid the good one: %s vs %s\n' "$gote" "$got2"; fails=$((fails + 1)); fi
 if [[ "$gotb" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that prints no version is skipped\n'; else
   printf 'FAIL find-chrome: a broken program hid the good one: %s vs %s\n' "$gotb" "$got2"; fails=$((fails + 1)); fi
-if [[ "$gotn" == "$got2" ]]; then printf 'ok   find-chrome: a build whose path holds a newline is skipped\n'; else
+if [[ "$gotn" == "$got2" && ! -e "$fc/ran" ]]; then printf 'ok   find-chrome: a build whose path holds a newline is skipped\n'; else
   printf 'FAIL find-chrome: a newline path gave %s\n' "$gotn"; fails=$((fails + 1)); fi
 if [[ "$gotd" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose program is a directory is skipped\n'; else
   printf 'FAIL find-chrome: a directory hid the good one: %s vs %s\n' "$gotd" "$got2"; fails=$((fails + 1)); fi
