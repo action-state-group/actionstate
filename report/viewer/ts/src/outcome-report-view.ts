@@ -1739,7 +1739,11 @@ function renderConversationList(
     : undefined;
   // A compact row, never the card: each view draws a case's card once, in
   // its conversation list (capsule-viewer#801, One card home per view).
-  for (const conversation of conversations)
+  // By task and trial number, the order the Proofs list and the case cards use
+  // (actionstate#4141): a sort as text reads 0, 1, 12, 27, 3.
+  for (const conversation of [...conversations].sort((a, b) =>
+    byCaseNumber(a.conversationId, b.conversationId),
+  ))
     list.append(conversationRow(conversation, model, w, rule));
   return list;
 }

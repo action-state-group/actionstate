@@ -32,6 +32,7 @@ import {
   SUMMARY,
 } from "./helpers/calibration-bundle.js";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
+import { byCaseNumber } from "../src/report-levels.js";
 import {
   CASE_SET_MESSAGES,
   sealCaseSetWithTranscript,
@@ -2949,4 +2950,27 @@ it("keeps the exceptions table and states no share where there is no total (#349
   expect(
     [...node.querySelectorAll(".counts-failed li")].map((li) => li.textContent),
   ).toEqual(["RuleMissedMock judge", "A2", "B1"]);
+});
+
+// actionstate#4141: a list of conversations is in number order, whatever order
+// the report lists them in.
+it("a list of conversations is by task and trial number in every list", async () => {
+  const { bundle } = await sealedOutcomeReportBundle();
+  const root = await render(bundle);
+  // A rule's list and a reason's list are built when their toggle opens.
+  for (const d of root.querySelectorAll<HTMLDetailsElement>("details")) {
+    d.open = true;
+    d.dispatchEvent(new Event("toggle"));
+  }
+  const lists = [
+    ...root.querySelectorAll<HTMLElement>("[data-conversations-for]"),
+  ]
+    .map((list) =>
+      [...list.querySelectorAll<HTMLElement>("[data-row-case]")].map(
+        (row) => row.dataset.rowCase!,
+      ),
+    )
+    .filter((ids) => ids.length > 1);
+  expect(lists.length).toBeGreaterThan(0);
+  for (const ids of lists) expect(ids).toEqual([...ids].sort(byCaseNumber));
 });
