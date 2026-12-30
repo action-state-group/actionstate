@@ -8,7 +8,7 @@ this file sets for counters (`counter_at`), never at the bound; where it sets no
 
 Marlowick reads three counts from a buyer's History card: deals on record, deals as buyer, and disputes the buyer lost. A
 buyer with no record is "no record", never clean. It learns only that the buyer's agent signed a yes: this order is within
-the limit its person confirmed. It never learns the buyer's amounts.
+what its person confirmed. It never learns the buyer's amounts.
 
 The rules are the negotiation pack [`packs/ard-demo-negotiation-sparrow`](../../../../packs/ard-demo-negotiation-sparrow/pack-source.yaml); capsule-engine decides
 from it, and its digest is what the owner approves.
