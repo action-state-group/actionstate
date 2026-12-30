@@ -88,9 +88,9 @@ func TestFoundLaterCommands(t *testing.T) {
 	assert.NotEqual(t, first["record_id"], declined["record_id"])
 	assert.Equal(t, "Purchase attempt found later", declined["card"].(map[string]any)["title"])
 	updated := declined["card"].(map[string]any)["lines"].([]any)
-	assert.Equal(t, "Not paid (declined)", updated[2])
+	assert.Equal(t, "Muse's Stripe Link list says: not paid (declined)", updated[3])
 	day := cli.Clock().UTC().Format("Jan 2, 2006")
-	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[3])
+	assert.Equal(t, "Updated "+day+". First recorded "+day+" as approval seen.", updated[4])
 	// An input error, so the reason is printed: a conflict's text is replaced.
 	final, err := add(file, "found-777")
 	require.ErrorIs(t, err, cli.ErrInput)
@@ -104,7 +104,7 @@ func TestFoundLaterCommands(t *testing.T) {
 	earlier := noted["record"].(map[string]any)["earlier_check"].(map[string]any)
 	assert.Equal(t, h.dealID, earlier["deal_id"])
 	lines := noted["card"].(map[string]any)["lines"].([]any)
-	assert.Contains(t, lines[len(lines)-1], "An earlier deal check, on ")
+	assert.Contains(t, lines[0], "An earlier deal check, on ")
 
 	// An update names the earlier check of what it now says: another amount
 	// is not what buyerChecked checked.

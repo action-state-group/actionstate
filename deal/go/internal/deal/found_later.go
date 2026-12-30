@@ -214,7 +214,7 @@ func (r foundRecord) card() foundCard {
 	switch kind {
 	case foundPurchase:
 		title = "Purchase found later"
-		standing = host + " made this purchase" + unchecked + " before you bought. " + only
+		standing = host + "'s list shows this purchase" + unchecked + " before you bought. " + only
 	case foundApproval:
 		title = "Approval found later"
 		standing = host + "'s list shows this approval" + unchecked + ". " + only
@@ -228,16 +228,23 @@ func (r foundRecord) card() foundCard {
 	if c := r.EarlierCheck; c != nil {
 		standing = "An earlier deal check, on " + date(c.At) + ", may have been for this purchase. I can't tell. " + only
 	}
+	// What a status says of the payment is the list's word, and named as such.
+	says := host + "'s list says: "
+	if r.Source == foundSourceMuse {
+		says = list + " says: "
+	}
 	var status string
 	switch {
 	case kind == foundPurchase:
-		status = "Paid"
+		status = says + "paid"
 	case kind == foundApproval:
 		status = "Approval seen, payment not confirmed"
-	case r.Status == "declined" || r.Status == "expired":
-		status = "Not paid (" + r.Status + ")"
+	case r.Status == "declined":
+		status = says + "not paid (declined)"
+	case r.Status == "expired":
+		status = "Not paid (expired)"
 	case r.Status == "failed":
-		status = "Failed, payment not confirmed"
+		status = says + "failed. Payment not confirmed."
 	default:
 		status = "Outcome not known"
 	}
@@ -256,7 +263,7 @@ func (r foundRecord) card() foundCard {
 			// The page never shows a charge. A declined or expired row
 			// already says it was not paid.
 			if r.Status != "declined" && r.Status != "expired" {
-				amount += ". Amount charged: not known."
+				amount += " · amount charged not known"
 			}
 		case kind == foundApproval:
 			amount = "Approved up to " + money + " · amount charged not known"
@@ -270,7 +277,8 @@ func (r foundRecord) card() foundCard {
 	if kind == foundApproval {
 		dated = "Approved "
 	}
-	lines := []string{"Shop: " + shop, amount, status}
+	// That it was not checked, or the earlier check, comes first.
+	lines := []string{standing, "Shop: " + shop, amount, status}
 	// Where the charge is not known, say how to find it out.
 	switch {
 	case r.Status == "declined" || r.Status == "expired", r.AmountKind == "charged" && r.AmountMinor != nil:
@@ -291,8 +299,7 @@ func (r foundRecord) card() foundCard {
 			"Item: not known",
 			dated+date(r.SourceAt)+" · found "+date(r.FoundAt),
 			"Seen in "+list,
-			"Refundable: not known",
-			standing),
+			"Refundable: not known"),
 		Details: []string{host + "'s id: " + r.SourceID},
 	}
 }
@@ -374,7 +381,7 @@ func (e foundEntry) card() foundCard {
 		return t.UTC().Format("Jan 2, 2006")
 	}
 	line := "Updated " + day(e.latest.FoundAt) + ". First recorded " + day(e.first.FoundAt) + " as " + e.first.standing() + "."
-	card.Lines = slices.Insert(card.Lines, 3, line)
+	card.Lines = slices.Insert(card.Lines, 4, line)
 	return card
 }
 

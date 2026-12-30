@@ -31,12 +31,12 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 	}{
 		{foundSourceMuse, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
 		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Not paid (declined)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (declined)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
 		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Not paid (expired)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Paid", "Up to $11.00 · amount charged not known", "Dated ", "made this purchase"},
+		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Muse's Stripe Link list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Goose's list says: paid", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase without the deal check"},
 		{foundSourceGoose, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
-		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Failed, payment not confirmed", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Goose's list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
 	} {
 		r := testFoundRecord(c.source, c.observed, c.status, "ceiling")
 		// A card is made only of a record the decoder accepts.
@@ -47,11 +47,11 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 		n := len(card.Lines)
 		// Said on every row but a declined or expired one, among the unknowns.
 		const order = "Whether the order went through: not known"
-		if said := c.status != "declined" && c.status != "expired"; said != slices.Contains(card.Lines, order) || said && card.Lines[n-6] != order {
+		if said := c.status != "declined" && c.status != "expired"; said != slices.Contains(card.Lines, order) || said && card.Lines[n-5] != order {
 			t.Errorf("%s %s %s: order line %q", c.source, c.observed, c.status, card.Lines)
 		}
-		if card.Title != c.title || card.Lines[0] != "Shop: stickers.example" || card.Lines[1] != c.amount || card.Lines[2] != c.shown ||
-			card.Lines[n-4] != c.date+"Oct 3, 2026 · found Dec 22, 2026" || !strings.Contains(card.Lines[n-1], c.standing) {
+		if card.Title != c.title || !strings.Contains(card.Lines[0], c.standing) || card.Lines[1] != "Shop: stickers.example" || card.Lines[2] != c.amount ||
+			card.Lines[3] != c.shown || card.Lines[n-3] != c.date+"Oct 3, 2026 · found Dec 22, 2026" {
 			t.Errorf("%s %s %s: %q %q", c.source, c.observed, c.status, card.Title, card.Lines)
 		}
 	}
@@ -64,20 +64,20 @@ func testFoundRecord(source, observed, status, kind string) foundRecord {
 }
 
 func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
-	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[1]; got != "Charged $11.00, from Goose's activity list" {
+	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[2]; got != "Charged $11.00, from Goose's activity list" {
 		t.Error(got)
 	}
 	// A listed amount is not a charge, and says so unless the row was not paid.
 	for _, c := range []struct{ observed, status, want string }{
-		{"action", "failed", "Amount listed: $11.00. Amount charged: not known."},
-		{"action", "unknown", "Amount listed: $11.00. Amount charged: not known."},
-		{"approval", "succeeded", "Amount listed: $11.00. Amount charged: not known."},
+		{"action", "failed", "Amount listed: $11.00 · amount charged not known"},
+		{"action", "unknown", "Amount listed: $11.00 · amount charged not known"},
+		{"approval", "succeeded", "Amount listed: $11.00 · amount charged not known"},
 		{"action", "declined", "Amount listed: $11.00"},
 		{"action", "expired", "Amount listed: $11.00"},
 	} {
 		r := testFoundRecord(foundSourceGoose, c.observed, c.status, "listed")
 		require.NoError(t, r.validate())
-		assert.Equal(t, c.want, r.card().Lines[1], "%s %s", c.observed, c.status)
+		assert.Equal(t, c.want, r.card().Lines[2], "%s %s", c.observed, c.status)
 	}
 	r := testFoundRecord(foundSourceMuse, "approval", "unknown", "ceiling")
 	r.AmountMinor, r.AmountKind, r.Currency, r.MerchantDomain = nil, "", "", ""
@@ -87,7 +87,7 @@ func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
 	}
 	card := r.card()
 	want := "An earlier deal check, on Oct 1, 2026, may have been for this purchase. I can't tell. This only records what Muse's list shows."
-	if card.Lines[0] != "Shop: not known" || card.Lines[1] != "Amount not known" || card.Lines[len(card.Lines)-1] != want {
+	if card.Lines[0] != want || card.Lines[1] != "Shop: not known" || card.Lines[2] != "Amount not known" {
 		t.Errorf("%q", card.Lines)
 	}
 }
@@ -177,8 +177,8 @@ func TestFoundLaterSaysHowToFindTheCharge(t *testing.T) {
 	} {
 		lines := c.record.card().Lines
 		got := ""
-		if strings.HasPrefix(lines[3], "To see ") {
-			got = lines[3]
+		if strings.HasPrefix(lines[4], "To see ") {
+			got = lines[4]
 		}
 		if got != c.want {
 			t.Errorf("%s: %q", name, lines)
@@ -244,7 +244,7 @@ func TestFoundLaterUpdates(t *testing.T) {
 	}
 	lines := entries[0].card().Lines
 	want := "Updated Dec 30, 2026. First recorded Dec 22, 2026 as outcome not known."
-	if lines[2] != "Not paid (declined)" || lines[3] != want {
+	if lines[3] != "Goose's list says: not paid (declined)" || lines[4] != want {
 		t.Errorf("%q", lines)
 	}
 	// A charge not known still says how to find it out, after the update line.
@@ -252,7 +252,7 @@ func TestFoundLaterUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if lines = entries[0].card().Lines; !strings.HasPrefix(lines[3], "Updated ") || !strings.HasPrefix(lines[4], "To see if you were charged") {
+	if lines = entries[0].card().Lines; !strings.HasPrefix(lines[4], "Updated ") || !strings.HasPrefix(lines[5], "To see if you were charged") {
 		t.Errorf("%q", lines)
 	}
 }
