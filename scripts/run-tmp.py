@@ -7,13 +7,17 @@ folder with a lease and the next one removes the marked folders whose run is gon
                              lease is never touched.
     run-tmp.py ramdisk -- CMD...
                              run CMD with EB_TEST_TMPDIR naming a folder on a RAM disk of its own, made for this run and
-                             ejected after it (actionstate#4365). CMD and every process it starts hold the disk's
-                             lease, so a run killed outright leaves it to the next one, which ejects only the disks
-                             whose lease no process holds. Off macOS, with CAPSULE_TEST_RAMDISK=0 or when the disk
-                             cannot be made, CMD runs without it and one line says why.
+                             ejected after it (actionstate#4365). The disk's folder, under a root only this user can
+                             write, holds a lease that CMD and every process it starts hold, and records the disk's
+                             size, which is drawn at random: only a ram:// disk of exactly that size is ever ejected.
+                             A run killed outright leaves the disk to the next one. Off macOS, with
+                             CAPSULE_TEST_RAMDISK=0 or when the disk cannot be made, CMD runs without it and one line
+                             says why.
 """
 import fcntl
 import os
+import plistlib
+import random
 import shutil
 import signal
 import stat
@@ -22,8 +26,10 @@ import sys
 import tempfile
 
 LEASE = ".eb-run-lease"
-MOUNT = "mnt"  # a RAM disk's mount point, inside its leased folder
-RAMDISK_SECTORS = 8 * 1024 * 1024 * 2  # 8 GiB of 512-byte sectors; memory is taken only for blocks written
+DISK_LEASE = ".eb-ramdisk-lease"  # its content is the disk's size in sectors, which names it
+MOUNT = "mnt"  # a RAM disk's mount point, inside its folder
+SECTORS = 8 * 1024 * 1024 * 2  # 8 GiB of 512-byte sectors; memory is taken only for blocks written
+SPREAD = 1_000_000  # up to 488 MiB more, so that two disks do not share a size
 
 
 def mark(folder, fd):
@@ -31,24 +37,8 @@ def mark(folder, fd):
     os.rename(os.path.join(folder, ".lease.new"), os.path.join(folder, LEASE))  # published locked
 
 
-def eject(mnt):
-    """Unmounts and ejects the RAM disk mounted at MNT. The device is read from the mount table, never stored, so a
-    disk number that was reused after a restart is never ejected."""
-    device = next((line.split(" on ", 1)[0] for line in subprocess.run(["mount"], capture_output=True, text=True,
-                   check=True).stdout.splitlines() if f" on {mnt} (" in line), None)
-    if device is None:
-        raise OSError(f"{mnt} is mounted, but the mount table does not name its device")
-    for command in (["umount", "-f", mnt], ["hdiutil", "detach", "-quiet", device]):
-        done = subprocess.run(command, capture_output=True, text=True)
-        if done.returncode:
-            raise OSError(f"{' '.join(command)}: {done.stderr.strip() or done.returncode}")
-
-
 def remove(folder):
     """FOLDER and its contents, the lease last, so that a removal stopped midway is taken up by a later sweep."""
-    mnt = os.path.join(os.path.realpath(folder), MOUNT)
-    if os.path.ismount(mnt):
-        eject(mnt)
     for path, _, _ in os.walk(folder):  # a Go module cache is written read-only
         os.chmod(path, os.lstat(path).st_mode | stat.S_IRWXU)
     with os.scandir(folder) as entries:
@@ -91,23 +81,83 @@ def sweep(root):
             os.close(fd)
 
 
-def make_disk(folder):
-    """A new HFS+ file system on a RAM disk, mounted at FOLDER/mnt, and the mount point."""
-    device = subprocess.run(["hdiutil", "attach", "-nomount", f"ram://{RAMDISK_SECTORS}"], capture_output=True,
-                            text=True, check=True).stdout.strip()
-    try:
-        mnt = os.path.join(os.path.realpath(folder), MOUNT)
-        os.mkdir(mnt)
-        subprocess.run(["newfs_hfs", "-v", "eb-test", device], capture_output=True, check=True)
-        subprocess.run(["mount", "-t", "hfs", "-o", "nobrowse", device, mnt], capture_output=True, check=True)
-    except BaseException:
-        subprocess.run(["hdiutil", "detach", "-quiet", device], capture_output=True)
-        raise
+def devices(sectors):
+    """The devices of the ram:// disks of exactly SECTORS sectors, as hdiutil lists them now."""
+    listed = subprocess.run(["hdiutil", "info", "-plist"], capture_output=True, check=True).stdout
+    return [entity["dev-entry"] for image in plistlib.loads(listed)["images"]
+            if image.get("image-path") == f"ram://{sectors}"
+            for entity in image["system-entities"] if "dev-entry" in entity]
+
+
+def eject(sectors, mnt):
+    """Unmounts and ejects the disk of this size; none is not an error. MNT is unmounted only when the mount table
+    shows one of that disk's devices there."""
+    table = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout.splitlines()
+    for device in devices(sectors):
+        if any(line.startswith(f"{device} on {mnt} (") for line in table):
+            done = subprocess.run(["umount", "-f", mnt], capture_output=True, text=True)
+            if done.returncode:
+                raise OSError(f"umount {mnt}: {done.stderr.strip() or done.returncode}")
+        done = subprocess.run(["hdiutil", "detach", "-force", "-quiet", device], capture_output=True, text=True)
+        if done.returncode and device in devices(sectors):
+            raise OSError(f"hdiutil detach {device}: {done.stderr.strip() or done.returncode}")
+
+
+def private(root):
+    """True for a folder of this user that no other user can write."""
+    st = os.lstat(root)
+    return stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and not st.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
+
+
+def sweep_disks(root):
+    """Ejects the disk and removes the folder of each run of ROOT whose lease no process holds."""
+    if not private(root):
+        raise OSError(f"{root} is not a private folder of this user")
+    for name in os.listdir(root):
+        folder = os.path.join(root, name)
+        try:
+            if not private(folder):
+                continue
+            fd = os.open(os.path.join(folder, DISK_LEASE), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except OSError:  # no lease, gone, or not ours to read
+            continue
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:  # its run is live
+                continue
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or not st.st_nlink:  # or another sweep removed it
+                continue
+            try:
+                sectors = int(os.read(fd, 32))
+                if not SECTORS <= sectors < SECTORS + SPREAD:
+                    continue
+                mnt = os.path.join(os.path.realpath(folder), MOUNT)
+                eject(sectors, mnt)
+                if os.path.lexists(mnt):
+                    os.rmdir(mnt)  # empty once ejected; never a recursive removal of what is mounted
+                os.unlink(os.path.join(folder, DISK_LEASE))  # last, so a removal stopped midway is taken up again
+                os.rmdir(folder)
+            except (OSError, ValueError, subprocess.CalledProcessError) as e:
+                print(f"could not remove {folder}: {e}", file=sys.stderr)
+        finally:
+            os.close(fd)
+
+
+def make_disk(folder, sectors):
+    """A new HFS+ file system on a RAM disk of SECTORS sectors, mounted at FOLDER/mnt, and the mount point."""
+    device = subprocess.run(["hdiutil", "attach", "-nomount", f"ram://{sectors}"], capture_output=True, text=True,
+                            check=True).stdout.strip()
+    mnt = os.path.join(os.path.realpath(folder), MOUNT)
+    os.mkdir(mnt)
+    subprocess.run(["newfs_hfs", "-v", "eb-test", device], capture_output=True, check=True)
+    subprocess.run(["mount", "-t", "hfs", "-o", "nobrowse", device, mnt], capture_output=True, check=True)
     return mnt
 
 
-def ramdisk(command, root=None):
-    """Runs COMMAND with a RAM disk of its own, and returns its exit status."""
+def ramdisk(command):
+    """Runs COMMAND with a RAM disk of its own where one can be made, and returns its exit status."""
     env = dict(os.environ)
     env.pop("EB_TEST_TMPDIR", None)
     why = None
@@ -115,12 +165,7 @@ def ramdisk(command, root=None):
         why = "not macOS"
     elif env.get("CAPSULE_TEST_RAMDISK") == "0":
         why = "CAPSULE_TEST_RAMDISK=0"
-    if why:
-        print(f"test files stay on disk: {why}", flush=True)
-        return subprocess.run(command, env=env).returncode
-    # A short path: a test's socket name must fit in 104 bytes under it.
-    root = root or env.get("CAPSULE_TEST_RAMDISK_ROOT") or f"/tmp/eb-ramdisk-{os.getuid()}"
-    folder = fd = child = None
+    child = fd = root = None
     caught = []
 
     def stop(signum, _frame):
@@ -130,35 +175,39 @@ def ramdisk(command, root=None):
 
     previous = {s: signal.signal(s, stop) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     try:
-        try:
-            os.makedirs(root, mode=0o700, exist_ok=True)
-            sweep(root)
-            folder = tempfile.mkdtemp(prefix="r.", dir=root)
-            with open(os.path.join(folder, ".lease.new"), "w") as f:
-                f.write("a test run holds this RAM disk\n")
-            fd = os.open(os.path.join(folder, ".lease.new"), os.O_RDONLY)
-            mark(folder, fd)
-            env["EB_TEST_TMPDIR"] = make_disk(folder)
-        except (OSError, subprocess.CalledProcessError) as e:
-            print(f"test files stay on disk: no RAM disk ({e})", flush=True)
+        if why is None:
+            try:
+                # A short path: a test's socket name must fit in 104 bytes under it.
+                root = env.get("CAPSULE_TEST_RAMDISK_ROOT") or f"/tmp/eb-ramdisk-{os.getuid()}"
+                os.makedirs(root, mode=0o700, exist_ok=True)
+                sweep_disks(root)
+                folder = tempfile.mkdtemp(prefix="r.", dir=root)
+                sectors = SECTORS + random.SystemRandom().randrange(SPREAD)
+                new = os.path.join(folder, ".lease.new")
+                with open(new, "w") as f:
+                    f.write(str(sectors))
+                fd = os.open(new, os.O_RDONLY)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                os.set_inheritable(fd, True)  # the command and its processes hold the lease too
+                os.rename(new, os.path.join(folder, DISK_LEASE))  # published locked, before the disk exists
+                env["EB_TEST_TMPDIR"] = make_disk(folder, sectors)
+            except (OSError, subprocess.CalledProcessError) as e:
+                why = f"no RAM disk ({e})"
+        if why:
+            print(f"test files stay on disk: {why}", flush=True)
         if caught:
             return 128 + caught[0]
-        child = subprocess.Popen(command, env=env, pass_fds=() if fd is None else (fd,))
+        # close_fds=False keeps the descriptors the caller passed on, such as an outer run's lease.
+        child = subprocess.Popen(command, env=env, close_fds=False)
         status = child.wait()
         if caught:
             return 128 + caught[0]
         return status if status >= 0 else 128 - status
     finally:
-        if folder is not None:
-            try:
-                if fd is not None and os.path.exists(os.path.join(folder, LEASE)):
-                    remove(folder)
-                else:
-                    shutil.rmtree(folder, ignore_errors=True)
-            except OSError as e:
-                print(f"could not remove {folder}: {e}; the next run takes it back", file=sys.stderr)
         if fd is not None:
             os.close(fd)
+            # Ejects it now unless a process the command left behind still holds the lease.
+            sweep_disks(root)
         for s, handler in previous.items():
             signal.signal(s, handler)
 

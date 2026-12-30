@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # scripts/run-tmp.py's ramdisk command (actionstate#4365), run by test.sh. Off macOS only the fallback runs.
+# The single-quoted scripts expand in the command under test.
+# shellcheck disable=SC2016
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -10,11 +12,13 @@ base=$(mktemp -d /tmp/eb-rdt.XXXXXX)
 killed=""
 cleanup() {
   [[ -z "$killed" ]] || kill -9 "$killed" 2>/dev/null || true
-  python3 "$runtmp" sweep "$base" >/dev/null 2>&1 || true
+  python3 "$runtmp" ramdisk -- true >/dev/null 2>&1 || true
   rm -rf "$work" "$base"
 }
 trap cleanup EXIT
 export CAPSULE_TEST_RAMDISK_ROOT=$base
+# The caller's opt-out holds: no real disk is made then.
+opted_out=${CAPSULE_TEST_RAMDISK:-}
 unset CAPSULE_TEST_RAMDISK
 
 fail() {
@@ -31,9 +35,15 @@ out=$(CAPSULE_TEST_RAMDISK=0 ramdisk bash -c "$show")
 st=0
 CAPSULE_TEST_RAMDISK=0 ramdisk bash -c 'exit 7' >/dev/null || st=$?
 ((st == 7)) || fail "the command's status 7 came back as $st"
+st=0
+CAPSULE_TEST_RAMDISK=0 ramdisk bash -c 'kill -TERM $$' >/dev/null || st=$?
+((st == 143)) || fail "a command ended by SIGTERM came back as $st"
+# An outer run's lease descriptor reaches the command.
+out=$(CAPSULE_TEST_RAMDISK=0 ramdisk bash -c 'echo kept >&9' 9>"$work/outer" && cat "$work/outer")
+[[ "$out" == *kept ]] || fail "the caller's descriptor 9 was closed"
 
-if [[ "$(uname -s)" != Darwin ]]; then
-  printf 'test-ramdisk: fallback ok (the disk cases are macOS only)\n'
+if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
+  printf 'test-ramdisk: fallback ok (no disk case off macOS or with CAPSULE_TEST_RAMDISK=0)\n'
   exit 0
 fi
 
@@ -46,10 +56,10 @@ ramdisk bash -c 'exit 7' || st=$?
 ((st == 7)) || fail "with a disk, the command's status 7 came back as $st"
 
 # A second run sweeps while the first holds its disk, and leaves it.
-out=$(ramdisk bash -c 'first=$EB_TEST_TMPDIR; touch "$first/mine"
-  second=$(python3 "$1" ramdisk -- bash -c "printf %s \"\$EB_TEST_TMPDIR\"")
-  [[ "$second" != "$first" && -f "$first/mine" ]] && echo kept' _ "$runtmp")
-[[ "$out" == kept ]] || fail "a concurrent run did not keep the first disk: $out"
+out=$(ramdisk bash -c 'export first=$EB_TEST_TMPDIR; touch "$first/mine"
+  python3 "$1" ramdisk -- bash -c "[[ \$EB_TEST_TMPDIR != \$first && -f \$first/mine ]] &&
+    mount | grep -q \" on \$EB_TEST_TMPDIR (hfs\" && echo two" && [[ -f "$first/mine" ]] && echo kept' _ "$runtmp")
+[[ "$out" == two$'\n'kept ]] || fail "a concurrent run did not get a disk of its own and leave the first: $out"
 [[ "$(disks)" == 0 ]] || fail "concurrent runs left a disk"
 
 # An interrupt: the command gets the signal and the disk is ejected.
@@ -63,6 +73,21 @@ killed=""
 ((st == 143)) || fail "an interrupted run returned $st"
 [[ "$(disks)" == 0 ]] || fail "an interrupted run left its disk"
 
+# A process the command leaves behind keeps the disk until it ends.
+ramdisk bash -c 'sleep 60 >/dev/null 2>&1 & echo $! >"$1"' _ "$work/left"
+child=$(cat "$work/left")
+killed=$child
+[[ "$(disks)" == 1 ]] || fail "a disk a left-over process uses was ejected"
+kill -9 "$child"
+killed=""
+for _ in $(seq 100); do kill -0 "$child" 2>/dev/null || break; sleep 0.1; done
+
+# A folder that is not a disk's is left alone, and so is what a check run marked.
+mkdir -m 700 "$base/other" && echo 1 >"$base/other/.eb-run-lease"
+ramdisk true
+[[ -f "$base/other/.eb-run-lease" && "$(disks)" == 0 ]] || fail "the disk sweep touched another folder"
+rm -r "$base/other"
+
 # Killed outright: the disk stays while a child holds its lease, and the next run takes it back after.
 rm -f "$work/up"
 python3 "$runtmp" ramdisk -- bash -c 'echo $$ >"$1"; exec sleep 60' _ "$work/up" &
@@ -72,7 +97,7 @@ child=$(cat "$work/up")
 kill -9 "$killed"
 wait "$killed" 2>/dev/null || true
 killed=$child
-python3 "$runtmp" sweep "$base" >/dev/null
+ramdisk true
 [[ "$(disks)" == 1 ]] || fail "a disk whose child still runs was ejected"
 kill -9 "$child"
 killed=""

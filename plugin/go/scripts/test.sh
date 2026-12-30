@@ -133,12 +133,11 @@ queued() { # label, race|plain, go test -timeout value
     args+=(--names "$log.names")
   fi
   # internal/deal's plain pass writes its test files to a RAM disk on macOS (actionstate#4365).
-  local wrap=() p
-  for p in "${packages[@]}"; do
-    if [[ "$kind" == plain && "$p" == */internal/deal && -f "$root/scripts/run-tmp.py" ]]; then
-      wrap=(python3 "$root/scripts/run-tmp.py" ramdisk --)
-    fi
-  done
+  local wrap=()
+  if [[ "$kind" == plain && "${CAPSULE_TEST_MODULE:-plugin/go}" == deal/go && -f "$root/scripts/run-tmp.py" ]] &&
+    go list "${packages[@]}" | grep -q '/deal/go/internal/deal$'; then
+    wrap=(python3 "$root/scripts/run-tmp.py" ramdisk --)
+  fi
   ${wrap[@]+"${wrap[@]}"} bash "$queue_sh" --label "$label" --timeout "$timeout" --jobs "$jobs" --batches "$per_job" \
     --budget "$budget" ${args[@]+"${args[@]}"} -- "${packages[@]}"
 }
