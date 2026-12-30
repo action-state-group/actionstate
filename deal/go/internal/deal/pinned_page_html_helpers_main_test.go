@@ -18,6 +18,9 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
+	"github.com/action-state-group/actionstate/report/viewer/go/historyselection"
+	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
+	"github.com/action-state-group/actionstate/report/viewer/go/receipt"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -32,15 +35,12 @@ import (
 // deal/go from v0.51.0 to v0.52.0, changing every built offline HTML page).
 
 type pg6HTMLResult struct {
-	HTMLSHA256            string        `json:"html_sha256,omitempty"`
-	HTMLLen               int           `json:"html_len,omitempty"`
 	CSP                   string        `json:"csp,omitempty"`
 	Title                 string        `json:"title,omitempty"`
 	ThemeCSS              string        `json:"theme_css,omitempty"`
 	BundleJCS             string        `json:"bundle_jcs,omitempty"`
 	BundleSHA256          string        `json:"bundle_sha256,omitempty"`
-	CoreRuntimeSHA256     string        `json:"core_runtime_sha256,omitempty"`
-	ModuleSHA256s         []string      `json:"module_sha256s,omitempty"`
+	ModuleNames           []string      `json:"module_names,omitempty"`
 	RenderOptionsJCS      string        `json:"render_options_jcs,omitempty"`
 	RenderOptionsSHA256   string        `json:"render_options_sha256,omitempty"`
 	ReturnedPage          *string       `json:"returned_page,omitempty"`
@@ -117,8 +117,200 @@ func pg6BootstrapOptionsRaw(t *testing.T, bootstrap string) string {
 	return bootstrap[len(pg6BootstrapPrefix) : len(bootstrap)-len(pg6BootstrapSuffix)]
 }
 
-// pg6PinHTML verifies every structural invariant and CSP hash of an emitted
-// offline HTML page and returns its full pinned digest + exact slot contents.
+const pg6BundleLoaderScript = `window.__BUNDLE__ = JSON.parse(document.currentScript.previousElementSibling.textContent);`
+
+func pg6IsCSPSHA256Source(tok string) bool {
+	if !strings.HasPrefix(tok, "'sha256-") || !strings.HasSuffix(tok, "'") {
+		return false
+	}
+	b64 := tok[len("'sha256-") : len(tok)-1]
+	raw, err := base64.StdEncoding.DecodeString(b64)
+	return err == nil && len(raw) == sha256.Size
+}
+
+func pg6IsHTMLTagDelim(b byte) bool {
+	return b == '>' || b == '/' || b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+func pg6FindTagStart(lowerHTML string, offset int, tag string) int {
+	for pos := offset; pos < len(lowerHTML); {
+		rel := strings.Index(lowerHTML[pos:], tag)
+		if rel == -1 {
+			return -1
+		}
+		idx := pos + rel
+		after := idx + len(tag)
+		if after < len(lowerHTML) && pg6IsHTMLTagDelim(lowerHTML[after]) {
+			return idx
+		}
+		pos = idx + 1
+	}
+	return -1
+}
+
+func pg6ASCIILower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + ('a' - 'A')
+		}
+	}
+	return string(b)
+}
+
+// pg6ScanInlineElements scans every <script...> and <style...> element in html
+// in document order (jumping past raw-text element bodies to their closing
+// tags). Every <style...> must be bare <style>, and every <script...> must be
+// either <script type="application/json"> or bare <script>.
+func pg6ScanInlineElements(t *testing.T, html string) (jsonScripts, bareScripts, styles []string) {
+	t.Helper()
+	lower := pg6ASCIILower(html)
+	offset := 0
+	for {
+		scriptAt := pg6FindTagStart(lower, offset, "<script")
+		styleAt := pg6FindTagStart(lower, offset, "<style")
+		if scriptAt == -1 && styleAt == -1 {
+			return jsonScripts, bareScripts, styles
+		}
+		isScript := styleAt == -1 || (scriptAt != -1 && scriptAt < styleAt)
+		tagStart := styleAt
+		closeTag := "</style>"
+		if isScript {
+			tagStart = scriptAt
+			closeTag = "</script>"
+		}
+		openEndRel := strings.IndexByte(html[tagStart:], '>')
+		require.NotEqual(t, -1, openEndRel, "unterminated opening tag at %d", tagStart)
+		openTag := html[tagStart : tagStart+openEndRel+1]
+		bodyStart := tagStart + openEndRel + 1
+		closeRel := strings.Index(lower[bodyStart:], closeTag)
+		require.NotEqual(t, -1, closeRel, "unterminated %s element", openTag)
+		body := html[bodyStart : bodyStart+closeRel]
+		offset = bodyStart + closeRel + len(closeTag)
+
+		if !isScript {
+			require.Equal(t, "<style>", openTag, "unexpected <style> opening tag %q", openTag)
+			styles = append(styles, body)
+			continue
+		}
+		switch openTag {
+		case `<script type="application/json">`:
+			jsonScripts = append(jsonScripts, body)
+		case `<script>`:
+			bareScripts = append(bareScripts, body)
+		default:
+			require.Failf(t, "unexpected script element", "opening tag %q is neither <script> nor <script type=\"application/json\">", openTag)
+		}
+	}
+}
+
+// pg6LinkedViewerModules loads every presentation module directly from the
+// linked report/viewer/go packages (never from the deal functions under test),
+// returning name -> exact script code and exact script code -> name maps.
+func pg6LinkedViewerModules(t *testing.T) (byName map[string]string, nameByCode map[string]string) {
+	t.Helper()
+	byName = map[string]string{}
+	nameByCode = map[string]string{}
+	add := func(id string, mod emitter.Module) {
+		require.NotEmpty(t, id, "linked viewer module ID must be non-empty")
+		code := string(mod.Code)
+		require.NotEmpty(t, code, "linked viewer module %q code must be non-empty", id)
+		_, dupName := byName[id]
+		require.False(t, dupName, "duplicate linked viewer module ID %q", id)
+		_, dupCode := nameByCode[code]
+		require.False(t, dupCode, "duplicate linked viewer module code for %q", id)
+		byName[id] = code
+		nameByCode[code] = id
+	}
+	for _, kind := range receipt.Kinds {
+		id, err := receipt.ID(kind)
+		require.NoError(t, err)
+		mod, err := receipt.Module(kind)
+		require.NoError(t, err)
+		add(id, mod)
+	}
+	histID, err := historyselection.ID()
+	require.NoError(t, err)
+	histMod, err := historyselection.Module()
+	require.NoError(t, err)
+	add(histID, histMod)
+	return byName, nameByCode
+}
+
+// pg6VerifyAndStripCSP verifies that:
+//   - every fixed directive (default-src, img-src, connect-src, base-uri, form-action) is present,
+//   - script-src holds exactly the sha256 hashes of bareScripts and nothing else,
+//   - style-src holds the sha256 hash of every inline <style> and otherwise only sha256 sources,
+//
+// and returns the CSP string with all sha256 sources removed while keeping
+// every directive and every non-sha256 source intact.
+func pg6VerifyAndStripCSP(t *testing.T, csp string, bareScripts, styles []string) string {
+	t.Helper()
+	parts := strings.Split(csp, ";")
+	dirs := make(map[string][]string, len(parts))
+	stripped := make([]string, 0, len(parts))
+	for _, part := range parts {
+		fields := strings.Fields(part)
+		require.NotEmpty(t, fields, "empty CSP directive in %q", csp)
+		name := fields[0]
+		sources := fields[1:]
+		_, dup := dirs[name]
+		require.False(t, dup, "duplicate CSP directive %q", name)
+		dirs[name] = sources
+
+		kept := make([]string, 0, len(sources))
+		for _, s := range sources {
+			if !pg6IsCSPSHA256Source(s) {
+				kept = append(kept, s)
+			}
+		}
+		if len(kept) == 0 {
+			stripped = append(stripped, name)
+		} else {
+			stripped = append(stripped, name+" "+strings.Join(kept, " "))
+		}
+	}
+
+	for _, fixed := range []string{"default-src", "img-src", "connect-src", "base-uri", "form-action"} {
+		_, present := dirs[fixed]
+		require.True(t, present, "CSP missing required fixed directive %q", fixed)
+	}
+
+	scriptSources, hasScriptSrc := dirs["script-src"]
+	require.True(t, hasScriptSrc, "CSP missing script-src directive")
+	wantScriptHashes := make([]string, 0, len(bareScripts))
+	seenScriptHash := map[string]bool{}
+	for _, sc := range bareScripts {
+		h := pg6CSPHashSource(sc)
+		if !seenScriptHash[h] {
+			seenScriptHash[h] = true
+			wantScriptHashes = append(wantScriptHashes, h)
+		}
+	}
+	require.Len(t, wantScriptHashes, len(bareScripts), "bare scripts must have distinct hashes")
+	require.Equal(t, wantScriptHashes, scriptSources, "script-src must hold exactly the hashes of loader, runtime, modules, and bootstrap and nothing else")
+
+	styleSources, hasStyleSrc := dirs["style-src"]
+	require.True(t, hasStyleSrc, "CSP missing style-src directive")
+	require.NotEmpty(t, styleSources, "style-src must not be empty")
+	styleSet := make(map[string]bool, len(styleSources))
+	for _, src := range styleSources {
+		require.True(t, pg6IsCSPSHA256Source(src), "style-src must contain only sha256 sources, got %q", src)
+		require.False(t, styleSet[src], "duplicate source %q in style-src", src)
+		styleSet[src] = true
+	}
+	for i, st := range styles {
+		want := pg6CSPHashSource(st)
+		require.True(t, styleSet[want], "style-src missing hash %s for inline <style> %d", want, i)
+	}
+
+	return strings.Join(stripped, "; ")
+}
+
+// pg6PinHTML verifies every structural, runtime, module, and CSP invariant of
+// an emitted offline HTML page against the linked viewer packages and returns
+// its viewer-version-stable pinned slots (module names in order, CSP without
+// sha256 hashes, title, theme CSS, bundle data, and render options).
 func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 	t.Helper()
 	require.True(t, strings.HasPrefix(html, "<!doctype html>"), "HTML must start with doctype")
@@ -127,13 +319,8 @@ func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 	titles := pg6ExtractTagBodies(t, html, "<title>", "</title>")
 	require.Len(t, titles, 1, "expected exactly one <title>")
 
-	styles := pg6ExtractTagBodies(t, html, "<style>", "</style>")
+	jsonScripts, bareScripts, styles := pg6ScanInlineElements(t, html)
 	require.Len(t, styles, 2, "expected shell style + theme style")
-	for _, st := range styles {
-		require.Contains(t, csp, pg6CSPHashSource(st), "style CSP hash must match actual inline style")
-	}
-
-	jsonScripts := pg6ExtractTagBodies(t, html, `<script type="application/json">`, "</script>")
 	require.Len(t, jsonScripts, 1, "expected exactly one JSON bundle data element")
 	bundleJCS, bundleDig := pg3RawJCS(t, []byte(jsonScripts[0]))
 
@@ -142,32 +329,33 @@ func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 	extractedJCS, _ := pg3RawJCS(t, extracted)
 	require.Equal(t, bundleJCS, extractedJCS, "emitter.ExtractBundle must match embedded JSON data element")
 
-	scripts := pg6ExtractTagBodies(t, html, "<script>", "</script>")
-	require.GreaterOrEqual(t, len(scripts), 3, "expected bundle loader, core runtime, >=0 modules, and bootstrap")
-	require.Equal(t, `window.__BUNDLE__ = JSON.parse(document.currentScript.previousElementSibling.textContent);`, scripts[0])
-	for _, sc := range scripts {
-		require.Contains(t, csp, pg6CSPHashSource(sc), "script CSP hash must match actual inline script")
+	require.GreaterOrEqual(t, len(bareScripts), 3, "expected bundle loader, core runtime, >=0 modules, and bootstrap")
+	require.Equal(t, pg6BundleLoaderScript, bareScripts[0], "first bare script must be the bundle loader")
+	require.Equal(t, string(pageruntime.IIFE), bareScripts[1], "runtime script must equal linked pageruntime.IIFE")
+
+	byName, nameByCode := pg6LinkedViewerModules(t)
+	modScripts := bareScripts[2 : len(bareScripts)-1]
+	modNames := make([]string, 0, len(modScripts))
+	for i, modScript := range modScripts {
+		name, ok := nameByCode[modScript]
+		require.True(t, ok, "module script %d does not equal any linked viewer module", i)
+		require.Equal(t, byName[name], modScript, "module script %d must equal linked viewer module %q", i, name)
+		modNames = append(modNames, name)
 	}
 
-	coreSHA := pg6SHA256Hex([]byte(scripts[1]))
-	modSHAs := make([]string, 0, len(scripts)-3)
-	for _, mod := range scripts[2 : len(scripts)-1] {
-		modSHAs = append(modSHAs, pg6SHA256Hex([]byte(mod)))
-	}
-
-	optsRaw := pg6BootstrapOptionsRaw(t, scripts[len(scripts)-1])
+	optsRaw := pg6BootstrapOptionsRaw(t, bareScripts[len(bareScripts)-1])
 	optsJCS, optsDig := pg3RawJCS(t, []byte(optsRaw))
+	require.Len(t, bareScripts, 3+len(modNames), "page must contain no bare <script> element besides loader, runtime, modules, and bootstrap")
+
+	strippedCSP := pg6VerifyAndStripCSP(t, csp, bareScripts, styles)
 
 	return pg6HTMLResult{
-		HTMLSHA256:          pg6SHA256Hex([]byte(html)),
-		HTMLLen:             len(html),
-		CSP:                 csp,
+		CSP:                 strippedCSP,
 		Title:               titles[0],
 		ThemeCSS:            styles[1],
 		BundleJCS:           bundleJCS,
 		BundleSHA256:        bundleDig,
-		CoreRuntimeSHA256:   coreSHA,
-		ModuleSHA256s:       modSHAs,
+		ModuleNames:         modNames,
 		RenderOptionsJCS:    optsJCS,
 		RenderOptionsSHA256: optsDig,
 	}
@@ -190,7 +378,7 @@ func pg6PinHTML(t *testing.T, html string) pg6HTMLResult {
 // and pins the resulting normalized HTML byte-for-byte via pg6PinHTML.
 func pg6PinOwnV1HTML(t *testing.T, html string, before, after time.Time) pg6HTMLResult {
 	t.Helper()
-	scripts := pg6ExtractTagBodies(t, html, "<script>", "</script>")
+	_, scripts, _ := pg6ScanInlineElements(t, html)
 	require.GreaterOrEqual(t, len(scripts), 3)
 	rawBootstrap := scripts[len(scripts)-1]
 	optsRaw := pg6BootstrapOptionsRaw(t, rawBootstrap)
