@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -45,7 +46,20 @@ func skuSettled(t *testing.T, w *testShop, sku string) (hold, dealID string) {
 
 func skuShare(t *testing.T, dealID, audience string) error {
 	t.Helper()
-	return dealRunErr(t, "report", "--deal", dealID, "--share", audience, "--to", "Someone Else", "--bundle", filepath.Join(t.TempDir(), "copy.json"))
+	_, err := skuCopy(t, dealID, audience)
+	return err
+}
+
+// skuCopy is the copy written for audience.
+func skuCopy(t *testing.T, dealID, audience string) (string, error) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "copy.json")
+	if err := dealRunErr(t, "report", "--deal", dealID, "--share", audience, "--to", "Someone Else", "--bundle", path); err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return string(raw), nil
 }
 
 func skuTick(t *testing.T, after time.Duration) {
@@ -58,15 +72,21 @@ var skuCopies = []string{"audit", "counterparty", "adjudicator"}
 
 // The shop's own article number is no phone number and no private value,
 // whatever digits it has (actionstate#4389), and stays so once the folder is
-// deleted.
+// deleted. "04500" is also the amount of the purchase, written another way.
 func TestShopArticleNumberWithDigits(t *testing.T) {
-	for _, sku := range []string{"4821", "4821337", "48213375", "4821337590", "4006381333931", "04821337590125", "LAMP-4821", "LAMP-48213375"} {
+	for _, sku := range []string{"4821", "04500", "4821337", "48213375", "4821337590", "4006381333931", "04821337590125", "LAMP-4821", "LAMP-48213375"} {
 		t.Run(sku, func(t *testing.T) {
 			hold, dealID := skuSettled(t, newTestShop(t), sku)
 			skuTick(t, 72*time.Hour)
 			for _, audience := range skuCopies {
 				assert.NoError(t, skuShare(t, dealID, audience), audience)
 			}
+			theirs, err := skuCopy(t, dealID, "counterparty")
+			require.NoError(t, err)
+			assert.Contains(t, theirs, `"`+sku+`"`)
+			judge, err := skuCopy(t, dealID, "adjudicator")
+			require.NoError(t, err)
+			assert.NotContains(t, judge, `"`+sku+`"`, "the adjudicator's copy never holds the number")
 			skuTick(t, shopHoldTied+time.Hour)
 			dealRun(t, "shop", "open", "--origin", storeA) // deletes the folders whose time is over
 			require.Error(t, dealRunErr(t, "shop", "cart", "--hold", hold))
@@ -133,14 +153,18 @@ func TestShopArticleNumberAlsoPrivate(t *testing.T) {
 	}
 }
 
-// An order number that repeats the article number is private in the shop's
-// answer as before, so the copy is refused.
-func TestShopArticleNumberIsTheOrderNumber(t *testing.T) {
-	w := newTestShop(t)
-	w.orderNumber, w.orderID = "4821", 4821
-	_, dealID := skuSettled(t, w, "4821")
-	skuTick(t, 72*time.Hour)
-	assert.ErrorContains(t, skuShare(t, dealID, "counterparty"), "private value")
+// An order number, which is the payment's reference, that is or holds the
+// article number is judged as before, so the copy is refused.
+func TestShopArticleNumberInTheOrderNumber(t *testing.T) {
+	for number, id := range map[string]int{"4821": 4821, "ORDER-4821": 77} {
+		t.Run(number, func(t *testing.T) {
+			w := newTestShop(t)
+			w.orderNumber, w.orderID = number, id
+			_, dealID := skuSettled(t, w, "4821")
+			skuTick(t, 72*time.Hour)
+			assert.ErrorContains(t, skuShare(t, dealID, "counterparty"), "private value")
+		})
+	}
 }
 
 // A number that reads as a card number is refused before any payment, and the
