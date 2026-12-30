@@ -81,7 +81,7 @@ def zero(t: Any) -> Any:
     """Go's zero value of type ``t``."""
     if t == "string":
         return ""
-    if t == "int64":
+    if t in ("int64", "uint64"):
         return 0
     if t == "bool":
         return False
@@ -129,6 +129,10 @@ def read(v: Any, t: Any, cur: Any = None) -> Any:
         if isinstance(v, bool) or not isinstance(v, int) or not _INT64_MIN <= v <= _INT64_MAX:
             raise GoTypeError(f"cannot read {_kind(v)} into a Go int64")
         return v
+    if t == "uint64":
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < 2**64:
+            raise GoTypeError(f"cannot read {_kind(v)} into a Go uint64")
+        return v
     if "ptr" in t:
         return read(v, t["ptr"], cur if cur is not None else zero(t["ptr"]))
     if "slice" in t:
@@ -159,7 +163,7 @@ def write(v: Any, t: Any) -> Any:
         return None if v is NIL_RAW else v  # a nil RawMessage writes null
     if isinstance(t, dict) and "null" in t:
         return None if v is ABSENT or v is None else write(v, t["null"])
-    if t in ("string", "int64", "bool"):
+    if t in ("string", "int64", "uint64", "bool"):
         return v
     if v is None:
         return None

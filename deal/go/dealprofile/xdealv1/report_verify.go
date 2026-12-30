@@ -177,6 +177,9 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 			return bad("%v", err)
 		}
 	}
+	if (r.Readiness != nil) != (r.Audience == dealprofile.AudienceDispute) {
+		return bad("a dispute report, and only it, has a readiness member")
+	}
 	b, err := VerifyBook(first)
 	if err != nil {
 		return ReportRead{}, err

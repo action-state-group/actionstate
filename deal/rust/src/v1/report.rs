@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::check::record_digest;
+use super::dispute_copy::ReportReadiness;
 use super::names::*;
 use super::record::Body;
 use super::sent::{owed_amount, payment_rows};
@@ -188,6 +189,9 @@ pub struct Report {
     pub status_fact: Option<ReportFact>,
     #[serde(rename = "report")]
     pub text: Map<String, Value>,
+    /// A dispute copy's rows, on that audience alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readiness: Option<ReportReadiness>,
 }
 
 fn is_zero(v: &usize) -> bool {
@@ -445,6 +449,7 @@ pub(crate) fn build_report_rows(
         },
         status_fact: b.fact.clone(),
         text: c.text.clone().unwrap_or_default(),
+        readiness: None,
     };
     if adj {
         r.rows_state = ROWS_WITHHELD.into();

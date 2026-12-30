@@ -24,7 +24,9 @@ use super::sent::{verify_sent, SETTLEMENT_MEMBER};
 use super::start::STATE_STARTED;
 use super::types::{AgreeBody, Null, Seller};
 use crate::keys::commit_text;
-use crate::names::{AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP};
+use crate::names::{
+    AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE, AUDIENCE_KEEP,
+};
 use crate::Error;
 use agent_action_capsule::canonical::{compute_capsule_id, json_digest};
 
@@ -64,6 +66,9 @@ pub struct ReportBook {
     /// A keep copy's words (Go `ReportBook.Words`; actionstate#3405).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub words: Option<Value>,
+    /// The yes of a dispute copy (Go `ReportBook.Disclosure`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disclosure: Option<Value>,
 }
 
 /// The member only a holder's stand-alone keep copy may carry (Go
@@ -218,6 +223,7 @@ const EXTENSION: Spec = Spec::Obj(&[
             ("relied_on", Spec::Leaf),
             ("offer", Spec::Leaf),
             ("words", Spec::Leaf),
+            ("disclosure", Spec::Leaf),
             (
                 "opening",
                 Spec::Obj(&[
@@ -283,6 +289,12 @@ fn bad(m: String) -> Error {
 /// which names no counterparty prefix, the counterparty's records are bound
 /// only to one log.
 pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Error> {
+    verify_bundle(report, ext, false)
+}
+
+/// `dispute` says the caller is `verify_dispute_copy`, which alone reads a
+/// dispute copy.
+pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<ReportRead, Error> {
     check_text(ext)?;
     let doc: Value = serde_json::from_slice(ext).map_err(|e| bad(e.to_string()))?;
     // serde reads a list into a struct by field order; Go reads only an
@@ -312,7 +324,24 @@ pub fn verify_report_bundle(report: &[u8], ext: &[u8]) -> Result<ReportRead, Err
         )));
     }
     let adj = r.audience == AUDIENCE_ADJUDICATOR;
-    if r.audience != AUDIENCE_KEEP
+    if dispute != (r.audience == AUDIENCE_DISPUTE) {
+        return Err(bad(format!(
+            "audience {:?}: a dispute copy is read whole, by VerifyDisputeCopy, and it alone reads nothing else",
+            r.audience
+        )));
+    }
+    if dispute != book.disclosure.is_some() {
+        return Err(bad(
+            "a dispute copy, and only it, carries book.disclosure".into()
+        ));
+    }
+    if dispute && (book.opening.is_some() || book.words.is_some()) {
+        return Err(bad(
+            "a dispute copy carries no whole book, no opening and no words".into(),
+        ));
+    }
+    if !dispute
+        && r.audience != AUDIENCE_KEEP
         && r.audience != AUDIENCE_COUNTERPARTY
         && r.audience != AUDIENCE_AUDIT
         && !adj
@@ -743,11 +772,11 @@ fn verify_opening(op: &ReportOpening, audience: &str, ag: &AgreeBody) -> Result<
     }
 }
 
-type Object = serde_json::Map<String, Value>;
+pub(super) type Object = serde_json::Map<String, Value>;
 
 /// `v` as an object with every member of `members` and no other than those
 /// and `optional`.
-fn object<'a>(
+pub(super) fn object<'a>(
     v: &'a Value,
     members: &[&str],
     optional: &[&str],
@@ -822,7 +851,7 @@ pub fn verify_words(
     Ok(())
 }
 
-fn words_checkpoint(
+pub(super) fn words_checkpoint(
     listed: &Value,
     pinned: &str,
 ) -> Result<cll::checkpoint::DecodedCheckpointCose, String> {
@@ -877,12 +906,13 @@ fn words_checkpoint(
     Ok(signed)
 }
 
-fn words_line(
+/// Checks that the Capsule commits to the header of the journal record of the
+/// payload, under `checkpoint`; returns the record's digest. `book.words` and
+/// `book.disclosure` share it.
+pub(super) fn journal_record(
     line: &Object,
     checkpoint: &cll::checkpoint::DecodedCheckpointCose,
-    deal_id: &str,
-    intent: &str,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let record = &line["record"];
     let raw = serde_json::to_vec(record).map_err(|e| e.to_string())?;
     check(&raw).map_err(|e| format!("a line's record: {e}"))?;
@@ -927,6 +957,17 @@ fn words_line(
         return Err("a line's Capsule id does not recompute".into());
     }
     words_inclusion(&line["inclusion"], checkpoint, &capsule_id)?;
+    Ok(digest)
+}
+
+fn words_line(
+    line: &Object,
+    checkpoint: &cll::checkpoint::DecodedCheckpointCose,
+    deal_id: &str,
+    intent: &str,
+) -> Result<(), String> {
+    let digest = journal_record(line, checkpoint)?;
+    let record = &line["record"];
 
     let block = &record["x-deal-v1"];
     let body = &record["body"];

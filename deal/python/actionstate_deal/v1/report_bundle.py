@@ -28,7 +28,8 @@ from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
 from .check import check as _check_record, decode as _decode_record, digest as _record_digest
 from ..keys import commit_text
-from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP
+from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
+                     AUDIENCE_KEEP)
 from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
@@ -41,7 +42,7 @@ __all__ = ["ReportBook", "ReportBundle", "verify_report_bundle", "verify_words"]
 _EXTENSION = {"sealed_report": None, "book": None}
 _OPENED = {"nonce": None, "text": None}
 _OPENING = {"intent": None, "seller": {"name": _OPENED, "domain": _OPENED}}
-_BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENING, "words": None}
+_BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENING, "words": None, "disclosure": None}
 _NONCE_HEX = re.compile(r"[0-9a-f]{64}")
 
 
@@ -68,6 +69,9 @@ class ReportBook:
     # A keep copy's words (Go ``ReportBook.Words``; actionstate#3405): the
     # member's JSON; None for none.
     words: bytes | None = None
+    # The yes of a dispute copy (Go ``ReportBook.Disclosure``): the member's
+    # JSON; None for none.
+    disclosure: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +103,8 @@ class ReportBundle:
             offer += f',"opening":{text(self.book.opening)}'
         if self.book.words is not None:
             offer += f',"words":{text(self.book.words)}'
+        if self.book.disclosure is not None:
+            offer += f',"disclosure":{text(self.book.disclosure)}'
         out = (f'{{"sealed_report":{key(self.sealed_report)},"book":{{"agreement":{text(self.book.agreement)},'
                f'"relied_on":{{{relied}}}{offer}}}}}')
         return out.encode("utf-8", "surrogateescape")
@@ -121,9 +127,10 @@ def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | Non
         sealed = "" if top["sealed_report"] is None else rawjson.string_value(top["sealed_report"])
         book = top["book"]
         book_members = rawjson.strict_struct(book, {"agreement": "raw", "relied_on": "map", "offer": "raw",
-                                                      "opening": "raw", "words": "raw"}) \
+                                                      "opening": "raw", "words": "raw",
+                                                      "disclosure": "raw"}) \
             if book is not None else {"agreement": None, "relied_on": None, "offer": None, "opening": None,
-                                      "words": None}
+                                      "words": None, "disclosure": None}
         opening = book_members["opening"]
         if opening == "null":
             opening = None
@@ -149,9 +156,9 @@ def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | Non
         raise _bad(str(exc)) from None
     if why:
         raise _bad(why)
-    words = book_members["words"]
+    words, disclosure = book_members["words"], book_members["disclosure"]
     return (sealed, book_members["agreement"], book_members["relied_on"], book_members["offer"], opening,
-            None if words == "null" else words)
+            None if words == "null" else words, None if disclosure == "null" else disclosure)
 
 
 def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
@@ -192,7 +199,13 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
     adjudicator's records have no log bound, and in an adjudicator's copy,
     which names no counterparty prefix, the counterparty's records are bound
     only to one log. Raises :class:`StageError` where Go refuses."""
-    sealed, agreement, relied_on, offer, opening, words = _read(ext)
+    return _verify_bundle(report, ext, False)
+
+
+def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
+    """``verify_report_bundle``; ``dispute`` says the caller is
+    :func:`.dispute_copy.verify_dispute_copy`, which alone reads a dispute copy."""
+    sealed, agreement, relied_on, offer, opening, words, disclosure = _read(ext)
     if agreement is None or relied_on is None:
         raise _bad("the book carries an agreement and a relied_on object")
     first_bytes = rawjson._b(agreement)
@@ -201,7 +214,14 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
     if sealed != read.capsule_id:
         raise _bad(f"sealed_report {_go_quote(sealed)} is not the report Capsule's id {read.capsule_id}")
     adj = r["audience"] == AUDIENCE_ADJUDICATOR
-    if r["audience"] not in (AUDIENCE_KEEP, AUDIENCE_COUNTERPARTY, AUDIENCE_AUDIT) and not adj:
+    if dispute != (r["audience"] == AUDIENCE_DISPUTE):
+        raise _bad(f"audience {_go_quote(r['audience'])}: a dispute copy is read whole, by VerifyDisputeCopy, "
+                   "and it alone reads nothing else")
+    if dispute != (disclosure is not None):
+        raise _bad("a dispute copy, and only it, carries book.disclosure")
+    if dispute and (opening is not None or words is not None):
+        raise _bad("a dispute copy carries no whole book, no opening and no words")
+    if not dispute and r["audience"] not in (AUDIENCE_KEEP, AUDIENCE_COUNTERPARTY, AUDIENCE_AUDIT) and not adj:
         raise _bad(f"audience {_go_quote(r['audience'])} is not a copy audience")
     if adj != (r.get("referee", "") != ""):
         raise _bad("an adjudicator's copy, and only it, names a referee")
@@ -534,7 +554,10 @@ def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent
         _words_line(line, checkpoints[at], deal_id, intent)
 
 
-def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
+def _journal_record(line: dict, checkpoint) -> tuple:
+    """The checks that the Capsule commits to the header of the journal record
+    of the payload, under ``checkpoint``; returns the record and its digest.
+    ``book.words`` and ``book.disclosure`` share them."""
     raw = json.dumps(line["record"], ensure_ascii=False).encode()
     try:
         _check_record(raw)
@@ -563,7 +586,11 @@ def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
         raise ValueError("a line's Capsule is not a journal record's") from None
     if not _included(line["inclusion"], checkpoint, capsule_id):
         raise ValueError("a line's inclusion proof does not show it under the checkpoint")
+    return record, digest
 
+
+def _words_line(line: dict, checkpoint, deal_id: str, intent: str) -> None:
+    record, digest = _journal_record(line, checkpoint)
     block, body = record.block, record.body
     if block["record_type"] == "intent":
         if not intent or intent != digest:

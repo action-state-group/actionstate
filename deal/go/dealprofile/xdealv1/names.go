@@ -77,7 +77,7 @@ var recordTypes = []string{
 	TypeChallengeDecision,
 	TypeIntent, TypeCheck, TypeVerdict, TypeApproval, TypeRulesVerdict,
 	TypeMessage, TypeClaim, TypeEvidence, TypeDetailChange, TypeAgentMove, TypeDisclosure, TypeSale, TypeThread,
-	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile, TypeSentMessage,
+	TypeThreadOpened, TypeSaleUnpost, TypeCounterpartyProfile, TypeSentMessage, TypeDisclosureYes,
 }
 
 // Kinds of an agree body (§3.3, §3.5).

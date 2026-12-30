@@ -110,58 +110,8 @@ func committedInput(capsule map[string]any) any {
 }
 
 func verifyWordsLine(line WordsLine, cp evidencebook.Checkpoint, dealID string, ag AgreeBody, u *unknownValues) error {
-	if err := Check(line.Record); err != nil {
-		return fmt.Errorf("its record: %w", err)
-	}
-	digest, err := Digest(line.Record)
+	digest, err := verifyJournalRecord(line.Record, line.RecordID, line.Header, line.Capsule, line.Inclusion, cp, u)
 	if err != nil {
-		return err
-	}
-	if digest != line.RecordID {
-		return fmt.Errorf("record_id %s is not the record's digest", line.RecordID)
-	}
-	headerDoc, err := decodeJSON(line.Header)
-	if err != nil {
-		return fmt.Errorf("its header: %w", err)
-	}
-	// The members are read by their exact names, as the digest commits to them.
-	header, _ := headerDoc.(map[string]any)
-	payloads, _ := header["payload_commitments"].([]any)
-	links, isList := header["links"].([]any)
-	if header["book_id"] != cp.LogID || header["record_type"] != "deal_step" ||
-		(header["links"] != nil && (!isList || len(links) != 0)) ||
-		len(payloads) != 1 || payloads[0] != digest {
-		return fmt.Errorf("its header is not the journal record of this payload")
-	}
-	headerDigest, err := canonical.JSONDigest(headerDoc)
-	if err != nil {
-		return fmt.Errorf("its header: %w", err)
-	}
-	capsuleDoc, err := decodeJSON(line.Capsule)
-	if err != nil {
-		return fmt.Errorf("its Capsule: %w", err)
-	}
-	capsule, ok := capsuleDoc.(map[string]any)
-	if !ok {
-		return fmt.Errorf("its Capsule is not an object")
-	}
-	// The id recomputes without these members, so one would carry anything.
-	for name := range canonical.LocalOnlyFields {
-		if _, ok := capsule[name]; ok {
-			return fmt.Errorf("its Capsule carries %q, which its id does not commit to", name)
-		}
-	}
-	if committedInput(capsule) != headerDigest {
-		return fmt.Errorf("its Capsule does not commit to its header")
-	}
-	id, err := canonical.ComputeCapsuleID(capsule)
-	if err != nil {
-		return fmt.Errorf("its Capsule: %w", err)
-	}
-	if capsule["capsule_id"] != id {
-		return fmt.Errorf("its Capsule's id does not recompute")
-	}
-	if err := verifyWordsInclusion(line.Inclusion, cp, id, u); err != nil {
 		return err
 	}
 
@@ -294,4 +244,65 @@ func inclusionShape(p mmr.InclusionProof) bool {
 		}
 	}
 	return false
+}
+
+// verifyJournalRecord checks that the Capsule commits to the header of the
+// journal record of the payload, and is under cp; it returns the record's
+// digest. book.words and book.disclosure share it.
+func verifyJournalRecord(record json.RawMessage, recordID string, rawHeader, rawCapsule json.RawMessage, inclusion WordsInclusion, cp evidencebook.Checkpoint, u *unknownValues) (string, error) {
+	if err := Check(record); err != nil {
+		return "", fmt.Errorf("its record: %w", err)
+	}
+	digest, err := Digest(record)
+	if err != nil {
+		return "", err
+	}
+	if digest != recordID {
+		return "", fmt.Errorf("record_id %s is not the record's digest", recordID)
+	}
+	headerDoc, err := decodeJSON(rawHeader)
+	if err != nil {
+		return "", fmt.Errorf("its header: %w", err)
+	}
+	// The members are read by their exact names, as the digest commits to them.
+	header, _ := headerDoc.(map[string]any)
+	payloads, _ := header["payload_commitments"].([]any)
+	links, isList := header["links"].([]any)
+	if header["book_id"] != cp.LogID || header["record_type"] != "deal_step" ||
+		(header["links"] != nil && (!isList || len(links) != 0)) ||
+		len(payloads) != 1 || payloads[0] != digest {
+		return "", fmt.Errorf("its header is not the journal record of this payload")
+	}
+	headerDigest, err := canonical.JSONDigest(headerDoc)
+	if err != nil {
+		return "", fmt.Errorf("its header: %w", err)
+	}
+	capsuleDoc, err := decodeJSON(rawCapsule)
+	if err != nil {
+		return "", fmt.Errorf("its Capsule: %w", err)
+	}
+	capsule, ok := capsuleDoc.(map[string]any)
+	if !ok {
+		return "", fmt.Errorf("its Capsule is not an object")
+	}
+	// The id recomputes without these members, so one would carry anything.
+	for name := range canonical.LocalOnlyFields {
+		if _, ok := capsule[name]; ok {
+			return "", fmt.Errorf("its Capsule carries %q, which its id does not commit to", name)
+		}
+	}
+	if committedInput(capsule) != headerDigest {
+		return "", fmt.Errorf("its Capsule does not commit to its header")
+	}
+	id, err := canonical.ComputeCapsuleID(capsule)
+	if err != nil {
+		return "", fmt.Errorf("its Capsule: %w", err)
+	}
+	if capsule["capsule_id"] != id {
+		return "", fmt.Errorf("its Capsule's id does not recompute")
+	}
+	if err := verifyWordsInclusion(inclusion, cp, id, u); err != nil {
+		return "", err
+	}
+	return digest, nil
 }

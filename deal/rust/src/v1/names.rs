@@ -86,6 +86,7 @@ const RECORD_TYPES: &[&str] = &[
     TYPE_SALE_UNPOST,
     TYPE_COUNTERPARTY_PROFILE,
     TYPE_SENT_MESSAGE,
+    super::dispute_copy::TYPE_DISCLOSURE_YES,
 ];
 
 /// Every x-deal-v1 record type: the ten, the journal overlay,

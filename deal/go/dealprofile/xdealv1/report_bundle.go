@@ -55,6 +55,8 @@ type ReportBook struct {
 	ReceivedOther []ReportReceived `json:"received_other,omitempty"`
 	Opening       *ReportOpening   `json:"opening,omitempty"`
 	Words         *ReportWords     `json:"words,omitempty"`
+	// Disclosure is the yes of a dispute copy, on that audience alone.
+	Disclosure *ReportDisclosure `json:"disclosure,omitempty"`
 }
 
 // ReportWords is the member only a holder's stand-alone keep copy may carry
@@ -311,7 +313,7 @@ type fullInputs struct {
 // A full adjudicator copy, one whose book carries records, is also checked
 // as VerifyFullCopy says.
 func VerifyReportBundle(report, ext []byte) (ReportRead, error) {
-	read, _, err := verifyReportBundle(report, ext)
+	read, _, err := verifyReportBundle(report, ext, false)
 	return read, err
 }
 
@@ -320,7 +322,7 @@ func VerifyReportBundle(report, ext []byte) (ReportRead, error) {
 // what the copy shows is returned (FullCopy; verifyFullCopy gives the
 // checks).
 func VerifyFullCopy(report, ext []byte) (ReportRead, FullCopy, error) {
-	read, full, err := verifyReportBundle(report, ext)
+	read, full, err := verifyReportBundle(report, ext, false)
 	if err != nil {
 		return ReportRead{}, FullCopy{}, err
 	}
@@ -330,7 +332,9 @@ func VerifyFullCopy(report, ext []byte) (ReportRead, FullCopy, error) {
 	return read, *full, nil
 }
 
-func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
+// verifyReportBundle checks a copy's report and extension. dispute says the
+// caller is VerifyDisputeCopy, which alone reads a dispute copy.
+func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy, error) {
 	bad := func(format string, args ...any) (ReportRead, *FullCopy, error) {
 		return ReportRead{}, nil, stageErr(StageReport, "the x-deal-v1 extension: "+format, args...)
 	}
@@ -367,8 +371,14 @@ func verifyReportBundle(report, ext []byte) (ReportRead, *FullCopy, error) {
 	_, _, refusedState := bad("rows_state %q is not one of listed, not_started, withheld", r.RowsState)
 	unknownState := u.unknown(fieldRowsState, r.RowsState, refusedState)
 	switch {
+	case dispute != (r.Audience == dealprofile.AudienceDispute):
+		return bad("audience %q: a dispute copy is read whole, by VerifyDisputeCopy, and it alone reads nothing else", r.Audience)
+	case dispute != (x.Book.Disclosure != nil):
+		return bad("a dispute copy, and only it, carries book.disclosure")
+	case dispute && (x.Book.Records != nil || x.Book.Opening != nil || x.Book.Words != nil):
+		return bad("a dispute copy carries no whole book, no opening and no words")
 	case r.Audience != dealprofile.AudienceKeep && r.Audience != dealprofile.AudienceCounterparty &&
-		r.Audience != dealprofile.AudienceAudit && !adj:
+		r.Audience != dealprofile.AudienceAudit && !adj && !dispute:
 		return bad("audience %q is not a copy audience", r.Audience)
 	case adj != (r.Referee != ""):
 		return bad("an adjudicator's copy, and only it, names a referee")
