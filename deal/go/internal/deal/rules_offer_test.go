@@ -162,3 +162,24 @@ func TestAVersionThatOnlyRewordsItsRulesIsNotOffered(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, offer)
 }
+
+func TestEveryFormOfThePackFlagIsRead(t *testing.T) {
+	for _, command := range [][]string{
+		{"c", "--pack", "asg/everyday/0.3.8"}, {"c", "-pack", "asg/everyday/0.3.8"},
+		{"c", "--pack=asg/everyday/0.3.8"}, {"c", "-pack=asg/everyday/0.3.8"},
+	} {
+		assert.Equal(t, "asg/everyday/0.3.8", packFlag(command), "%v", command)
+	}
+	assert.Empty(t, packFlag([]string{"c", "pack", "x", "--packs", "y", "--pack"}))
+}
+
+// A check added by a seller.* wicket is one of the rules that decide differently.
+func TestARuleCheckedByASellerWicketIsListed(t *testing.T) {
+	old, next := embedded(t, "asg/seller/0.1.4"), embedded(t, "asg/seller/0.1.6")
+	got := strings.Join(rulesThatDiffer(old, next, func(s string) string { return "gone: " + s }), "\n")
+	for _, r := range next.Rules {
+		if ruleNumber(r.ID) == "s07" {
+			assert.Contains(t, got, offerSentence(r))
+		}
+	}
+}

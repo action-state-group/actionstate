@@ -103,11 +103,9 @@ func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.
 // ruleDecision is what decides a rule's answer: two rules with the same value
 // decide alike. Its wording is no part of it.
 func ruleDecision(p pack.Pack, r pack.Rule) string {
-	var cited []string
-	for _, w := range p.Wickets {
-		if id, _, _ := strings.Cut(w.ID, "/"); id == r.Check {
-			cited = append(cited, w.ID, w.Digest)
-		}
+	var cited string
+	if w, ok := p.Wicket(r.Check); ok {
+		cited = w.ID + " " + w.Digest
 	}
 	raw, _ := json.Marshal([]any{r.Check, r.Selector, r.DefaultDisposition, r.MissingFact, r.ForwardVerdict, cited})
 	return string(raw)
@@ -207,14 +205,28 @@ func rulesKindWords(w cli.Wording, role string) string {
 	return w.Line("say.rules_offer.shopping", nil)
 }
 
+// packFlag is the pack a checker command names, in any form the Go flag
+// parser reads: -pack or --pack, then the id or "=id". The last one counts.
+func packFlag(command []string) (id string) {
+	for i, arg := range command {
+		flag, value, inline := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
+		if !strings.HasPrefix(arg, "-") || flag != "-pack" && flag != "pack" {
+			continue
+		}
+		if inline {
+			id = value
+		} else if i+1 < len(command) {
+			id = command[i+1]
+		}
+	}
+	return id
+}
+
 // pendingRulesOffer is the offer to say now for this side, or nil: the pinned
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
 func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
-	named := ""
-	if i := slices.Index(rules.Command, "--pack"); i >= 0 && i+1 < len(rules.Command) {
-		named = rules.Command[i+1]
-	}
+	named := packFlag(rules.Command)
 	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), named, role)
 	if err != nil || !found || next.ID == old.ID {
 		return nil, err
