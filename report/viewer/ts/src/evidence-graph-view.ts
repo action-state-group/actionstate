@@ -724,7 +724,8 @@ function renderVerificationBanner(
   // "Checked in part" says what was not run, and how to run it, in place of a passing line (actionstate#4117).
   if (trust === "partial") {
     banner.textContent = DEAL_PARTIAL_LINE;
-    banner.append(element("code", DEAL_PARTIAL_COMMAND));
+    // Its flag stays with its dashes on a phone (actionstate#4296).
+    banner.append(allowBreaks(element("code", DEAL_PARTIAL_COMMAND)));
   }
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
