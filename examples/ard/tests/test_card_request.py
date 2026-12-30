@@ -233,7 +233,7 @@ def test_she_gets_the_card_the_sellers_loop_sends(tmp_path, monkeypatch):
     asked = datetime.now(timezone.utc) - timedelta(minutes=5)
     monkeypatch.setattr(flow, "fetch_card", lambda *a, **k: witnessed_at(int(asked.timestamp()) + 60))
     flow.fetch_fresh_card(tmp_path, maya, "alder", agent.party.key_id, "deal-0000000000000001", asked, said.append, wait_s=5)
-    assert said == ["Waiting for Alder Print Co.'s next scheduled time-stamp, up to 0.1 minutes."]
+    assert said == ["Waiting for Aldermoss Badge Works's next scheduled time-stamp, up to 0.1 minutes."]
 
 
 def test_a_seller_that_does_not_answer_buys_nothing(tmp_path, monkeypatch):
