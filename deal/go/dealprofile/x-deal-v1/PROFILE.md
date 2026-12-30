@@ -804,8 +804,9 @@ the digest could try each likely content against it.
   record for any other pin, and a reader refuses to replay one.
 - **A later limit** (actionstate#3472). An `intent` sealed to change what an earlier intent of the
   same request says carries, in its block, exactly one ref, `{"rel": "replaces", ...}`: the digest
-  of the latest intent of that request, earlier in the journal, that waits for no yes: the limit in
-  force before it. So two requests for a raise made one after the other, the first not yet
+  of the latest intent of that request, earlier in the journal, that waits for no yes and carries
+  no `deal_id`, or this change's `deal_id`: the limit in force before it. A change made for another
+  deal is passed over. So two requests for a raise made one after the other, the first not yet
   answered, name the same one. Where the change is made for
   one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
   yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
@@ -1314,7 +1315,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   chain of intents: the opening intent's line, the line of each later intent of this deal, and the
   line of every `confirm_limits` approval whose one `approves` ref names an intent of the chain,
   yes or no. A reader takes a later intent as this deal's only when its `deal_id` is this deal's
-  and its `replaces` ref names the digest of an intent of the chain that waits for no yes. It takes
+  and its `replaces` ref names the digest of the latest intent of the chain before it, in journal order, that waits for no
+  yes. A reader can check this only against what the copy carries: it does not detect a record the
+  holder left out. It takes
   the opening intent only when such a later intent names it, and it takes a chain only when the
   chain holds the intent the agreement cites. A change that replaces one made for no single deal
   is in no chain: the shared one is not carried, and neither is what follows it. Where no chain
