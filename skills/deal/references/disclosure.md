@@ -6,6 +6,11 @@ Giving anyone the user's name, phone, email, address, a pickup spot or area,
 a login or a code: typed into a page (a checkout's delivery form included) or
 sent in a message. Use the deal of the errand it belongs to.
 
+**One exception: a city or region for a quote.** A seller that needs a place
+before it can quote gets the city or region without a question; tell the person
+afterwards what you gave. A street, a full postcode or a pickup spot still asks,
+as below.
+
 1. Fill the form or message up to the point of sending, without sending.
 2. **Final review:** `deal check` with `"action": "share_contact"` (or
    `"share_credentials"`), `"disclosing_to"` and `"disclosing"`: who receives

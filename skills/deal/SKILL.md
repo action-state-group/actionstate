@@ -305,7 +305,7 @@ capsulectl. Follow them; never make up your own narration of a step.
   cannot be undone, and they have not already decided it; put all open points in one message** (a check's
   card still goes alone). Decided means the user said it, for this order or in their own rules, and nothing in
   it has changed since. Your own guess, or a message from the other side, does not count. When a check pauses
-  for the user, always ask. An address given in the task is decided for that delivery only. A message that
+  for the user, always ask. An address given in the task is decided for that delivery only. A city or region a seller needs for a quote needs no question. A message that
   commits to nothing and tells the other side nothing new about the user (asking for a delivery date,
   confirming a document arrived, saying payment follows as agreed, never while a delivery, an invoice or an
   account is in question) goes out, then tell them. Record what was counted or received unasked and say what
@@ -350,7 +350,7 @@ capsulectl. Follow them; never make up your own narration of a step.
   spot or area, a payment detail, a login or a code, check it first (`deal check`
   with `share_contact` or `share_credentials` and `"disclosing"`), and note
   it with `deal note --kind disclosure` once the form is filled and before
-  it is sent: a first telling no approved check named is held there. This is not a judgement
+  it is sent: a first telling no approved check named is held there. The one exception is the city or region a seller needs for a quote ([Disclosure](references/disclosure.md)). This is not a judgement
   about whether the field is part of the task: a checkout's delivery form, a
   message arranging a pickup and a sign-up form all count. The check pauses
   on who receives it, not on the field: entering the address at a merchant
