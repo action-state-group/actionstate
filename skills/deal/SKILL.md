@@ -534,9 +534,13 @@ most the user will pay, or below the least they will take, and nothing when no
 request is noted. It holds only a limit that is noted, so note theirs (`deal
 note --kind intent`, with `max_total_minor` or `min_total_minor`) before
 agreeing: ask the user if they have not said, and leave it out only when they
-said there is none. `deal offer` does not check the limit: send an offer past
-it only after the user says yes to the new one, noted and confirmed with `deal
-note --kind approval --choice confirm_limits`. When `deal agree` refuses, ask
+said there is none. A counter-offer (`counter_to`) is held to that limit too:
+`deal offer` refuses one past it, and the limit stays with the deals that
+follow by counter-offer until the person changes it. A first offer is not
+checked by `deal offer`, as nothing can be noted before it exists: send one
+past their limit only after they say yes. A new limit is noted on the deal the
+refusal names and confirmed with `deal note --kind approval --choice
+confirm_limits`. When `deal agree` refuses, ask
 the user and follow the refusal: where it allows a new limit, note it only on
 their yes and confirm it the same way. If `deal agree` refuses, give your person
 its sentence as written and wait for their answer; never raise or lower a limit
