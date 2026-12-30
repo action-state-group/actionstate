@@ -1325,7 +1325,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   helped set the limits this deal ran under when section 8 read its limits for one of this deal's
   checks or acts, or when a shown raise of this deal replaced it, since the raise was measured
   against it. The holder's tool writes the member for a change of the first kind. A page says "Your limit was also changed outside this deal. This copy doesn't show that
-  change." when the member is there, or when a gap shows. Where a shown raise names a record that
+  change." when the member is there, or when a shown raise (a later intent carried with its
+  `confirm_limits` approval) names a record the copy does not carry. A gap left by a change that
+  needed no yes says nothing by itself. Where a shown raise names a record that
   is not on the copy a reader can see the gap; otherwise only the holder's own tool knows, so a
   copy without the sentence does not prove there was no other change. A page shows the time of
   each yes (the approval's `at`), and says so when that time is after the agreement's `at`, or
