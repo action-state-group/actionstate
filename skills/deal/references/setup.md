@@ -223,8 +223,8 @@ again on a later capsulectl run, after a wait that grows up to an hour.
 
 For a profile made with `--no-witness` that joined no host, tell the user that
 their deal steps are sealed on this device and the checkpoints stay on it too.
-Nothing from their record leaves the device by itself; only the files they
-choose to send do. Without a witness, nobody outside can confirm when a step was
+Nothing from their record leaves the device by itself; only the files they or
+their agent choose to send do. Without a witness, nobody outside can confirm when a step was
 recorded.
 
 For a profile with a witness:
