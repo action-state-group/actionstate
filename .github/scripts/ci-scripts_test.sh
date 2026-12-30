@@ -325,17 +325,19 @@ cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm c
 wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
   LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
 rm -rf "$wc"
+check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base' judge/go/x.go
+check_plan "pre-push: antislop's baseline alone runs antislop" 'antislop: ' scripts/antislop-baseline.json
 prepush_plan "pre-push: the judge module's own checks run before what its change only reaches" \
-  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check' judge/go/x.go
+  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|antislop' judge/go/x.go
 prepush_plan "pre-push: the judge schemas check, which a Go change does not make its own, stays behind the fragment" \
-  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|changelog fragments|AAC vectors|vector index|judge schemas' \
+  'judge gofmt|judge go mod tidy|judge go vet|judge/go tests|skills check|changelog fragments|AAC vectors|vector index|judge schemas|antislop' \
   judge/go/x.go testdata/judge/x.json changelog.d/x.md
 prepush_plan "pre-push: a deal change runs the module checks, internal/deal and its browser tests" \
-  "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
+  "$dc|deal cmd tests|internal/deal 1/1|deal browser tests|antislop" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: the presentation fixtures run the deal browser tests (evidencebook#1636)" \
   "$dc|$bc|report tests|internal/deal 1/1|deal browser tests|report browser tests" plugin/go/testdata/presentation/1-x/snapshot.json
 prepush_plan "pre-push: a change to a package internal/deal imports runs its plain pass once, no browser or cmd step (actionstate#3262)" \
-  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential|antislop" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
 # A test that reads another module's file by a relative path selects its package (actionstate#3933).
@@ -346,10 +348,10 @@ prepush_plan "pre-push: a file no Go test reads selects no Go package (actionsta
 check_plan "pre-push: a path a test passes to a helper piece by piece runs it (actionstate#3933)" \
   'interop go test: cd test/interop && go test -count=1 ./answer ./personal-history' docs/THIRD-PARTY-VERIFIER.md
 prepush_plan "pre-push: a plugin helper change runs the plugin module's own tests" \
-  "$ic|internal/plugin tests" internal/plugin/packfile/packfile.go
-prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests" plugin/go/go.mod
+  "$ic|internal/plugin tests|antislop" internal/plugin/packfile/packfile.go
+prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|.github helper tests|library versions agree|release-set drift tests|antislop" plugin/go/go.mod
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
-  "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential|.github helper tests|library versions agree|release-set drift tests" deal/go/go.mod
+  "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential|.github helper tests|library versions agree|release-set drift tests|antislop" deal/go/go.mod
 prepush_plan "pre-push: the x-deal-v1 Rust report code runs the differential (actionstate#3903)" \
   "$rs|deal-v1 differential" deal/rust/src/v1/report.rs
 for f in deal/go/dealprofile/xdealv1/report.go deal/go/dealprofile/report.go deal/python/actionstate_deal/v1/report.py \
@@ -358,18 +360,18 @@ for f in deal/go/dealprofile/xdealv1/report.go deal/go/dealprofile/report.go dea
   deal/go/standardhistory/standardhistory.go internal/plugin/currency/x.go rust/evidencebook/src/lib.rs; do
   check_plan "pre-push: $f runs the x-deal-v1 differential (actionstate#3903)" 'deal-v1 differential: ' "$f"
 done
-prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential" deal/go/go.sum
-prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|report browser tests|AAC Result vectors|.github helper tests|library versions agree|release-set drift tests" report/go/go.mod
+prepush_plan "pre-push: deal/go's go.sum runs the deal browser tests" "$dc|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential|antislop" deal/go/go.sum
+prepush_plan "pre-push: report/go's go.mod runs the module checks and the Result vectors of its pinned AAC" "$bc|report tests|report browser tests|AAC Result vectors|.github helper tests|library versions agree|release-set drift tests|antislop" report/go/go.mod
 check_plan "pre-push: the root AGENTS.md alone runs the skills check (test_skill_tree)" "skills check" AGENTS.md
 check_plan "pre-push: a bare root assets entry, a link say, runs the skills check" "skills check" assets
 check_plan "pre-push: a bare root references entry runs the skills check" "skills check" references
 check_plan "pre-push: skills.yml alone runs the skills check, whose tests read its text" "skills check" .github/workflows/skills.yml
 prepush_plan "pre-push: company-packages.json alone runs the .github helper tests (evidencebook#2614)" ".github helper tests" .github/company-packages.json
-prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|report browser tests|AAC Result vectors" report/go/internal/book/aac_result_vectors_test.go
+prepush_plan "pre-push: the book's own Result vector test runs the Result vectors" "$bc|report tests|report cmd tests|report browser tests|AAC Result vectors|antislop" report/go/internal/book/aac_result_vectors_test.go
 prepush_plan "pre-push: a change to deal/go/cmd alone runs it once, with no extra plain step (evidencebook#1677)" \
-  "$dc|deal tests" deal/go/cmd/help_groups_test.go
+  "$dc|deal tests|antislop" deal/go/cmd/help_groups_test.go
 prepush_plan "pre-push: a deal or book change also runs each cmd's plain tests (evidencebook#1677)" \
-  "$dc|$bc|report tests|deal cmd tests|report cmd tests|internal/deal 1/1|deal browser tests|report browser tests" report/go/internal/book/book.go deal/go/internal/deal/deal.go
+  "$dc|$bc|report tests|deal cmd tests|report cmd tests|internal/deal 1/1|deal browser tests|report browser tests|antislop" report/go/internal/book/book.go deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a ci.yml change alone runs the AAC vectors, as ci.yml's aac-vectors job (evidencebook#1290), and the TS tests of company-specs (the ci.yml-only selector gap)" \
   "AAC vectors|AAC Result vectors|TS tests|.github helper tests|CI scripts tests" .github/workflows/ci.yml
 prepush_plan "pre-push: the Result producer check alone runs only that step and the CI scripts tests (evidencebook#1295)" \
@@ -387,11 +389,11 @@ prepush_plan "pre-push: a testdata change runs the AAC vectors" \
 prepush_plan "pre-push: engine vectors alone run the engine check and not the AAC vectors" \
   "engine check" vectors/engine/admission/x.json
 prepush_plan "pre-push: a cmd and a book change together add no second cmd step (evidencebook#1677)" \
-  "$bc|report tests|report browser tests" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
+  "$bc|report tests|report browser tests|antislop" report/go/internal/book/book.go report/go/cmd/help_groups_test.go
 prepush_plan "pre-push: a change outside internal/deal and internal/book runs no cmd step" \
-  "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
-prepush_plan "pre-push: a book change runs the report browser tests and no deal one" "$bc|report tests|report cmd tests|report browser tests" report/go/internal/book/book.go
-prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests" deal/go/internal/deal/deal.go
+  "$dc|deal tests|internal/deal 1/1|deal-v1 differential|antislop" deal/go/internal/placeappend/placeappend.go
+prepush_plan "pre-push: a book change runs the report browser tests and no deal one" "$bc|report tests|report cmd tests|report browser tests|antislop" report/go/internal/book/book.go
+prepush_plan "pre-push: the plan needs no Chrome" "$dc|deal cmd tests|internal/deal 1/1|deal browser tests|antislop" deal/go/internal/deal/deal.go
 prepush_plan "pre-push: a fixture alone runs its package and the module checks" \
   "$bc|report tests|report cmd tests|report browser tests" report/go/internal/book/testdata/x.json
 # The company-specs job's seconds-fast steps (evidencebook#1988), each by its own inputs.
@@ -415,11 +417,11 @@ prepush_plan "pre-push: an unrelated doc runs none of the three" "" docs/GUIDE.m
 many=()
 for ((i = 0; i < 3000; i++)); do many+=("deal/rust/src/a-rather-long-file-name-$i.rs"); done
 prepush_plan "pre-push: a long change list loses no step" "$rs|deal-v1 differential" "${many[@]}"
-prepush_plan "pre-push: a deleted package runs the module checks and no test" "$dc" deal/go/internal/gone/gone.go
+prepush_plan "pre-push: a deleted package runs the module checks and no test" "$dc|antislop" deal/go/internal/gone/gone.go
 prepush_plan "pre-push: an interop program change runs the interop checks and both passes" \
-  "interop gofmt|interop go mod tidy|interop go vet|interop go test|interop go test -race" test/interop/verify/verify.go
+  "interop gofmt|interop go mod tidy|interop go vet|interop go test|interop go test -race|antislop" test/interop/verify/verify.go
 prepush_plan "pre-push: a report change" \
-  "$bc|report tests|report browser tests|AAC Result vectors" report/go/report.go
+  "$bc|report tests|report browser tests|AAC Result vectors|antislop" report/go/report.go
 prepush_plan "pre-push: a rust change runs no Go step" "$rs|deal-v1 differential" deal/rust/src/lib.rs
 check_plan "pre-push: a rust crate change tests that crate" "cargo test --locked --all-features -p actionstate-deal" deal/rust/src/lib.rs
 check_plan "pre-push: a rust workspace file tests the workspace" "cargo test --locked --all-features --workspace" rust/Cargo.lock
@@ -545,6 +547,8 @@ pp=$(mktemp -d)
   mkdir -p "$r/test/interop/verify" "$r/scripts" "$r/.github/scripts" "$r/plugin/go/scripts" "$r/plugin/go/cmd" "$r/deal/go/internal/deal" "$r/deal/go/cmd" "$r/report/go/internal/book" "$r/report/go/cmd"
   cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$r/scripts/"
   cp "$here/../../scripts/find-chrome.sh" "$r/scripts/"
+  # The antislop step runs on any Go change; the real floor is antislop.yml's and scripts/test_antislop.py's to test.
+  printf 'print("antislop: stub")\n' > "$r/scripts/antislop.py"
   cp "$here/race-packages.sh" "$here/go-test-queue.sh" "$here/helper-tests-changed.sh" "$r/.github/scripts/"
   cp "$here/../../plugin/go/scripts/test.sh" "$r/plugin/go/scripts/"
   gov=$(awk '$1 == "go" { print $2 }' "$here/../../test/interop/go.mod")
