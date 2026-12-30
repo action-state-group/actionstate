@@ -152,9 +152,19 @@ describe("a current-format file carrying an earlier-form copy (#4137)", () => {
     expect(host.querySelector(".cv-verification__outcome")?.textContent).toBe(
       "Checkpointed, earlier form",
     );
-    expect(host.querySelector("[data-earlier-form-why]")?.textContent).toBe(
-      "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.",
+    const copy =
+      "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
+    const said = [...host.querySelectorAll("[data-earlier-form-why]")].map(
+      (why) => why.textContent,
     );
+    expect(said.length).toBeGreaterThan(0);
+    expect(new Set(said)).toEqual(new Set([copy]));
+    // The carried copy's own record list says the same of its rows.
+    const rows = [...host.querySelectorAll<HTMLElement>("[title]")].filter(
+      (row) => row.title === copy || row.title === WHY,
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(new Set(rows.map((row) => row.title))).toEqual(new Set([copy]));
   });
 });
 

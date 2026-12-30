@@ -2800,6 +2800,8 @@ async function memberRecords(
       listed.node,
       member,
       checkpointEarlierForm(context),
+      true,
+      true,
     );
     out.push({ id, records: listed.node, count: listed.count });
   }
@@ -10544,13 +10546,16 @@ async function drawVerifiedContext(
     "[data-technical-details]",
   ))
     layoutLadderOverview(drawn, checked.linesOf(drawn.parentElement ?? root));
-  // The earlier-form finding code is long: a report table cell that names it takes less side padding, so two such columns
-  // still fit a wide page without a word or the code being cut.
+  // The earlier-form finding code is long: a report table cell that names it takes less side padding and smaller type, so
+  // two such columns still fit a wide page, in wider fonts too, without a word or the code being cut.
   for (const code of root.querySelectorAll<HTMLElement>(
     "[data-composition] td [data-derive]",
   ))
-    if (code.textContent?.includes("checkpoint_earlier_form"))
-      code.closest("td")!.style.paddingInline = "2px";
+    if (code.textContent?.includes("checkpoint_earlier_form")) {
+      const cell = code.closest("td")!;
+      cell.style.paddingInline = "2px";
+      cell.style.fontSize = "0.85em";
+    }
   // The top note already says a witness vouched and the verifier checked it: the receipt does not say whose check the stamp is again.
   const vouched =
     root.querySelector("[data-banner-witness-line]")?.textContent ?? "";

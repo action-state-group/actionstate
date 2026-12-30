@@ -65,11 +65,15 @@ const FAILED_ROW = "checkpoint did not verify";
 // Each separately verified bundle's rows answer to the nearest host that says
 // so, so a checked receipt inside an unchecked report keeps its own rows.
 const ROWS = "data-checkpoint-rows";
+const COPY = "data-checkpoint-copy";
 const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
 const EARLIER_ROW = "checkpointed, earlier form";
 export const EARLIER_TITLE =
   "This file's log is signed and the signature holds, but it uses an older format, so this page doesn't call it verified.";
+// A carried copy's checkpoint is not this file's log (receipt_core.js says the same of its copies).
+export const EARLIER_COPY_TITLE =
+  "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
 const isRelabelled = (mark: string): boolean =>
@@ -87,12 +91,17 @@ const unverifiedMark = (node: Element): string | null => {
   return mark !== null && isRelabelled(mark) ? mark : null;
 };
 
+const earlierTitle = (node: Element): string =>
+  node.closest(`[${ROWS}]`)?.hasAttribute(COPY) === true
+    ? EARLIER_COPY_TITLE
+    : EARLIER_TITLE;
+
 /** The sentence in the open, once, under the count list or else the first row: a phone never shows a title. */
 function explainInOpen(node: HTMLElement, at: Element | undefined): void {
   if (at === undefined || node.querySelector("[data-earlier-form-why]")) return;
   const why = node.ownerDocument.createElement("p");
   why.dataset.earlierFormWhy = "true";
-  why.textContent = EARLIER_TITLE;
+  why.textContent = earlierTitle(at);
   let under = at.closest("ul, table") ?? at;
   // A receipt states what was bought, from whom and for how much under its
   // circles: the sentence goes under those, so it never pushes them off the
@@ -124,7 +133,7 @@ function relabelRows(node: HTMLElement): void {
     if (row.dataset.seal !== undefined) row.dataset.seal = state;
     if (row.dataset.recordStatus !== undefined)
       row.dataset.recordStatus = state;
-    if (state === "earlier_form") row.title = EARLIER_TITLE;
+    if (state === "earlier_form") row.title = earlierTitle(row);
     // A row checked in an earlier form was checked, and keeps that look.
     if (state !== "earlier_form") row.classList.remove("seal-checkpointed");
     row.textContent = said;
@@ -132,7 +141,7 @@ function relabelRows(node: HTMLElement): void {
   for (const count of own('[data-coverage-status="checkpointed"]')) {
     const [state, said] = words(count);
     count.dataset.coverageStatus = state;
-    if (state === "earlier_form") count.title = EARLIER_TITLE;
+    if (state === "earlier_form") count.title = earlierTitle(count);
     count.textContent = `${count.dataset.count} × ${said}`;
   }
   // "0 records uncheckpointed" says every record is under the checkpoint,
@@ -182,14 +191,17 @@ function setMark(host: HTMLElement, mark: string | null, now = true): void {
  * another bundle's page, so a checked one must say so too. The returned
  * function puts the earlier mark back, for a draw that fails and restores what
  * `host` showed. `now` false leaves the rows `host` shows already alone: they
- * are an earlier draw's.
+ * are an earlier draw's. `copy` says `host` holds a carried copy's rows, whose
+ * earlier form is said of that checkpoint, not of this file's log.
  */
 export function markUncheckedCheckpoint(
   host: HTMLElement,
   context: VerifiedBundleContext,
   inside = host.parentElement?.closest(`[${ROWS}]`) != null,
   now = true,
+  copy = false,
 ): () => void {
+  if (copy) host.setAttribute(COPY, "true");
   const before = host.getAttribute(ROWS);
   const checkpoint = banneredCheckpoint(context);
   setMark(
