@@ -804,7 +804,9 @@ the digest could try each likely content against it.
   record for any other pin, and a reader refuses to replay one.
 - **A later limit** (actionstate#3472). An `intent` sealed to change what an earlier intent of the
   same request says carries, in its block, exactly one ref, `{"rel": "replaces", ...}`: the digest
-  of the intent in force before it, which is earlier in the journal. Where the change is made for
+  of the latest intent of that request, earlier in the journal, that waits for no yes: the limit in
+  force before it. So two requests for a raise made one after the other, the first not yet
+  answered, name the same one. Where the change is made for
   one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
   yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
   to no deal. A later intent carries the `seller` of the one it replaces where that one names a
@@ -1308,19 +1310,20 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   would, are refused. A reader older than the member refuses the copy by its name. The words are the holder's
   record of what they said; they are not evidence of who said them. The vectors are in
   `testdata/deal-v1/own-words/`.
-  **A later limit on the own copy** (actionstate#3472). `book.words` may also carry the chain of
-  this deal's intents: the opening intent's line, then the line of each later intent of this deal,
-  and the line of every `confirm_limits` approval whose one `approves` ref names an intent of the
-  chain, yes or no. The opening intent is carried though the agreement cites a later one. A reader
-  takes a later intent as this deal's only when its `deal_id` is this deal's and its `replaces`
-  ref names the digest of the intent before it in the chain. So a change that replaces one made
-  for no single deal is in no chain: the shared one is not carried, and neither is what follows
-  it. Where the agreement cites an intent the chain does not reach, that intent is carried as
-  above and the copy shows no later change. A change left off is not mentioned. A page shows the
-  time of each yes (the approval's `at`), and says so when that time is after the agreement's
-  `at`, or after the `at` of a payment record of the deal: such a yes came after what it is shown
-  beside. No other copy, no record sent and no deal-book record carries a later intent, its
-  approval or their words: no limit reaches the counterparty.
+  **A later limit on the own copy** (actionstate#3472). `book.words` may also carry this deal's
+  chain of intents: the opening intent's line, the line of each later intent of this deal, and the
+  line of every `confirm_limits` approval whose one `approves` ref names an intent of the chain,
+  yes or no. A reader takes a later intent as this deal's only when its `deal_id` is this deal's
+  and its `replaces` ref names the digest of an intent of the chain that waits for no yes. It takes
+  the opening intent only when such a later intent names it, and it takes a chain only when the
+  chain holds the intent the agreement cites. A change that replaces one made for no single deal
+  is in no chain: the shared one is not carried, and neither is what follows it. Where no chain
+  holds the cited intent, only that intent and its approvals are carried, as above, and the copy
+  shows no later change. A change left off is not mentioned. A page shows the time of each yes (the
+  approval's `at`), and says so when that time is after the agreement's `at`, or after the `at` of
+  a payment record of the deal: such a yes came after what it is shown beside. No other copy, no
+  record sent and no deal-book record carries a later intent, its approval or their words: no limit
+  reaches the counterparty.
   The readers come one release before the writer: nothing writes
   `words` yet.
 
