@@ -169,7 +169,7 @@ func membersOf(label string, v any) ([]accountField, error) {
 	var out []accountField
 	var walk func(path, label string, v any)
 	walk = func(path, label string, v any) {
-		switch t := v.(type) {
+		switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
 		case string:
 			out = append(out, accountField{path, label, t})
 		case json.Number:
@@ -469,7 +469,7 @@ func wholeJSON(data []byte, v *any) bool {
 // readPastRefs reads every key and value of v but a payment_ref's value,
 // opening what is encoded so that a reference inside it is known by its name.
 func (g *accountGate) readPastRefs(v any, depth int) error {
-	switch t := v.(type) {
+	switch t := v.(type) { //nolint:antislop // decoded JSON of any shape
 	case map[string]any:
 		for k, m := range t {
 			if err := g.read(k, depth); err != nil {
@@ -478,7 +478,7 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 			// Only the reference itself: a string, or a reference member's
 			// value. Anything else under the name is read.
 			if k == "payment_ref" {
-				switch ref := m.(type) {
+				switch ref := m.(type) { //nolint:antislop // a payment_ref is a string or an object
 				case string:
 					continue
 				case map[string]any:

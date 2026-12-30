@@ -112,7 +112,9 @@ func (s *dealSession) offerFile(ctx context.Context, sent dealapi.Sent) ([]byte,
 		AgentInput struct {
 			Body struct {
 				Terms struct {
-					Conditions map[string]any `json:"conditions"`
+					Conditions struct {
+						BankAccount string `json:"bank_account"`
+					} `json:"conditions"`
 				} `json:"terms"`
 			} `json:"body"`
 		} `json:"agent_input"`
@@ -121,7 +123,7 @@ func (s *dealSession) offerFile(ctx context.Context, sent dealapi.Sent) ([]byte,
 	if err := json.Unmarshal(pair, &p); err != nil {
 		return nil, err
 	}
-	form, _ := p.AgentInput.Body.Terms.Conditions[bankAccountCondition].(string)
+	form := p.AgentInput.Body.Terms.Conditions.BankAccount
 	if !accountFingerprint.MatchString(form) {
 		return pair, nil
 	}
