@@ -88,7 +88,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// only: once a later record states another, the check runs again
 	// (actionstate#4287).
 	if accountNotCompared(state, snap) && statesAnotherAccount(events[ci+1:], state.agreed.Conditions[bankAccountCondition]) {
-		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account: run deal check again, show its card, and seal the user's answer to the new check. Nothing was sent")
+		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account, so the yes given to it, which covers the agreed account only, does not cover this payment. Nothing was sent")
 	}
 	// Judged as the check was: one that could not say who picked still cannot.
 	state.pickerUnknown = len(orig.Unattributed) > 0
