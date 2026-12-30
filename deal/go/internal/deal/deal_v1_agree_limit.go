@@ -292,13 +292,13 @@ func (s *dealSession) pastLimit(prop *xdealv1.ProposeBody, role string, held hel
 	listed, owed := listedOverLimit(prop, *limit)
 	switch {
 	case mixed:
-		return s.notAgreed("agree.refused.two_currencies", said, fmt.Sprintf("not agreed: the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
+		return s.notAgreed(say.keys+"two_currencies", said, fmt.Sprintf(say.not+": the offer states amounts in two currencies, so it cannot be held to %s, %s. Ask the person, and ask for an offer in one currency", bound, formatMoney(*limit, limitCur)))
 	case limitCur != priceCur:
 		return s.notAgreed(say.keys+"other_currency", said, fmt.Sprintf(say.not+": the offer is in %s and %s is in %s, so they cannot be compared", priceCur, bound, limitCur)+ask)
 	case role != xdealv1.RoleSeller && listed != nil:
 		// The listed total, not a larger deposit the limit also reads.
 		said["total"], said["owed"] = spokenMoney(*listed, priceCur), spokenMoney(*owed, priceCur)
-		return s.notAgreed("agree.refused.over_listed", said, fmt.Sprintf("not agreed: at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", formatMoney(*listed, priceCur), bound, formatMoney(*limit, limitCur), formatMoney(*owed, priceCur))+ask)
+		return s.notAgreed(say.keys+"over_listed", said, fmt.Sprintf(say.not+": at the listed price the order comes to %s, over %s, %s; the offer's buyer rows owe %s", formatMoney(*listed, priceCur), bound, formatMoney(*limit, limitCur), formatMoney(*owed, priceCur))+ask)
 	case role != xdealv1.RoleSeller && *price > *limit:
 		return s.notAgreed(say.keys+"over", said, fmt.Sprintf(say.not+": the offer is %s, over %s, %s", formatMoney(*price, priceCur), bound, formatMoney(*limit, limitCur))+ask)
 	case role == xdealv1.RoleSeller && *price < *limit:

@@ -159,6 +159,18 @@ func TestACounterOfferIsHeldToThePersonsLimit(t *testing.T) {
 		sendOffer(t, euros, "--counter-to", first.offer)
 	})
 
+	t.Run("a listed price over the limit, and two currencies", func(t *testing.T) {
+		_, them, got := received(t, "seller")
+		openNote(t, got.id, `{"verbatim":"at most 100","party_role":"buyer","max_total_minor":10000}`)
+		offer := func(rows, currency string) string {
+			raw, err := os.ReadFile(counterInput(t, "buyer", them.party.signer, 12000, ""))
+			require.NoError(t, err)
+			return writeJSON(t, strings.Replace(string(raw), `"amount_minor":12000,"currency":"USD"`, `"amount_minor":`+rows+`,"currency":"`+currency+`"`, 1))
+		}
+		assert.Equal(t, "I haven't sent it: at the listed price the order comes to $120, over your $100 limit, but this offer says you pay $90. If $90 is the price, tell me to list it at that. If you'll pay up to $120, tell me the most you will pay now.", refusedSays(t, offer("9000", "USD"), got.offer))
+		assert.Equal(t, "I haven't sent it: this offer states amounts in two currencies, so I can't hold it to your limit of $100. Tell me the price in one currency.", refusedSays(t, offer("9000", "EUR"), got.offer))
+	})
+
 	t.Run("no limit noted", func(t *testing.T) {
 		_, them, got := received(t, "buyer")
 		sendOffer(t, counterInput(t, "seller", them.party.signer, 100, ""), "--counter-to", got.offer)
