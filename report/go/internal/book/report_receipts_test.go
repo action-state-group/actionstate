@@ -424,7 +424,8 @@ func TestTheBrowserOpensACarriedReceiptAndReadsAHeldOne(t *testing.T) {
 	assert.NotContains(t, text, "This page has no viewer for this kind of receipt")
 	assert.Contains(t, text, "This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "the page says it checked the copy's standalone report itself (capsule-viewer#410)")
 	assert.NotContains(t, text, "This page did not check the signature itself", "no line credits capsulectl with a check the page made")
-	assert.Contains(t, text, "10 of 10 checks passed · 6 top-level records", "the page verified the receipt bundle it carries")
+	// Nine, not ten: the bundle digest is shown as a value and not counted as passed (actionstate#4013).
+	assert.Contains(t, text, "9 of 9 checks passed · 6 top-level records", "the page verified the receipt bundle it carries")
 	assert.NotContains(t, text, "Receipt not carried with this page")
 
 	held, _, err := buildSettlement(t, dealExchangeBundle, "--receipts", receiptsFile(t, []map[string]any{{"exchange_capsule_id": dealExchange(t), "held": true}}))
