@@ -727,6 +727,35 @@ func gateSecrets(events []sealedEvent) (secrets, words, placeWords []string) {
 	return gateSecretsFor(events, false)
 }
 
+var (
+	gateAlnum       = regexp.MustCompile(`[0-9A-Za-z]+`)
+	gateFingerprint = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+	gateAnyDigit    = regexp.MustCompile(`\p{Nd}`)
+	gateSHA256Name  = regexp.MustCompile(`(?i)sha256`)
+)
+
+// withoutFingerprints is a condition's value with its file fingerprints (64
+// hex digits, a letter among them) left out: their runs of digits are no
+// number of anybody's (actionstate#4317). Only where the value holds no digit
+// besides them; with any other digit the whole value is read as before, so
+// nothing written beside or joined to a fingerprint, however the page reads
+// it, can go unread.
+func withoutFingerprints(v string) string {
+	rest := gateAlnum.ReplaceAllStringFunc(v, func(token string) string {
+		if gateFingerprint.MatchString(token) && strings.ContainsAny(token, "abcdefABCDEF") {
+			return ";"
+		}
+		return token
+	})
+	// "sha256" names the fingerprint's kind, and an "@" may make an address
+	// of what stands before it.
+	read := gateSHA256Name.ReplaceAllString(foldText(foldText(rest)), "")
+	if gateAnyDigit.MatchString(read) || strings.Contains(read, "@") {
+		return v
+	}
+	return rest
+}
+
 // gateSecretsFor is gateSecrets; forRef leaves out what a checkout order
 // number legitimately repeats (evidencebook#1123): the payment references
 // themselves, and the merchant email's order id and tracking number wherever
@@ -751,7 +780,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			texts = append(texts, t.Item)
 			for name, v := range t.Conditions {
 				if !ordinaryTerm(name, v) {
-					texts = append(texts, v)
+					texts = append(texts, withoutFingerprints(v))
 				}
 			}
 		}
