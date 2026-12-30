@@ -288,19 +288,25 @@ func (h *shopHold) bodyFile(a *shopAnswer) (string, error) {
 
 func (h *shopHold) goFile(check string) string { return filepath.Join(h.dir, "go-"+check) }
 
+// goGiven is whether the folder holds the go for a check's order.
+func (h *shopHold) goGiven(check string) bool {
+	mark, err := os.ReadFile(h.goFile(check))
+	return err == nil && len(mark) > 0
+}
+
 // markShopGo records, in the folder tied to the deal, that `deal settle
 // --sent` gave the go on check: `deal shop order` needs it, since a send alone
 // also stands after a run that only completed an earlier send's check record.
-// The send stands whatever happens here, so a failure is a warning, and leaves
-// no mark. A deal with no folder says nothing: a folder of another deal that
+// The send stands whatever happens here, so a mark that is not there afterwards
+// is a warning; the order reads it the same way (goGiven), so the warning is
+// given exactly when the order will be refused. A deal with no folder says nothing: a folder of another deal that
 // cannot be read is not this payment's matter.
 func (s *dealSession) markShopGo(dealID, check string, warn io.Writer) {
 	h, _ := s.shopHoldOfDeal(dealID)
 	if h == nil {
 		return
 	}
-	if err := writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n")); err != nil {
-		_ = os.Remove(h.goFile(check))
+	if _ = writeShopFile(h.goFile(check), []byte(cli.Clock().UTC().Format(time.RFC3339)+"\n")); !h.goGiven(check) {
 		fmt.Fprintln(warn, "warning: the payment is recorded as sent and counts as in flight, but the shop's holding folder could not take the go for its order: deal shop order will refuse it. Tell the person")
 	}
 }
@@ -313,7 +319,7 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 	// A folder still under its first name is what a stopped open left.
 	entries, _ := os.ReadDir(root)
 	for _, e := range entries {
-		if id, ok := strings.CutPrefix(e.Name(), "."); ok && shopHoldPattern.MatchString(id) {
+		if id, ok := strings.CutPrefix(e.Name(), "."); ok && e.IsDir() && shopHoldPattern.MatchString(id) {
 			if err := os.RemoveAll(filepath.Join(root, e.Name())); err != nil {
 				fmt.Fprintln(say, "warning: a folder a stopped deal shop open left could not be deleted: "+filepath.Join(root, e.Name()))
 			}
