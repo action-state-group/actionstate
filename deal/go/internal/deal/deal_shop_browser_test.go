@@ -50,7 +50,8 @@ type standIn struct {
 	// it, and whether the call's id is told. reads counts them from 1.
 	leave   func(read int) (left, id bool)
 	reads   int
-	loading int // how many more lists show a tab between two pages, without an address
+	refuse  string // the tool whose calls are refused
+	loading int    // how many more lists show a tab between two pages, without an address
 }
 
 // errNoReply is a request the browser never answers.
@@ -317,6 +318,9 @@ func (b *standIn) do(l *standInLink, s *standInSession, method string, raw json.
 		i := slices.IndexFunc(s.tab.tools, func(t pageTool) bool { return t.Name == p.Tool && t.Frame == p.Frame })
 		if i < 0 {
 			return nil, nil, errors.New("no tool")
+		}
+		if b.refuse != "" && p.Tool == b.refuse {
+			return nil, nil, errors.New("refused")
 		}
 		b.received = append(b.received, string(p.Input))
 		if p.Tool == pageReadTool && b.leave != nil {

@@ -1158,6 +1158,29 @@ func TestWebShopPageMovesDuringRead(t *testing.T) {
 		assert.Equal(t, pagePlaced, p.submit()["result"])
 		assert.Equal(t, 1, p.submits())
 	})
+	// The first read had no answer, and the next gives none: nothing is submitted
+	// at this checkout any more, also when the page is well again.
+	for name, spoil := range map[string]func(b *standIn){
+		"then the tool is gone":    func(b *standIn) { b.tabs[0].tools = nil },
+		"then the call is refused": func(b *standIn) { b.refuse = pageReadTool },
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := webSent(t, "")
+			leaves(p, func(int) (bool, bool) {
+				b := p.b // after the page has loaded anew
+				time.AfterFunc(0, func() { b.mu.Lock(); defer b.mu.Unlock(); spoil(b) })
+				return true, false
+			})
+			_, err := p.try("submit", "--check", p.check)
+			require.Error(t, err)
+			leaves(p, nil)
+			p.b.mu.Lock()
+			p.b.refuse = ""
+			p.b.goTo(p.b.tabs[0], p.b.tabs[0].url())
+			p.b.mu.Unlock()
+			p.neverSubmits()
+		})
+	}
 	t.Run("at every read", func(t *testing.T) {
 		p := webSent(t, "")
 		leaves(p, func(int) (bool, bool) { return true, false })

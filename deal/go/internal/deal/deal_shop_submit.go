@@ -487,22 +487,29 @@ func (r *pageRun) close() {
 
 // read asks the page's own tool for the checkout. A page that moves on
 // meanwhile, as to the receipt after an order, is asked again: a read changes
-// nothing at the shop.
+// nothing at the shop. When that gives no answer either, the first read stays
+// one without an answer.
 func (r *pageRun) read(ctx context.Context) (*pageSeen, error) {
 	if r.gone {
 		return nil, errBrowserLost
 	}
-	until := time.Now().Add(pageLoad)
 	t, err := r.link.find(pageReadTool, pageLoad)
 	if err != nil {
 		return nil, err
 	}
 	a, sent, err := r.link.invoke(t)
-	for errors.Is(err, errPageLeft) && time.Now().Before(until) {
-		if t, err = r.link.find(pageReadTool, pageLoad); err != nil {
-			return nil, err
+	if errors.Is(err, errPageLeft) {
+		until := time.Now().Add(debugAnswer)
+		r.link.conn.limit = until
+		for errors.Is(err, errPageLeft) && time.Now().Before(until) {
+			if t, err = r.link.find(pageReadTool, pageLoad); err == nil {
+				a, _, err = r.link.invoke(t)
+			}
 		}
-		a, sent, err = r.link.invoke(t)
+		r.link.conn.limit = time.Time{}
+		if errors.Is(err, errBrowserLost) && !time.Now().Before(until) {
+			err = errPageLeft // the wait ended here, not the connection
+		}
 	}
 	if err != nil {
 		if sent {
