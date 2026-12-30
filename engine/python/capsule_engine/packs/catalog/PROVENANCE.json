@@ -18,8 +18,8 @@
       "files": {
         "AI-BOOTSTRAP.md": "69e4489ee84bb5491ee4f24953b71a538a9dc20ff7f694c703ed620b49b675d5",
         "fixtures/decision_table.yaml": "b3eef8b3cae6514a8ab3b053373911a3229c25348bd529f8be492aff08319113",
-        "fixtures/gold_labels.yaml": "8e3b9dd2b2e9f38dc32f2119252f61a06af9f44fd254d224979057997e97f3c0",
-        "fixtures/mini_ledger.jsonl": "b3efda1ad0b4b3db474320b91a85e4ee254bc382efa316f83046cb5df67b6da7",
+        "fixtures/gold_labels.yaml": "361b10e4f0b3609dad74fdf05e77a8265dba9aa86eee11eda13b3e6bb5a1076e",
+        "fixtures/mini_ledger.jsonl": "07a52639ba2e9febe0629cd39d3dbc521b2e5470abda4e4a0ac904b198e42136",
         "pack-source.yaml": "1935c044860a8888d58666755cec18627a594050454f56261ffc0a91c7a09eb0"
       }
     },
@@ -38,7 +38,7 @@
       "files": {
         "AI-BOOTSTRAP.md": "00c936ec190f6f22abc2181a10cd63849fe48d36dd79243b1e13d4fd841d253f",
         "fixtures/decision_table.yaml": "1227315d464f020fabd4809bc8cec3d4995dd56e21d6f346ae7d589755584620",
-        "fixtures/mini_ledger.jsonl": "8bd064cf03002e1c646e4f728d6de7380f80336e783cb52346e6a73fe446388a",
+        "fixtures/mini_ledger.jsonl": "3019b184b54821006b4af5c2b9ff969f2433151960f91ce3e7b5786722da7461",
         "folds/spend_weekly.yaml": "2d55252f3db904932163b2dbe7e936049dee6cccf3228dbaa6ab4bcc60bc97b3",
         "pack-source.yaml": "97f69e90c6462e9a9145ec59f3274941dbe421f511c7b41c526a8161184f92de"
       }
@@ -49,8 +49,8 @@
       "definition_digest": "5e112a7f5136e2193adb177605dfad10b7b0753a2de93ed72e446695b7acc56a",
       "files": {
         "fixtures/decision_table.yaml": "95929883a6c3d4c8408628122098557615c5fde8968bb5f597ca12f950fabc9b",
-        "fixtures/gold_labels.yaml": "79a4e7d174e1511137561e6337e1d7d42f2864f18f5ce66b138ed19e04092860",
-        "fixtures/mini_ledger.jsonl": "59d50ffaec12d93278277b2ab786a31e43a045c7d7f2cef20360879e6fb7e06e",
+        "fixtures/gold_labels.yaml": "7f71c41ad9f97f656263aef0b3265ef65a4de4185827847eea2b8d1d23983678",
+        "fixtures/mini_ledger.jsonl": "554722aad843317ec02eded6d973c73c4c94ba9916fe382f6b04316c45e03205",
         "pack-source.yaml": "53fe4fd908e26c933d4617b8e9b7da3988a6c46c147342f13e24120b441a1948"
       }
     },

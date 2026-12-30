@@ -52,7 +52,15 @@ from ..events.capsule import build_event_capsule
 from ..folds.definition import FoldDefinition
 from ..policy.errors import PolicyManifestError
 from .action import Action
-from .capsule import ALLOW, DENY, ESCALATE, ConstraintOutcome, build_decision_capsule, not_applicable_evidence
+from .capsule import (
+    ALLOW,
+    DENY,
+    ESCALATE,
+    RECORD_ONLY_CHECKS,
+    ConstraintOutcome,
+    build_decision_capsule,
+    not_applicable_evidence,
+)
 from .checks import (
     AUTHORIZATION_CHECKS,
     COMMERCIAL_BOUNDS_CHECKS,
@@ -165,7 +173,7 @@ class GuardDecision:
         ``not_evaluable``. A decision asked about only because a check that
         asks could not be evaluated keeps its outcome, ``escalate``: it asks
         for approval (#217)."""
-        if any(c.result == "fail" and c.id not in _RECORD_ONLY_CHECKS for c in self.constraints):
+        if any(c.result == "fail" and c.id not in RECORD_ONLY_CHECKS for c in self.constraints):
             return self.outcome
         if self.taxonomy_mismatch is not None or self.deal_id_conflict is not None or self.not_evaluated_checks:
             return NOT_EVALUABLE
@@ -891,10 +899,6 @@ _INTEGRITY_CHECKS = frozenset(
 )
 # Checks whose own config decides whether a failure asks.
 _OWN_ASK_RULE = frozenset({_GATE, "counterparty_list"})
-# The checks whose failure keeps its verdict and does nothing to the action
-# (evidencebook#3628).
-_RECORD_ONLY_CHECKS = frozenset({"effort_recorded"})
-
 # The checks a declared ASK disposition never makes ask (``ask_wickets``).
 ASK_RULE_EXCLUDED_CHECKS = _INTEGRITY_CHECKS | _OWN_ASK_RULE
 # The checks a taxonomy mismatch never holds: ``credential_pattern`` and
@@ -918,7 +922,6 @@ def _taxonomy_held(constraint: ConstraintOutcome, mismatch: TaxonomyMismatch, re
         reason=reason,
         evidence=evidence,
         severity=constraint.severity,
-        blocking=constraint.blocking,
         check_type=constraint.check_type,
         method=constraint.method,
     )
@@ -943,7 +946,7 @@ def _decide(
     `release_on_acceptance`), a dedupe hit in
     the same deal, or an escalatable failure on a class with
     no approver configured all hard-deny, unconditionally."""
-    fails = {c.id for c in constraints if c.result == "fail"} - _RECORD_ONLY_CHECKS
+    fails = {c.id for c in constraints if c.result == "fail"} - RECORD_ONLY_CHECKS
     if not fails:
         return ALLOW
     if fails <= escalatable and action_class.approver_role is not None:
