@@ -5,8 +5,8 @@ standing approval below, Brackwillow Desk Supply's agent agrees with no person a
 Outside it, Brackwillow Desk Supply's agent declines, and its offer stands. Brackwillow Desk Supply never asks its owner mid-deal.
 
 Brackwillow Desk Supply reads three counts from a buyer's History card: deals as buyer on record, disputes the buyer lost, and used returns
-(returns both sides recorded as used). It learns only whether an order is within a mandate the buyer's person sealed,
-never the buyer's amounts. Returns stay free. A buyer whose card shows 2 or more used returns in the last 3 months is
+(returns both sides recorded as used). It learns only that the buyer's agent signed a yes: this order is within
+the limit its person confirmed. It never learns the buyer's amounts. Returns stay free. A buyer whose card shows 2 or more used returns in the last 3 months is
 offered the 14-day return, refunded after Brackwillow Desk Supply inspects the item; a return recorded by one side only is not counted.
 
 The rules are the negotiation pack [`packs/ard-demo-negotiation-tallbrook`](../../../../packs/ard-demo-negotiation-tallbrook/pack-source.yaml); capsule-engine decides
