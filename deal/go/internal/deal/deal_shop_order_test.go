@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -369,4 +370,42 @@ func TestShopOrderNumberHoldsNoSecret(t *testing.T) {
 	w, hold, _, check := shopSent(t)
 	w.orderNumber = "n-" + shopKey
 	assert.Equal(t, "77", ordered(t, hold, check)["order_number"])
+}
+
+// A payment reference may repeat the order number of the shop's own answers. The
+// same digits held by another step or as another order's, or anything else in
+// the reference, still refuse, and on the page itself nothing changes.
+func TestShopOrderNumberAtTheGate(t *testing.T) {
+	step := func(kind, about, object string) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: about, Source: wrappedSource,
+			Wrapped: &dealWrapped{Type: kind, Octets: wrappedAsTransmitted, Object: []byte(object)}}}}
+	}
+	placed := step(shopTypeOrder, "answer 5: POST http://store-a.localhost"+wooCheckout+", HTTP 200, received 2026-09-27T18:00:00Z", `{"id":9001,"order_id":739142,"order_number":"739142","billing_address":{"phone":"5550188","last4":"8301"},"payment_result":{"redirect_url":"/order-received/739142/"}}`)
+	back := step(shopTypeOrder, "answer 6: GET http://store-a.localhost"+wooOrder+"739142, HTTP 200, received 2026-09-27T18:00:00Z", `{"id":739142,"order_number":"6417","status":"processing"}`)
+	own := []sealedEvent{placed, back}
+	refused := func(events []sealedEvent, forRef bool, text string) bool {
+		secrets, words, places := gateSecretsFor(events, forRef)
+		return gateCheck([]byte(text), secrets, words, places, nil, 0) != nil
+	}
+	assert.False(t, refused(own, true, "739142"))
+	assert.True(t, refused(own, false, `{"note":"739142"}`), "elsewhere on the page")
+	assert.True(t, refused(own, true, "739142 8301"), "more than the number")
+	assert.True(t, refused(own, true, "5550188"))
+	assert.True(t, refused(own, true, "9001"), "an id at the checkout is not the order's")
+	assert.True(t, refused(own, true, "6417"), "a read-back's own order is the one asked for")
+	assert.True(t, refused([]sealedEvent{step(shopTypeOrder, "answer 6: GET http://store-a.localhost"+wooOrder+"77, HTTP 200, received 2026-09-27T18:00:00Z", `{"id":739142}`)}, true, "739142"), "another order than the one asked for")
+	assert.True(t, refused([]sealedEvent{placed, back, step(shopTypePage, "answer 1: GET /", `{"account":"739142"}`)}, true, "739142"), "another step")
+	assert.True(t, refused([]sealedEvent{placed, back, step(shopTypeOrder, "answer 7: GET http://store-a.localhost"+wooOrder+"900001, HTTP 200, received 2026-09-27T18:00:00Z", `{"id":900001,"previous":"739142"}`)}, true, "739142"), "another order")
+	assert.True(t, refused([]sealedEvent{step(shopTypeOrder, "my copy of POST http://store-a.localhost"+wooCheckout+", HTTP 200", `{"order_id":739142}`)}, true, "739142"), "a note in one's own words")
+}
+
+// deal note cannot write a note in the words deal shop gives a kept answer.
+func TestShopAnswerWordsReserved(t *testing.T) {
+	_, _, dealID, _ := shopChecked(t)
+	a := &shopAnswer{N: 9, Method: "POST", Address: storeA + wooCheckout, Status: 200, ReceivedAt: cli.Clock().UTC()}
+	require.Regexp(t, shopAbout, a.about())
+	about, err := json.Marshal(map[string]string{"about": a.about()})
+	require.NoError(t, err)
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, string(about)),
+		"--object", writeJSON(t, `{"order_id":739142}`), "--object-type", shopTypeOrder, "--octets", wrappedAsTransmitted), "how deal shop names an answer")
 }
