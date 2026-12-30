@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -266,6 +267,46 @@ func agentItemName(e dealEvent, name string) bool {
 // caller names "item" is not a slot.
 var itemSlots = []string{"terms", "delivered", "asked"}
 
+// withoutOwnRefundOrigin is a payment check's record as its values are read
+// (actionstate#4369): terms.conditions.refund_policy_url on the shop's own
+// https origin is the shop's published page, which the signed offer states, so
+// that origin, and nothing else, is cut from that one member. The rest of the
+// address is still read, as is the shop's domain anywhere else. The record
+// itself is sealed as it was.
+func withoutOwnRefundOrigin(payload []byte, domain string) ([]byte, error) {
+	var record map[string]interface{}
+	dec := json.NewDecoder(bytes.NewReader(payload))
+	dec.UseNumber()
+	if err := dec.Decode(&record); err != nil {
+		return nil, err
+	}
+	body, _ := record["body"].(map[string]interface{})
+	if body["action"] != "pay" {
+		return payload, nil
+	}
+	terms, _ := body["terms"].(map[string]interface{})
+	conditions, _ := terms["conditions"].(map[string]interface{})
+	link, _ := conditions[refundPolicyCondition].(string)
+	u, err := url.Parse(link)
+	if domain == "" || err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
+		return payload, nil
+	}
+	origin := "https://" + u.Host
+	if len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+		return payload, nil
+	}
+	conditions[refundPolicyCondition] = link[len(origin):]
+	raw, err := json.Marshal(record)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	return canonical.JCS(doc)
+}
+
 // scanLocalValues runs the profile's record checks against the deal's local
 // values, with one exemption (evidencebook#1067): an item slot whose whole
 // value is the deal's current selection (the item chosen or picked last, this
@@ -275,6 +316,10 @@ var itemSlots = []string{"terms", "delivered", "asked"}
 // record without those slots' item against every value. A log whose state
 // cannot be read, such as a sale's, gets no exemption.
 func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
+	payload, err := withoutOwnRefundOrigin(payload, onlyDomain(events))
+	if err != nil {
+		return err
+	}
 	all := dealLocalValues(events, ev)
 	full := func() error { return dealprofile.Check(json.RawMessage(payload), all) }
 	var record map[string]interface{}
