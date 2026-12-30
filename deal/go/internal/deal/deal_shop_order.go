@@ -381,7 +381,7 @@ func (s *dealSession) shopInFlight(ctx context.Context, dealID, check string, ev
 		return refused
 	}
 	if next := s.shopNext(ctx, dealID, check, events); next != "" {
-		return cli.InputError("the payment on this check is recorded as sent already, and nothing was sent again. Next: " + next)
+		return &codedRefusal{error: cli.InputError("the payment on this check is recorded as sent already, and nothing was sent again. Next: " + next), code: printedCodes[in.Code]}
 	}
 	return refused
 }

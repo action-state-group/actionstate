@@ -187,6 +187,7 @@ func TestShopSentNamesTheOrder(t *testing.T) {
 	assert.Contains(t, again, "nothing was sent again")
 	assert.Equal(t, named[0], order.FindString(again))
 	assert.NotContains(t, again, "--status settled")
+	assert.Equal(t, "send_in_flight", refusedCode(t, shopSentArgs(dealID, check)...))
 	assert.Equal(t, shopPlaced, ordered(t, named[1], named[2])["result"])
 	// The order's answer was lost: the same command finds what became of it.
 	assert.Equal(t, named[0], order.FindString(v1Err(t, shopSentArgs(dealID, check)...)))
@@ -534,7 +535,7 @@ func TestShopPageAtTheGate(t *testing.T) {
 
 	// Every number of the stock page that still counts.
 	secrets, _, _ := gateSecretsFor([]sealedEvent{held(shopTypePage, page("Lamp"))}, false)
-	assert.Equal(t, []string{"0567"}, secrets)
+	assert.ElementsMatch(t, []string{"0567", "1024", "1200", "1024x1024", "1200w"}, secrets, "a notice's id and the pictures' sizes")
 	for _, layout := range []string{"000000", "1500", "2000", "9999", "838873", "521362", "604800"} {
 		assert.False(t, refused(layout, held(shopTypePage, page("Lamp"))), layout)
 		assert.True(t, refused(layout, held(shopTypeCart, page("Lamp"))), "%s in another held object", layout)
@@ -544,6 +545,7 @@ func TestShopPageAtTheGate(t *testing.T) {
 		"seen":              "Call " + phone,
 		"split by markup":   "Call <b>217</b>555<i>0188</i>",
 		"beside another":    "<td>" + phone + "</td><td>42</td>",
+		"before a number":   "Call " + phone + " 2 times",
 		"written as codes":  "&#50;175550188",
 		"hidden field":      `<input type="hidden" name="phone" value="` + phone + `">`,
 		"typed field":       `<input name="phone" value="(217) 555-0188">`,
@@ -552,6 +554,8 @@ func TestShopPageAtTheGate(t *testing.T) {
 		"a link's query":    `<a href="/account/?phone=` + phone + `">x</a>`,
 		"an encoded query":  `<a href="/account/?phone=%32175550188">x</a>`,
 		"a phone link":      `<a href="tel:` + phone + `">x</a>`,
+		"a picture's name":  `<img src="/customer/` + phone + `.png">`,
+		"a spaced query":    `<img src="/photo?name=Pat Buyer&amp;phone=` + phone + `">`,
 		"a picture's query": `<img src="/p.gif?phone=` + phone + `">`,
 		"in its candidates": `<img srcset="/p.gif 1x, /p.gif?phone=` + phone + ` 2x">`,
 		"a frame's address": `<iframe src="/customer/` + phone + `/receipt"></iframe>`,
