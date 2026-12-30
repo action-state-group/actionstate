@@ -1750,9 +1750,11 @@ func (s *dealSession) rulesHistory(ctx context.Context) (_ []interface{}, _ *dea
 	items := map[string]string{}
 	for _, a := range acts {
 		if a.proven != nil {
+			// It counts toward a total and names nobody, so the history is
+			// not complete about who was paid.
+			scope.Complete = false
 			record := a.store.provenHistoryRecord(ctx, a.proven)
 			if record == nil {
-				scope.Complete = false
 				continue
 			}
 			if err := keep(record, a); err != nil {

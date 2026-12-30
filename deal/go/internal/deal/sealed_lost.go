@@ -43,14 +43,32 @@ func (s *dealSession) newDealError(ctx context.Context, err error) error {
 // sayLostRecord is err in those words where the journal has a record whose
 // contents are lost, and err where it has none or cannot be read.
 func (s *dealSession) sayLostRecord(ctx context.Context, err error) error {
-	journal, jerr := s.sealedJournal(ctx)
-	if jerr != nil {
-		return err
+	if id := s.lostRecordID(ctx); id != "" {
+		return lostRecordError(id, err)
+	}
+	return err
+}
+
+// lostRecordOr is the lost-record words where a lost record is why an input
+// was refused, and err, the input's own refusal, where none is.
+func (s *dealSession) lostRecordOr(ctx context.Context, err error) error {
+	if id := s.lostRecordID(ctx); id != "" {
+		return lostRecordError(id, cli.ErrInput)
+	}
+	return err
+}
+
+// lostRecordID is the first record the journal names whose contents are lost,
+// or "" where there is none or the journal cannot be read.
+func (s *dealSession) lostRecordID(ctx context.Context) string {
+	journal, err := s.sealedJournal(ctx)
+	if err != nil {
+		return ""
 	}
 	for _, digest := range slices.Sorted(maps.Keys(journal)) {
 		if r := journal[digest]; r.err != nil && !r.changed {
-			return lostRecordError(r.id, err)
+			return r.id
 		}
 	}
-	return err
+	return ""
 }
