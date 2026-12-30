@@ -250,7 +250,7 @@ func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
 			if c.later != "" {
 				pay(c.later)
 			}
-			send := []string{"settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
+			send := []string{"settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--paid-account", agreed, "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
 			if !c.sends {
 				assert.Contains(t, v1Err(t, send...), "named no bank account, and a later record of this deal states one")
 				return
