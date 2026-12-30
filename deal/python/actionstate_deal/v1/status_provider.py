@@ -23,7 +23,7 @@ from ..names import AUDIENCE_ADJUDICATOR
 from .check import Record, StageError, digest, encode
 from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE,
                     TYPE_STATEMENT)
-from .naming import (_named_by_adjudicator, agreement_logs, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
+from .naming import (_branch_to as branch_to, _named_by_adjudicator, agreement_logs, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
                      name_all_rulings, named_branch)
 from .payment import PaymentInput, _settlement_member, payment_check
 from .report import build_report_rows
@@ -49,35 +49,50 @@ def _seen_of(records) -> list[str]:
 
 def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> tuple[list, str]:
     """``held``, or ``held`` without any agreement log of ``sender``, and why: every agreement of ``sender``'s that
-    decides must name ``holder`` as a party with records of its own. Those are the first agreement of the log
-    received first and of every log the holder's own records name in seen (``own_seen``), and every first record
-    they name. A later agreement that does name ``holder`` does not replace one that does not (Go
+    decides must name ``holder`` as a party with records of its own. Those are the first one received (the first of
+    the log received first) and the one the holder's own records name in seen (``own_seen``): the first record of
+    each branch they name. A later agreement that does name ``holder`` does not replace one that does not (Go
     ``namingHolder``)."""
     first_log = choose_counterparty_log(held, sender, [])[0]
     logs = agreement_logs(held, sender)
     received = {lg: min(h.received_at for h in held if h.received.sender_key == sender and h.received.log_id == lg) for lg in logs}
-    # Logs whose first receipts read as equal to the first one's decide too.
-    decides = {lg for lg in logs if received[lg] == received[first_log]} if first_log else set()
-    decides |= {h.received.log_id for h in held if h.received.sender_key == sender and h.received.digest in own_seen}
-    firsts, named = [], []
+    reads: dict = {}
+    opening: dict = {}
+    firsts = []
     for h in held:
-        if h.received.sender_key != sender or h.received.position != 1:
+        rr = h.received
+        if rr.sender_key != sender:
             continue
         try:
-            r = verify_book(h.record).record
+            b = verify_book(h.record)
         except (ValueError, StageError):
             continue
-        if r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
+        if b.record_id == rr.digest:
+            reads.setdefault(rr.log_id, {})[b.record_id] = b
+        r = b.record
+        if rr.position != 1 or r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
             continue
-        if h.received.digest in own_seen:
-            named.append(r.body)
-        if h.received.log_id in decides:
-            firsts.append((h.received.log_id != first_log, h.received.log_id, h.received_at, r.body))
-    # Of each log the first received decides: a fork's later one changes nothing, unless the holder's records name
-    # it. The store's receipt times are read to the microsecond (Go reads nanoseconds), so of receipts that read as
-    # equal, one that does not name the holder refuses.
+        opening.setdefault(rr.log_id, []).append(r.body)
+        # The store's receipt times are read to the microsecond (Go reads nanoseconds), so a log whose first receipt
+        # reads as equal to the first one's decides too.
+        if first_log and received.get(rr.log_id) == received[first_log]:
+            firsts.append((rr.log_id != first_log, rr.log_id, h.received_at, r.body))
+    # Of each such log the first received decides: a fork's later one changes nothing, unless the holder's records
+    # name its branch; of receipts that read as equal, one that does not name the holder refuses.
     at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
-    agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]] + named
+    agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]]
+    for log_id in sorted(reads):
+        of = reads[log_id]
+        drop_unlinked(of)
+        for seen in own_seen:
+            if seen not in of:
+                continue
+            branch = branch_to(of, seen)
+            if branch is None:
+                # Not traced to a first record: every one of that log decides.
+                agreements += opening.get(log_id, [])
+            elif branch[0].record.record_type == TYPE_AGREE and branch[0].record.body["kind"] == KIND_AGREEMENT:
+                agreements.append(branch[0].record.body)
     why = ""
     for ag in agreements:
         if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):

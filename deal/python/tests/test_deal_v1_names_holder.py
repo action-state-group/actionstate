@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from actionstate_deal.v1 import sent
+from actionstate_deal.v1.check import decode, digest, ref_to
 from actionstate_deal.v1.holder import CanActInput, ReceiveProfile
 from actionstate_deal.v1.status_provider import StatusProvider, naming_holder
 from agent_action_capsule.canonical import jcs
@@ -112,9 +113,41 @@ def test_the_received_and_the_named_agreement_must_both_name_the_holder(tmp_path
         record = copy.deepcopy(steps[3]["record"])
         if wrong:
             record["body"]["counterparty_key"] = sender
-        _, pair = seal(seller, dict(steps[3], log=log), record)
+        record_id, pair = seal(seller, dict(steps[3], log=log), record)
         held.append(SimpleNamespace(record=pair, received_at=at + datetime.timedelta(seconds=after),
-                                    received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=log, prev="")))
+                                    received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=record_id, prev="")))
     left, why = naming_holder(held, sender, holder, [held[1].received.digest] if names_second else [])
     assert why == ("names_another" if refused else "")
     assert len(left) == (0 if refused else 2)
+
+
+def test_the_named_record_is_traced_to_its_branch(tmp_path):
+    """Go ``TestTheNamedRecordIsTracedToItsBranch``."""
+    steps = case("status-provider-at-a-stamp")["steps"]
+    parties = replay(case("status-provider-at-a-stamp"), tmp_path, upto=3)
+    seller = parties["seller"]
+    sender, holder = seller.signer.public_key().hex(), parties["buyer"].signer.public_key().hex()
+    right = copy.deepcopy(steps[3]["record"])
+    wrong = copy.deepcopy(right)
+    wrong["body"]["counterparty_key"] = sender
+    at = datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc)
+
+    def held_as(log, position, record, sealed_in, after):
+        record_id, pair = seal(seller, dict(steps[3], log=sealed_in), record)
+        return SimpleNamespace(record=pair, received_at=at + datetime.timedelta(seconds=after),
+                               received=SimpleNamespace(sender_key=sender, log_id=log, position=position, digest=record_id, prev=""))
+
+    first_log, second_log, chain_log = ("deal/" + c * 32 for c in "abc")
+    first = held_as(first_log, 1, right, first_log, 0)
+    root = held_as(first_log, 1, wrong, chain_log, 1)
+    ref = ref_to(digest(decode(wrong)))
+    nxt = {"x-deal-v1": dict(wrong["x-deal-v1"], record_type="statement", seq=2, prev=ref, agreement_ref=ref, seen=None),
+           "body": {"statements": [], "cancel_request": True}}
+    forked = [first, root, held_as(first_log, 2, nxt, chain_log, 2)]
+    assert naming_holder(forked, sender, holder, [])[1] == ""
+    assert naming_holder(forked, sender, holder, [forked[2].received.digest])[1] == "names_another"
+
+    # A second book whose first received branch is wrong and whose named branch is right.
+    good = held_as(second_log, 1, right, "deal/" + "d" * 32, 2)
+    second = [first, held_as(second_log, 1, wrong, "deal/" + "e" * 32, 1), good]
+    assert naming_holder(second, sender, holder, [good.received.digest])[1] == ""

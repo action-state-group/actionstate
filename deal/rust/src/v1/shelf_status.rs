@@ -221,10 +221,11 @@ pub struct CounterpartyChoice {
 
 /// `held`, or `held` without any agreement log of `sender`, and why: every
 /// agreement of `sender`'s that decides must name `holder` as a party with
-/// records of its own. Those are the first agreement of the log received
-/// first and of every log the holder's own records name in seen (`own_seen`),
-/// and every first record they name. A later agreement that does name `holder`
-/// does not replace one that does not (Go `namingHolder`).
+/// records of its own. Those are the first one received (the first of the log
+/// received first) and the one the holder's own records name in seen
+/// (`own_seen`): the first record of each branch they name. A later agreement
+/// that does name `holder` does not replace one that does not (Go
+/// `namingHolder`).
 pub(crate) fn naming_holder(
     held: Vec<HeldRecord>,
     sender: &str,
@@ -232,59 +233,66 @@ pub(crate) fn naming_holder(
     own_seen: &[String],
 ) -> (Vec<HeldRecord>, &'static str) {
     let first_log = choose_counterparty_log(&held, sender, &[]).log;
-    let of_sender = |h: &&HeldRecord| h.received.sender_key == sender;
-    let mut decides: Vec<_> = held
-        .iter()
-        .filter(of_sender)
-        .filter(|h| own_seen.contains(&h.received.digest))
-        .map(|h| h.received.log_id.clone())
-        .collect();
-    decides.extend(first_log.clone());
-    // Of each log the first received decides: a fork's later one changes
-    // nothing, unless the holder's records name it. Each names (whether it
-    // names the holder, whether it names anyone).
-    let mut firsts = BTreeMap::new();
-    let mut named = Vec::new();
-    for h in held.iter().filter(of_sender) {
-        if h.received.position != 1 {
+    // Each names (whether it names the holder, whether it names anyone).
+    let names = |a: &AgreeBody| {
+        (
+            a.counterparty_layer == Some(true)
+                && a.counterparty_key.value().is_some_and(|k| k == holder),
+            a.counterparty_key.value().is_some(),
+        )
+    };
+    let mut reads: BTreeMap<String, BTreeMap<String, BookRead>> = BTreeMap::new();
+    let mut opening: BTreeMap<String, Vec<(bool, bool)>> = BTreeMap::new();
+    let mut first: Option<(_, (bool, bool))> = None;
+    for h in &held {
+        if h.received.sender_key != sender {
             continue;
         }
         let Ok(b) = verify_book(&h.record) else {
             continue;
         };
-        let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) else {
-            continue;
-        };
-        let names = (
-            a.counterparty_layer == Some(true)
-                && a.counterparty_key.value().is_some_and(|k| k == holder),
-            a.counterparty_key.value().is_some(),
-        );
-        if own_seen.contains(&h.received.digest) {
-            named.push(names);
+        if h.received.position == 1 {
+            if let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) {
+                opening
+                    .entry(h.received.log_id.clone())
+                    .or_default()
+                    .push(names(a));
+                // A fork's later first record changes nothing here, unless
+                // the holder's records name its branch.
+                if Some(&h.received.log_id) == first_log.as_ref()
+                    && first.as_ref().is_none_or(|(at, _)| h.received_at < *at)
+                {
+                    first = Some((h.received_at, names(a)));
+                }
+            }
         }
-        if !decides.contains(&h.received.log_id) {
-            continue;
+        if b.record_id == h.received.digest {
+            reads
+                .entry(h.received.log_id.clone())
+                .or_default()
+                .insert(b.record_id.clone(), b);
         }
-        // The first received gives the reason shown when it does not name
-        // the holder.
-        let order = (
-            Some(&h.received.log_id) != first_log.as_ref(),
-            h.received.log_id.clone(),
-        );
-        match firsts.get(&order) {
-            Some((at, _)) if h.received_at >= *at => {}
-            _ => {
-                firsts.insert(order, (h.received_at, names));
+    }
+    // The first received gives the reason shown when it does not name the
+    // holder.
+    let mut decides: Vec<(bool, bool)> = first.map(|(_, n)| n).into_iter().collect();
+    for (log_id, mut of) in reads {
+        drop_unlinked(&mut of);
+        for seen in own_seen.iter().filter(|s| of.contains_key(*s)) {
+            match branch_to(&of, seen) {
+                Some(branch) => decides.extend(
+                    branch[0]
+                        .record
+                        .agree()
+                        .filter(|a| a.kind == KIND_AGREEMENT)
+                        .map(&names),
+                ),
+                // Not traced to a first record: every one of that log decides.
+                None => decides.extend(opening.get(&log_id).into_iter().flatten()),
             }
         }
     }
-    let why = match firsts
-        .into_values()
-        .map(|(_, names)| names)
-        .chain(named)
-        .find(|(holds, _)| !holds)
-    {
+    let why = match decides.into_iter().find(|(holds, _)| !holds) {
         Some((_, true)) => "names_another",
         Some((_, false)) => "names_no_one",
         None => "",

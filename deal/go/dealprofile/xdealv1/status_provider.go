@@ -405,50 +405,64 @@ func RefusedSentence(role, why string) string {
 
 // namingHolder is held, or held without any agreement log of sender, and why:
 // every agreement of sender's that decides must name holder as a party with
-// records of its own. Those are the first agreement of the log received first
-// and of every log the holder's own records name in seen (ownSeen), and every
-// first record they name. A later agreement that does name holder does not
-// replace one that does not: the first received still stands, as it does for
-// every second agreement.
+// records of its own. Those are the first one received (the first of the log
+// received first) and the one the holder's own records name in seen (ownSeen):
+// the first record of each branch they name. A later agreement that does name
+// holder does not replace one that does not: the first received still stands,
+// as it does for every second agreement.
 func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen []string) ([]evidencebook.HeldRecord, string) {
 	firstLog := ChooseCounterpartyLog(held, sender, nil).Log
-	decides := map[string]bool{firstLog: true}
+	reads := map[string]map[string]BookRead{}
+	opening := map[string][]*AgreeBody{}
+	var first *AgreeBody
+	var at time.Time
 	for _, h := range held {
-		if h.SenderKey == sender && slices.Contains(ownSeen, h.Digest) {
-			decides[h.LogID] = true
-		}
-	}
-	// Of each such log, the first received of its first records: a fork's later
-	// one changes nothing, unless the holder's own records name it.
-	firsts := map[string]*AgreeBody{}
-	at := map[string]time.Time{}
-	var named []*AgreeBody
-	for _, h := range held {
-		if h.SenderKey != sender || h.Position != 1 {
+		if h.SenderKey != sender {
 			continue
 		}
 		b, err := VerifyBook(h.Record)
 		if err != nil {
 			continue
 		}
+		if b.RecordID == h.Digest {
+			if reads[h.LogID] == nil {
+				reads[h.LogID] = map[string]BookRead{}
+			}
+			reads[h.LogID][b.RecordID] = b
+		}
 		a, ok := asAgree(b.Record.Body)
-		if !ok || a.Kind != KindAgreement {
+		if !ok || a.Kind != KindAgreement || h.Position != 1 {
 			continue
 		}
-		if slices.Contains(ownSeen, h.Digest) {
-			named = append(named, &a)
-		}
-		if t, seen := at[h.LogID]; decides[h.LogID] && (!seen || h.ReceivedAt.Before(t)) {
-			firsts[h.LogID], at[h.LogID] = &a, h.ReceivedAt
+		opening[h.LogID] = append(opening[h.LogID], &a)
+		// A fork's later first record changes nothing here, unless the
+		// holder's records name its branch.
+		if h.LogID == firstLog && (first == nil || h.ReceivedAt.Before(at)) {
+			first, at = &a, h.ReceivedAt
 		}
 	}
 	// The first received gives the reason shown when it does not name holder.
-	agreements := []*AgreeBody{firsts[firstLog]}
-	for _, l := range slices.Sorted(maps.Keys(firsts)) {
-		agreements = append(agreements, firsts[l])
+	agreements := []*AgreeBody{first}
+	for _, logID := range slices.Sorted(maps.Keys(reads)) {
+		of := reads[logID]
+		dropUnlinked(of)
+		for _, seen := range ownSeen {
+			if _, ok := of[seen]; !ok {
+				continue
+			}
+			branch := branchTo(of, seen)
+			if branch == nil {
+				// Not traced to a first record: every one of that log decides.
+				agreements = append(agreements, opening[logID]...)
+				continue
+			}
+			if a, ok := asAgree(branch[0].Record.Body); ok {
+				agreements = append(agreements, &a)
+			}
+		}
 	}
 	why := ""
-	for _, a := range append(agreements, named...) {
+	for _, a := range agreements {
 		if a == nil || namesCounterparty(*a, holder) {
 			continue
 		}
