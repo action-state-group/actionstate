@@ -61,7 +61,8 @@ var familyOfRole = map[string]string{dealRoleBuyer: "asg/everyday", dealRoleSell
 // digests pin (of the role's own family when it pins one) and the newest of
 // that family. found is false when no digest is an embedded pack's: the
 // person's own rules are never offered another.
-func pinnedAndNewest(digests []string, role string) (pinned, newest pack.Pack, found bool, err error) {
+// An older pin names its pack in the command (--pack) and no digest.
+func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.Pack, found bool, err error) {
 	var all []pack.Pack
 	for _, e := range pack.Embedded() {
 		p, err := e.Load()
@@ -77,7 +78,7 @@ func pinnedAndNewest(digests []string, role string) (pinned, newest pack.Pack, f
 	}
 	own := familyOfRole[role]
 	for _, p := range all {
-		if !slices.Contains(digests, p.DefinitionDigest) {
+		if !slices.Contains(digests, p.DefinitionDigest) && (len(digests) > 0 || p.ID != named) {
 			continue
 		}
 		family, _ := packName(p.ID)
@@ -100,7 +101,7 @@ func pinnedAndNewest(digests []string, role string) (pinned, newest pack.Pack, f
 }
 
 // ruleDecision is what decides a rule's answer: two rules with the same value
-// decide alike.
+// decide alike. Its wording is no part of it.
 func ruleDecision(p pack.Pack, r pack.Rule) string {
 	var cited []string
 	for _, w := range p.Wickets {
@@ -108,7 +109,7 @@ func ruleDecision(p pack.Pack, r pack.Rule) string {
 			cited = append(cited, w.ID, w.Digest)
 		}
 	}
-	raw, _ := json.Marshal([]any{r.Statement, r.Check, r.Selector, r.DefaultDisposition, r.MissingFact, r.ForwardVerdict, cited})
+	raw, _ := json.Marshal([]any{r.Check, r.Selector, r.DefaultDisposition, r.MissingFact, r.ForwardVerdict, cited})
 	return string(raw)
 }
 
@@ -210,7 +211,11 @@ func rulesKindWords(w cli.Wording, role string) string {
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
 func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
-	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), role)
+	named := ""
+	if i := slices.Index(rules.Command, "--pack"); i >= 0 && i+1 < len(rules.Command) {
+		named = rules.Command[i+1]
+	}
+	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), named, role)
 	if err != nil || !found || next.ID == old.ID {
 		return nil, err
 	}
@@ -224,6 +229,11 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 			return nil, nil
 		}
 	}
+	changed := rulesThatDiffer(old, next, func(s string) string { return w.Line("say.rules_offer.removed", cli.V{"sentence": s}) })
+	// A version that only rewords its rules decides nothing differently.
+	if len(changed) == 0 {
+		return nil, nil
+	}
 	_, from := packName(old.ID)
 	kind := role
 	if family == familyOfRole[dealRoleBuyer] {
@@ -233,7 +243,7 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 	}
 	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
 	lines := []string{w.Line("say.rules_offer.intro", vals)}
-	for _, s := range rulesThatDiffer(old, next, func(s string) string { return w.Line("say.rules_offer.removed", cli.V{"sentence": s}) }) {
+	for _, s := range changed {
 		lines = append(lines, "- "+s)
 	}
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))

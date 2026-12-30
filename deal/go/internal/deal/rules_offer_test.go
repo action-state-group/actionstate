@@ -75,7 +75,7 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 func TestARuleOfferFollowsTheSidesPin(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
 	pin := buyerPin(t, "asg/everyday/0.3.12", "asg/everyday/0.3.13")
-	pin.Roles = map[string]cli.ProfileRulesRole{dealRoleSeller: {Pack: "asg/seller/0.1.5", DefinitionDigest: embedded(t, "asg/seller/0.1.5").DefinitionDigest}}
+	pin.Roles = map[string]cli.ProfileRulesRole{dealRoleSeller: {Pack: "asg/seller/0.1.3", DefinitionDigest: embedded(t, "asg/seller/0.1.3").DefinitionDigest}}
 	dir := t.TempDir()
 	buyer, err := pendingRulesOffer(w, dir, pin, dealRoleBuyer)
 	require.NoError(t, err)
@@ -84,7 +84,7 @@ func TestARuleOfferFollowsTheSidesPin(t *testing.T) {
 	seller, err := pendingRulesOffer(w, dir, pin, dealRoleSeller)
 	require.NoError(t, err)
 	require.NotNil(t, seller)
-	assert.Equal(t, "0.1.5", seller.From)
+	assert.Equal(t, "0.1.3", seller.From)
 	assert.Contains(t, seller.Say, "your selling rules")
 }
 
@@ -143,4 +143,22 @@ func TestARenamedRuleDecidesTheSame(t *testing.T) {
 	fewer.Rules = old.Rules[1:]
 	assert.Equal(t, []string{"gone: " + offerSentence(old.Rules[0])}, rulesThatDiffer(old, fewer, removed))
 	assert.Empty(t, rulesThatDiffer(old, renamed, removed))
+}
+
+// The setup page's older pin names its pack in the command, with no digest.
+func TestAnOlderPinThatNamesItsPackIsOfferedToo(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	pin := cli.ProfileRulesChecker{Command: []string{"/x/plugin", "check", "--pack", "asg/everyday/0.3.8"}}
+	offer, err := pendingRulesOffer(w, t.TempDir(), pin, dealRoleBuyer)
+	require.NoError(t, err)
+	require.NotNil(t, offer)
+	assert.Equal(t, "0.3.8", offer.From)
+}
+
+func TestAVersionThatOnlyRewordsItsRulesIsNotOffered(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	pin := cli.ProfileRulesChecker{DefinitionDigest: embedded(t, "asg/seller/0.1.5").DefinitionDigest}
+	offer, err := pendingRulesOffer(w, t.TempDir(), pin, dealRoleSeller)
+	require.NoError(t, err)
+	assert.Nil(t, offer)
 }

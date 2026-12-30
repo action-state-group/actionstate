@@ -333,8 +333,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   pauses as it would without it. Never pass it for a pick you made.
 - **Offer newer rules once.** When `deal check` returns `rules_offer` with a `say`, say it to the
   user as written, after the card. The program offers each version once. Only if they say yes, pin the
-  `pack` and `definition_digest` of `rules_offer.re_pin` in `rules-check.json` and run the last two
-  commands of [references/setup.md](references/setup.md) again; otherwise change nothing.
+  `pack` and `definition_digest` of `rules_offer.re_pin` the way the current rules were pinned (the same
+  file and the same commands, [references/setup.md](references/setup.md)), keeping the checker and the
+  other side's rules; otherwise change nothing.
 - **Name the earlier deal.** When `deal check` returns `rules_matched_deal`,
   say it to the user beside the card, as written. It is theirs alone: never
   send it to the other side.
