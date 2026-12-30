@@ -13,6 +13,7 @@ import (
 	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/require"
@@ -1386,19 +1387,39 @@ func TestPinnedV1Settle(t *testing.T) {
 		evsRet, err := h.buyer.session.v1Events(ctx, h.dealID)
 		require.NoError(t, err)
 		h.buyer.now = h.buyer.now.Add(1 * time.Minute)
-		admitDig := pg4Hex32("retail-admit-digest")
+		// A decision whose record digest is its own, as admit writes it.
+		at := h.buyer.now.UTC().Format(time.RFC3339)
+		output, err := json.Marshal(map[string]any{"admit": xdealv1.AdmitBody{Outcome: "GO", Tier: "standard", Rows: []string{"paid_as_agreed"}, Asks: []xdealv1.Ref{},
+			PackDigest: retailPacks["asg/admission_retail/1.0.0"], CardDigest: xdealv1.Some(strings.Repeat("b", 64)), Answers: []xdealv1.Ref{}, Nonce: pg4Hex32("retail-admit-nonce")}})
+		require.NoError(t, err)
+		decided, err := time.Parse(time.RFC3339, at)
+		require.NoError(t, err)
+		admitDig, err := admitRecordDigest(output, decided)
+		require.NoError(t, err)
+		// The inputs hold the buyer's limit of the deal's records then.
+		held, err := foldDeal(evsRet)
+		require.NoError(t, err)
+		inputs := json.RawMessage(`{}`)
+		if limit := held.intent.MaxTotalMinor; limit != nil {
+			bound := strings.ToUpper(held.boundCurrency())
+			scale, ok := dealprofile.AssetScale(bound)
+			require.True(t, ok, bound)
+			inputs, err = json.Marshal(retailWire{BuyerLimit: &retailLimit{Amount: minorDecimal(*limit, scale), Currency: bound}})
+			require.NoError(t, err)
+		}
 		_, err = h.buyer.session.storeV1(ctx, h.dealID, h.buyer.session.v1LocalStep(h.dealID, evsRet, dealEvent{
 			Kind: "admission",
 			Admission: &dealAdmission{
 				PackID:      "asg/admission_retail/1.0.0",
 				PackDigest:  retailPacks["asg/admission_retail/1.0.0"],
 				AdmitDigest: admitDig,
-				Inputs:      json.RawMessage(`{}`),
-				Output:      json.RawMessage(`{}`),
+				AdmitAt:     at,
+				Inputs:      inputs,
+				Output:      output,
 				Pack:        json.RawMessage(`{}`),
 				Shop:        []string{"kettle.example"},
 			},
-		}, h.buyer.now.UTC().Format(time.RFC3339), admitDig))
+		}, at, admitDig))
 		require.NoError(t, err)
 		_, _, retErr := runSettleDirect(h.buyer, settleIn{
 			dealID: h.dealID,
@@ -1459,7 +1480,11 @@ func TestPinnedV1Settle(t *testing.T) {
 			openingRaw,
 		)
 		require.NoError(t, oAnsErr)
-		chkAns, _ := pg4AddBuyerCheck(t, hAns, "pay", 4500, "USD", "ORD-CLEAN-1", false, "")
+		// A check and a send made before the reference refusals, so what the
+		// send sealed is what it holds.
+		refuseAccountReferences = false
+		t.Cleanup(func() { refuseAccountReferences = true })
+		chkAns, _ := pg4AddBuyerCheck(t, hAns, "pay", 4500, "USD", acctRef, false, "")
 		hAns.buyer.now = hAns.buyer.now.Add(1 * time.Minute)
 		_, _, openSendErr := runSettleDirect(hAns.buyer, settleIn{
 			dealID: hAns.dealID,
@@ -1468,11 +1493,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			ref:    paymentRefFlags{Type: "acp.order_id"},
 		}, map[string]string{"deal": hAns.dealID, "check": chkAns, "sent": "true", "payment-ref-type": "acp.order_id"})
 		require.NoError(t, openSendErr)
-		_, err := hAns.buyer.session.db.ExecContext(ctx,
-			`UPDATE deal_v1_sends SET ref_value=?, ref_json=? WHERE deal_id=? AND check_digest=?`,
-			acctRef, `{"type":"acp.order_id","value":"`+acctRef+`"}`, hAns.dealID, chkAns,
-		)
-		require.NoError(t, err)
+		refuseAccountReferences = true
 
 		dAns, err := hAns.buyer.session.v1DealOf(ctx, hAns.dealID)
 		require.NoError(t, err)
@@ -1583,8 +1604,12 @@ func TestPinnedV1Settle(t *testing.T) {
 		})
 
 		// (b) Pre-#743 open send row on the fee-bearing cancel check -> settleAnswered succeeds and writes exact AmountNotChecked note to stderr.
+		// Its step and "payment sent" record are stored as such a run left them.
 		var maxN int64
-		require.NoError(t, h.seller.session.db.QueryRowContext(ctx, `SELECT max(n) FROM deal_v1_events WHERE deal_id=?`, h.dealID).Scan(&maxN))
+		var prev string
+		require.NoError(t, h.seller.session.db.QueryRowContext(ctx, `SELECT n, record_digest FROM deal_v1_events WHERE deal_id=? ORDER BY n DESC LIMIT 1`, h.dealID).Scan(&maxN, &prev))
+		maxN++
+		storeSentStep(t, h.seller.session, h.dealID, maxN, prev, cancelDigest, "cancel", "ln.payment_hash", refHash, 4500)
 		_, err = h.seller.session.db.ExecContext(ctx,
 			`INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, ?, 4500, 'USD', 'ln.payment_hash', ?, ?, ?)`,
 			h.dealID, cancelDigest, maxN, refHash, `{"type":"ln.payment_hash","value":"`+refHash+`"}`, recRes.Digest,
