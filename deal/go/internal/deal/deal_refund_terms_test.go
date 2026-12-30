@@ -192,6 +192,8 @@ func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 		"a card number":           {terms: "Pay back to 4111 1111 1111 1111.", policy: kettlePolicy},
 		"their number run on":     {terms: "Call +1 212 555 0199. 7 days for returns.", policy: kettlePolicy, told: "212 555 0199"},
 		"a short code":            {terms: "Your refund code is 12 34 56 78.", policy: kettlePolicy},
+		"a code run on":           {terms: "Your refund code is 12 34 56 78. 30 days for returns.", policy: kettlePolicy},
+		"their number in slashes": {terms: "Call +1 212 555 0199 7 days a week.", policy: kettlePolicy, told: "212/555/0199"},
 		"their email":             {terms: "Write to ann@kettle.example.", policy: kettlePolicy, told: "ann@kettle.example"},
 	} {
 		t.Run(name, func(t *testing.T) {

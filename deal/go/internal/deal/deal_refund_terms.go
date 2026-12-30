@@ -28,10 +28,11 @@ import (
 const refundTermsCondition = "refund_terms"
 
 var (
-	termsLink  = regexp.MustCompile(`(?i)https?://[^\s\p{Z}"<>]+`)
-	termsEmail = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[A-Za-z0-9]`)
-	termsPhone = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
-	termsDate  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
+	termsLink         = regexp.MustCompile(`(?i)https?://[^\s\p{Z}"<>]+`)
+	termsEmail        = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*[A-Za-z0-9]`)
+	termsPhone        = regexp.MustCompile(`\+?\(?\d[\d\s().-]{6,}\d`)
+	termsCountryPhone = regexp.MustCompile(`\+\d[\d ()-]{8,20}\d`)
+	termsDate         = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 )
 
 // recipientLines are the values of every To, Cc and Delivered-To line of a
@@ -188,8 +189,12 @@ func standsWhole(text, value string) bool {
 // holds the last nine digits of a number written in own.
 func holdsNumberOf(run, own string) bool {
 	all := digitsOf(run)
-	return slices.ContainsFunc(termsPhone.FindAllString(own, -1), func(m string) bool {
+	// The whole of own, however its digits are set apart, and each number in it.
+	return slices.ContainsFunc(append(termsPhone.FindAllString(own, -1), own), func(m string) bool {
 		d := digitsOf(m)
+		if len(d) > 15 {
+			return false
+		}
 		if len(d) > 9 {
 			d = d[len(d)-9:]
 		}
@@ -334,13 +339,13 @@ func shopRefundTerms(payload []byte, events []sealedEvent, ev dealEvent) (cut []
 	return cut, true, own, err
 }
 
-// cutPhones is text without its phone numbers, which the copy's gate refuses
-// whoever's they are. It is used on sentences that hold none of the person's
-// own; a run that reads as a card number, or is too long for a phone, stays.
+// cutPhones is text without the phone numbers written with a country code.
+// The copy's gate refuses any phone number, so only that unmistakable form is
+// cut: digits written another way may be a code or a card number. It is used
+// on sentences that hold none of the person's own.
 func cutPhones(text string) string {
-	return termsPhone.ReplaceAllStringFunc(text, func(m string) string {
-		// Under ten digits may be a code the person was sent, not a phone.
-		if n := len(digitsOf(m)); termsDate.MatchString(m) || n < 10 || n > 15 || gateCardNumber([]byte(m)) {
+	return termsCountryPhone.ReplaceAllStringFunc(text, func(m string) string {
+		if n := len(digitsOf(m)); n < 10 || n > 15 || gateCardNumber([]byte(m)) {
 			return m
 		}
 		return "-"
