@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,11 +33,13 @@ type rulesOffered struct {
 // Taking it is the existing re-pin step and needs the person's yes; keeping the
 // old rules needs no step, since a version is offered once.
 type rulesOffer struct {
-	Role  string `json:"role,omitempty"`
-	From  string `json:"from,omitempty"`
-	To    string `json:"to,omitempty"`
-	Say   string `json:"say,omitempty"`
-	RePin *struct {
+	Role string `json:"role,omitempty"`
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Say  string `json:"say,omitempty"`
+	// FullList is every rule that decides differently, to say if asked.
+	FullList []string `json:"full_list,omitempty"`
+	RePin    *struct {
 		Pack             string `json:"pack"`
 		DefinitionDigest string `json:"definition_digest"`
 		Needs            string `json:"needs"`
@@ -222,6 +225,61 @@ func packFlag(command []string) (id string) {
 	return id
 }
 
+// offerLine is one plain sentence about what a version changes. AsksLess is a
+// change after which the person is asked about less: it is always said.
+type offerLine struct {
+	Key      string
+	AsksLess bool
+}
+
+// offerLines holds, for each version that has them, its sentences in the
+// wording pack. A version that asks less must have one (rules_offer_test.go).
+var offerLines = map[string][]offerLine{
+	"asg/everyday/0.4.0": {
+		{"say.rules_offer.everyday_040.repeating_bill", true},
+		{"say.rules_offer.everyday_040.gift_card", false},
+		{"say.rules_offer.everyday_040.subscription", false},
+	},
+	// The pack reaches this program with the deal side of actionstate#4005.
+	"asg/everyday/0.4.1": {
+		{"say.rules_offer.everyday_041.limits", true},
+		{"say.rules_offer.everyday_041.listed_twice", false},
+	},
+}
+
+// mainLineCount is how many sentences an offer says; one that asks less is said
+// past it.
+const mainLineCount = 3
+
+// mainLines picks the sentences of every version after from up to to: all
+// that ask less, then others, newest version first.
+func mainLines(lines map[string][]offerLine, family, from, to string) []string {
+	var versions []string
+	for id := range lines {
+		f, v := packName(id)
+		if f == family && newerVersion(v, from) && !newerVersion(v, to) {
+			versions = append(versions, v)
+		}
+	}
+	slices.SortFunc(versions, func(a, b string) int {
+		if newerVersion(a, b) {
+			return -1
+		}
+		return 1
+	})
+	var less, more []string
+	for _, v := range versions {
+		for _, l := range lines[family+"/"+v] {
+			if l.AsksLess {
+				less = append(less, l.Key)
+			} else {
+				more = append(more, l.Key)
+			}
+		}
+	}
+	return append(less, more[:min(len(more), max(0, mainLineCount-len(less)))]...)
+}
+
 // pendingRulesOffer is the offer to say now for this side, or nil: the pinned
 // pack is the newest or not one of ours, or this version was already offered.
 // It marks the offer as said.
@@ -255,15 +313,24 @@ func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker,
 	}
 	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
 	lines := []string{w.Line("say.rules_offer.intro", vals)}
-	for _, s := range changed {
-		lines = append(lines, "- "+s)
+	count := "say.rules_offer.count"
+	if len(changed) == 1 {
+		count = "say.rules_offer.count_one"
 	}
+	lines = append(lines, w.Line(count, cli.V{"n": strconv.Itoa(len(changed))}))
+	if main := mainLines(offerLines, family, from, to); len(main) > 0 {
+		lines[len(lines)-1] += " " + w.Line("say.rules_offer.main", nil)
+		for _, key := range main {
+			lines = append(lines, "- "+w.Line(key, nil))
+		}
+	}
+	lines = append(lines, w.Line("say.rules_offer.full", nil))
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))
 	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
 	if err = writeRulesOffers(dir, offers); err != nil {
 		return nil, err
 	}
-	offer := &rulesOffer{Role: role, From: from, To: to, Say: strings.Join(lines, "\n")}
+	offer := &rulesOffer{Role: role, From: from, To: to, Say: strings.Join(lines, "\n"), FullList: changed}
 	offer.RePin = &struct {
 		Pack             string `json:"pack"`
 		DefinitionDigest string `json:"definition_digest"`

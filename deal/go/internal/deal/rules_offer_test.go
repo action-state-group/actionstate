@@ -3,6 +3,7 @@ package deal
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,8 +50,14 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	require.NotNil(t, offer)
 	assert.Equal(t, "0.3.13", offer.From)
 	assert.Equal(t, "0.4.0", offer.To)
-	assert.Contains(t, offer.Say, "A newer version of your shopping rules is out: 0.4.0. You approved 0.3.13.")
-	assert.Contains(t, offer.Say, "- Flags a money transfer or a purchase sent over a watched rail")
+	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.0. You approved 0.3.13.\n"+
+		"8 rules change. The main ones:\n"+
+		"- I no longer ask about a possible double payment when an earlier one was recorded as repeating, like a monthly bill, and the next comes no more than 3 days early.\n"+
+		"- I ask before a purchase paid by gift card, crypto or person-to-person transfer, not only before a money transfer.\n"+
+		"- I ask before a purchase that sets up a repeating charge, if that charge is stated.\n"+
+		"Ask me for the full list.\n"+
+		"Do you want to use 0.4.0? Until you say yes, I keep using 0.3.13. I won't ask about 0.4.0 again.", offer.Say)
+	assert.Len(t, offer.FullList, 8)
 	assert.NotContains(t, offer.Say, "{")
 	assert.Equal(t, newest.ID, offer.RePin.Pack)
 	assert.Equal(t, newest.DefinitionDigest, offer.RePin.DefinitionDigest)
@@ -182,4 +189,96 @@ func TestARuleCheckedByASellerWicketIsListed(t *testing.T) {
 			assert.Contains(t, got, offerSentence(r))
 		}
 	}
+}
+
+// Someone who skips a version gets the lines of each since theirs: what asks
+// less first and never dropped, then others up to three.
+func TestTheMainLinesOfASkippedVersion(t *testing.T) {
+	assert.Equal(t, []string{
+		"say.rules_offer.everyday_041.limits", "say.rules_offer.everyday_040.repeating_bill",
+		"say.rules_offer.everyday_041.listed_twice",
+	}, mainLines(offerLines, "asg/everyday", "0.3.13", "0.4.1"))
+	four := map[string][]offerLine{"asg/x/2": {{"a", true}, {"b", true}, {"c", true}, {"d", true}, {"e", false}}}
+	assert.Equal(t, []string{"a", "b", "c", "d"}, mainLines(four, "asg/x", "1", "2"))
+	assert.Empty(t, mainLines(offerLines, "asg/seller", "0.1.3", "0.1.6"))
+}
+
+// loosened names what next asks about less than old, as far as the packs say
+// it: a higher amount limit, a rule gone, a rule that no longer asks.
+func loosened(t *testing.T, old, next pack.Pack) (out []string) {
+	t.Helper()
+	limits := func(p pack.Pack) map[string]int64 {
+		got := map[string]int64{}
+		w, ok := p.Wicket("caps")
+		if !ok {
+			return got
+		}
+		var c struct {
+			Window    map[string]int64 `yaml:"caps_minor"`
+			PerAction map[string]int64 `yaml:"per_action_minor"`
+		}
+		require.NoError(t, w.Config.Decode(&c))
+		for k, v := range c.Window {
+			got["window "+k] = v
+		}
+		for k, v := range c.PerAction {
+			got["per action "+k] = v
+		}
+		return got
+	}
+	was := limits(old)
+	for k, v := range limits(next) {
+		if before, ok := was[k]; ok && v > before {
+			out = append(out, "limit "+k)
+		}
+	}
+	now := map[string]pack.Rule{}
+	for _, r := range next.Rules {
+		now[ruleNumber(r.ID)] = r
+	}
+	for _, r := range old.Rules {
+		n, ok := now[ruleNumber(r.ID)]
+		if !ok {
+			out = append(out, "rule gone "+r.ID)
+		} else if r.DefaultDisposition == "ASK" && n.DefaultDisposition == "DO" {
+			out = append(out, "no longer asks "+r.ID)
+		}
+	}
+	return out
+}
+
+// Every everyday version after 0.3.13 has its lines, and one whose pack asks
+// less has a line that says so.
+func TestAVersionThatAsksLessSaysSo(t *testing.T) {
+	var all []pack.Pack
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		require.NoError(t, err)
+		if family, _ := packName(p.ID); family == "asg/everyday" {
+			all = append(all, p)
+		}
+	}
+	slices.SortFunc(all, func(a, b pack.Pack) int {
+		_, av := packName(a.ID)
+		_, bv := packName(b.ID)
+		if newerVersion(bv, av) {
+			return -1
+		}
+		return 1
+	})
+	for i, p := range all {
+		if _, v := packName(p.ID); !newerVersion(v, "0.3.13") {
+			continue
+		}
+		assert.NotEmpty(t, offerLines[p.ID], "%s has no lines for the offer", p.ID)
+		if less := loosened(t, all[i-1], p); len(less) > 0 {
+			assert.True(t, slices.ContainsFunc(offerLines[p.ID], func(l offerLine) bool { return l.AsksLess }),
+				"%s asks less (%v) and no line says so", p.ID, less)
+		}
+	}
+	// The check sees a raised limit and a removed rule.
+	old := embedded(t, "asg/everyday/0.4.0")
+	fewer := old
+	fewer.Rules = old.Rules[1:]
+	assert.NotEmpty(t, loosened(t, old, fewer))
 }
