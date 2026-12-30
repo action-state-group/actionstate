@@ -36,6 +36,10 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	// The same value as a member's and as free text: the text is read.
 	require(true, `{"action_id":"deal-aaaaaaaaaaaaa482/913","note":"deal-aaaaaaaaaaaaa482/913"}`)
 	require(true, `{"records":[{"capsule_id":"`+digest+`"}],"note":"`+digest+`"}`)
+	require(false, `{"chain":{"parent_capsule_id":"`+digest+`"}}`)
+	require(false, `{"root":"`+digest+`"}`)
+	// Two blanked keys stay two members: the first is still decoded and read.
+	require(true, `{"disclosures":{"`+strings.Repeat("a", 64)+`":"482\t913","`+strings.Repeat("b", 64)+`":""}}`)
 	require(false, `{"checkpoint":{"cose":"`+strings.Repeat("A", 100)+account+`"}}`)
 	require(false, `{"records":[{"signature":"`+strings.Repeat("a", 128)+account+`"}]}`)
 	// The same digest inside a longer text is read.

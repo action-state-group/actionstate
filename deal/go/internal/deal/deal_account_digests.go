@@ -22,6 +22,7 @@ var (
 // encodedMembers is parent.name of each such member; a list's items are
 // parent.name[], and name * is any member of parent.
 var encodedMembers = map[string]*regexp.Regexp{
+	".root":           encodedDigest, // a bundle's
 	"checkpoint.root": encodedDigest, "checkpoint.key_id": encodedDigest, "checkpoint.cose": encodedCose,
 	"deal_checkpoint.root": encodedDigest,
 	"records[].capsule_id": encodedDigest, "records[].key_id": encodedDigest, "records[].signature": encodedSignature,
@@ -35,7 +36,7 @@ var encodedMembers = map[string]*regexp.Regexp{
 	"materiality.digest": encodedDigest, "materiality.label_commitment": encodedDigest,
 	"ids.domain": encodedDigest, "ids.name": encodedDigest, "ids.payee": encodedDigest,
 	"materiality_openings[].nonce": encodedDigest, "materiality_openings[].step": encodedDigest,
-	"journey[].step": encodedDigest, "steps[].step": encodedDigest, "steps[].capsule_id": encodedDigest,
+	"journey[].step": encodedDigest, "chain.parent_capsule_id": encodedDigest, "steps[].step": encodedDigest, "steps[].capsule_id": encodedDigest,
 	"report.asked_step": encodedDigest, "asked_opening.nonce": encodedDigest, "agent_input.nonce": encodedDigest,
 	"counterparty_openings.key": encodedDigest, "x-deal-v0.sealed_report": encodedDigest,
 }
@@ -77,13 +78,21 @@ func blankEncoded(out []byte, base int, doc []byte) {
 	var open []level
 	dec := json.NewDecoder(bytes.NewReader(doc))
 	dec.UseNumber()
-	blank := func(value string) {
+	// A blanked key stays its map's own: its last bytes count in two
+	// characters that are no part of any number.
+	keys := 0
+	blank := func(value string, n int) {
 		end := int(dec.InputOffset()) - 1
 		start := end - len(value)
 		// A value written with escapes is not in an encoded form.
 		if start > 0 && string(doc[start:end]) == value {
 			for i := start; i < end; i++ {
 				out[base+i] = '~'
+			}
+			for i := end - 1; n > 0 && i >= start; i, n = i-1, n>>1 {
+				if n&1 == 1 {
+					out[base+i] = '^'
+				}
 			}
 		}
 	}
@@ -102,7 +111,8 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			if k, ok := tok.(string); ok && top.object && top.wantKey {
 				top.key, top.wantKey = k, false
 				if encodedKeys[top.name] && encodedDigest.MatchString(k) {
-					blank(k)
+					keys++
+					blank(k, keys)
 				}
 				continue
 			}
@@ -124,7 +134,7 @@ func blankEncoded(out []byte, base int, doc []byte) {
 				shape = encodedDealID
 			}
 			if shape != nil && shape.MatchString(t) {
-				blank(t)
+				blank(t, 0)
 			}
 		}
 	}
