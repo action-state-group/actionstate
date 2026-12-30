@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {
+  STATUS_FILTERS,
+  caseFilter,
   gateSubjectHistory,
   type ViewClaim,
   type ViewRegions,
@@ -4143,6 +4145,21 @@ export async function drawLines(
       }
     }
   }
+  // The Status filter hides every conversation of another status: a status
+  // none has would leave the list blank (actionstate#4141). Its line follows
+  // the views' L1, and the stylesheet shows it, after the list, while that
+  // filter is chosen.
+  if (model.conversations.length > 0)
+    for (const filter of STATUS_FILTERS) {
+      const has = model.conversations.some(
+        (c) => caseFilter(conversationStatus(c, model.gating)) === filter,
+      );
+      if (has) continue;
+      const none = el("p", "vs-none", w.t("lines.list.empty"));
+      none.dataset.filterNone = filter;
+      none.setAttribute("role", "status");
+      views.L1.after(none);
+    }
   // Same customer in this report (Outcomes frame 5), when the Result carries
   // the producer's slice; every count in it is of this report's
   // conversations. It is the By contact view's (capsule-viewer#801).
@@ -4218,12 +4235,16 @@ function linesViewSource(
       return claim === undefined ? [] : differingJudgmentLines(claim);
     },
     ruleRows: true,
-    cases: model.conversations.map((c) => ({
-      id: c.conversationId,
-      name: stripMarks(caseParts(c.conversationId, w).label),
-      status: conversationStatus(c, model.gating),
-      card: () => renderConversation(c, model, runInfo, w, caseSet),
-    })),
+    // In number order, so the By day and By contact groups list them so too
+    // (actionstate#4141).
+    cases: [...model.conversations]
+      .sort((a, b) => byCaseNumber(a.conversationId, b.conversationId))
+      .map((c) => ({
+        id: c.conversationId,
+        name: stripMarks(caseParts(c.conversationId, w).label),
+        status: conversationStatus(c, model.gating),
+        card: () => renderConversation(c, model, runInfo, w, caseSet),
+      })),
     // The By contact view's source (`contact.history`): the producer's
     // subject history where the slice groups it.
     ...(supplies.contact

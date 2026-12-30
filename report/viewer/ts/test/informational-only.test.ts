@@ -254,7 +254,7 @@ describe("a contract whose drawn rules are all must-have", () => {
     expect(root.querySelector(".rtier[data-requirement-tier]")).toBeNull();
     expect(root.querySelector("[data-requirement-tier]")).toBeNull();
     expect(root.querySelector('[data-footnote="resolved"]')?.textContent).toBe(
-      "² Met means every rule that applied was met, and at least one applied.",
+      "Met means every rule that applied was met, and at least one applied.",
     );
     expect(
       root.querySelector<HTMLElement>("[data-must-have-totals]")?.textContent,
