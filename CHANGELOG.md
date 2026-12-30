@@ -2814,6 +2814,14 @@ later share card made the same promise and the pay check could pass without aski
 
 - The x-deal-v1 readers (Go, Rust and Python) read an outside party's word: a journal `evidence` record that names a `role` (actionstate#3559; proposed profile text). Nothing writes it yet.
 
+- The deal plugin builds its pages with the viewer of this release (`report/viewer/go` v0.52.2).
+
+- The book and report pages are drawn with the viewer of this release (`report/viewer/go` v0.52.2).
+
+### Fixed: the share check reads every part of the email
+
+- The share check reads every part of the email.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
