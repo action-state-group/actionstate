@@ -146,13 +146,28 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	}
 	// A payment sent on this deal since the check, or before it and not said
 	// by it, takes the payments together over a per-order limit: it is named.
+	// The limit is the one in force now, which may be lower than the check's.
 	words, _ := cli.ActiveWording(s.p)
-	over, err := s.sentOverLimit(ctx, state, snap, events, orig.Rules, checkDigest)
+	limits, ask := orig.Rules, s.askOfAmount(ctx, events[si].CapsuleID, base)
+	if snap.Action == "pay" && len(perOrderFindings(orig.Rules)) > 0 && len(s.p.RulesChecker.Command) > 0 {
+		input, history, err := s.rulesInput(ctx, events[si].CapsuleID, base)
+		if err != nil {
+			return err
+		}
+		if current := runRulesChecker(ctx, s.p, dealRole(events), input, history, false); current.Status == "evaluated" {
+			limits = &current
+		}
+	}
+	over, err := s.sentOverLimit(ctx, state, snap, events, limits, checkDigest, ask)
+	if err != nil {
+		return err
+	}
+	then, err := s.sentOverLimit(ctx, state, snap, events, orig.Rules, checkDigest, nil)
 	if err != nil {
 		return err
 	}
 	verdict := now.Verdict
-	if over.unasked(orig) {
+	if over.unasked(orig) || over != nil && (then == nil || over.limit < then.limit) {
 		d := over.difference(words, nil)
 		added = append(added, d[0].Text)
 		if checkRank(verdict) < checkRank("pause") {

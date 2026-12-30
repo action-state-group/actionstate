@@ -355,3 +355,63 @@ func TestARetailRefundableCardRuleInBTCSaysWhatWasSent(t *testing.T) {
 		assert.Equal(t, c.reads, cov.changes, name)
 	}
 }
+
+// The rules' per-order limit is for the order too: a deposit on a $60 order
+// under a $50 limit asks, and so does the next payment, although neither
+// amount, nor the two together, is over it.
+func TestAnOrderOverThePackLimitAsksWhateverThePaymentIs(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 5000, 1000000)
+	for i, amount := range []int{1000, 2000} {
+		check := orderPayCheck(t, h.dealID, amount, fmt.Sprintf("b%d", i+3))
+		require.Equal(t, "pause", check["verdict"], "%v", check)
+		card := check["card"].(string)
+		assert.Contains(t, card, "it's over your $50 per-order limit")
+		assert.Contains(t, card, "$60 on this order, over your $50 per-order limit")
+		assert.NotContains(t, card, "comes to")
+		payOn(t, h.dealID, check) // the yes passes the send
+	}
+}
+
+// A limit lowered between the check and the send holds the deal's payments
+// together as it stands at the send.
+func TestALimitLoweredAfterTheCheckHoldsTheSend(t *testing.T) {
+	h := everydayBuyer(t)
+	pinEverydayLimits(t, 8000, 1000000)
+	payOn(t, h.dealID, orderPayCheck(t, h.dealID, 4000, "c6"))
+	second := orderPayCheck(t, h.dealID, 3000, "c7")
+	assert.Empty(t, overLimit(second))
+	sayYes(t, h.dealID, second)
+	pinEverydayLimits(t, 6000, 1000000)
+	err := v1Err(t, "settle", "--deal", h.dealID, "--check", second["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.Contains(t, err, "With this payment it comes to $70, over your $60 per-order limit.")
+	assert.Contains(t, err, "Nothing was sent")
+}
+
+// Whose the limit is, when only the payments together are over it: the
+// person's is theirs, the rules' own is the default.
+func TestTheLimitOverOnlyTogetherIsSaidAsWhoseItIs(t *testing.T) {
+	for whose, pin := range map[string]func(){
+		"your $60":        func() { pinEverydayLimits(t, 6000, 1000000) },
+		"the default $25": func() { pinChecker(t, map[string]any{"command": []string{everydayEngine(t), "guard", "check"}}) },
+	} {
+		h := everydayBuyer(t)
+		pin()
+		payOn(t, h.dealID, orderPayCheck(t, h.dealID, 2000, "d6"))
+		amount := map[string]int{"your $60": 4001, "the default $25": 1000}[whose]
+		assert.Contains(t, overLimit(orderPayCheck(t, h.dealID, amount, "d7")), ", over "+whose+" per-order limit.")
+	}
+}
+
+// Two failed payments are not said as one payment of their sum.
+func TestSeveralFailedPaymentsAreSaidAsSeveral(t *testing.T) {
+	h := limitedBuyer(t, "intent")
+	for i, amount := range []int{1000, 1500} {
+		check := orderPayCheck(t, h.dealID, amount, fmt.Sprintf("e%d", i+3))
+		payOn(t, h.dealID, check)
+		settleAs(t, h.dealID, check, "failed")
+	}
+	card := orderPayCheck(t, h.dealID, 4000, "e9")["card"].(string)
+	assert.Contains(t, card, "2 payments on this deal, $25 in total, were recorded as failed, but I can't be sure no money left, so they still count. With this payment it comes to $65, over your $60 per-order limit. Check that they did not go through before you pay again.")
+	assert.NotContains(t, card, "A payment of $25")
+}

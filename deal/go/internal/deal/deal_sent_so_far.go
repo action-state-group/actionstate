@@ -6,8 +6,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -108,16 +110,24 @@ func paymentAmount(terms dealTerms, snap dealSnapshot) *int64 {
 	return amount
 }
 
-// sentOver is a payment that, with what was already sent on its deal, is over
-// a per-order limit.
+// sentOver is a pay check over a per-order limit: with what was already sent
+// on its deal, or by the order's own total.
 type sentOver struct {
 	sent sentSoFar
-	// total is what was sent and this payment together.
-	total, limit int64
+	// total is what was sent and this payment together; order is the order's
+	// own total, 0 when the terms state none.
+	total, order, limit int64
 	// mine is that the person set the limit.
 	mine     bool
 	currency string
 }
+
+// together is whether the payments are over the limit, not only the order.
+func (o *sentOver) together() bool { return o.sent.total() > 0 && o.total > o.limit }
+
+// onOrder is the larger of the order's total and the payments together: what
+// the limit was compared with.
+func (o *sentOver) onOrder() int64 { return max(o.order, o.total) }
 
 // perOrderFindings are the rules' findings of a per-order limit, passed or
 // failed: the checker compares each payment alone.
@@ -135,11 +145,16 @@ func perOrderFindings(r *dealRules) []dealRulesFinding {
 }
 
 // sentOverLimit is the lowest per-order limit, the deal's own or the rules',
-// that the pay check's payment passes once what was already sent on the deal
-// is added; nil when nothing was sent or none is passed. The order's own total
-// is not added to: it is what is being paid off, and the check reads it
-// against the limit by itself.
-func (s *dealSession) sentOverLimit(ctx context.Context, state dealState, snap dealSnapshot, events []sealedEvent, rules *dealRules, exclude string) (*sentOver, error) {
+// that the pay check passes: the limit is compared with the larger of the
+// order's total and what was sent on the deal plus this payment (never their
+// sum, which would count a deposit twice). nil when none is passed, or when
+// only the payment's own amount or the order against the deal's own limit is
+// over, which the check and the rules say by themselves.
+//
+// The rules' checker compares each payment alone, and says who set a limit
+// only when it fails one. So ask, run over the step with the larger figure as
+// its amount, is what says whose the limit is; nil when that is not said.
+func (s *dealSession) sentOverLimit(ctx context.Context, state dealState, snap dealSnapshot, events []sealedEvent, rules *dealRules, exclude string, ask func(int64) ([]dealRulesFinding, error)) (*sentOver, error) {
 	if snap.Action != "pay" || dealRole(events) != dealRoleBuyer || len(events) == 0 {
 		return nil, nil
 	}
@@ -157,31 +172,83 @@ func (s *dealSession) sentOverLimit(ctx context.Context, state dealState, snap d
 		return nil, nil
 	}
 	sent, err := s.sentSoFar(ctx, events[0].Event.DealID, currency, exclude, events)
-	if err != nil || sent.total() == 0 {
+	if err != nil {
 		return nil, err
 	}
-	total := addCapped(sent.total(), *amount)
+	o := sentOver{sent: sent, total: addCapped(sent.total(), *amount), currency: currency}
+	if t, _ := orderTotal(terms.PriceMinor, terms.Quantity); t != nil {
+		o.order = *t
+	}
 	var over *sentOver
 	consider := func(limit int64, mine bool) {
-		if total > limit && (over == nil || limit < over.limit) {
-			over = &sentOver{sent: sent, total: total, limit: limit, mine: mine, currency: currency}
+		if over == nil || limit < over.limit {
+			c := o
+			c.limit, c.mine = limit, mine
+			over = &c
 		}
 	}
-	if m := state.intent.MaxTotalMinor; m != nil {
+	if m := state.intent.MaxTotalMinor; m != nil && sent.total() > 0 && o.total > *m {
 		consider(*m, true)
 	}
+	var probed []dealRulesFinding
 	for _, f := range findings {
-		if limit, ok := signedMinorAmount(f.Limit); ok {
-			consider(limit, personSet(f))
+		limit, ok := signedMinorAmount(f.Limit)
+		// With nothing sent, a payment over by itself is the rules' to say.
+		if !ok || o.onOrder() <= limit || sent.total() == 0 && (o.order <= limit || f.Verdict == "fail") {
+			continue
 		}
+		if f.Verdict != "fail" && ask != nil {
+			if probed == nil {
+				if probed, err = ask(o.onOrder()); err != nil {
+					return nil, err
+				}
+			}
+			i := slices.IndexFunc(probed, func(p dealRulesFinding) bool { return p.ID == f.ID && p.Verdict == "fail" })
+			if i < 0 {
+				continue
+			}
+			f = probed[i]
+		}
+		consider(limit, personSet(f))
 	}
 	return over, nil
+}
+
+// askOfAmount is the ask of sentOverLimit: the pinned checker's findings on
+// the step snapshot, read as one payment of the amount given.
+func (s *dealSession) askOfAmount(ctx context.Context, snapshot string, events []sealedEvent) func(int64) ([]dealRulesFinding, error) {
+	return func(amount int64) ([]dealRulesFinding, error) {
+		asked := slices.Clone(events)
+		i := slices.IndexFunc(asked, func(se sealedEvent) bool { return se.CapsuleID == snapshot && se.Event.Snapshot != nil })
+		if i < 0 {
+			return nil, fmt.Errorf("%w: the checked step %s is not held", cli.ErrConflict, snapshot)
+		}
+		sn := *asked[i].Event.Snapshot
+		sn.AmountMinor = &amount
+		if sn.AuthorizedMaxMinor != nil {
+			sn.AuthorizedMaxMinor = &amount
+		}
+		asked[i].Event.Snapshot = &sn
+		input, history, err := s.rulesInput(ctx, snapshot, asked)
+		if err != nil {
+			return nil, err
+		}
+		rules := runRulesChecker(ctx, s.p, dealRole(events), input, history, false)
+		if rules.Status != "evaluated" {
+			return nil, cli.InputError("your rules checker could not answer (" + rules.Reason + "), so the deal's payments together could not be held to your limit. Nothing was sent: run it again once the checker answers")
+		}
+		return perOrderFindings(&rules), nil
+	}
 }
 
 // line is the reason said for it, naming what was already sent; limits are
 // the ones it names, the per-order one first, and money says an amount.
 func (o *sentOver) line(w cli.Wording, limits []limitSaid, money func(int64) string) string {
 	v := limitValues(limits)
+	// The order alone is over: nothing sent is what takes it there.
+	if !o.together() {
+		return w.Line("card.why.over_limit", v)
+	}
 	v["sent"], v["total"] = money(o.sent.total()), money(o.total)
 	s := o.sent
 	switch {
@@ -189,8 +256,11 @@ func (o *sentOver) line(w cli.Wording, limits []limitSaid, money func(int64) str
 		return w.Line("card.why.over_limit_sent_pending", v)
 	case s.pending == 0 && s.failed == 0:
 		return w.Line("card.why.over_limit_sent_paid", v)
-	case s.pending == 0 && s.paid == 0:
+	case s.pending == 0 && s.paid == 0 && s.failedCount == 1:
 		return w.Line("card.why.over_limit_sent_failed", v)
+	case s.pending == 0 && s.paid == 0:
+		v["n"] = strconv.Itoa(s.failedCount)
+		return w.Line("card.why.over_limit_sent_failed.many", v)
 	}
 	line := w.Line("card.why.over_limit_sent_mixed", v)
 	if s.failedCount == 0 {
@@ -220,10 +290,14 @@ func (o *sentOver) difference(w cli.Wording, differences []dealDifference) []dea
 	return append(out, dealDifference{Question: "asked", Rule: "over_limit", Field: "amount_minor", Text: text, Seen: o.sent.seen})
 }
 
-// unasked is whether it counts a payment the check's own over_limit did not.
+// unasked is whether it counts a payment the check's own over_limit did not,
+// or, with none sent, whether the check raised no over_limit at all.
 func (o *sentOver) unasked(check *dealCheckResult) bool {
 	if o == nil {
 		return false
+	}
+	if len(o.sent.seen) == 0 {
+		return !slices.ContainsFunc(check.Differences, func(d dealDifference) bool { return d.Rule == "over_limit" })
 	}
 	var asked []string
 	for _, d := range check.Differences {

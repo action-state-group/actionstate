@@ -282,6 +282,7 @@
     "card.why.over_limit": "it's over {whose} {limit}",
     "card.why.over_limit_asked": "you asked for this one, but it's over {whose} {limit}",
     "card.why.over_limit_sent_failed": "A payment of {sent} on this deal was recorded as failed, but I can't be sure no money left, so it still counts. With this payment it comes to {total}, over {whose} {limit}. Check that it did not go through before you pay again.",
+    "card.why.over_limit_sent_failed.many": "{n} payments on this deal, {sent} in total, were recorded as failed, but I can't be sure no money left, so they still count. With this payment it comes to {total}, over {whose} {limit}. Check that they did not go through before you pay again.",
     "card.why.over_limit_sent_mixed": "Payments on this deal already come to {sent}. With this one it comes to {total}, over {whose} {limit}.",
     "card.why.over_limit_sent_paid": "You've already paid {sent} on this deal. With this payment it comes to {total}, over {whose} {limit}.",
     "card.why.over_limit_sent_pending": "I already sent {sent} on this deal, and it isn't confirmed yet. With this payment it comes to {total}, over {whose} {limit}.",

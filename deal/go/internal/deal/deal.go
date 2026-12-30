@@ -2980,7 +2980,7 @@ func dealCheckCommand() *cobra.Command {
 			}
 			// The deal's payments together are held to a per-order limit
 			// (actionstate#4386).
-			over, err := s.sentOverLimit(ctx, state, snap, events, &rules, "")
+			over, err := s.sentOverLimit(ctx, state, snap, events, &rules, "", s.askOfAmount(ctx, snapped.CapsuleID, events))
 			if err != nil {
 				return err
 			}

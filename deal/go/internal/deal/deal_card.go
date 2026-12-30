@@ -1663,7 +1663,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 		switch {
 		case state.sentOver != nil:
 			v := limitValues(append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...))
-			v["total"] = money(state.sentOver.total)
+			v["total"] = money(state.sentOver.onOrder())
 			parts = append(parts, w.Line("card.facts.over_sent", v))
 		case hasRule(r, "over_limit"):
 			over := append([]limitSaid{{limitPhrase(limitMoney(*m), perOrderKind), capMine}}, broken...)
