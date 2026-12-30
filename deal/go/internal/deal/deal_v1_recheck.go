@@ -84,6 +84,12 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if err := s.fingerprintState(ctx, dealID, base, &state); err != nil {
 		return err
 	}
+	// A yes given while the payment named no account covers the agreed one
+	// only: once a later record states another, the check runs again
+	// (actionstate#4287).
+	if accountNotCompared(state, snap) && statesAnotherAccount(events[ci+1:], state.agreed.Conditions[bankAccountCondition]) {
+		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account: run deal check again, show its card, and seal the user's answer to the new check. Nothing was sent")
+	}
 	// Judged as the check was: one that could not say who picked still cannot.
 	state.pickerUnknown = len(orig.Unattributed) > 0
 	now := evaluateDeal(state, snap)
@@ -266,4 +272,17 @@ func recheckRefusal(dealID, lead, verdict string, why []string) error {
 		msg += ": " + strings.Join(why, "; ")
 	}
 	return cli.InputError(msg + ". Nothing was sent. Run deal check --deal " + dealID + " again")
+}
+
+// statesAnotherAccount reports whether an event states a bank account other
+// than agreed, both as records hold them.
+func statesAnotherAccount(events []sealedEvent, agreed string) bool {
+	for _, se := range events {
+		for _, t := range eventTerms(se.Event) {
+			if named := strings.TrimSpace(t.Conditions[bankAccountCondition]); named != "" && !strings.EqualFold(named, agreed) {
+				return true
+			}
+		}
+	}
+	return false
 }

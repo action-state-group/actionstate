@@ -115,7 +115,9 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		check := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `""`))
 		require.Equal(t, "pause", check["verdict"])
 		ask := card(t, check)
-		assert.True(t, strings.HasPrefix(ask.Question, "I could not compare the bank account: this payment names none. Agreed for this order: ending 6819. Before you pay, check that the money goes to that account.\nPay $45"), ask.Question)
+		assert.True(t, strings.HasPrefix(ask.Question, "I could not compare the bank account: this payment names none. Agreed for this order: ending 6819. Before you pay, check that the money goes to that account.\nPay $45 to the agreed account, ending 6819?"), ask.Question)
+		assert.Equal(t, "hold", ask.Options[0].Choice)
+		assert.Equal(t, "Pay $45 to ending 6819", ask.Options[1].Label)
 		assert.NotContains(t, strings.Join(ask.Why, " "), "nothing was compared")
 
 		// The yes keeps the agreed account: another one still asks.
@@ -135,9 +137,17 @@ func TestAChangedAccountWithNoYes(t *testing.T) {
 	snap := dealSnapshot{Action: "pay", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "ending 7122"}}}
 	ask := cli.Ask{Question: "Pay?", Why: []string{"another reason"}}
 	sayAccount(cli.BuiltinWording(), state, snap, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Shop", "lamp", "$45", &ask)
-	assert.Equal(t, "The bank account is not the one agreed for this order.\nAgreed: ending 6819. Now: ending 7122.\nPay?", ask.Question)
+	assert.Equal(t, "The bank account is not the one agreed for this order.\nAgreed: ending 6819. Now: ending 7122.\nTo check the account, call Shop on a number you already had. Do not use a number from this invoice or from the message it came with.\nPay?", ask.Question)
 	assert.Empty(t, ask.Next)
 	assert.Equal(t, []string{"another reason"}, ask.Why)
+
+	// With no account named, nothing speaks of paying either.
+	state.intent.Asked = dealTerms{}
+	snap.Terms.Conditions[bankAccountCondition] = ""
+	snap.Recourse = &dealRecourse{Rail: "bank_transfer"}
+	ask = cli.Ask{Question: "I will not do it."}
+	sayAccount(cli.BuiltinWording(), state, snap, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Shop", "lamp", "$45", &ask)
+	assert.Equal(t, "I could not compare the bank account: this payment names none. Agreed for this order: ending 6819.\nI will not do it.", ask.Question)
 }
 
 // The call back is offered for a payment to another account, on the number
@@ -185,5 +195,43 @@ func TestWhetherAPaymentGoesToAnotherAccount(t *testing.T) {
 			snap.Terms = &terms
 		}
 		assert.Equal(t, c.other, evaluateDeal(state, snap).otherAccount, c.name)
+	}
+}
+
+// A yes given while the payment named no account covers the agreed one only.
+func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for _, c := range []struct {
+		name, later string
+		sends       bool
+	}{
+		{"nothing later", "", true},
+		{"the agreed account later", agreed, true},
+		{"another account later", "GB29NWBK60161331927122", false},
+		{"another account with the same ending later", "GB29NWBK99999999996819", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`)).dealID
+			pay := func(account string) map[string]any {
+				in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+				in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":"`+account+`"},`, 1)
+				return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+			}
+			check := pay("")
+			require.Equal(t, "pause", check["verdict"], "no standing permission passes it")
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+			if c.later != "" {
+				pay(c.later)
+			}
+			send := []string{"settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
+			if !c.sends {
+				assert.Contains(t, v1Err(t, send...), "named no bank account, and a later record of this deal states one")
+				return
+			}
+			dealRun(t, send...)
+			out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, send...)...)
+			require.Error(t, err, "the same check sends once")
+			assert.Contains(t, out, "send_in_flight")
+		})
 	}
 }

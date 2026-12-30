@@ -539,13 +539,23 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		same := w.Line("card.why.terms_not_compared", cli.V{"what": agreedWords(bankAccountCondition)})
 		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == same })
 	}
-	if a.none {
-		ask.Question = strings.Join(append(lines, ask.Question), "\n")
+	join := func(more ...string) { ask.Question = strings.Join(append(lines, more...), "\n") }
+	switch {
+	case !slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" }):
+		// No payment is offered, so no sentence speaks of paying: the call
+		// is to check the account.
+		if a.none {
+			lines = []string{w.Line("card.account.none.check", cli.V{"was": a.was})}
+			join(ask.Question)
+		} else {
+			join(w.Line("card.account.call.check", cli.V{"payee": payee}), ask.Question)
+		}
 		return
-	}
-	takesYes := slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
-	if !takesYes || amount == "" {
-		ask.Question = strings.Join(append(lines, ask.Question), "\n")
+	case amount == "":
+		join(ask.Question)
+		return
+	case a.none:
+		join(w.Line("card.account.question.agreed", cli.V{"amount": amount, "was": a.was}))
 		return
 	}
 	question := w.Line("card.account.question", cli.V{"amount": amount, "now": a.now})

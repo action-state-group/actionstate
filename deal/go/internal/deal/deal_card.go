@@ -2053,10 +2053,14 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 			}
 			label = w.Line(key, cli.V{"amount": amount})
 			// Never a bare "Pay {amount}" to an account that is not the agreed one.
-			if a, ok := state.cardAccount(snap, *r); ok && !a.none && amount != "" {
-				label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
-				if a.change == accountOtherEnding {
+			if a, ok := state.cardAccount(snap, *r); ok && amount != "" {
+				switch {
+				case a.none:
+					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.was})
+				case a.change == accountOtherEnding:
 					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
+				default:
+					label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
 				}
 			}
 			if state.open.Intent.PartyRole == dealRoleSeller {
