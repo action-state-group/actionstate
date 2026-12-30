@@ -14,10 +14,12 @@ This one is yours to run when Purchase step 11
 ([references/purchase.md](purchase.md#purchase)) sends you here.
 
 `deal settlement --deal ID` and `deal report --deal ID` read your book only
-up to its last checkpoint, and refuse a book with records after it. Run
-`deal tick --unless-scheduled`, then the report again. It never prints
+up to its last checkpoint, and refuse a book with records after it. When step
+11 sends you here, or that refusal is marked retryable, run
+`deal tick --unless-scheduled` once, then the report again. It never prints
 `not_due`: while the schedule runs it checkpoints your books on this computer
-and contacts no one.
+and contacts no one, except that a profile that joined a host has its host
+send right away. After any other refusal, or a second one, hold.
 
 `deal settlement --deal ID` gives each payment row's check on both sides'
 legs you hold. On a deal whose other side keeps no signed records, it says
