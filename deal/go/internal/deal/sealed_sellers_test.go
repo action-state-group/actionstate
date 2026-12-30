@@ -5,6 +5,7 @@ package deal
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -35,22 +36,36 @@ func payAgain(t *testing.T, deal string) string {
 	return err.Error()
 }
 
+const goneTail = "Until then your agent can't make any payments, because it can't tell whether one was already made. You can still pay yourself, but this check won't cover it."
+
+// A gone seller stops a payment to another seller, with no total set; a settle
+// and an answer on the gone seller's deal say the same.
 func TestAGoneSellerIsSaidForAPayment(t *testing.T) {
 	deal, _, kestrelDir := twoSellers(t)
+	var gone string
+	withSession(t, func(s *dealSession) {
+		st, err := s.namedSeller(t.Context(), "Kestrel")
+		require.NoError(t, err)
+		ids, err := st.v1DealIDs(t.Context())
+		require.NoError(t, err)
+		require.Len(t, ids, 1)
+		gone = ids[0]
+	})
 	require.NoError(t, os.RemoveAll(kestrelDir))
 	got := payAgain(t, deal)
 	assert.Contains(t, got, `The records of "Kestrel" are missing on this computer (`)
-	assert.Contains(t, got, "Until then your agent can't make payments to this seller")
+	assert.Contains(t, got, goneTail)
+	for _, args := range [][]string{
+		{"settle", "--deal", gone, "--check", strings.Repeat("a", 64), "--sent", "--payment-ref-type", "ln.payment_hash"},
+		{"note", "--deal", gone, "--kind", "approval", "--check", strings.Repeat("a", 64), "--choice", "proceed", "--said", "yes"},
+	} {
+		assert.Contains(t, v1Err(t, args...), goneTail, args[0])
+	}
 
 	_, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "an older copy could hide a payment.")
 	assert.NotContains(t, err.Error(), "Until then")
-}
-
-func TestAGoneSellerIsInTheTotal(t *testing.T) {
-	line := sellerGoneLine("A", "p", true, true)
-	assert.Equal(t, `The records of "A" are missing on this computer (p). If you moved that folder, put the same one back; an older copy could hide a payment. Until then your agent can't make payments to this seller, or any payment that counts toward a total that includes this seller.`, line)
 }
 
 // The list of sellers and a seller's folder both gone: the missing list is not
@@ -78,8 +93,10 @@ func TestALostListAndOnlySellerStopAPayment(t *testing.T) {
 }
 
 func TestAnUnreadableRecordKeyIsSaid(t *testing.T) {
-	const rest = ". Rename only that file and leave everything else in the folder: a new one is made the next time your agent records something for this seller."
-	const first = `The record key file for "A" can't be read on this computer (p). Until this is fixed, your agent can't do anything with this seller`
-	assert.Equal(t, first+rest, recordKeyUnreadableLine("A", "p", false))
-	assert.Equal(t, first+", or make payments that count toward a total that includes this seller"+rest, recordKeyUnreadableLine("A", "p", true))
+	assert.Equal(t, `The record key file for "A" can't be read on this computer (p). Until this is fixed, your agent can't make any payments. Rename only that file and leave everything else in the folder: a new one is made the next time your agent records something for this seller.`,
+		recordKeyUnreadableLine("A", "p"))
+	path := filepath.Join(t.TempDir(), "key.json")
+	assert.True(t, recordKeyReadable(path), "a missing file is made again")
+	require.NoError(t, os.WriteFile(path, []byte("{"), 0o600))
+	assert.False(t, recordKeyReadable(path))
 }

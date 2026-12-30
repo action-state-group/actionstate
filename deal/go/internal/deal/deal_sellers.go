@@ -131,7 +131,7 @@ func (s *dealSession) sellerProfile(c evidencebook.Counterparty, secret []byte) 
 		switch {
 		case err == nil:
 			if err := json.Unmarshal(raw, &doc); err != nil || doc.COSEKey == "" {
-				return cli.Profile{}, "", cli.InputError(recordKeyUnreadableLine(c.Label, filepath.Join(c.Dir, recordkey.File), s.root().totalsRead()))
+				return cli.Profile{}, "", cli.InputError(recordKeyUnreadableLine(c.Label, filepath.Join(c.Dir, recordkey.File)))
 			}
 			cose = doc.COSEKey
 		case !errors.Is(err, fs.ErrNotExist):
@@ -188,7 +188,7 @@ func (s *dealSession) sellerStore(ctx context.Context, c evidencebook.Counterpar
 				return nil, kerr
 			}
 			if _, err := os.Lstat(made); err == nil || known[id] != "" {
-				return nil, cli.InputError(sellerGoneLine(c.Label, p.Connection.Database, true, root.totalsRead()))
+				return nil, cli.InputError(sellerGoneLine(c.Label, p.Connection.Database, false))
 			}
 			if err = initSellerStore(ctx, p); err != nil {
 				return nil, err
@@ -280,7 +280,7 @@ func (s *dealSession) readableStores(ctx context.Context) (stores []*dealSession
 		return nil, nil, err
 	}
 	for _, label := range gone {
-		unread = append(unread, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), false, false))
+		unread = append(unread, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), false))
 	}
 	stores = []*dealSession{s.root()}
 	for _, c := range list {
@@ -305,31 +305,22 @@ func (s *dealSession) profileStores(ctx context.Context) ([]*dealSession, error)
 }
 
 // recordKeyUnreadableLine says a seller's record key file cannot be read.
-// totalled is that a running total covers this seller.
-func recordKeyUnreadableLine(label, path string, totalled bool) string {
-	line := fmt.Sprintf("The record key file for %q can't be read on this computer (%s). Until this is fixed, your agent can't do anything with this seller", label, path)
-	if totalled {
-		line += ", or make payments that count toward a total that includes this seller"
-	}
-	return line + ". Rename only that file and leave everything else in the folder: a new one is made the next time your agent records something for this seller."
+func recordKeyUnreadableLine(label, path string) string {
+	return fmt.Sprintf("The record key file for %q can't be read on this computer (%s). Until this is fixed, your agent can't make any payments. Rename only that file and leave everything else in the folder: a new one is made the next time your agent records something for this seller.", label, path)
 }
 
 // sellerGoneLine says a seller's records are gone. pay is that a payment is
-// asked for, totalled that a running total covers this seller.
-func sellerGoneLine(label, path string, pay, totalled bool) string {
+// asked for.
+func sellerGoneLine(label, path string, pay bool) string {
 	line := fmt.Sprintf("The records of %q are missing on this computer (%s). If you moved that folder, put the same one back; an older copy could hide a payment.", label, path)
-	if !pay {
-		return line
+	if pay {
+		line += " Until then your agent can't make any payments, because it can't tell whether one was already made. You can still pay yourself, but this check won't cover it."
 	}
-	line += " Until then your agent can't make payments to this seller"
-	if totalled {
-		line += ", or any payment that counts toward a total that includes this seller"
-	}
-	return line + "."
+	return line
 }
 
 // sellersPresent stops a payment while a seller's records are gone from this
-// computer.
+// computer, or their record key file cannot be read.
 func (s *dealSession) sellersPresent() error {
 	on, err := s.sellersOn()
 	if err != nil || !on {
@@ -349,24 +340,50 @@ func (s *dealSession) sellersPresent() error {
 	if err != nil {
 		return err
 	}
-	totalled := s.root().totalsRead()
 	var lines []string
 	for _, label := range gone {
-		lines = append(lines, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), true, totalled))
+		lines = append(lines, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), true))
 	}
 	for _, c := range list {
 		if _, err := os.Stat(c.ShelfPath()); !errors.Is(err, fs.ErrNotExist) {
+			if path := filepath.Join(c.Dir, recordkey.File); len(s.root().p.TrustedCOSEKeys) > 0 && !recordKeyReadable(path) {
+				lines = append(lines, recordKeyUnreadableLine(c.Label, path))
+			}
 			continue
 		}
 		_, merr := os.Lstat(filepath.Join(c.Dir, sellerStoreMade))
 		if merr == nil || made[hex.EncodeToString(c.Index)] != "" {
-			lines = append(lines, sellerGoneLine(c.Label, c.ShelfPath(), true, totalled))
+			lines = append(lines, sellerGoneLine(c.Label, c.ShelfPath(), true))
 		}
 	}
 	if len(lines) > 0 {
 		return cli.InputError(strings.Join(lines, " "))
 	}
 	return nil
+}
+
+// recordKeyReadable is whether the record key file holds a key, or is not
+// there: a missing one is made again.
+func recordKeyReadable(path string) bool {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	var doc recordkey.Doc
+	return err == nil && json.Unmarshal(raw, &doc) == nil && doc.COSEKey != ""
+}
+
+// asForPayment is err, said as a check says it for a settle or an answer on a
+// deal whose store cannot be reached.
+func (s *dealSession) asForPayment(c *cobra.Command, err error) error {
+	kind, _ := c.Flags().GetString("kind")
+	if c.Name() != "settle" && !(c.Name() == "note" && kind == "approval") {
+		return err
+	}
+	if gone := s.sellersPresent(); gone != nil {
+		return gone
+	}
+	return err
 }
 
 // unreadSellers is the refusal that names the sellers whose records cannot be
@@ -505,7 +522,7 @@ func (s *dealSession) namedSeller(ctx context.Context, name string) (*dealSessio
 			return nil, gerr
 		}
 		if slices.Contains(gone, name) {
-			return nil, cli.InputError(sellerGoneLine(name, filepath.Join(s.root().storeDir(), sellersDir), true, s.root().totalsRead()))
+			return nil, cli.InputError(sellerGoneLine(name, filepath.Join(s.root().storeDir(), sellersDir), true))
 		}
 		return nil, nil
 	}

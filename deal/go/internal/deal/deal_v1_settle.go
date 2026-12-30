@@ -384,7 +384,7 @@ func dealSettleCommand() *cobra.Command {
 				return cli.InputError("--history goes with --sent: the payment is checked again there against the History its check read")
 			}
 			v1ReceiveContext(c)
-			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+			return runDealFor(c, false, in.sent, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				return s.settle(ctx, c, in)
 			})
 		},

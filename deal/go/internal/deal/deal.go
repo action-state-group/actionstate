@@ -1121,7 +1121,7 @@ func runDealFor(c *cobra.Command, needDeal, pay bool, fn func(ctx context.Contex
 	}
 	if needDeal {
 		if s, err = home.storeOfDeal(ctx, dealID); err != nil {
-			return err
+			return home.asForPayment(c, err)
 		}
 	} else if on, oerr := home.sellersOn(); oerr != nil {
 		return oerr
@@ -1129,7 +1129,7 @@ func runDealFor(c *cobra.Command, needDeal, pay bool, fn func(ctx context.Contex
 		// A command that names a deal or an offer works in its store.
 		if id, _ := c.Flags().GetString("deal"); id != "" {
 			if s, err = home.storeOfDeal(ctx, id); err != nil {
-				return err
+				return home.asForPayment(c, err)
 			}
 		} else if args := c.Flags().Args(); len(args) > 0 && c.Name() != "fetch" { // deal shop fetch names an address
 			if s, err = home.storeOfOffer(ctx, args[0]); err != nil {
@@ -1938,7 +1938,9 @@ func dealNoteCommand() *cobra.Command {
 		if ev.Approval != nil {
 			v1ReceiveContext(c)
 		}
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		asked, _ := c.Flags().GetString("kind")
+		choice, _ := c.Flags().GetString("choice")
+		return runDealFor(c, true, asked == "approval" && choice == "proceed", func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			if act.Posting != nil {
 				return cli.InputError(saleStepsRetired)
 			}
