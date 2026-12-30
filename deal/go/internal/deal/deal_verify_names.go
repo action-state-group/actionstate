@@ -10,6 +10,7 @@ package deal
 import (
 	"crypto/sha256"
 	"fmt"
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"time"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -100,6 +101,22 @@ func CadenceChainOf(b map[string]interface{}) map[string]interface{} {
 		}
 	}
 	return nil
+}
+
+// cadenceChainKind is the extension kind CadenceChainOf reads its chain from,
+// for a chain under this profile's own names; "" for none, and for the neutral
+// parent-log witness, which the core reads itself.
+func cadenceChainKind(b map[string]interface{}) string { //nolint:antislop // the bundle as the core decodes it
+	ext, _ := b["extensions"].(map[string]interface{})
+	if _, neutral := ext[aacbundle.ParentLogWitnessKind].(map[string]interface{}); neutral {
+		return ""
+	}
+	for _, name := range append([]string{DealCadenceExtension}, earlierCadenceExtensions...) {
+		if _, ok := ext[name].(map[string]interface{}); ok {
+			return name
+		}
+	}
+	return ""
 }
 
 type DealCadenceConfig struct {

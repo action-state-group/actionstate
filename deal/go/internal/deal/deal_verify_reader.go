@@ -79,7 +79,16 @@ type dealReader struct {
 	// for an x-deal-v0 copy's countersign member
 	// (deal_v0_countersign_report.go); nil when no directory was given.
 	countersign *countersignInput
+	// tells has each entry say what its check read (checked_parts,
+	// unchecked_parts). `deal verify` sets it when `verify --bundle` handed it
+	// the file, which reads them; anyone else, a page among them, gets the
+	// report without them.
+	tells bool
 }
+
+// handedByCoreEnv is set by `capsulectl verify --bundle` for the plugin it
+// hands a file to (actionstate#4118).
+const handedByCoreEnv = "CAPSULECTL_VERIFY_FORWARDED"
 
 // countersignInput is what the countersign member is computed with.
 type countersignInput struct {
@@ -116,7 +125,99 @@ func (r *dealReader) Witnesses(ctx *cli.ExtensionContext) (aacbundle.ClaimResult
 	return claim, receipts, anchored
 }
 
-func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) {
+// Read is the plugin's entry for one extension, saying what else of the bundle
+// its check read (checked_parts, actionstate#4118), so that `verify --bundle`
+// can tell a part that was checked from one no one looked at.
+func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires
+	entry, claims, ok := r.read(ctx, kind)
+	if ok && r.tells {
+		entry[checkedPartsMember] = r.checkedParts(ctx.Value, entry)
+		if kind == DealSaleExtension || kind == HistorySelectionExtension {
+			entry[uncheckedPartsMember] = nestedUnchecked(ctx.Value, kind, ctx.Directory, r.keys...)
+		}
+	}
+	return entry, claims, ok
+}
+
+// checkedParts are the kinds of other parts of the bundle a passing entry's
+// check verified against something signed; empty for none.
+func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string]any) []string { //nolint:antislop // the decoded bundle and the entry as the reader returns it
+	parts := []string{}
+	if entry["status"] != "pass" {
+		return parts
+	}
+	switch entry["kind"] {
+	case DealProfile, DealProfileV1:
+		if entry["counterparty_half"] != nil {
+			parts = append(parts, xdealv1.CounterpartyHalfExtension)
+		}
+	case DealSaleExtension:
+		// The sale's threads in the deal section are matched with its records.
+		parts = append(parts, DealProfile)
+	default:
+		return parts
+	}
+	// A seller's mark is an empty object: it holds nothing to verify.
+	exts, _ := value["extensions"].(map[string]interface{})
+	if mark, ok := exts[dealSellerExtension].(map[string]interface{}); ok && len(mark) == 0 {
+		parts = append(parts, dealSellerExtension)
+	}
+	// A cadence chain not yet witnessed asserts nothing to verify. A witnessed
+	// one has its structure verified against the deal checkpoint unless its
+	// claim failed or had no checkpoint; receipts no directory checks stay the
+	// witness claim's to say, as for the core's own witness.
+	if kind := cadenceChainKind(value); kind != "" && r.cadenceAccountedFor(CadenceChainOf(value)) {
+		parts = append(parts, kind)
+	}
+	return parts
+}
+
+// cadenceAccountedFor says whether a cadence chain leaves nothing unverified:
+// one of the states written before a witness holds anything, carrying only the
+// members written for that state, or a witnessed chain whose structure was
+// verified. Any other state, "unverified" (a check that failed) among them, or
+// none, does not.
+func (r *dealReader) cadenceAccountedFor(chain map[string]interface{}) bool { //nolint:antislop // the chain as the bundle carries it
+	if chain["state"] == "witnessed" {
+		return r.cadence.Status == witness.StatusPass ||
+			r.cadence.Status == "withheld" && !slices.Contains(r.cadence.Findings, "checkpoint_unverified")
+	}
+	return onlyUnwitnessed(chain)
+}
+
+// onlyUnwitnessed says whether chain is a state that claims no witnessing and
+// holds nothing but its members, each of the type written there.
+func onlyUnwitnessed(chain map[string]interface{}) bool { //nolint:antislop // the chain as the bundle carries it
+	var texts []string
+	var number string
+	switch chain["state"] {
+	case "not_configured", "not_carried":
+	case "scheduled":
+		texts = []string{"cadence", "due"}
+	case "pending":
+		texts, number = []string{"cadence", "reason", "text"}, "tick"
+	default:
+		return false
+	}
+	for member, value := range chain {
+		switch {
+		case member == "state":
+		case number != "" && member == number:
+			if _, ok := value.(json.Number); !ok {
+				return false
+			}
+		case slices.Contains(texts, member):
+			if _, ok := value.(string); !ok {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires
 	switch kind {
 	case evidencebook.ExtensionPayloads:
 		entry, claims := payloadsEntry(ctx.Value)
@@ -200,10 +301,18 @@ func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any
 	// that has lost both sections is its steps only: it shows no report text,
 	// and nothing here can tell it from a book's own bundle, so it is judged
 	// as one (a stated limit).
+	if r.tells {
+		for _, entry := range entries {
+			entry[checkedPartsMember] = []string{}
+		}
+	}
 	if r.dealSeen {
 		return entries, claims
 	}
 	if entry := DealReportEntry(ctx.Value, ctx.Result); entry["status"] == "fail" {
+		if r.tells {
+			entry[checkedPartsMember] = []string{}
+		}
 		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
 	return entries, claims
@@ -345,7 +454,7 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			}
 			var cardSay string
 			reader := func() cli.ExtensionReader {
-				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice, cardSay: &cardSay}
+				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice, cardSay: &cardSay, tells: os.Getenv(handedByCoreEnv) != ""}
 			}
 			// The core's sentence for the outcome, as `verify --bundle` ends with.
 			// This RunE replaces the core's, so its narration is added here.
