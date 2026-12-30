@@ -481,10 +481,17 @@ def demo_ports() -> list[int]:
 
 def _listeners() -> dict[int, int]:
     """``{pid: port}`` for whatever listens on the demo's ports, ours or not."""
+    ports = demo_ports()
+    heard = []  # (pid, port): one lsof for every port, since each call costs a good part of a second (actionstate#4347)
+    for pid, _, name in _lsof("-nP", *("-iTCP:%d" % port for port in ports), "-sTCP:LISTEN"):
+        port = name.rpartition(":")[2]
+        if not (port.isdigit() and int(port) in ports):
+            raise ResetRefused(f"lsof listed pid {pid} on the stage's ports but not which one ({name or 'no name'}). Run reset "
+                               "again; if it keeps failing, stop stage.py and desktop_server.py yourself.")
+        heard.append((pid, int(port)))
     out = {}
-    for port in demo_ports():
-        for pid, _, _ in _lsof("-iTCP:%d" % port, "-sTCP:LISTEN"):
-            out.setdefault(pid, port)
+    for pid, port in sorted(heard, key=lambda h: ports.index(h[1])):
+        out.setdefault(pid, port)
     return out
 
 
