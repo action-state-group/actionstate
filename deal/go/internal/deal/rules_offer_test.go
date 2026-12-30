@@ -1,117 +1,146 @@
 package deal
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/engine/go/pack"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// pinRulesAt writes an adapter inner pin whose buyer role names the embedded
-// pack id at its own digest (or at digest, when given), and returns the
-// adapter pin's command.
-func pinRulesAt(t *testing.T, dir, id, digest string) []string {
+func embedded(t *testing.T, id string) pack.Pack {
 	t.Helper()
-	if digest == "" {
-		p, _, found, err := embeddedRules(id)
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
 		require.NoError(t, err)
-		require.True(t, found, id)
-		digest = p.DefinitionDigest
+		if p.ID == id {
+			return p
+		}
 	}
-	file := filepath.Join(dir, "rules-check.json")
-	raw, err := json.Marshal(map[string]any{
-		"command": []string{"/x/checker"}, "sha256": strings.Repeat("a", 64), "definition_digest": digest,
-		"roles": map[string]any{dealRoleBuyer: map[string]any{"pack": id, "definition_digest": digest}},
-	})
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(file, raw, 0o600))
-	return []string{"/x/capsulectl-deal", checkAdapterName, "--inner-pin", file, "--inner-pin-sha256", fileSHA(t, file)}
+	t.Fatalf("%s is not embedded", id)
+	return pack.Pack{}
+}
+
+// buyerPin pins the buyer's side at the digests of the embedded packs.
+func buyerPin(t *testing.T, ids ...string) cli.ProfileRulesChecker {
+	t.Helper()
+	var digests []string
+	for _, id := range ids {
+		digests = append(digests, embedded(t, id).DefinitionDigest)
+	}
+	if len(digests) == 1 {
+		return cli.ProfileRulesChecker{DefinitionDigest: digests[0]}
+	}
+	return cli.ProfileRulesChecker{DefinitionDigests: digests}
 }
 
 func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
-	_, newest, _, err := embeddedRules("asg/everyday/0.3.13")
-	require.NoError(t, err)
-	dir := t.TempDir()
-	command := pinRulesAt(t, dir, "asg/everyday/0.3.13", "")
-	before, err := os.ReadFile(command[3])
-	require.NoError(t, err)
+	newest := embedded(t, "asg/everyday/0.4.0")
+	dir, pin := t.TempDir(), buyerPin(t, "asg/everyday/0.3.13")
+	before := pin
 
-	offer, err := pendingRulesOffer(w, command, dealRoleBuyer)
+	offer, err := pendingRulesOffer(w, dir, pin, dealRoleBuyer)
 	require.NoError(t, err)
 	require.NotNil(t, offer)
-	_, to := packName(newest.ID)
 	assert.Equal(t, "0.3.13", offer.From)
-	assert.Equal(t, to, offer.To)
-	assert.Contains(t, offer.Say, "A newer version of your shopping rules is out: "+to+". You approved 0.3.13.")
+	assert.Equal(t, "0.4.0", offer.To)
+	assert.Contains(t, offer.Say, "A newer version of your shopping rules is out: 0.4.0. You approved 0.3.13.")
 	assert.Contains(t, offer.Say, "- Flags a money transfer or a purchase sent over a watched rail")
 	assert.NotContains(t, offer.Say, "{")
 	assert.Equal(t, newest.ID, offer.RePin.Pack)
 	assert.Equal(t, newest.DefinitionDigest, offer.RePin.DefinitionDigest)
 	assert.Equal(t, "the person's yes", offer.RePin.Needs)
+	assert.Equal(t, before, pin, "an offer moves no pin")
 
-	// Keeping: no step, and the same version is not offered again.
-	again, err := pendingRulesOffer(w, command, dealRoleBuyer)
-	require.NoError(t, err)
-	assert.Nil(t, again)
-	after, err := os.ReadFile(command[3])
-	require.NoError(t, err)
-	assert.Equal(t, before, after, "an offer moves no pin")
+	// Keeping: no step, and the same version is not offered again, to either side.
+	for _, role := range []string{dealRoleBuyer, dealRoleSeller} {
+		again, err := pendingRulesOffer(w, dir, pin, role)
+		require.NoError(t, err)
+		assert.Nil(t, again, role)
+	}
 
 	// Taking: the person's re-pin, after which there is nothing to offer.
-	taken, err := pendingRulesOffer(w, pinRulesAt(t, dir, newest.ID, ""), dealRoleBuyer)
+	taken, err := pendingRulesOffer(w, t.TempDir(), buyerPin(t, newest.ID), dealRoleBuyer)
 	require.NoError(t, err)
 	assert.Nil(t, taken)
+}
+
+// Each side is offered its own rules; a role with its own pin is read there,
+// and a pin of several digests by the newest of them.
+func TestARuleOfferFollowsTheSidesPin(t *testing.T) {
+	w, _ := cli.ActiveWording(cli.Profile{})
+	pin := buyerPin(t, "asg/everyday/0.3.12", "asg/everyday/0.3.13")
+	pin.Roles = map[string]cli.ProfileRulesRole{dealRoleSeller: {Pack: "asg/seller/0.1.5", DefinitionDigest: embedded(t, "asg/seller/0.1.5").DefinitionDigest}}
+	dir := t.TempDir()
+	buyer, err := pendingRulesOffer(w, dir, pin, dealRoleBuyer)
+	require.NoError(t, err)
+	require.NotNil(t, buyer)
+	assert.Equal(t, "0.3.13", buyer.From)
+	seller, err := pendingRulesOffer(w, dir, pin, dealRoleSeller)
+	require.NoError(t, err)
+	require.NotNil(t, seller)
+	assert.Equal(t, "0.1.5", seller.From)
+	assert.Contains(t, seller.Say, "your selling rules")
 }
 
 func TestAStillNewerRuleVersionIsOfferedAgain(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
 	dir := t.TempDir()
-	command := pinRulesAt(t, dir, "asg/everyday/0.3.13", "")
-	require.NoError(t, writeRulesOffers(command[3], map[string]rulesOffered{dealRoleBuyer: {Offered: "asg/everyday/0.3.13"}}))
-	offer, err := pendingRulesOffer(w, command, dealRoleBuyer)
+	require.NoError(t, writeRulesOffers(dir, map[string]rulesOffered{"asg/everyday": {Offered: "asg/everyday/0.3.13"}}))
+	offer, err := pendingRulesOffer(w, dir, buyerPin(t, "asg/everyday/0.3.13"), dealRoleBuyer)
 	require.NoError(t, err)
 	require.NotNil(t, offer)
 }
 
-func TestNoRuleOffer(t *testing.T) {
+func TestNoRuleOfferForRulesThatAreNotOurs(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
-	for name, command := range map[string][]string{
-		"not the adapter":            {"/x/plugin", "check"},
-		"a digest not of that pack":  pinRulesAt(t, t.TempDir(), "asg/everyday/0.3.13", strings.Repeat("b", 64)),
-		"a pack not embedded":        pinRulesAt(t, t.TempDir(), "acme/own/1.0.0", strings.Repeat("b", 64)),
-		"a side with no pinned pack": pinRulesAt(t, t.TempDir(), "asg/everyday/0.3.13", ""),
+	for name, pin := range map[string]cli.ProfileRulesChecker{
+		"the person's own digest": {DefinitionDigest: strings.Repeat("b", 64)},
+		"no digest":               {},
 	} {
-		role := dealRoleBuyer
-		if name == "a side with no pinned pack" {
-			role = dealRoleSeller
-		}
-		offer, err := pendingRulesOffer(w, command, role)
+		offer, err := pendingRulesOffer(w, t.TempDir(), pin, dealRoleBuyer)
 		require.NoError(t, err, name)
 		assert.Nil(t, offer, name)
 	}
 }
 
-func TestARuleOfferThatCannotBeReadSaysSo(t *testing.T) {
+func TestTheOffersLocalStateNeverStopsACheck(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
-	command := pinRulesAt(t, t.TempDir(), "asg/everyday/0.3.13", "")
-	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(command[3]), rulesOfferFile), []byte("{"), 0o600))
-	offer := offeredRules(w, &checkContract{pin: cli.ProfileRulesChecker{Command: command}}, dealRoleBuyer)
+	dir := t.TempDir()
+	p := cli.Profile{RulesChecker: buyerPin(t, "asg/everyday/0.3.13")}
+	p.Connection.Database = filepath.Join(dir, "deal.db")
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, rulesOfferFile), []byte("null"), 0o600))
+	offer := offeredRules(w, p, dealRoleBuyer)
+	require.NotNil(t, offer)
+	assert.NotEmpty(t, offer.Say)
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, rulesOfferFile), []byte("{"), 0o600))
+	offer = offeredRules(w, p, dealRoleBuyer)
 	require.NotNil(t, offer)
 	assert.NotEmpty(t, offer.Unavailable)
 	assert.Empty(t, offer.Say)
 }
 
-func TestRulesThatDifferOfEverydayVersions(t *testing.T) {
-	old, next, _, err := embeddedRules("asg/everyday/0.3.13")
-	require.NoError(t, err)
-	got := rulesThatDiffer(old, next, func(s string) string { return "gone: " + s })
-	t.Log(next.ID, len(got), strings.Join(got, "\n"))
-	assert.NotEmpty(t, got)
-	assert.Less(t, len(got), len(next.Rules))
+func TestARenamedRuleDecidesTheSame(t *testing.T) {
+	removed := func(s string) string { return "gone: " + s }
+	old, next := embedded(t, "asg/everyday/0.3.12"), embedded(t, "asg/everyday/0.4.0")
+	got := rulesThatDiffer(old, next, removed)
+	require.NotEmpty(t, got)
+	for _, line := range got {
+		assert.NotContains(t, line, "gone: ")
+	}
+	renamed := old
+	renamed.Rules = append([]pack.Rule(nil), old.Rules...)
+	renamed.Rules[0].ID += "-renamed"
+	// One rule gone is said as gone.
+	fewer := old
+	fewer.Rules = old.Rules[1:]
+	assert.Equal(t, []string{"gone: " + offerSentence(old.Rules[0])}, rulesThatDiffer(old, fewer, removed))
+	assert.Empty(t, rulesThatDiffer(old, renamed, removed))
 }

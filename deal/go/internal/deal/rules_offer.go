@@ -1,8 +1,9 @@
 package deal
 
 // A newer version of the rules a person pinned is offered once and never taken
-// without their answer (actionstate#4234). The pin is the adapter's inner pin
-// file (check_plugin.go); the newer version is the newest this program embeds.
+// without their answer (actionstate#4234). The pin is the rules checker the
+// session checks with (a check plugin's inner pin, or the profile's own); the
+// newer version is the newest this program embeds.
 
 import (
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,8 +19,8 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// rulesOfferFile holds, beside the inner pin, what was offered and answered
-// for each role: local state, never a record.
+// rulesOfferFile holds, beside the profile's store, what was offered of each
+// rules family: local state, never a record.
 const rulesOfferFile = "rules-offer.json"
 
 type rulesOffered struct {
@@ -52,28 +54,49 @@ func packName(id string) (family, version string) {
 	return id[:i], id[i+1:]
 }
 
-// embeddedRules returns the embedded pack of this id and the newest of its
-// family. found is false for a pack this program does not embed.
-func embeddedRules(id string) (pinned, newest pack.Pack, found bool, err error) {
-	family, _ := packName(id)
-	newestVersion := ""
+// familyOfRole is the rules family each side's own pack belongs to.
+var familyOfRole = map[string]string{dealRoleBuyer: "asg/everyday", dealRoleSeller: "asg/seller"}
+
+// pinnedAndNewest returns, of the embedded packs, the newest one the role's
+// digests pin (of the role's own family when it pins one) and the newest of
+// that family. found is false when no digest is an embedded pack's: the
+// person's own rules are never offered another.
+func pinnedAndNewest(digests []string, role string) (pinned, newest pack.Pack, found bool, err error) {
+	var all []pack.Pack
 	for _, e := range pack.Embedded() {
 		p, err := e.Load()
 		if err != nil {
 			return pinned, newest, false, err
 		}
-		f, v := packName(p.ID)
-		if f != family {
+		all = append(all, p)
+	}
+	later := func(a, b pack.Pack) bool {
+		_, av := packName(a.ID)
+		_, bv := packName(b.ID)
+		return newerVersion(av, bv)
+	}
+	own := familyOfRole[role]
+	for _, p := range all {
+		if !slices.Contains(digests, p.DefinitionDigest) {
 			continue
 		}
-		if p.ID == id {
+		family, _ := packName(p.ID)
+		now, _ := packName(pinned.ID)
+		if !found || family == own && now != own || family == now && later(p, pinned) {
 			pinned, found = p, true
 		}
-		if newestVersion == "" || newerVersion(v, newestVersion) {
-			newest, newestVersion = p, v
+	}
+	if !found {
+		return pinned, newest, false, nil
+	}
+	family, _ := packName(pinned.ID)
+	newest = pinned
+	for _, p := range all {
+		if f, _ := packName(p.ID); f == family && later(p, newest) {
+			newest = p
 		}
 	}
-	return pinned, newest, found, nil
+	return pinned, newest, true, nil
 }
 
 // ruleDecision is what decides a rule's answer: two rules with the same value
@@ -99,66 +122,62 @@ func offerSentence(r pack.Rule) string {
 	return s
 }
 
+// ruleNumber is the part of a rule id that stays when the rule is renamed:
+// "r27" of "r27-no-repeated-payment".
+func ruleNumber(id string) string {
+	n, _, _ := strings.Cut(id, "-")
+	return n
+}
+
 // rulesThatDiffer is one sentence for each rule that decides differently
 // under next than under old: the newer pack's own words, and the older ones
-// for a rule that is gone.
+// for a rule that is gone. A rule that only changed its name decides the same.
 func rulesThatDiffer(old, next pack.Pack, removed func(string) string) []string {
-	was := map[string]string{}
+	was, is := map[string]string{}, map[string]bool{}
 	for _, r := range old.Rules {
-		was[r.ID] = ruleDecision(old, r)
+		was[ruleNumber(r.ID)] = ruleDecision(old, r)
 	}
 	var out []string
-	kept := map[string]bool{}
 	for _, r := range next.Rules {
-		kept[r.ID] = true
-		if d, ok := was[r.ID]; !ok || d != ruleDecision(next, r) {
+		n := ruleNumber(r.ID)
+		is[n] = true
+		if d, had := was[n]; !had || d != ruleDecision(next, r) {
 			out = append(out, offerSentence(r))
 		}
 	}
 	for _, r := range old.Rules {
-		if !kept[r.ID] {
+		if !is[ruleNumber(r.ID)] {
 			out = append(out, removed(offerSentence(r)))
 		}
 	}
 	return out
 }
 
-// pinnedRole is the pack and digest the adapter's inner pin names for a role.
-// ok is false for a pin with no such file, or a role that names no pack with
-// one digest.
-func pinnedRole(command []string, role string) (file, packID, digest string, ok bool, err error) {
-	if len(command) < 2 || command[1] != checkAdapterName {
-		return "", "", "", false, nil
-	}
-	if file, _, err = adapterArgs(command); err != nil {
-		return "", "", "", false, err
-	}
-	inner, err := adapterInnerPin(command)
-	if err != nil {
-		return "", "", "", false, err
-	}
-	r := inner.Roles[role]
-	return file, r.Pack, r.DefinitionDigest, r.Pack != "" && r.DefinitionDigest != "", nil
-}
-
-func readRulesOffers(pinFile string) (map[string]rulesOffered, error) {
+func readRulesOffers(dir string) (map[string]rulesOffered, error) {
 	offers := map[string]rulesOffered{}
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(pinFile), rulesOfferFile))
+	raw, err := os.ReadFile(filepath.Join(dir, rulesOfferFile))
 	if errors.Is(err, fs.ErrNotExist) {
 		return offers, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return offers, json.Unmarshal(raw, &offers)
+	if err = json.Unmarshal(raw, &offers); err != nil {
+		return nil, err
+	}
+	// A file holding null leaves no map to write into.
+	if offers == nil {
+		offers = map[string]rulesOffered{}
+	}
+	return offers, nil
 }
 
-func writeRulesOffers(pinFile string, offers map[string]rulesOffered) error {
+func writeRulesOffers(dir string, offers map[string]rulesOffered) error {
 	raw, err := json.MarshalIndent(offers, "", "  ")
 	if err != nil {
 		return err
 	}
-	return replaceFile(filepath.Join(filepath.Dir(pinFile), rulesOfferFile), append(raw, '\n'))
+	return replaceFile(filepath.Join(dir, rulesOfferFile), append(raw, '\n'))
 }
 
 // replaceFile writes a file whole: a reader sees the old bytes or the new.
@@ -188,36 +207,38 @@ func rulesKindWords(w cli.Wording, role string) string {
 }
 
 // pendingRulesOffer is the offer to say now for this side, or nil: the pinned
-// pack is the newest, or this version was already offered. It marks the offer
-// as said.
-func pendingRulesOffer(w cli.Wording, command []string, role string) (*rulesOffer, error) {
-	file, packID, digest, ok, err := pinnedRole(command, role)
-	if err != nil || !ok {
+// pack is the newest or not one of ours, or this version was already offered.
+// It marks the offer as said.
+func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
+	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), role)
+	if err != nil || !found || next.ID == old.ID {
 		return nil, err
 	}
-	old, next, found, err := embeddedRules(packID)
-	if err != nil || !found || old.DefinitionDigest != digest || next.ID == old.ID {
-		return nil, err
-	}
-	offers, err := readRulesOffers(file)
+	offers, err := readRulesOffers(dir)
 	if err != nil {
 		return nil, err
 	}
-	_, to := packName(next.ID)
-	if prior, ok := offers[role]; ok {
+	family, to := packName(next.ID)
+	if prior, ok := offers[family]; ok {
 		if _, offered := packName(prior.Offered); !newerVersion(to, offered) {
 			return nil, nil
 		}
 	}
 	_, from := packName(old.ID)
-	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, role)}
+	kind := role
+	if family == familyOfRole[dealRoleBuyer] {
+		kind = dealRoleBuyer
+	} else if family == familyOfRole[dealRoleSeller] {
+		kind = dealRoleSeller
+	}
+	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
 	lines := []string{w.Line("say.rules_offer.intro", vals)}
 	for _, s := range rulesThatDiffer(old, next, func(s string) string { return w.Line("say.rules_offer.removed", cli.V{"sentence": s}) }) {
 		lines = append(lines, "- "+s)
 	}
 	lines = append(lines, w.Line("say.rules_offer.ask", vals))
-	offers[role] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
-	if err = writeRulesOffers(file, offers); err != nil {
+	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
+	if err = writeRulesOffers(dir, offers); err != nil {
 		return nil, err
 	}
 	offer := &rulesOffer{Role: role, From: from, To: to, Say: strings.Join(lines, "\n")}
@@ -231,11 +252,8 @@ func pendingRulesOffer(w cli.Wording, command []string, role string) (*rulesOffe
 
 // offeredRules is pendingRulesOffer for a session: an offer that cannot be
 // worked out says so and never stops the check.
-func offeredRules(w cli.Wording, contract *checkContract, role string) *rulesOffer {
-	if contract == nil || contract.innerErr != nil {
-		return nil
-	}
-	offer, err := pendingRulesOffer(w, contract.pin.Command, role)
+func offeredRules(w cli.Wording, p cli.Profile, role string) *rulesOffer {
+	offer, err := pendingRulesOffer(w, filepath.Dir(p.Connection.Database), p.RulesChecker, role)
 	if err != nil {
 		return &rulesOffer{Unavailable: cli.SafeError(err)}
 	}
