@@ -224,16 +224,16 @@ func disputeShape(bundle []byte) ([]unknownField, error) {
 		for _, place := range refused {
 			node := any(top)
 			for _, step := range place.at {
-				switch n := node.(type) {
-				case map[string]any:
-					node = n[step]
-				case []any:
-					i, err := strconv.Atoi(step)
-					if err != nil || i >= len(n) {
-						return nil, fmt.Errorf("its shape: no %q in an array", step)
-					}
-					node = n[i]
+				if m, ok := node.(map[string]any); ok {
+					node = m[step]
+					continue
 				}
+				a, _ := node.([]any)
+				i, err := strconv.Atoi(step)
+				if err != nil || i >= len(a) {
+					return nil, fmt.Errorf("its shape: no %q in an array", step)
+				}
+				node = a[i]
 			}
 			m, _ := node.(map[string]any)
 			for name := range place.names {
@@ -289,8 +289,7 @@ func declaredNames() (map[string]bool, error) {
 	out := map[string]bool{}
 	var walk func(any)
 	walk = func(v any) {
-		switch n := v.(type) {
-		case map[string]any:
+		if n, ok := v.(map[string]any); ok {
 			if props, ok := n["properties"].(map[string]any); ok {
 				for name := range props {
 					out[name] = true
@@ -299,10 +298,11 @@ func declaredNames() (map[string]bool, error) {
 			for _, c := range n {
 				walk(c)
 			}
-		case []any:
-			for _, c := range n {
-				walk(c)
-			}
+			return
+		}
+		a, _ := v.([]any)
+		for _, c := range a {
+			walk(c)
 		}
 	}
 	walk(doc)
