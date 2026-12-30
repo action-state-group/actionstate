@@ -19,26 +19,27 @@ var (
 	encodedCose      = regexp.MustCompile(`^[A-Za-z0-9+/_-]{100,}={0,2}$`)
 )
 
-// encodedMembers is parent.name of each such member; a list's items are
-// parent.name[], and name * is any member of parent.
+// encodedMembers is parent/name of each such member; a list's items are
+// parent/name[], and name * is any member of parent. A slash, so that no entry
+// reads as a wording key.
 var encodedMembers = map[string]*regexp.Regexp{
-	".root":           encodedDigest, // a bundle's
-	"checkpoint.root": encodedDigest, "checkpoint.key_id": encodedDigest, "checkpoint.cose": encodedCose,
-	"deal_checkpoint.root": encodedDigest,
-	"records[].capsule_id": encodedDigest, "records[].key_id": encodedDigest, "records[].signature": encodedSignature,
-	"record.capsule_id": encodedDigest, "record.key_id": encodedDigest, "record.signature": encodedSignature,
-	"compute_attestation.agent_input_digest":       encodedDigest,
-	"evidence_record_header.payload_commitments[]": encodedDigest,
-	"field_commitments.*":                          encodedDigest,
-	"completeness_certificate.body_digests[]":      encodedDigest, "completeness_certificate.range_root": encodedDigest,
-	"intent.verbatim_commitment": encodedDigest,
-	"prev.digest":                encodedDigest, "agreement_ref.digest": encodedDigest,
-	"materiality.digest": encodedDigest, "materiality.label_commitment": encodedDigest,
-	"ids.domain": encodedDigest, "ids.name": encodedDigest, "ids.payee": encodedDigest,
-	"materiality_openings[].nonce": encodedDigest, "materiality_openings[].step": encodedDigest,
-	"journey[].step": encodedDigest, "chain.parent_capsule_id": encodedDigest, "steps[].step": encodedDigest, "steps[].capsule_id": encodedDigest,
-	"report.asked_step": encodedDigest, "asked_opening.nonce": encodedDigest, "agent_input.nonce": encodedDigest,
-	"counterparty_openings.key": encodedDigest, "x-deal-v0.sealed_report": encodedDigest,
+	"/root":           encodedDigest, // a bundle's
+	"checkpoint/root": encodedDigest, "checkpoint/key_id": encodedDigest, "checkpoint/cose": encodedCose,
+	"deal_checkpoint/root": encodedDigest,
+	"records[]/capsule_id": encodedDigest, "records[]/key_id": encodedDigest, "records[]/signature": encodedSignature,
+	"record/capsule_id": encodedDigest, "record/key_id": encodedDigest, "record/signature": encodedSignature,
+	"compute_attestation/agent_input_digest":       encodedDigest,
+	"evidence_record_header/payload_commitments[]": encodedDigest,
+	"field_commitments/*":                          encodedDigest,
+	"completeness_certificate/body_digests[]":      encodedDigest, "completeness_certificate/range_root": encodedDigest,
+	"intent/verbatim_commitment": encodedDigest,
+	"prev/digest":                encodedDigest, "agreement_ref/digest": encodedDigest,
+	"materiality/digest": encodedDigest, "materiality/label_commitment": encodedDigest,
+	"ids/domain": encodedDigest, "ids/name": encodedDigest, "ids/payee": encodedDigest,
+	"materiality_openings[]/nonce": encodedDigest, "materiality_openings[]/step": encodedDigest,
+	"journey[]/step": encodedDigest, "chain/parent_capsule_id": encodedDigest, "steps[]/step": encodedDigest, "steps[]/capsule_id": encodedDigest,
+	"report/asked_step": encodedDigest, "asked_opening/nonce": encodedDigest, "agent_input/nonce": encodedDigest,
+	"counterparty_openings/key": encodedDigest, "x-deal-v0/sealed_report": encodedDigest,
 }
 
 // A deal's id is random hex too. These members name it, alone, as its book's
@@ -136,9 +137,9 @@ func blankEncoded(out []byte, base int, doc []byte) {
 		case json.Delim:
 			open = append(open, level{parent: parent, name: name, object: t == '{', wantKey: true})
 		case string:
-			shape := encodedMembers[parent+"."+name]
+			shape := encodedMembers[parent+"/"+name]
 			if shape == nil {
-				shape = encodedMembers[parent+".*"]
+				shape = encodedMembers[parent+"/*"]
 			}
 			if shape == nil && dealIDMembers[name] {
 				shape = encodedDealID

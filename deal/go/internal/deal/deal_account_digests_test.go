@@ -85,7 +85,7 @@ func TestTheAccountReadRefusesEveryPlaceACopyShowsIt(t *testing.T) {
 		"a subject beside a deal id": `{"deal_id":"deal-aaaaaaaaaaaaaaaa","subject_ref":"deal-aaaaaaaaaaaaaaaa/` + account + `"}`,
 	}
 	for name := range encodedMembers {
-		parent, member, _ := strings.Cut(name, ".")
+		parent, member, _ := strings.Cut(name, "/")
 		if parent == "" {
 			continue
 		}
