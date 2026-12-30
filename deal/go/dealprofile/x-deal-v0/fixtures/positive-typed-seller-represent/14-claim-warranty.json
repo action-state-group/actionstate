@@ -13,7 +13,7 @@
       "prev": {
         "type": "deal-record",
         "digest_alg": "SHA-256",
-        "digest": "041711656a6829cca972bd7cf5178ac9689c564e2d4bea8f618d379b12a0d503"
+        "digest": "be9c1d84ecea175fe59739835a36232d9feb2b787e4fd120707fff02710ff904"
       },
       "baseline_ref": {
         "type": "deal-record",
@@ -27,5 +27,5 @@
       "class": "warranty"
     }
   },
-  "expected_digest": "f56416d08ed59d59edd1524e1671013aa7a6418bfc556937bd65ed3f090736cc"
+  "expected_digest": "b70a593f7b48c429cee35248d64c53703e14a7f961e220b3c02c921967b6ed84"
 }

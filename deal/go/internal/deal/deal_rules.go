@@ -2135,6 +2135,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("terms", "terms_changed", d.key, text)
 	}
 
+	// No account was agreed and this payment names one: the person is asked,
+	// whatever the rail (actionstate#4286).
+	if firstAccount(s, snap, proposed) {
+		add("terms", "account_not_agreed", "conditions."+bankAccountCondition, "No bank account was agreed, so this one was not compared")
+	}
+
 	uncompared := accountNotCompared(s, snap)
 	if uncompared {
 		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
@@ -4087,7 +4093,21 @@ func namesAnAccount(rail string) bool {
 // nothing about the account while one is agreed: the check cannot read the
 // invoice, so the agent states what it names (actionstate#4287).
 func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
-	if snap.Action != "pay" || !namesAnAccount(rail) || strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+	if snap.Action != "pay" {
+		return nil
+	}
+	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+		// The person is asked about a first account by its ending, so a value
+		// with none is no account (actionstate#4286). Never repeated back.
+		if snap.Terms != nil {
+			if v := strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition]); v != "" &&
+				!accountEnding.MatchString(v) && !accountFingerprint.MatchString(v) && numbersIn(v) < accountMinDigits {
+				return cli.InputError(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the invoice states, or "" when it names none`)
+			}
+		}
+		return nil
+	}
+	if !namesAnAccount(rail) {
 		return nil
 	}
 	if snap.Terms != nil {
@@ -4107,6 +4127,12 @@ func accountNotCompared(s dealState, snap dealSnapshot) bool {
 	named, stated := snap.Terms.Conditions[bankAccountCondition]
 	_, _, recourse := s.proposal(&snap)
 	return stated && strings.TrimSpace(named) == "" && namesAnAccount(recourse.Rail)
+}
+
+// firstAccount says a payment names a bank account while none is agreed.
+func firstAccount(s dealState, snap dealSnapshot, proposed dealTerms) bool {
+	return snap.Action == "pay" && strings.TrimSpace(s.agreed.Conditions[bankAccountCondition]) == "" &&
+		strings.TrimSpace(proposed.Conditions[bankAccountCondition]) != ""
 }
 
 // bankAccountCondition is the condition the skill agrees a bank account as.
@@ -4183,7 +4209,7 @@ var dealBuiltinRules = []struct {
 }{
 	{"asked", []string{"promised_ask", ruleAgentPicked, ruleUnattributedPick, "not_asked", "over_limit", "under_floor"}},
 	{"who", []string{"payee_or_contact_changed", "first_disclosure"}},
-	{"terms", []string{"terms_changed"}},
+	{"terms", []string{"terms_changed", "account_not_agreed"}},
 	{"recourse", []string{"recourse_changed", "irreversible_rail"}},
 	{"safety", []string{"pay_before_seeing", "credentials_requested", "verification_code_request", "off_platform_early", "domain_recent", "materiality_changed", "acceptance_called_off"}},
 }

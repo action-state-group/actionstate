@@ -57,7 +57,7 @@
         "digest_alg": "SHA-256",
         "digest": "3aad448872a1fa11371059d0cb4be9de7e57c73eb8f802aa7eacb98adc18c1f8"
       },
-      "ruleset_digest": "edffa3a6be35bc8b7ff6473764ae53ae63b74cbc3e8bc7bb4676db99b24dc756",
+      "ruleset_digest": "21f512514c0823a1137a0174ab62037139567c89a81d193489fe1f9985bb7653",
       "materiality": "predicate",
       "materiality_digest": "53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1",
       "valid_until": "2026-10-07T10:20:00Z",

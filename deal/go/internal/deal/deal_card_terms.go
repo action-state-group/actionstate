@@ -184,6 +184,14 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 	was, _ := agreed["terms.conditions"].(map[string]string)
 	now, _ := proposed["terms.conditions"].(map[string]string)
 	a, b := was[bankAccountCondition], now[bankAccountCondition]
+	if _, first, _ := compareAccounts(b, b); a == "" && first != "" {
+		// A first account is said at the head of the card (sayAccount).
+		rest := maps.Clone(proposed)
+		conditions := maps.Clone(now)
+		delete(conditions, bankAccountCondition)
+		rest["terms.conditions"] = conditions
+		return "", rest
+	}
 	if a == "" || b == "" || a == b {
 		return "", proposed
 	}
@@ -489,9 +497,9 @@ func (s dealState) withDue(snap dealSnapshot, r dealCheckResult) dealSnapshot {
 // anything else (actionstate#4287): the account agreed and the one this
 // payment goes to differ, cannot be told apart, or none is named.
 type cardAccount struct {
-	change   accountChange
-	none     bool
-	was, now string
+	change      accountChange
+	none, first bool
+	was, now    string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
@@ -505,6 +513,10 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	}
 	_, proposed, _ := s.proposal(&snap)
 	named := proposed.Conditions[bankAccountCondition]
+	if firstAccount(s, snap, proposed) {
+		_, now, _ := compareAccounts(named, named)
+		return cardAccount{first: true, now: now}, now != ""
+	}
 	if agreed == "" || named == "" || agreed == named {
 		return cardAccount{}, false
 	}
@@ -515,6 +527,8 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 // lines are the sentences that open the card.
 func (a cardAccount) lines(w cli.Wording) []string {
 	switch {
+	case a.first:
+		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
 	case a.none:
 		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
 	case a.change == accountSameEnding:
@@ -577,6 +591,10 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 	if unknown {
 		question = w.Line("card.account.question.this", cli.V{"amount": amount})
 		next = "card.account.becomes.full"
+	}
+	if a.first {
+		question = w.Line("card.account.question.this", cli.V{"amount": amount})
+		next = "card.account.becomes"
 	}
 	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
 	ask.Facts = leadFacts(ask.Facts, item)

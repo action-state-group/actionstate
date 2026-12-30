@@ -645,7 +645,7 @@ func TestAReferenceFromTheCheckNamingTheAccountIsNotSealed(t *testing.T) {
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+account+`"`)))
 	check := out["check_id"].(string)
 	if out["verdict"] != "pass" {
-		dealRun(t, "approve", "--deal", dealID, "--check", check, "--text", "yes")
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, out["card"].(string)))
 	}
 	refuseAccountReferences = true
 	sealed := func() (n int) {

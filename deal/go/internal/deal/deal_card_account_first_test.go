@@ -168,6 +168,15 @@ func TestAChangedAccountWithNoYes(t *testing.T) {
 	assert.Empty(t, ask.Next)
 	assert.Equal(t, []string{"another reason"}, ask.Why)
 
+	// A first account on a card that takes no yes: said, with the call to
+	// check, and no payment offered.
+	var none dealState
+	first := dealSnapshot{Action: "pay", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "ending 7122"}}}
+	ask = cli.Ask{Question: "I will not do it."}
+	sayAccount(cli.BuiltinWording(), none, first, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Shop", "lamp", "$45", &ask)
+	assert.Equal(t, "No bank account was agreed for this order, so I could not compare this one (ending 7122).\nTo check the account, call Shop on a number you already had. Do not use a number from this invoice or from the message it came with.\nI will not do it.", ask.Question)
+	assert.Empty(t, ask.Next)
+
 	// With no account named, nothing speaks of paying either.
 	state.intent.Asked = dealTerms{}
 	snap.Terms.Conditions[bankAccountCondition] = ""
@@ -412,4 +421,56 @@ func TestEveryBankTransferStatesItsAccount(t *testing.T) {
 			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
 		})
 	}
+}
+
+// An account named while none is agreed is asked about once, whatever the
+// rail (actionstate#4286).
+func TestAFirstAccountIsAskedAboutOnce(t *testing.T) {
+	const acct = "GB29NWBK60161331927122"
+	pay := func(t *testing.T, dealID, rail, account string) map[string]any {
+		in := fmt.Sprintf(payInput, `,"payment_ref":"R-1"`+rail)
+		if account != "-" {
+			in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":"`+account+`"},`, 1)
+		}
+		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	}
+	yes := func(t *testing.T, dealID string, check map[string]any) {
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+	}
+	for name, rail := range map[string]string{"no rail stated": "", "by bank transfer": `,"recourse":{"rail":"bank_transfer","refundable":false}`} {
+		t.Run(name, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerTo).dealID
+			check := pay(t, dealID, rail, acct)
+			require.Equal(t, "pause", check["verdict"], "no permission passes a first account")
+			card := check["card"].(string)
+			assert.Contains(t, card, "No bank account was agreed for this order, so I could not compare this one (ending 7122).")
+			assert.Contains(t, card, "Do not use a number from this invoice or from the message it came with.\nPay $45 to this account?")
+			assert.Contains(t, card, "If you pay, this becomes the agreed account for this order.")
+			for _, gone := range []string{"I chose", "I picked", "agrees to a price of $45 and bank account", acct} {
+				assert.NotContains(t, card, gone)
+			}
+			yes(t, dealID, check)
+			again := pay(t, dealID, rail, acct)
+			assert.NotContains(t, fmt.Sprint(again["card"]), "No bank account was agreed", "asked once")
+			other := pay(t, dealID, rail, "GB29NWBK99999999997122")
+			assert.Contains(t, fmt.Sprint(other["card"]), "not the same account", "the yes was for the full number")
+		})
+	}
+	t.Run("a card payment naming no account is not asked", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerTo).dealID
+		assert.Equal(t, "pass", pay(t, dealID, "", "-")["verdict"])
+	})
+	t.Run("a bank transfer naming none already pauses", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerTo).dealID
+		check := pay(t, dealID, `,"recourse":{"rail":"bank_transfer","refundable":false}`, "-")
+		assert.Equal(t, "pause", check["verdict"])
+		assert.NotContains(t, fmt.Sprint(check["card"]), "bank account")
+	})
+	t.Run("a value with no ending is refused and not repeated", func(t *testing.T) {
+		dealID := placeDealOffering(t, offerTo).dealID
+		in := strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1"`), `"terms":{`, `"terms":{"conditions":{"bank_account":"unknown-to-me"},`, 1)
+		refusal := v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+		assert.Contains(t, refusal, "is not an account number")
+		assert.NotContains(t, refusal, "unknown-to-me")
+	})
 }
