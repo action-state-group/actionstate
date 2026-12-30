@@ -1,0 +1,1 @@
+- `deal check` says once when the program carries a newer version of the rules you pinned, names the rules that decide differently, and asks whether to take it. Nothing changes unless you say yes (actionstate#4234).

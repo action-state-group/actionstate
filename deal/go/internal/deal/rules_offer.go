@@ -1,0 +1,386 @@
+package deal
+
+// A newer version of the rules a person pinned is offered once and never taken
+// without their answer (actionstate#4234). The pin is the rules checker the
+// session checks with (a check plugin's inner pin, or the profile's own); the
+// newer version is the newest this program embeds.
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/action-state-group/actionstate/engine/go/pack"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// rulesOfferFile holds, beside the profile's store, what was offered of each
+// rules family: local state, never a record.
+const rulesOfferFile = "rules-offer.json"
+
+type rulesOffered struct {
+	Offered string `json:"offered"`
+	SaidAt  string `json:"said_at"`
+}
+
+// rulesOffer is the offer as `deal check` prints it, for the agent to say.
+// Taking it is the existing re-pin step and needs the person's yes; keeping the
+// old rules needs no step, since a version is offered once.
+type rulesOffer struct {
+	Role string `json:"role,omitempty"`
+	From string `json:"from,omitempty"`
+	To   string `json:"to,omitempty"`
+	Say  string `json:"say,omitempty"`
+	// FullList is every rule that decides differently, to say if asked.
+	FullList []string `json:"full_list,omitempty"`
+	RePin    *struct {
+		Pack             string `json:"pack"`
+		DefinitionDigest string `json:"definition_digest"`
+		Needs            string `json:"needs"`
+	} `json:"re_pin,omitempty"`
+	// Unavailable says why no offer could be worked out.
+	Unavailable string `json:"unavailable,omitempty"`
+}
+
+// packName splits "asg/everyday/0.4.0" into "asg/everyday" and "0.4.0".
+func packName(id string) (family, version string) {
+	i := strings.LastIndex(id, "/")
+	if i < 0 {
+		return id, ""
+	}
+	return id[:i], id[i+1:]
+}
+
+// familyOfRole is the rules family each side's own pack belongs to.
+var familyOfRole = map[string]string{dealRoleBuyer: "asg/everyday", dealRoleSeller: "asg/seller"}
+
+// pinnedAndNewest returns, of the embedded packs, the newest one the role's
+// digests pin (of the role's own family when it pins one) and the newest of
+// that family. found is false when no digest is an embedded pack's: the
+// person's own rules are never offered another.
+// An older pin names its pack in the command (--pack) and no digest.
+func pinnedAndNewest(digests []string, named, role string) (pinned, newest pack.Pack, found bool, err error) {
+	var all []pack.Pack
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		if err != nil {
+			return pinned, newest, false, err
+		}
+		all = append(all, p)
+	}
+	later := func(a, b pack.Pack) bool {
+		_, av := packName(a.ID)
+		_, bv := packName(b.ID)
+		return newerVersion(av, bv)
+	}
+	own := familyOfRole[role]
+	for _, p := range all {
+		if !slices.Contains(digests, p.DefinitionDigest) && (len(digests) > 0 || p.ID != named) {
+			continue
+		}
+		family, _ := packName(p.ID)
+		now, _ := packName(pinned.ID)
+		if !found || family == own && now != own || family == now && later(p, pinned) {
+			pinned, found = p, true
+		}
+	}
+	if !found {
+		return pinned, newest, false, nil
+	}
+	family, _ := packName(pinned.ID)
+	newest = pinned
+	for _, p := range all {
+		if f, _ := packName(p.ID); f == family && later(p, newest) {
+			newest = p
+		}
+	}
+	return pinned, newest, true, nil
+}
+
+// ruleDecision is what decides a rule's answer: two rules with the same value
+// decide alike. Its wording is no part of it.
+func ruleDecision(p pack.Pack, r pack.Rule) string {
+	var cited string
+	if w, ok := p.Wicket(r.Check); ok {
+		cited = w.ID + " " + w.Digest
+	}
+	raw, _ := json.Marshal([]any{r.Check, r.Selector, r.DefaultDisposition, r.MissingFact, r.ForwardVerdict, cited})
+	return string(raw)
+}
+
+// offerSentence is a rule's line in the full list, the one place that text
+// comes from: the pack's own statement, whole, since what changed may be past
+// its first sentence.
+func offerSentence(r pack.Rule) string {
+	return strings.Join(strings.Fields(r.Statement), " ")
+}
+
+// ruleNumber is the part of a rule id that stays when the rule is renamed:
+// "r27" of "r27-no-repeated-payment".
+func ruleNumber(id string) string {
+	n, _, _ := strings.Cut(id, "-")
+	return n
+}
+
+// rulesThatDiffer is one sentence for each rule that decides differently
+// under next than under old: the newer pack's own words, and the older ones
+// for a rule that is gone. A rule that only changed its name decides the same.
+func rulesThatDiffer(old, next pack.Pack, removed func(string) string) []string {
+	was, is := map[string]string{}, map[string]bool{}
+	for _, r := range old.Rules {
+		was[ruleNumber(r.ID)] = ruleDecision(old, r)
+	}
+	var out []string
+	for _, r := range next.Rules {
+		n := ruleNumber(r.ID)
+		is[n] = true
+		if d, had := was[n]; !had || d != ruleDecision(next, r) {
+			out = append(out, offerSentence(r))
+		}
+	}
+	for _, r := range old.Rules {
+		if !is[ruleNumber(r.ID)] {
+			out = append(out, removed(offerSentence(r)))
+		}
+	}
+	return out
+}
+
+func readRulesOffers(dir string) (map[string]rulesOffered, error) {
+	offers := map[string]rulesOffered{}
+	raw, err := os.ReadFile(filepath.Join(dir, rulesOfferFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return offers, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(raw, &offers); err != nil {
+		return nil, err
+	}
+	// A file holding null leaves no map to write into.
+	if offers == nil {
+		offers = map[string]rulesOffered{}
+	}
+	return offers, nil
+}
+
+func writeRulesOffers(dir string, offers map[string]rulesOffered) error {
+	raw, err := json.MarshalIndent(offers, "", "  ")
+	if err != nil {
+		return err
+	}
+	return replaceFile(filepath.Join(dir, rulesOfferFile), append(raw, '\n'))
+}
+
+// replaceFile writes a file whole: a reader sees the old bytes or the new.
+func replaceFile(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func rulesKindWords(w cli.Wording, role string) string {
+	if role == dealRoleSeller {
+		return w.Line("say.rules_offer.selling", nil)
+	}
+	return w.Line("say.rules_offer.shopping", nil)
+}
+
+// packFlag is the pack a checker command names, in any form the Go flag
+// parser reads: -pack or --pack, then the id or "=id". The last one counts.
+func packFlag(command []string) (id string) {
+	for i, arg := range command {
+		flag, value, inline := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
+		if !strings.HasPrefix(arg, "-") || flag != "-pack" && flag != "pack" {
+			continue
+		}
+		if inline {
+			id = value
+		} else if i+1 < len(command) {
+			id = command[i+1]
+		}
+	}
+	return id
+}
+
+// offerLine is one plain sentence about what a version changes. AsksLess is a
+// change after which the person is asked about less: it is always said.
+type offerLine struct {
+	Key      string
+	AsksLess bool
+}
+
+// offerLines holds, for each version that has them, its sentences in the
+// wording pack. A version that asks less must have one (rules_offer_test.go).
+var offerLines = map[string][]offerLine{
+	"asg/everyday/0.4.0": {
+		{"say.rules_offer.everyday_040.repeating_bill", true},
+		{"say.rules_offer.everyday_040.gift_card", false},
+		{"say.rules_offer.everyday_040.subscription", false},
+	},
+	// All five are always said, in this order; the fourth also lets cash handed
+	// over in person through.
+	"asg/seller/0.1.5": {
+		{"say.rules_offer.seller_015.contact", true},
+		{"say.rules_offer.seller_015.pickup_area", true},
+		{"say.rules_offer.seller_015.own_claim", true},
+		{"say.rules_offer.seller_015.payment", true},
+		{"say.rules_offer.seller_015.no_longer_asks", true},
+	},
+	// The pack reaches this program with the deal side of actionstate#4005.
+	"asg/everyday/0.4.1": {
+		{"say.rules_offer.everyday_041.limits", true},
+		{"say.rules_offer.everyday_041.listed_twice", false},
+	},
+}
+
+// checkedSince is the version from which every step's changes were read for
+// what asks less. An offer to an older pin says so.
+var checkedSince = map[string]string{"asg/everyday": "0.3.13", "asg/seller": "0.1.4"}
+
+// mainLineCount is how many sentences an offer says; one that asks less is said
+// past it.
+const mainLineCount = 3
+
+// mainLines picks the sentences of every version after from up to to: all
+// that ask less, then others, newest version first.
+func mainLines(lines map[string][]offerLine, family, from, to string) []string {
+	var versions []string
+	for id := range lines {
+		f, v := packName(id)
+		if f == family && newerVersion(v, from) && !newerVersion(v, to) {
+			versions = append(versions, v)
+		}
+	}
+	slices.SortFunc(versions, func(a, b string) int {
+		if newerVersion(a, b) {
+			return -1
+		}
+		return 1
+	})
+	var less, more []string
+	for _, v := range versions {
+		for _, l := range lines[family+"/"+v] {
+			if l.AsksLess {
+				less = append(less, l.Key)
+			} else {
+				more = append(more, l.Key)
+			}
+		}
+	}
+	return append(less, more[:min(len(more), max(0, mainLineCount-len(less)))]...)
+}
+
+// pendingRulesOffer is the offer to say now for this side, or nil: the pinned
+// pack is the newest or not one of ours, or this version was already offered.
+// It marks the offer as said.
+func pendingRulesOffer(w cli.Wording, dir string, rules cli.ProfileRulesChecker, role string) (*rulesOffer, error) {
+	named := packFlag(rules.Command)
+	old, next, found, err := pinnedAndNewest(rules.ForRole(role).PinnedDigests(), named, role)
+	if err != nil || !found || next.ID == old.ID {
+		return nil, err
+	}
+	offers, err := readRulesOffers(dir)
+	if err != nil {
+		return nil, err
+	}
+	family, to := packName(next.ID)
+	if prior, ok := offers[family]; ok {
+		if _, offered := packName(prior.Offered); !newerVersion(to, offered) {
+			return nil, nil
+		}
+	}
+	changed := rulesThatDiffer(old, next, func(s string) string { return w.Line("say.rules_offer.removed", cli.V{"sentence": s}) })
+	// A version that only rewords its rules decides nothing differently.
+	if len(changed) == 0 {
+		return nil, nil
+	}
+	_, from := packName(old.ID)
+	kind := role
+	if family == familyOfRole[dealRoleBuyer] {
+		kind = dealRoleBuyer
+	} else if family == familyOfRole[dealRoleSeller] {
+		kind = dealRoleSeller
+	}
+	vals := cli.V{"new": to, "old": from, "kind": rulesKindWords(w, kind)}
+	lines := []string{w.Line("say.rules_offer.intro", vals)}
+	count := "say.rules_offer.count"
+	if len(changed) == 1 {
+		count = "say.rules_offer.count_one"
+	}
+	lines = append(lines, w.Line(count, cli.V{"n": strconv.Itoa(len(changed))}))
+	if main := mainLines(offerLines, family, from, to); len(main) > 0 {
+		lines[len(lines)-1] += " " + w.Line("say.rules_offer.main", vals)
+		for _, key := range main {
+			lines = append(lines, "- "+w.Line(key, nil))
+		}
+	}
+	last := "say.rules_offer.full"
+	if newerVersion(checkedSince[family], from) {
+		last = "say.rules_offer.older"
+	}
+	lines = append(lines, w.Line(last, nil))
+	lines = append(lines, w.Line("say.rules_offer.ask", vals))
+	offers[family] = rulesOffered{Offered: next.ID, SaidAt: cli.Clock().UTC().Format(time.RFC3339)}
+	if err = writeRulesOffers(dir, offers); err != nil {
+		return nil, err
+	}
+	offer := &rulesOffer{Role: role, From: from, To: to, Say: strings.Join(lines, "\n"), FullList: changed}
+	offer.RePin = &struct {
+		Pack             string `json:"pack"`
+		DefinitionDigest string `json:"definition_digest"`
+		Needs            string `json:"needs"`
+	}{next.ID, next.DefinitionDigest, rePinNeeds(rules)}
+	return offer, nil
+}
+
+// rePinNeeds says what taking an offer takes. Where the person has an approver
+// key, the pin that holds it is theirs to set on their own machine, never the
+// agent's (noApproverStop, unpayablePinStop).
+func rePinNeeds(rules cli.ProfileRulesChecker) string {
+	if len(rules.ApproverKeys) > 0 {
+		return rePinByThePerson
+	}
+	return "the person's yes"
+}
+
+const rePinByThePerson = "the person runs it on their own machine"
+
+// offerProfile is the session's profile with the approver keys of its pin:
+// adoptContractPin leaves the inner checker, which holds none, in s.p.
+func (s *dealSession) offerProfile() cli.Profile {
+	p := s.p
+	if s.contract != nil {
+		p.RulesChecker.ApproverKeys = s.contract.pin.ApproverKeys
+	}
+	return p
+}
+
+// offeredRules is pendingRulesOffer for a session: an offer that cannot be
+// worked out says so and never stops the check.
+func offeredRules(w cli.Wording, p cli.Profile, role string) *rulesOffer {
+	offer, err := pendingRulesOffer(w, filepath.Dir(p.Connection.Database), p.RulesChecker, role)
+	if err != nil {
+		return &rulesOffer{Unavailable: cli.SafeError(err)}
+	}
+	return offer
+}
