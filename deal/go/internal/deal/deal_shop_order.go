@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"html"
-	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -33,6 +32,8 @@ const (
 	wooAddItem  = wooCart + "/add-item"
 	wooCheckout = "/wp-json/wc/store/v1/checkout"
 	wooOrder    = "/wp-json/wc/store/v1/order/"
+	// wooItemsCookie says only that the cart is not empty.
+	wooItemsCookie = "woocommerce_items_in_cart"
 	// wooTestMethod is the one payment method this tool ever names: only a
 	// test shop that moves no money offers it.
 	wooTestMethod = "simulated_test"
@@ -437,11 +438,16 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (map[string]an
 }
 
 // printable is an order's number, or "" when it repeats the order's key, the
-// nonce or a session's cookie. A cookie under eight characters is a flag of the
-// shop's ("1"), not a secret.
+// nonce or a cookie. wooItemsCookie is a flag ("1"), not a secret.
 func (b *shopBuy) printable(number, key string) string {
-	for _, secret := range append(slices.Collect(maps.Values(b.h.Cookies)), b.h.Nonce, key) {
-		if len(secret) >= 8 && strings.Contains(number, secret) {
+	secrets := []string{key, b.h.Nonce}
+	for name, value := range b.h.Cookies {
+		if name != wooItemsCookie {
+			secrets = append(secrets, value)
+		}
+	}
+	for _, secret := range secrets {
+		if secret != "" && strings.Contains(number, secret) {
 			return ""
 		}
 	}
