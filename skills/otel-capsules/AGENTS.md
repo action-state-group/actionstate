@@ -106,6 +106,9 @@ its source. capsule-emit's OpenTelemetry helpers are Python only, so for an app 
 
 ## Step 3: apply the option
 
+Before the first run that writes to the ledger path, if `capsule-evidence verify --store LEDGER` finds no ledger
+there, follow "When there is no ledger at the path" (step 4).
+
 For N and 1, install the release into the app's own environment, the way the app installs its
 dependencies: `capsule-evidence[otel]` (pip: `python -m pip install "capsule-evidence[otel]"`, with
 `python3` where there is no `python`, and the app's own interpreter where it has one). For 2 and 3, the
@@ -343,6 +346,22 @@ script, do not move, rename, delete, edit or rebuild the ledger, its lock or its
 its place (a separate ledger for a test run never replaces this one), and do not change the app to get past the
 error. Report the error as printed, the ledger's path, and what the person has to check (for a ledger that cannot
 be opened: the path and its permissions), and wait for them.
+
+`verify: PATH — empty or not found` is not that case, and on its own it shows neither that nothing was sealed
+there before (the key may be kept somewhere else) nor that nothing is there: if something is at the path, treat
+it as a ledger that cannot be opened. If nothing is there, follow "When there is no ledger at the path".
+
+### When there is no ledger at the path
+
+Decide this before anything writes to the path, in step 3 as much as here. A sign that a ledger was there is any
+of: a key file of the ledger's name is beside the path (`<ledger>.signing_key.pem` or
+`<ledger>.signing_key.pub.pem`: look in the folder, since only a newer `verify` names it, and never open it); a
+`<ledger>.lock` file is there; the app, its documents or the person speak of records already sealed. With such a sign, stop. Say that the ledger is
+not there and earlier records may be lost, that sealing again makes a new ledger with today's times, which does
+not continue a checkpoint a witness may still hold, and ask the person whether to seal; seal only after they say
+yes. Delete and replace nothing. With none of these signs, it is a first run: seal without asking, and say in
+your report that you found no earlier ledger. A key file is no sign when you, the app or the person can show
+that the key was made and nothing has been sealed with it.
 
 If any other check fails, fix the cause in the app's code and run again; never loosen the check.
 
