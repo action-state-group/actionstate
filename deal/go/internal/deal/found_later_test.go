@@ -30,13 +30,13 @@ func TestFoundLaterCardPerStatus(t *testing.T) {
 		date, standing           string
 	}{
 		{foundSourceMuse, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
-		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (declined)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Not paid (expired)", "Up to $11.00", "Dated ", "shows this purchase attempt"},
-		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Muse's Stripe Link list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
-		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Goose's list says: paid", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase without the deal check"},
+		{foundSourceMuse, "approval", "unknown", "Purchase attempt found later", "Outcome not known", "Up to $11.00 · amount charged not known", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "declined", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (declined)", "Up to $11.00", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "expired", "Purchase attempt found later", "Muse's Stripe Link list says: not paid (expired)", "Up to $11.00", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceMuse, "approval", "failed", "Purchase attempt found later", "Muse's Stripe Link list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Muse's Stripe Link list gives the date ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "succeeded", "Purchase found later", "Goose's list says: paid", "Up to $11.00 · amount charged not known", "Goose's list gives the date ", "shows this purchase without the deal check"},
 		{foundSourceGoose, "approval", "succeeded", "Approval found later", approvalStatus, "Approved up to $11.00 · amount charged not known", "Approved ", "shows this approval"},
-		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Goose's list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Dated ", "shows this purchase attempt"},
+		{foundSourceGoose, "action", "failed", "Purchase attempt found later", "Goose's list says: failed. Payment not confirmed.", "Up to $11.00 · amount charged not known", "Goose's list gives the date ", "shows this purchase attempt"},
 	} {
 		r := testFoundRecord(c.source, c.observed, c.status, "ceiling")
 		// A card is made only of a record the decoder accepts.
@@ -66,6 +66,13 @@ func testFoundRecord(source, observed, status, kind string) foundRecord {
 func TestFoundLaterCardAmountsAndEarlierCheck(t *testing.T) {
 	if got := testFoundRecord(foundSourceGoose, "action", "succeeded", "charged").card().Lines[2]; got != "Charged $11.00, from Goose's activity list" {
 		t.Error(got)
+	}
+	// An expired row is the list's word too.
+	for source, want := range map[string]string{
+		foundSourceMuse:  "Muse's Stripe Link list says: not paid (expired)",
+		foundSourceGoose: "Goose's list says: not paid (expired)",
+	} {
+		assert.Equal(t, want, testFoundRecord(source, "approval", "expired", "ceiling").card().Lines[3])
 	}
 	// A listed amount is not a charge, and says so unless the row was not paid.
 	for _, c := range []struct{ observed, status, want string }{

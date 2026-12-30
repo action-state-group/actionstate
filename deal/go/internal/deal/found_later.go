@@ -228,21 +228,21 @@ func (r foundRecord) card() foundCard {
 	if c := r.EarlierCheck; c != nil {
 		standing = "An earlier deal check, on " + date(c.At) + ", may have been for this purchase. I can't tell. " + only
 	}
-	// What a status says of the payment is the list's word, and named as such.
-	says := host + "'s list says: "
+	// What a status or a date says of the payment is the list's word, and
+	// named as such.
+	named := host + "'s list"
 	if r.Source == foundSourceMuse {
-		says = list + " says: "
+		named = list
 	}
+	says := named + " says: "
 	var status string
 	switch {
 	case kind == foundPurchase:
 		status = says + "paid"
 	case kind == foundApproval:
 		status = "Approval seen, payment not confirmed"
-	case r.Status == "declined":
-		status = says + "not paid (declined)"
-	case r.Status == "expired":
-		status = "Not paid (expired)"
+	case r.Status == "declined" || r.Status == "expired":
+		status = says + "not paid (" + r.Status + ")"
 	case r.Status == "failed":
 		status = says + "failed. Payment not confirmed."
 	default:
@@ -273,7 +273,7 @@ func (r foundRecord) card() foundCard {
 			amount = "Up to " + money + " · amount charged not known"
 		}
 	}
-	dated := "Dated "
+	dated := named + " gives the date "
 	if kind == foundApproval {
 		dated = "Approved "
 	}

@@ -31,8 +31,8 @@ The statement, `found-later/v0`, has a closed set of members:
 
 There is no member for an item, a refund, an offer, a seller, a signature or
 an approval by the person. The title and lines are derived, never stored. Among them: the first line says it
-was not checked, or names the earlier check; a status of paid, declined or failed
-is said as the list's word (#4326); a card whose charge
+was not checked, or names the earlier check; a status of paid, declined, expired or failed,
+and the date (not an approval's), are said as the list's word (#4326); a card whose charge
 is not known (not one that is declined or expired) says after its status where
 to find it out, and every card but a declined or expired one says that whether
 the order went through is not known (#4326). A listed amount on such a card
