@@ -648,7 +648,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 		return cli.InputError(libErr(err).Error() + ". This send was not recorded. If the money has already gone out, the deal's record does not show it: check your payment account, and if it left, ask the seller for a refund.")
 	}
 	if err != nil {
-		return libErr(err)
+		return libErr(s.shopInFlight(ctx, in.dealID, in.check, events, err))
 	}
 	if in.reverses == "" {
 		s.markShopGo(in.dealID, in.check, c.ErrOrStderr())

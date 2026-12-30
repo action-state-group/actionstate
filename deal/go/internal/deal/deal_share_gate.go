@@ -93,6 +93,9 @@ func gateRefusedTerms(data []byte, events []sealedEvent, secrets, words, placeWo
 					if amountConditionNames[name] && isDigits(v) && len(v) > 6 {
 						term += " is an amount too long for this version (seven digits or more): write it with its currency, as \"$15,000.00\""
 					}
+					if name == shopSKUCondition {
+						term += " is the shop's article number: this version shares none with four digits or more in a row"
+					}
 					names = append(names, term)
 				}
 			}

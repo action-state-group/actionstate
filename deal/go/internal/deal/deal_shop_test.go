@@ -76,7 +76,9 @@ func newTestShop(t *testing.T) *testShop {
 
 func (w *testShop) say(rw http.ResponseWriter, status int, body string) {
 	w.sent = append(w.sent, []byte(body))
-	rw.Header().Set("Content-Type", "application/json")
+	if rw.Header().Get("Content-Type") == "" {
+		rw.Header().Set("Content-Type", "application/json")
+	}
 	rw.WriteHeader(status)
 	_, _ = rw.Write([]byte(body))
 }
@@ -133,6 +135,7 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		// The order's line has an id of its own, not the product's.
 		w.say(rw, 200, fmt.Sprintf(`{"id":%d,"status":%q,%s}`, w.orderID, w.orderStatus, w.lines(501, total)))
 	case strings.HasPrefix(path, "/product/"), path == "/refund_returns/":
+		rw.Header().Set("Content-Type", "text/html; charset=UTF-8")
 		w.say(rw, 200, fmt.Sprintf(shopStockPage, r.Host+path))
 	case path == "/moved/":
 		http.Redirect(rw, r, "https://elsewhere.example/x?token=1", http.StatusFound)
@@ -541,4 +544,29 @@ func TestShopFetchWithSellersOn(t *testing.T) {
 	hold := shopOpened(t, storeA)
 	assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")["sealed"])
 	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(0))
+}
+
+// The refusal of a numeric article number says what the number is.
+func TestShopNumericArticleNumber(t *testing.T) {
+	bought := func(sku string) (dealID string) {
+		w := newTestShop(t)
+		w.sku = sku
+		newV1Side(t)
+		hold, dealID := shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", sku, 1), true)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", sku, 1)))["check_id"].(string)
+		dealRun(t, shopSentArgs(dealID, check)...)
+		require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+		shopLeg(t, dealID, check, "settled")
+		return dealID
+	}
+	dealID := bought("4123")
+	tickCovering(t)
+	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", filepath.Join(t.TempDir(), "cp.json")),
+		"shop_sku is the shop's article number")
+
+	newTestShop(t)
+	newV1Side(t)
+	_, dealID = shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", "41234567", 1), false)
+	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", "41234567", 1))),
+		"shop_sku is the shop's article number")
 }

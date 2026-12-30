@@ -347,16 +347,57 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 
 // shopNext is what `deal settle --sent` names as the next step of a test
 // payment at a test shop whose folder is tied to the deal: the order itself,
-// or, when deal shop order would refuse it, nothing. "" without such a folder.
+// or, when deal shop order would refuse it or a folder cannot be read, nothing.
+// "" without such a folder.
 func (s *dealSession) shopNext(ctx context.Context, dealID, check string, events []sealedEvent) string {
-	h, _ := s.shopHoldOfDeal(dealID)
+	const hold = ". Order nothing, do not record this payment as settled, and tell the person"
+	h, err := s.shopHoldOfDeal(dealID)
+	if err != nil {
+		return "a folder of deal shop on this device cannot be read, so it is not known whether this payment is for an order of its shop" + hold
+	}
 	if h == nil || !h.test() {
 		return ""
 	}
 	if err := (&shopBuy{s: s, h: h, events: events, check: check}).mayOrder(ctx); err != nil {
-		return err.Error() + ". Order nothing, do not record this payment as settled, and tell the person"
+		return err.Error() + hold
 	}
 	return "a test payment: call no payment tool, and place the order now. Run deal shop order --hold " + h.id + " --check " + check + " --input order.json (billing_address and shipping_address), and do what its next says"
+}
+
+// shopInFlight is the refusal of a second --sent on a payment that waits for
+// its order at a test shop: no rail will answer it, so the refusal names the
+// order. Any other refusal is returned as it is.
+func (s *dealSession) shopInFlight(ctx context.Context, dealID, check string, events []sealedEvent, refused error) error {
+	var in *dealapi.InputError
+	if !errors.As(refused, &in) || in.Code != dealapi.CodeSendInFlight {
+		return refused
+	}
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return refused
+	}
+	send, err := st.SendOf(ctx, dealID, check)
+	if err != nil || send == nil || send.Ref != "" || send.Reverses != "" || !s.testPaymentDeal(ctx, dealID) {
+		return refused
+	}
+	if next := s.shopNext(ctx, dealID, check, events); next != "" {
+		return cli.InputError("the payment on this check is recorded as sent already, and nothing was sent again. Next: " + next)
+	}
+	return refused
+}
+
+// testPaymentDeal is whether the deal's offer says its payment is a test.
+func (s *dealSession) testPaymentDeal(ctx context.Context, dealID string) bool {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return false
+	}
+	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || offer == nil {
+		return false
+	}
+	prop, ok := proposeOf(offer.Record)
+	return ok && dealapi.IsTestPayment(prop)
 }
 
 // run places the order once and says what became of it. A check leads to one
