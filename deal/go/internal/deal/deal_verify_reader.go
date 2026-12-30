@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -54,6 +55,8 @@ const dealReaderName = "capsulectl-deal"
 type dealReader struct {
 	// twice is a key the file read gives twice, nil when none.
 	twice *string
+	// cardSay takes what say adds about a History card's block, when set.
+	cardSay *string
 	// keys are the verifier's own ML-DSA keys, for nested bundles.
 	keys []cosekey.Key
 	// anchored and cadence are the Witnesses result: the cadence claim is the
@@ -174,6 +177,12 @@ func (r *dealReader) Read(ctx *cli.ExtensionContext, kind string) (map[string]an
 	case DealSaleExtension:
 		entry, claim := saleBundleEntry(ctx.Value, ctx.Result, ctx.Directory, r.keys...)
 		return entry, []aacbundle.ClaimResult{claim}, true
+	case shExtension:
+		entry, claims, say := cardBlockEntry(ctx.Value, ctx.Result, ctx.Statement)
+		if r.cardSay != nil {
+			*r.cardSay = say
+		}
+		return entry, claims, true
 	case HistorySelectionExtension:
 		entry, claim := historyEntry(ctx.Value, ctx.Result, ctx.SignatureStates, ctx.Directory, r.keys...)
 		return entry, []aacbundle.ClaimResult{claim}, true
@@ -334,18 +343,40 @@ func WithDealVerify(root *cobra.Command) *cobra.Command {
 			if key, found := listedTwice(bundle); found {
 				twice = &key
 			}
+			var cardSay string
 			reader := func() cli.ExtensionReader {
-				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice}
+				return &dealReader{proof: proof, v0Chain: v0Chain, witnessRows: rows, countersign: cs, keys: keys, twice: twice, cardSay: &cardSay}
 			}
 			// The core's sentence for the outcome, as `verify --bundle` ends with.
 			// This RunE replaces the core's, so its narration is added here.
 			said := cli.NarrateByOutcome(&cobra.Command{RunE: func(c *cobra.Command, _ []string) error {
 				return cli.VerifyBundleFileWith(c, bundle, reader)
-			}}, dealVerifyNarration)
+			}}, func(c *cobra.Command, result map[string]any, err error) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
+				return narrateCard(c, result, err, cardSay)
+			})
 			return said.RunE(c, args)
 		}
 	}
 	return root
+}
+
+// narrateCard is dealVerifyNarration with a History card's sentence: the core
+// would call a block checked in part unread as a whole, so that sentence
+// names what was left instead.
+func narrateCard(c *cobra.Command, result map[string]any, err error, cardSay string) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
+	if cardSay != "" {
+		entries, _ := result["extensions"].([]any)
+		result = maps.Clone(result)
+		result["extensions"] = slices.DeleteFunc(slices.Clone(entries), func(raw any) bool {
+			e, _ := raw.(map[string]any)
+			return e["kind"] == shExtension
+		})
+	}
+	n := dealVerifyNarration(c, result, err)
+	if cardSay != "" && err == nil && n.Say != "" {
+		n.Say += " " + cardSay
+	}
+	return n
 }
 
 // dealVerifyNarration is the core's verify sentence, with what a changed file

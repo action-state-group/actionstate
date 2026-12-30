@@ -197,7 +197,7 @@ func (s *dealSession) recordExchange(ctx context.Context, dealID, kind, cites st
 	if _, err = s.db.ExecContext(ctx, `UPDATE deal_requests SET cll_sequence=? WHERE deal_id=? AND n=?`, entry.Seq, dealID, n); err != nil {
 		return "", err
 	}
-	if _, err = cutCheckpoint(ctx, lp, t.Log); err != nil {
+	if _, err = cutCheckpoint(ctx, localOnly(lp), t.Log); err != nil {
 		return "", err
 	}
 	return digest, nil

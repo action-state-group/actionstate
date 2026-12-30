@@ -1,0 +1,13 @@
+# #4104: the line under the checks says the records, not the file, are unchanged since they were sealed.
+report-evaluation-summary-393-light
+report-evaluation-summary-393-dark
+report-evaluation-summary-1280-light
+report-evaluation-summary-1280-dark
+report-evaluation-summary-1440-light
+report-evaluation-summary-1440-dark
+report-rows-393-light
+report-rows-393-dark
+report-rows-1280-light
+report-rows-1280-dark
+report-rows-1440-light
+report-rows-1440-dark

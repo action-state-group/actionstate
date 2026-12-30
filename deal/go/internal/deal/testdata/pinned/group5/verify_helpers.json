@@ -1,0 +1,322 @@
+{
+  "target": "deal/go/internal/deal/deal_verify_helpers.go",
+  "non_nil_strings": [
+    {
+      "name": "nil_becomes_empty",
+      "is_nil": false,
+      "values": []
+    },
+    {
+      "name": "empty_stays_empty",
+      "is_nil": false,
+      "values": []
+    },
+    {
+      "name": "single_item",
+      "is_nil": false,
+      "values": [
+        "one"
+      ]
+    },
+    {
+      "name": "two_items_order_preserved",
+      "is_nil": false,
+      "values": [
+        "alpha",
+        "beta"
+      ]
+    }
+  ],
+  "same_json_value": [
+    {
+      "name": "number_int_equal",
+      "value": true
+    },
+    {
+      "name": "number_int_unequal",
+      "value": false
+    },
+    {
+      "name": "number_int64_above_float64_precision_equal",
+      "value": true
+    },
+    {
+      "name": "number_int64_above_float64_precision_unequal",
+      "value": false
+    },
+    {
+      "name": "number_int64_overflow_falls_back_to_float_equal",
+      "value": true
+    },
+    {
+      "name": "number_int_vs_float_equal",
+      "value": true
+    },
+    {
+      "name": "number_negative_zero_vs_zero",
+      "value": true
+    },
+    {
+      "name": "number_float_equal",
+      "value": true
+    },
+    {
+      "name": "number_float_unequal",
+      "value": false
+    },
+    {
+      "name": "number_vs_string",
+      "value": false
+    },
+    {
+      "name": "number_vs_int",
+      "value": false
+    },
+    {
+      "name": "number_invalid_false",
+      "value": false
+    },
+    {
+      "name": "string_empty_equal",
+      "value": true
+    },
+    {
+      "name": "string_equal",
+      "value": true
+    },
+    {
+      "name": "string_unequal",
+      "value": false
+    },
+    {
+      "name": "string_vs_int",
+      "value": false
+    },
+    {
+      "name": "bool_equal",
+      "value": true
+    },
+    {
+      "name": "bool_unequal",
+      "value": false
+    },
+    {
+      "name": "nil_equal",
+      "value": true
+    },
+    {
+      "name": "nil_vs_empty_string",
+      "value": false
+    },
+    {
+      "name": "slice_equal",
+      "value": true
+    },
+    {
+      "name": "slice_second_element_differs",
+      "value": false
+    },
+    {
+      "name": "map_equal",
+      "value": true
+    },
+    {
+      "name": "map_unequal",
+      "value": false
+    }
+  ],
+  "registration_time_text": [
+    {
+      "name": "signed_time_utc",
+      "value": "signed by the witness at 2026-02-10T12:00:00Z"
+    },
+    {
+      "name": "signed_time_epoch_zero",
+      "value": "signed by the witness at 1970-01-01T00:00:00Z"
+    },
+    {
+      "name": "nil_time_nil_reason",
+      "value": "no signed time ()"
+    },
+    {
+      "name": "rekor_binding_without_iat",
+      "value": "Rekor entry: time not reported (binding_without_iat)"
+    },
+    {
+      "name": "receipt_without_iat",
+      "value": "no signed time (iat_absent)"
+    },
+    {
+      "name": "other_reason",
+      "value": "no signed time (receipt_not_passed)"
+    }
+  ],
+  "receipts_claim": [
+    {
+      "name": "pass_single_no_via",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "0c6c2ce27fa00f43f4293b36ce2f8bb823447e92d80eb4aa3652709f901963d4"
+    },
+    {
+      "name": "pass_single_with_via_cadence",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "60e64e46234b410379343fd4c71e0449dddf6b49c0b1f048419db9de0473b900"
+    },
+    {
+      "name": "pass_single_with_via_card_anchor",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"card_anchor\"}]",
+      "receipts_sha256": "63f3da5cc0ac50f3b7ecfeda887105cc17a77bd798dff96356b323d6a1c33f4f"
+    },
+    {
+      "name": "pass_without_iat",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":null,\"registration_time_reason\":\"iat_absent\",\"registration_time_text\":\"no signed time (iat_absent)\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "4f9f9224185c43086549a3a082b790d909c9579492af165b1e71f95283fc7be3"
+    },
+    {
+      "name": "withheld_nil_directory",
+      "claim_jcs": "{\"Findings\":[\"witness_unverified:https://witness-g5.example\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "3dded1a83ef3b24aa6073d4a12b62b7165a35b0f3c4cad30c5521aa4120fdc25",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"not checked: no directory row for this witness\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"withheld\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "37cfd4b415c45f9d3e90d834bc38d6af64836ac1dd9eee81b1c8f98e12a93891"
+    },
+    {
+      "name": "fail_stranger_key",
+      "claim_jcs": "{\"Findings\":[\"witness_receipt_invalid:https://witness-g5.example\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc619e616841af4de15a122c3a8a3853376e856db623ca88a62c1f1cc9ac6fe8",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"receipt signature did not verify over any reconstructed root\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"fail\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "d961ae6565f8b83634d4212b536c557fec23ecb443d56e26fd6c010b28808fcc"
+    },
+    {
+      "name": "pass_two_trusted_receipts",
+      "claim_jcs": "{\"Findings\":null,\"Status\":\"pass\"}",
+      "claim_sha256": "69cd4264d4885f07cb23a328771f7ec3d478369ca5c9b7c09dbeb6a6d756a1d5",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"},{\"binding\":\"cll\",\"key_id\":\"5c85f9b3bb4ef8c4ba329998f1cda1f09ae8304ddcc4fcfe7e44ec76d7e9abec\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724920,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:02:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5-b.example\",\"via\":\"cadence\"}]",
+      "receipts_sha256": "410cec6f5850e70523b9149edc759ab37f285831ae1debad8eec2de2cafd665d"
+    },
+    {
+      "name": "fail_second_receipt_stranger",
+      "claim_jcs": "{\"Findings\":[\"witness_receipt_invalid:https://witness-g5.example\"],\"Status\":\"fail\"}",
+      "claim_sha256": "bc619e616841af4de15a122c3a8a3853376e856db623ca88a62c1f1cc9ac6fe8",
+      "receipts_jcs": "[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770724860,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:01:00Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"},{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"receipt signature did not verify over any reconstructed root\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"fail\",\"ts_url\":\"https://witness-g5.example\"}]",
+      "receipts_sha256": "08abf2fd774e187a3539e2306ecb8a6c805443017d82fc88f7af666daa8aa01f"
+    },
+    {
+      "name": "withheld_empty_entries",
+      "claim_jcs": "{\"Findings\":[\"witness_receipt_absent\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "e9102f96593600c63c0e7670b52717ce6ee41714eb26620cd7fdea81eebe2436",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "withheld_malformed_entries_not_slice",
+      "claim_jcs": "{\"Findings\":[\"witness_receipt_absent\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "e9102f96593600c63c0e7670b52717ce6ee41714eb26620cd7fdea81eebe2436",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "nil_statement_with_entry",
+      "claim_jcs": "{\"Findings\":[\"checkpoint_unverified\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "b046b4ec401e4c5572770dfa5c49135d072fb01474402770eabbb50078ab24c9",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "malformed_statement_bytes",
+      "claim_jcs": "{\"Findings\":[\"checkpoint_unverified\"],\"Status\":\"withheld\"}",
+      "claim_sha256": "b046b4ec401e4c5572770dfa5c49135d072fb01474402770eabbb50078ab24c9",
+      "receipts_jcs": "[]",
+      "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "nested_bundle_verdict": [
+    {
+      "name": "valid_buyer_ed25519",
+      "verdict": "VALID",
+      "report_jcs": "{\"bundle_digest\":\"6d89a1a834eadeb33560e470a230fe79f9bcd72ab6c9b6eb4afe57036616be13\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"},{\"capsule_id\":\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"producer-key/v1\",\"status\":\"uninterpreted\"},{\"claims\":[],\"findings\":[\"extension_unbound\"],\"kind\":\"x-deal-v0\",\"note\":\"written by the producer when the bundle was made and sealed by no record: its text is not verified, and editing it does not change the verdict\",\"read_by\":\"capsulectl-deal\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"producer-key/v1\"},{\"kind\":\"x-deal-v0\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"record_identity\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"passed\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"passed\"},\"record_signatures\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"authored\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"authored\"},\"verdict\":\"VALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "8d5e6cb512b59d9820da97946c286467d1cef2f2e2c64e0f7a09e24495e1f617"
+    },
+    {
+      "name": "valid_seller_ed25519",
+      "verdict": "VALID",
+      "report_jcs": "{\"bundle_digest\":\"6b80e8a2773a2491ccf8295f0813b8b9047fb7c3433be041bbc68a3bf3bc3559\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"7e5674503c76f7f75e5124622fe3aba84bce1166985fd1af91d7b7c309943933\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"},{\"capsule_id\":\"e67f5ab1df410bd1d02eed7c1fec21bd4f7cc2caf0912e1ace858f102846fb28\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"producer-key/v1\",\"status\":\"uninterpreted\"},{\"claims\":[],\"findings\":[\"extension_unbound\"],\"kind\":\"x-deal-v0\",\"note\":\"written by the producer when the bundle was made and sealed by no record: its text is not verified, and editing it does not change the verdict\",\"read_by\":\"capsulectl-deal\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"producer-key/v1\"},{\"kind\":\"x-deal-v0\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"record_identity\":{\"7e5674503c76f7f75e5124622fe3aba84bce1166985fd1af91d7b7c309943933\":\"passed\",\"e67f5ab1df410bd1d02eed7c1fec21bd4f7cc2caf0912e1ace858f102846fb28\":\"passed\"},\"record_signatures\":{\"7e5674503c76f7f75e5124622fe3aba84bce1166985fd1af91d7b7c309943933\":\"authored\",\"e67f5ab1df410bd1d02eed7c1fec21bd4f7cc2caf0912e1ace858f102846fb28\":\"authored\"},\"verdict\":\"VALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "847b5485a307a1bf1bc1e03aece5b9818e06d61f8bf3049ec587f384ad15e37c"
+    },
+    {
+      "name": "valid_with_cadence_and_trusted_directory",
+      "verdict": "VALID",
+      "report_jcs": "{\"bundle_digest\":\"49541afa36cae09450a8dc90774d243cdbe07c6b77bd8320d83cf926489df5ba\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"},{\"capsule_id\":\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"parent-log-witness/v1\",\"parent_witness\":{\"extent\":{\"entries\":2,\"of\":2,\"whole\":true},\"findings\":[],\"receipts\":[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770725010,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:03:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\"}],\"status\":\"pass\"},\"status\":\"pass\"},{\"kind\":\"producer-key/v1\",\"status\":\"uninterpreted\"},{\"claims\":[],\"findings\":[\"extension_unbound\"],\"kind\":\"x-deal-v0\",\"note\":\"written by the producer when the bundle was made and sealed by no record: its text is not verified, and editing it does not change the verdict\",\"read_by\":\"capsulectl-deal\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"producer-key/v1\"},{\"kind\":\"x-deal-v0\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"reader_witnesses\":{\"findings\":[],\"read_by\":\"capsulectl-deal\",\"receipts\":[{\"binding\":\"cll\",\"key_id\":\"03a52c0f26d0649065b99fc1b2c7ab7ebf48b2ca770ece96f5e459c6814e912d\",\"reason\":\"ok (receipt carries no grade label)\",\"registration_time\":1770725010,\"registration_time_reason\":null,\"registration_time_text\":\"signed by the witness at 2026-02-10T12:03:30Z\",\"status\":\"pass\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}],\"status\":\"pass\"},\"record_identity\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"passed\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"passed\"},\"record_signatures\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"authored\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"authored\"},\"verdict\":\"VALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "3d73853cbae89b6a702080b2d9bf2399b1719e454dff7e087c9dac7b885aefef"
+    },
+    {
+      "name": "valid_with_cadence_without_directory",
+      "verdict": "VALID",
+      "report_jcs": "{\"bundle_digest\":\"49541afa36cae09450a8dc90774d243cdbe07c6b77bd8320d83cf926489df5ba\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"},{\"capsule_id\":\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"parent-log-witness/v1\",\"parent_witness\":{\"findings\":[\"witness_unverified:https://witness-g5.example\"],\"receipts\":[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"not checked: no directory row for this witness\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"withheld\",\"ts_url\":\"https://witness-g5.example\"}],\"status\":\"withheld\"},\"status\":\"withheld\"},{\"kind\":\"producer-key/v1\",\"status\":\"uninterpreted\"},{\"claims\":[],\"findings\":[\"extension_unbound\"],\"kind\":\"x-deal-v0\",\"note\":\"written by the producer when the bundle was made and sealed by no record: its text is not verified, and editing it does not change the verdict\",\"read_by\":\"capsulectl-deal\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"producer-key/v1\"},{\"kind\":\"x-deal-v0\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"reader_witnesses\":{\"findings\":[\"witness_unverified:https://witness-g5.example\"],\"read_by\":\"capsulectl-deal\",\"receipts\":[{\"binding\":\"cll\",\"key_id\":null,\"reason\":\"not checked: no directory row for this witness\",\"registration_time\":null,\"registration_time_reason\":\"receipt_not_passed\",\"registration_time_text\":\"no signed time (receipt_not_passed)\",\"status\":\"withheld\",\"ts_url\":\"https://witness-g5.example\",\"via\":\"cadence\"}],\"status\":\"withheld\"},\"record_identity\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"passed\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"passed\"},\"record_signatures\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"authored\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"authored\"},\"verdict\":\"VALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "fa65cef66b49dee57109872b0d718160099d234371baaef32e946bc47127faa2"
+    },
+    {
+      "name": "valid_mldsa65_with_key",
+      "verdict": "VALID",
+      "report_jcs": "{\"bundle_digest\":\"9778e27b89354cf2fcb19304dc9a1518b696e7ed68eb4a42cdad0af8bf1c8fba\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-05\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"record-keys/v1\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"record-keys/v1\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"record_identity\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":\"passed\"},\"record_signatures\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":\"authored\"},\"record_signers\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":{\"key_source\":\"caller\",\"producer_trust\":\"passed\"}},\"verdict\":\"VALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "38937be7323507e4813a80f7bdba5708d41e2268dca662be055fdad6480590b5"
+    },
+    {
+      "name": "incomplete_mldsa65_without_key",
+      "verdict": "INCOMPLETE",
+      "report_jcs": "{\"bundle_digest\":\"9778e27b89354cf2fcb19304dc9a1518b696e7ed68eb4a42cdad0af8bf1c8fba\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-05\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"kind\":\"record-keys/v1\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"record-keys/v1\"}],\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"producer_trust\":{\"findings\":[\"record_signer_untrusted\"],\"status\":\"withheld\"},\"record_identity\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":\"passed\"},\"record_signatures\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":\"authored\"},\"record_signers\":{\"c62af21ab6ee01518a5357dfa244dc9b0dd38008c0e1e0410f037c56984757e6\":{\"key_source\":\"bundle\",\"producer_trust\":\"not_performed: no trusted key\"}},\"verdict\":\"INCOMPLETE\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "bdae8e6aaa635574381f6042201d842df3f29f930a6202e0151916e0896f515b"
+    },
+    {
+      "name": "invalid_tampered_record",
+      "verdict": "INVALID",
+      "report_jcs": "{\"bundle_digest\":\"0dec1792b712506f725a213d93e07cbb4659cd73ba7487aba90a919b4336271d\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"},{\"capsule_id\":\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"member\":\"\",\"status\":\"disclosure_mismatch\"}],\"extensions\":[{\"kind\":\"producer-key/v1\",\"status\":\"uninterpreted\"},{\"claims\":[],\"findings\":[\"extension_unbound\"],\"kind\":\"x-deal-v0\",\"note\":\"written by the producer when the bundle was made and sealed by no record: its text is not verified, and editing it does not change the verdict\",\"read_by\":\"capsulectl-deal\",\"status\":\"uninterpreted\"}],\"graph_closure\":{\"findings\":[\"record_identity_invalid:fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"citation_dangling:fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\"],\"status\":\"fail\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"not_read\":[{\"kind\":\"producer-key/v1\"},{\"kind\":\"x-deal-v0\"}],\"per_record_membership\":{\"findings\":[\"membership_record_unknown:fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\",\"membership_record_missing:1\"],\"status\":\"fail\"},\"producer_signatures\":{\"findings\":[\"producer_signature_invalid:fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\"],\"status\":\"fail\"},\"record_identity\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"passed\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"failed\"},\"record_signatures\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":\"authored\",\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":\"invalid\"},\"verdict\":\"INVALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "59426fddf77bf2cbb583afafbd6e7d684dcae8f00b3ec0b4a98f9e408bb117ae"
+    },
+    {
+      "name": "invalid_non_bundle",
+      "verdict": "INVALID",
+      "report_jcs": "{\"bundle_digest\":\"3da88209cc60533bb515afe745b8e9d51a5a13331665cf3bd96503cf29a72446\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-03\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[\"checkpoint_signature_absent\"],\"status\":\"withheld\"},\"countersignatures\":[],\"disclosures\":[],\"extensions\":[],\"graph_closure\":{\"findings\":[\"records_malformed\",\"bundle_version_or_kind_invalid\",\"root_not_supplied_with_matching_identity\"],\"status\":\"fail\"},\"interval_coverage\":{\"findings\":[\"completeness_evidence_absent\"],\"status\":\"withheld\"},\"per_record_membership\":{\"findings\":[\"completeness_evidence_absent\"],\"status\":\"withheld\"},\"producer_signatures\":{\"findings\":[\"not_an_evidence_bundle_v2\"],\"status\":\"fail\"},\"record_identity\":{},\"record_signatures\":{},\"verdict\":\"INVALID\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}}",
+      "report_sha256": "1857933a9f96b29392f214e5c8ef76b4171842137e28aeecea8b92353c0acbcb"
+    }
+  ],
+  "deal_disclosure_record": [
+    {
+      "name": "without_standalone_report",
+      "record_jcs": "{\"payloads_mode\":\"all\",\"revealed\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":{\"agent_input\":\"36bf3098708d28555647e9e65e2a7f611e602f566bc9a4013b94e316f870f00e\"},\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":{\"agent_input\":\"0074e2e0e07dad10200aeda234871022e1076ba7b91c68e3269986fdf8d97acd\"}},\"root\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"suppressed_fields\":[],\"type\":\"disclosure_record\"}",
+      "record_sha256": "d5932a8a3f16b9bd8d933c4da4c5b95d65e416991c156c1bb5a076ede13bc512"
+    },
+    {
+      "name": "with_standalone_report",
+      "record_jcs": "{\"payloads_mode\":\"all\",\"revealed\":{\"b840992b438c3a2eb15cbf592942ce9a71a9491a353c568eb028a9f88ef224b8\":{\"agent_input\":\"d6a93c18ac6f533304bd6873b930dcb4c2ed51234a5f48b174299f13134cbbb2\"},\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":{\"agent_input\":\"36bf3098708d28555647e9e65e2a7f611e602f566bc9a4013b94e316f870f00e\"},\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":{\"agent_input\":\"0074e2e0e07dad10200aeda234871022e1076ba7b91c68e3269986fdf8d97acd\"}},\"root\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"suppressed_fields\":[],\"type\":\"disclosure_record\"}",
+      "record_sha256": "83aa243312f032b4b30450a2629e4fb6b77ccb136f2a69180e067a40ad357ee8"
+    },
+    {
+      "name": "with_empty_standalone_capsule_id",
+      "record_jcs": "{\"payloads_mode\":\"all\",\"revealed\":{\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\":{\"agent_input\":\"36bf3098708d28555647e9e65e2a7f611e602f566bc9a4013b94e316f870f00e\"},\"fb9730dd2ff3d152a7ea9940c22433db181633a88b4e4ab046b51b373c619ed8\":{\"agent_input\":\"0074e2e0e07dad10200aeda234871022e1076ba7b91c68e3269986fdf8d97acd\"}},\"root\":\"c325ee28b01be8bf78ca9dcbe31e039f1478566e523f542240c708f1985530bc\",\"suppressed_fields\":[],\"type\":\"disclosure_record\"}",
+      "record_sha256": "d5932a8a3f16b9bd8d933c4da4c5b95d65e416991c156c1bb5a076ede13bc512"
+    },
+    {
+      "name": "with_uncanonicalizable_standalone_input_error",
+      "error_kind": "other",
+      "error": "digest the standalone report b840992b438c3a2eb15cbf592942ce9a71a9491a353c568eb028a9f88ef224b8: unsupported type float64 in JCS serialization"
+    },
+    {
+      "name": "uncanonicalizable_disclosed_payload_propagates_error",
+      "error_kind": "other",
+      "error": "digest disclosed agent_input of c1: unsupported type float64 in JCS serialization"
+    },
+    {
+      "name": "non_list_records_returns_empty_disclosure_record",
+      "record_jcs": "{\"payloads_mode\":null,\"revealed\":{},\"root\":null,\"suppressed_fields\":null,\"type\":\"disclosure_record\"}",
+      "record_sha256": "945093ff0348b72608ecd93c4bb44f1bcef1b49e7747fc509e957d554e83deef"
+    }
+  ]
+}

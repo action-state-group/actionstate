@@ -35,7 +35,7 @@ func dealNodeCheckpointCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "checkpoint",
 		Short: "A node book's newest checkpoint, cut now if the book grew (signs a checkpoint)",
-		Long: `Print a node book's newest checkpoint: its id (the SHA-256 of its signed statement), the number of records it
+		Long: `Print a node book's newest checkpoint: its id (<root>:<mmr_size>, its root and log size), the number of records it
 covers, its root and the key that signed it. It is cut now when the book has grown since the last one. --out writes the
 signed statement (COSE) to a new file, for a host to submit to its witness; deal node bundle --at names the checkpoint by
 its id. --list prints every checkpoint the book holds with whether a witnessed cadence tick covers it and how (cadence_extent: "all" when a tick carries that very checkpoint, "part"

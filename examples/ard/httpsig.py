@@ -88,9 +88,16 @@ def verify(method: str, target_uri: str, body: bytes, headers: dict[str, str], n
     return _verify(method, target_uri, body, headers, now, skew)
 
 
-def _verify(method: str, target_uri: str, body: bytes | None, headers: dict[str, str], now: int | None, skew: int | None) -> str:
+def verify_digest(method: str, target_uri: str, headers: dict[str, str], body: bytes | None = None) -> str:
+    """:func:`verify` of a kept request, with no time window: without ``body`` the signature is checked over the content digest
+    alone, which says nothing about any body; with it, the digest must be its own."""
+    return _verify(method, target_uri, body, headers, None, None, digest_only=True)
+
+
+def _verify(method: str, target_uri: str, body: bytes | None, headers: dict[str, str], now: int | None, skew: int | None,
+            digest_only: bool = False) -> str:
     sig_input, sig, cd = headers.get("signature-input", ""), headers.get("signature", ""), headers.get("content-digest", "")
-    get_form = body is None
+    get_form = body is None and not digest_only
     m = (_INPUT_GET if get_form else _INPUT).fullmatch(sig_input)
     s = re.fullmatch(r"sig1=:([A-Za-z0-9+/]+={0,2}):", sig)
     if not m or not s or (not get_form and not cd):
@@ -98,7 +105,7 @@ def _verify(method: str, target_uri: str, body: bytes | None, headers: dict[str,
     created, keyid = int(m.group(1)), m.group(2)
     if skew is not None and abs((time.time() if now is None else now) - created) > skew:
         raise BadSignature("the signature's time is too far from this computer's")
-    if not get_form and cd != digest_of(body):
+    if not get_form and body is not None and cd != digest_of(body):
         raise BadSignature("the content digest is not the body's")
     try:
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(keyid)).verify(

@@ -865,3 +865,36 @@ func decodeDoc(t *testing.T, doc any) map[string]interface{} {
 	require.NoError(t, err)
 	return decoded
 }
+
+// A profile whose log its evidence store keeps (--log store) has no log this
+// command can read: it is refused with what to do, and nothing is sealed.
+func TestResultBuildRefusesAStoreKeptLog(t *testing.T) {
+	d := newDisclosureProfile(t)
+	day1 := d.publish("day-1", `{"report":"day one"}`)
+	p, err := cli.LoadProfile("rep")
+	require.NoError(t, err)
+	public := p.TrustedKeys[0]
+	seed := filepath.Join(d.dir, "seed")
+	d.run("profile", "create", "--name", "kept", "--type", "jsonl", "--jsonl-path", filepath.Join(d.dir, "kept"),
+		"--namespace", "demo", "--log-id", "kept-log", "--log", "store", "--operator", "Example Operator",
+		"--signing-key-file", seed, "--trusted-key", public,
+		"--checkpoint-signing-key-file", seed, "--checkpoint-trusted-key", public)
+	d.run("store", "init", "--profile", "kept")
+
+	for name, claim := range map[string]map[string]any{
+		"a claim": resultTestClaim("claim-1", "met", day1),
+		"a calibration claim": func() map[string]any {
+			c := resultTestClaim("calibration-1", "met", day1)
+			c["type"] = evidenceresult.TypeCalibration
+			return c
+		}(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := d.writeJSON("kept-result.json", resultTestDoc(claim))
+			out, err := invoke(t, "", "result", "build", "--profile", "kept", "--result", path)
+			require.ErrorIs(t, err, cli.ErrInput, out)
+			assert.Contains(t, refusalDetail(err), `profile "kept" keeps its log in its evidence store (--log store)`)
+			assert.Contains(t, refusalDetail(err), "--log cll")
+		})
+	}
+}

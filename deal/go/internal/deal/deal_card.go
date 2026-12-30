@@ -2073,25 +2073,60 @@ func promisedPay(events []sealedEvent, state dealState, snap dealSnapshot) bool 
 	if snap.Action != "pay" || paid(events) || !slices.Contains(state.intent.Allowed, "pay") {
 		return false
 	}
+	return promiseOwed(events)
+}
+
+// promiseOwed is whether a share card promised to ask again before paying and
+// no yes has kept that promise.
+func promiseOwed(events []sealedEvent) bool {
 	// A promise is kept once the user answered its pause with a yes; a Hold
-	// leaves it standing.
-	promisedChecks := map[string]bool{}
-	for _, se := range events {
-		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && c.Action == "pay" && hasRule(*c, "promised_ask") {
-			promisedChecks[se.CapsuleID] = true
+	// leaves it standing. That yes keeps the promises made before its check:
+	// a share card that promises after it is owed a new ask (actionstate#4318).
+	// In typed records only the user's own answer is a yes to an ask.
+	typed := dealRecordSet(dealEvent{}, events) == recordsTyped
+	promisedChecks, kept := map[string]int{}, -1
+	for i, se := range events {
+		// Any pay check that paused asked before paying, whatever its reason.
+		if c := se.Event.Check; se.Event.Kind == "check" && c != nil && c.Action == "pay" && c.Verdict == "pause" {
+			promisedChecks[se.CapsuleID] = i
 		}
-		if a := se.Event.Approval; a != nil && promisedChecks[a.Check] && a.Proceed && a.Reason == "" {
-			if _, no := laterNo(events, a.Check); no {
-				continue
+		if a := se.Event.Approval; a != nil && a.Proceed && a.Reason == "" && (!typed || a.Approver == "user") {
+			if at, ok := promisedChecks[a.Check]; ok {
+				if _, no := laterNo(events, a.Check); !no {
+					kept = max(kept, at)
+				}
 			}
-			return false
 		}
 	}
+	return promisedAfter(events, kept)
+}
+
+// promiseUnasked is whether the pay check at step ci cannot stand for a
+// promised ask: a share card promised one after it, or one was already owed
+// when it was made and it did not ask (a check sealed by an older build).
+func promiseUnasked(events []sealedEvent, ci int) bool {
+	if promisedAfter(events, ci) {
+		return true
+	}
+	// Owed then as promisedPay has it: nothing paid, and paying still asked for.
+	before := events[:ci]
+	// A check that paused asks before paying itself.
+	if paid(before) || !promiseOwed(before) || events[ci].Event.Check.Verdict == "pause" {
+		return false
+	}
+	then, err := foldDeal(before)
+	return err != nil || slices.Contains(then.intent.Allowed, "pay")
+}
+
+// promisedAfter is whether a share card after step `after` promised to ask
+// again before paying: a check older than such a card cannot have asked it,
+// whatever was answered since.
+func promisedAfter(events []sealedEvent, after int) bool {
 	// The promise is the one a share card made: paused (a deny makes none),
-	// in a deal that then allowed paying.
+	// with nothing paid yet, in a deal that then allowed paying.
 	for i, se := range events {
 		c := se.Event.Check
-		if se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" {
+		if i <= after || se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" || paid(events[:i]) {
 			continue
 		}
 		if then, err := foldDeal(events[:i+1]); err == nil && slices.Contains(then.intent.Allowed, "pay") {

@@ -2548,6 +2548,10 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 		if mismatch := actMismatch(events, verdict.Event.Check.Snapshot, act); mismatch != "" {
 			return "", mismatch, "differs_from_check"
 		}
+		// A share card promised to ask again before paying and this pay check
+		// did not (actionstate#4318). It takes nothing from an answer of no.
+		unasked := act.Action == "pay" && promiseUnasked(events, i)
+		const unaskedReason, unaskedRule = "a card said you would be asked again before paying, and this check did not ask it", "promised_ask_due"
 		if typed {
 			// Only a change step moves the terms in force, and
 			// changed_after_check catches that first; this keeps the scope
@@ -2563,6 +2567,9 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 				if used[verdict.CapsuleID] {
 					return "", "that check already covered an earlier step", "approval_already_used"
 				}
+				if unasked {
+					return "", unaskedReason, unaskedRule
+				}
 				return verdict.CapsuleID, "", ""
 			}
 		}
@@ -2574,11 +2581,18 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 			if !a.Proceed {
 				return "", "the check paused and the answer was " + a.Choice, "answer_was_not_proceed"
 			}
+			// An answer sealed as not applied (a stale card) authorizes nothing.
+			if a.Reason != "" {
+				return "", "that answer was not applied: " + a.Reason, "no_sealed_approval"
+			}
 			if used[later.CapsuleID] {
 				return "", "that approval already covered an earlier step", "approval_already_used"
 			}
 			if typed && a.Approver != "user" {
 				return "", "the card was answered, but the deal check asked, and an ask needs your own approval, in your words", "ask_needs_your_words"
+			}
+			if unasked {
+				return "", unaskedReason, unaskedRule
 			}
 			return later.CapsuleID, "", ""
 		}

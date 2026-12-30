@@ -6,9 +6,9 @@
     python countersigner.py up      # after seed: start it for the demo home's parties, print where it listens
     python countersigner.py down    # stop it (reset also stops it)
 
-It is capsule-anchor at :data:`ANCHOR_REF` with its countersign surface on (``CAPSULE_ANCHOR_REGISTRATION_POLICY=strict``
-and ``CAPSULE_ANCHOR_COUNTERSIGN=1``, capsule-anchor ``COUNTERSIGN.md`` §4) and an issuer allowlist of the demo parties
-only (§5-6): each row pins a party's log id, which ``capsulectl countersign request`` sends as ``requester.id``, to its
+It is capsule-anchor at :data:`ANCHOR_REF` with the countersign surface of this checkout's ``python/countersign``
+(:data:`SURFACE`) on (``CAPSULE_ANCHOR_REGISTRATION_POLICY=strict`` and ``CAPSULE_ANCHOR_COUNTERSIGN=1``, its
+``COUNTERSIGN.md`` §4) and an issuer allowlist of the demo parties only (§5-6): each row pins a party's log id, which ``capsulectl countersign request`` sends as ``requester.id``, to its
 record signing key (capsule-cli ``cli/countersign.go``). Anyone else is refused. It serves HTTPS on a free localhost
 port with its own self-signed certificate, which the parties' ``capsulectl`` trusts through ``SSL_CERT_FILE``
 (:func:`env`). Never Action State's hosted service.
@@ -24,6 +24,7 @@ runs it and every party, so it is not independent of them; the receipt says so (
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import shutil
@@ -32,7 +33,9 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -43,11 +46,18 @@ import folders
 #: capsule-anchor main resolved once per run (evidencebook-skills#892).
 ANCHOR_VERSION, ANCHOR_REF = "v0.4.0", "d034212a843a4e3095357d12b3ce978272833315"
 ANCHOR_PIP = f"capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@{ANCHOR_REF}"
+#: The countersign surface, a capsule-anchor extension: its own package since capsule-anchor#188, installed beside
+#: capsule-anchor, which without it answers every countersign request 404 (actionstate#4334).
+SURFACE = Path(__file__).resolve().parents[2] / "python" / "countersign"
 #: Its name in the demo's countersigner directory, as the receipt says it (Sherlock2 on #383).
 NAME = "the demo's countersigner"
 #: The marker in the service's command line that names it as this module's countersigner (:func:`is_ours`).
 APP = "capsule_anchor.app:create_app"
 HEALTH_WAIT_S = 60
+#: In the service's environment, once its install is complete: what it was made from (:func:`_installs`).
+MARKER = ".capsule-anchor-ref"
+#: Where countersign requests go (python/countersign's router.py): capsulectl posts to the URL as given.
+REGISTER = "/countersign/register"
 STATE = "state.json"
 
 
@@ -176,30 +186,40 @@ def env(d: str | Path) -> dict[str, str]:
         raise CountersignerError("the demo's countersigner is not running: start it with "
                                  "`python examples/ard/countersigner.py up` (after `demo.py seed`)")
     d = Path(d)
-    # capsule-cli posts to the URL as given: the countersign surface's own path (capsule-anchor countersign/router.py)
-    return {"ARD_COUNTERSIGN_URL": st["url"] + "/countersign/register", "ARD_COUNTERSIGN_KEY": st["key"],
+    return {"ARD_COUNTERSIGN_URL": st["url"] + REGISTER, "ARD_COUNTERSIGN_KEY": st["key"],
             "ARD_COUNTERSIGN_DIRECTORY": str(d / "directory.json"), "SSL_CERT_FILE": str(d / "ca-bundle.pem")}
 
 
+def _installs() -> str:
+    """What the service's Python is made from: :data:`ANCHOR_REF` and a digest of :data:`SURFACE`'s files. A folder made
+    from anything else is made again."""
+    h = hashlib.sha256()
+    for f in [SURFACE / "pyproject.toml", *sorted((SURFACE / "src").rglob("*.py"))]:
+        h.update(f"{f.relative_to(SURFACE)}\0{hashlib.sha256(f.read_bytes()).hexdigest()}\n".encode())
+    return f"{ANCHOR_REF} {h.hexdigest()}"
+
+
 def _python(d: Path, say=lambda line: None) -> Path:
-    """The service's own Python (3.11 or later, capsule-anchor's pyproject), with capsule-anchor at :data:`ANCHOR_REF`;
-    made once per folder, and ``say`` tells the person only when it is made now (evidencebook#1758).
+    """The service's own Python (3.11 or later, capsule-anchor's pyproject), with capsule-anchor at :data:`ANCHOR_REF`
+    and :data:`SURFACE`; made once per folder, and ``say`` tells the person only when it is made now (evidencebook#1758).
     ``ARD_COUNTERSIGN_PYTHON`` names one already made instead."""
     # CI's ard-demo job and scripts/skills-check.sh set it: capsule-anchor at the run's commit of its main (#892)
     if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):
         return Path(given)
     py = d / "venv" / "bin" / "python"
-    marker = d / "venv" / ".capsule-anchor-ref"
-    if py.exists() and marker.exists() and marker.read_text().strip() == ANCHOR_REF:
+    marker, installs = d / "venv" / MARKER, _installs()
+    if py.exists() and marker.exists() and marker.read_text().strip() == installs:
         return py
     base = _python_311()
     say("installing capsule-anchor (once per demo home)")
     subprocess.run([base, "-m", "venv", "--clear", str(d / "venv")], check=True, capture_output=True)
-    done = subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", ANCHOR_PIP],
-                          capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as tmp:  # pip builds a folder in place: from a copy, the checkout stays as it is
+        surface = shutil.copytree(SURFACE, Path(tmp) / "countersign", ignore=shutil.ignore_patterns("build", "*.egg-info"))
+        done = subprocess.run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", ANCHOR_PIP, str(surface)],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if done.returncode != 0:
-        raise CountersignerError(f"could not install capsule-anchor {ANCHOR_REF[:7]}: {done.stderr.strip()[-400:]}")
-    marker.write_text(ANCHOR_REF)
+        raise CountersignerError(f"could not install capsule-anchor {ANCHOR_REF[:7]} and {SURFACE}: {done.stderr.strip()[-400:]}")
+    marker.write_text(installs)
     return py
 
 
@@ -305,6 +325,18 @@ def _get(url: str, cafile: Path) -> dict:
         return json.load(r)
 
 
+def _takes_requests(url: str, cafile: Path) -> bool:
+    """Whether the service has the address countersign requests go to: it takes only POST, so it answers
+    a GET with 405. Without the surface the answer is 404, and any other answer is a service that does not work."""
+    try:
+        _get(url + REGISTER, cafile)
+    except urllib.error.HTTPError as exc:
+        return exc.code == 405
+    except (OSError, ValueError):  # no answer, or one that is not JSON
+        pass
+    return False
+
+
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
     for sig in (signal.SIGTERM, signal.SIGKILL):
         if not is_ours(d, pid):
@@ -321,14 +353,15 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
 def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambda *_: None) -> dict[str, str]:
     """Start the countersigner of folder ``d`` admitting ``parties`` (each a :class:`party.Party` already made), name
     the demo's directory in each party's profile, and return :func:`env`. A countersigner already running is restarted
-    when the parties it admits changed or its certificate must be remade (:func:`_certificate`), else kept."""
+    when the parties it admits changed, its certificate must be remade (:func:`_certificate`) or it takes no countersign
+    requests (one started before actionstate#4334), else kept."""
     d = Path(d).expanduser()
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
     d = d.resolve()
     allow = issuers(parties)
     st = running(d)
     # A service serving a certificate capsulectl refuses (one made before #473) is restarted on a new one.
-    if st is not None and st.get("issuers") == allow and _certificate_ok(d):
+    if st is not None and st.get("issuers") == allow and _certificate_ok(d) and _takes_requests(st["url"], d / "tls.crt"):
         _name_directory(d, parties)
         return env(d)
     stop(d)
@@ -376,6 +409,13 @@ def _wait_healthy(d: Path, proc: subprocess.Popen, url: str, key: str) -> None:
                 raise CountersignerError(f"the countersigner did not answer in {HEALTH_WAIT_S} s "
                                          f"(its log: {d / 'countersigner.log'})") from None
             time.sleep(0.5)
+    if not _takes_requests(url, d / "tls.crt"):
+        if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):
+            raise CountersignerError(f"the countersigner started but takes no countersign requests: {given}, which ARD_COUNTERSIGN_PYTHON "
+                                     f"names, lacks the countersign package. Install {SURFACE} into it, or unset the variable.")
+        (d / "venv" / MARKER).unlink(missing_ok=True)  # the next `up` installs afresh
+        raise CountersignerError("the countersigner started but takes no countersign requests. Run `python examples/ard/countersigner.py up` "
+                                 f"again: it installs it afresh. If it says this again, send its log to whoever helps you: {d / 'countersigner.log'}")
     # The key it signs with is the one the directory names (a mismatch would make every countersignature unresolved).
     x = _get(f"{url}/.well-known/did.json", d / "tls.crt")["verificationMethod"][0]["publicKeyJwk"]["x"]
     got = base64.urlsafe_b64decode(x + "=" * (-len(x) % 4)).hex()

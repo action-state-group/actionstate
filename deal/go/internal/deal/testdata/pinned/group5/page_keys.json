@@ -1,0 +1,304 @@
+{
+  "target": "deal/go/internal/deal/deal_page_keys.go",
+  "context_and_parse": [
+    {
+      "name": "empty_context",
+      "raw_hex_is_nil": true,
+      "raw_hex_count": 0,
+      "keys_is_nil": false,
+      "keys": []
+    },
+    {
+      "name": "nil_slice",
+      "raw_hex_is_nil": true,
+      "raw_hex_count": 0,
+      "keys_is_nil": false,
+      "keys": []
+    },
+    {
+      "name": "empty_non_nil_slice",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 0,
+      "keys_is_nil": false,
+      "keys": []
+    },
+    {
+      "name": "single_mldsa65_preserves_parent_value",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 1,
+      "keys_is_nil": false,
+      "keys": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ],
+      "parent_kept": true
+    },
+    {
+      "name": "preserves_parent_cancellation",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 1,
+      "keys_is_nil": false,
+      "keys": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ],
+      "parent_kept": true,
+      "parent_canceled": true
+    },
+    {
+      "name": "two_keys_65_and_87",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 2,
+      "keys_is_nil": false,
+      "keys": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        },
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        }
+      ]
+    },
+    {
+      "name": "invalid_hex_error",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 1,
+      "keys_is_nil": true,
+      "keys": null,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+    },
+    {
+      "name": "invalid_cbor_error",
+      "raw_hex_is_nil": false,
+      "raw_hex_count": 1,
+      "keys_is_nil": true,
+      "keys": null,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex: COSE_Key is not a map with integer labels: cbor: invalid additional information 30 for type tag"
+    }
+  ],
+  "page_record_keys": [
+    {
+      "name": "empty_keys_slice",
+      "kept_is_nil": true,
+      "kept": null
+    },
+    {
+      "name": "ed25519_bundle_keeps_no_mldsa_key",
+      "kept_is_nil": true,
+      "kept": null
+    },
+    {
+      "name": "mldsa65_drops_unused_key",
+      "kept_is_nil": false,
+      "kept": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "mldsa65_same_pub_different_alg_excluded",
+      "kept_is_nil": false,
+      "kept": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "mldsa65_and_87_preserves_input_order",
+      "kept_is_nil": false,
+      "kept": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        },
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "embedded_json_string_walked",
+      "kept_is_nil": false,
+      "kept": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        }
+      ]
+    },
+    {
+      "name": "deeply_nested_in_array_and_json",
+      "kept_is_nil": false,
+      "kept": [
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -49,
+          "pub_len": 1952,
+          "pub_sha256": "e9f672988717c97099e4d08733c842af09e19f6fab5e1d5ba94ced07e71ad0c5"
+        },
+        {
+          "kty": 7,
+          "crv": 0,
+          "alg": -50,
+          "pub_len": 2592,
+          "pub_sha256": "32cd223b5e2d4063b5e156f4a0414bade80b53b2ee3146531ccd8680c361292c"
+        }
+      ]
+    }
+  ],
+  "refuse_mldsa_page": [
+    {
+      "name": "ed25519_allowed_without_keys",
+      "allowed": true
+    },
+    {
+      "name": "ed25519_skips_page_keys_check_even_with_invalid_key_hex",
+      "allowed": true
+    },
+    {
+      "name": "buyer_mldsa65_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "seller_mldsa65_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "mldsa87_allowed_with_matching_key",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_allowed_when_second_key_matches",
+      "allowed": true
+    },
+    {
+      "name": "mldsa65_refused_with_no_keys",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+    },
+    {
+      "name": "mldsa65_refused_with_wrong_key",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+    },
+    {
+      "name": "mldsa65_refused_with_invalid_key_hex",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex",
+      "safe_error": "trusted COSE keys must be ML-DSA (kty AKP) public COSE_Keys in hex"
+    },
+    {
+      "name": "mldsa65_refused_when_signature_tampered",
+      "allowed": false,
+      "error_kind": "ErrInput",
+      "error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "safe_error": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json."
+    },
+    {
+      "name": "mldsa65_embedded_record_keys_allowed_without_ctx_keys",
+      "allowed": true
+    }
+  ],
+  "cli_end_to_end": [
+    {
+      "name": "cli_report_html_with_matching_and_unused_key",
+      "exit_code": 0,
+      "file_exists": true,
+      "candidate_keys_source": "page",
+      "candidate_keys_jcs": "[{\"alg\":-49,\"crv\":0,\"kty\":7,\"pub\":[55,116,203,113,151,132,178,69,211,91,226,146,27,250,112,254,127,81,106,36,141,95,70,240,198,35,213,115,203,224,239,138,203,199,230,168,105,57,42,66,9,184,93,184,122,114,142,195,95,86,164,3,254,227,140,167,52,110,183,252,200,148,23,65,255,24,111,49,70,252,35,213,17,159,79,215,125,125,116,220,166,5,177,134,230,160,12,62,164,170,115,136,136,236,57,136,105,170,169,187,246,23,194,169,203,49,104,164,131,252,116,3,239,217,131,176,241,113,203,201,222,2,183,218,187,65,141,170,203,16,191,164,216,46,27,61,175,194,241,3,39,21,188,173,235,219,199,252,227,233,201,176,7,176,233,83,14,116,170,92,198,90,244,8,208,144,6,203,145,240,108,221,90,169,228,77,164,234,205,103,85,30,49,90,199,11,41,218,114,74,251,211,164,229,142,187,14,26,185,43,165,200,125,78,42,1,14,97,211,3,97,106,46,106,217,240,226,92,0,220,91,109,206,243,162,58,18,133,51,238,145,118,1,158,112,32,152,199,186,225,140,30,200,56,65,96,110,140,171,198,205,75,153,195,46,164,17,46,41,116,145,105,19,49,235,133,16,110,5,247,247,8,71,82,98,146,41,220,54,112,97,107,49,20,151,10,72,85,7,70,65,116,226,126,214,255,223,82,29,11,86,85,113,185,17,221,151,103,13,112,143,74,23,221,84,21,83,25,111,64,127,79,48,237,89,214,37,204,241,216,218,111,82,247,153,162,1,114,30,178,162,153,22,154,0,215,241,207,28,104,130,38,124,253,123,223,148,132,87,107,130,186,107,66,144,151,251,200,242,211,245,143,40,72,25,59,223,225,14,29,43,156,186,195,205,154,44,103,238,212,199,12,72,40,117,195,209,242,197,111,227,100,75,69,238,244,240,41,217,166,181,172,42,49,203,183,136,242,54,172,52,76,234,169,9,164,165,130,213,197,247,208,230,204,163,127,178,171,52,240,114,76,214,179,159,173,123,200,2,248,118,170,157,109,102,142,242,188,236,71,31,251,158,161,242,187,49,185,128,220,115,108,28,2,244,143,231,56,142,130,219,92,145,131,112,31,28,232,76,251,194,228,222,68,160,53,158,197,33,185,163,63,218,163,142,240,249,155,64,49,31,52,241,12,231,162,232,174,240,19,104,243,210,169,109,63,29,239,187,89,166,46,41,85,219,108,244,12,215,83,44,122,140,158,213,168,41,62,230,117,164,7,251,182,98,114,126,94,53,164,26,19,244,146,228,227,157,244,186,109,145,133,115,34,213,83,177,121,158,100,150,225,245,245,4,148,70,88,252,214,1,245,79,122,100,203,252,199,109,62,205,0,158,44,209,66,240,122,133,90,13,129,249,153,254,105,10,78,28,102,103,206,248,142,229,88,160,38,58,81,206,19,116,28,28,64,91,154,21,197,0,34,100,74,57,27,140,21,95,170,218,117,10,55,249,228,8,238,64,16,218,78,105,66,41,76,44,213,131,82,64,229,87,75,144,189,199,96,150,148,55,210,174,36,75,229,187,222,135,251,138,227,231,126,181,25,199,30,156,46,242,26,32,119,245,151,85,38,67,230,248,171,100,17,206,44,192,48,239,110,0,92,251,62,75,212,187,125,176,157,195,251,231,243,141,230,25,32,76,151,34,177,39,98,25,247,205,203,92,236,153,161,116,43,194,156,99,242,201,208,206,77,239,233,73,179,79,164,180,96,130,175,113,226,19,34,236,183,69,128,69,166,32,70,15,197,85,82,140,165,62,235,100,116,172,69,82,158,165,96,246,196,209,170,176,126,5,85,254,145,7,7,171,240,48,100,18,223,11,44,147,207,157,189,46,11,124,86,111,242,86,67,155,134,177,125,75,210,171,92,242,63,233,99,178,173,4,123,97,64,234,236,130,11,8,60,141,117,180,26,144,13,80,59,151,255,174,113,101,60,1,6,199,31,239,252,200,77,173,50,93,106,132,197,142,201,211,23,150,126,232,164,246,11,170,194,92,130,147,82,84,46,115,87,36,229,137,168,30,34,102,186,207,114,21,122,224,195,79,254,211,190,248,204,61,34,207,110,74,76,129,250,205,225,168,27,229,62,253,2,10,51,68,109,11,89,159,88,92,211,243,123,107,82,134,146,230,72,94,82,106,248,254,191,162,136,54,120,137,195,132,0,162,183,29,253,45,240,15,154,253,164,59,171,255,199,119,116,65,54,217,116,115,197,231,255,239,80,184,239,14,244,103,44,100,95,92,207,152,203,155,128,246,76,175,157,91,194,18,136,64,163,181,215,243,111,117,13,207,196,222,178,228,97,242,86,73,73,118,224,42,205,186,143,54,78,24,77,60,240,137,210,113,208,33,52,220,49,248,171,132,19,131,153,4,69,23,73,11,194,190,135,252,122,202,245,114,80,210,114,62,64,16,30,192,15,53,191,161,108,112,35,73,16,58,243,78,238,190,61,169,104,133,23,227,187,143,128,4,92,71,67,22,64,239,105,37,55,228,227,192,210,83,226,84,129,29,220,174,120,60,97,234,210,178,139,27,128,252,146,138,81,17,57,148,11,155,58,49,157,228,65,125,251,34,94,214,60,123,228,53,220,246,123,103,164,165,5,162,45,237,170,101,223,105,218,39,212,136,32,120,247,185,125,40,70,47,180,60,34,174,53,133,95,198,65,62,85,53,211,49,213,199,17,204,143,13,149,188,87,17,72,47,118,207,183,111,28,133,234,86,143,222,186,128,205,168,44,245,93,160,69,120,247,96,117,189,145,174,147,118,222,216,216,90,61,170,179,183,44,134,1,16,32,98,137,105,94,224,131,167,126,247,207,178,136,125,24,3,84,181,164,177,79,157,127,111,183,32,46,250,75,176,12,41,120,98,248,30,124,5,239,86,72,93,187,188,179,50,115,233,252,35,8,150,17,105,65,125,103,107,188,140,30,97,10,17,42,167,72,61,58,237,43,95,211,206,31,60,195,73,53,206,242,108,78,141,124,98,161,225,69,152,131,31,143,235,203,107,151,38,186,163,107,34,88,176,189,95,37,38,188,235,138,117,147,252,179,56,70,190,178,245,134,98,144,42,188,63,84,23,106,14,243,19,101,38,247,72,173,82,158,248,162,76,255,135,178,42,234,159,166,165,236,200,147,196,251,123,4,46,205,101,65,229,66,157,92,147,124,97,104,70,147,75,43,190,36,10,111,216,39,241,66,201,110,2,71,91,116,81,236,38,246,130,235,179,170,169,16,217,207,252,120,51,247,152,2,223,200,92,104,100,169,169,91,192,121,50,193,182,33,62,103,225,22,126,248,25,211,101,178,36,245,122,139,61,238,90,19,206,78,33,56,239,38,12,10,32,153,223,113,173,220,197,4,180,13,4,69,66,19,240,238,241,221,170,36,136,218,184,38,124,230,104,17,87,145,215,9,157,106,46,238,168,41,76,189,83,176,104,151,50,194,76,152,114,140,163,89,101,92,249,56,208,226,39,139,91,50,103,120,29,48,159,153,145,139,237,198,216,193,16,174,4,124,232,136,109,217,123,1,248,195,254,110,73,230,243,198,46,210,12,103,14,99,120,78,188,234,68,176,233,212,57,224,178,156,84,239,12,161,144,241,97,15,88,88,153,195,72,173,26,57,219,2,69,113,110,104,173,29,109,96,39,210,48,255,165,133,33,238,114,185,229,99,236,204,220,216,226,114,65,208,207,6,229,101,63,229,87,49,71,52,72,71,168,184,140,133,39,35,179,44,56,196,211,67,249,246,44,48,138,142,26,228,80,82,84,14,211,144,28,248,182,89,59,80,128,170,4,153,85,247,82,170,85,226,224,253,42,218,225,233,17,127,87,163,8,63,153,102,103,176,239,75,126,117,85,34,5,84,10,158,247,155,34,51,174,251,59,98,84,12,8,229,52,243,213,214,5,226,187,155,184,234,255,54,230,104,154,86,168,196,131,178,23,234,116,55,227,118,120,27,228,218,132,94,58,181,31,71,43,140,174,198,211,159,55,36,204,112,101,135,215,235,107,34,108,155,133,221,255,61,126,237,24,173,109,203,7,240,65,43,188,149,221,59,98,97,181,246,241,3,160,96,240,115,89,60,17,80,28,64,198,52,245,250,197,143,115,77,140,240,214,112,160,42,160,36,68,94,94,74,32,60,205,81,22,244,27,147,131,70,5,6,118,102,104,190,83,7,252,67,187,235,70,72,32,14,209,11,40,14,163,44,115,50,86,161,84,172,112,182,236,252,242,154,150,136,116,147,201,126,120,56,121,16,137,117,95,131,1,220,255,174,175,175,163,153,221,204,146,155,163,33,167,212,117,81,162,68,223,122,99,28,168,68,186,62,114,165,52,114,222,210,85,62,36,97,89,179]}]",
+      "candidate_keys_sha256": "dfd2b5e22c7012c165a261fbf5c5e499fe49995d6b0ed7b9b4bc688c8c9b6c2e"
+    },
+    {
+      "name": "v1_page_writer_wrong_key_refused",
+      "exit_code": 2,
+      "error_kind": "ErrInput",
+      "error_text": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "file_exists": false
+    },
+    {
+      "name": "v1_page_writer_no_keys_refused",
+      "exit_code": 2,
+      "error_kind": "ErrInput",
+      "error_text": "no page can be made: the ML-DSA signatures on these records could not be verified with the keys in the profile's trusted_cose_keys. Which keys to trust is the person's choice. They can add one with `capsulectl profile update --profile NAME --trusted-cose-key KEY`. This replaces the list, so repeat the flag for every key already listed. For your own store, the value is in record-key.json.",
+      "file_exists": false
+    },
+    {
+      "name": "cli_report_html_existing_file_refused",
+      "exit_code": 2,
+      "error_kind": "ErrInput",
+      "error_text": "<tmp>/occupied-page.html exists: --out names a new file",
+      "file_exists": true,
+      "existing_unchanged": true
+    },
+    {
+      "name": "cli_report_html_wrong_key_refused",
+      "exit_code": 1,
+      "error_kind": "other",
+      "error_text": "invalid artifact record: envelope: producer envelope verification failed: envelope_key_unresolved: no candidate key has the COSE Key Thumbprint in kid",
+      "file_exists": false
+    },
+    {
+      "name": "cli_report_html_no_keys_refused",
+      "exit_code": 1,
+      "error_kind": "other",
+      "error_text": "invalid artifact record: envelope: producer envelope verification failed: envelope_key_unresolved: no candidate key has the COSE Key Thumbprint in kid",
+      "file_exists": false
+    },
+    {
+      "name": "cli_verify_mldsa_bundle_with_key_passes",
+      "exit_code": 0,
+      "file_exists": true
+    },
+    {
+      "name": "cli_verify_mldsa_bundle_without_key_fails",
+      "exit_code": 3,
+      "file_exists": true
+    }
+  ]
+}

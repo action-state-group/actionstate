@@ -1,0 +1,88 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_settlement.go",
+  "refusals": [
+    {
+      "name": "forbid_leg",
+      "error_kind": "ErrInput",
+      "error": "--leg names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)",
+      "safe_error": "--leg names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)"
+    },
+    {
+      "name": "forbid_object",
+      "error_kind": "ErrInput",
+      "error": "--object names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)",
+      "safe_error": "--object names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)"
+    },
+    {
+      "name": "forbid_payer-key",
+      "error_kind": "ErrInput",
+      "error": "--payer-key names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)",
+      "safe_error": "--payer-key names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)"
+    },
+    {
+      "name": "forbid_payee-key",
+      "error_kind": "ErrInput",
+      "error": "--payee-key names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)",
+      "safe_error": "--payee-key names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)"
+    },
+    {
+      "name": "no_own_agreement",
+      "error_kind": "ErrInput",
+      "error": "deal deal-1fc62302a3dcf78e has no agreement of yours recorded yet, so no settlement to read: your deal book opens at your agreement (`deal agree`)",
+      "safe_error": "deal deal-1fc62302a3dcf78e has no agreement of yours recorded yet, so no settlement to read: your deal book opens at your agreement (`deal agree`)"
+    },
+    {
+      "name": "unknown_deal_direct",
+      "error_kind": "ErrInput",
+      "error": "unknown deal: deal-8877665544332211",
+      "safe_error": "unknown deal: deal-8877665544332211"
+    }
+  ],
+  "cases": [
+    {
+      "name": "not_started_rows_note",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-9d034b0138ecbb64\",\"rows\":[],\"rows_note\":\"the deal has not started (not_started), so its rows are not listed yet\",\"rows_state\":\"not_started\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "9ba9b22d14e18d00a208ebaa39bbbbf2bfb9c9c5c60bd5bbd691669bb9e8351d"
+    },
+    {
+      "name": "agreed_legs_pass_seller_side",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-a9be5c51b67a10cc\",\"rows\":[{\"id\":\"paid_as_agreed\",\"payment\":{\"check\":\"pass\",\"checked_over\":[\"538b634c40edbd4043a79d88c71c896be9867626c0419ed6302855d918939369\",\"34461686b116281780bbb4e082368e7cf7724d0affe32feb5c419580a70b4207\",\"f07a48f7b7431ab5f818ddefb89fa25d2b6dc915d2f60e569e7a2423899861ab\"],\"settlement\":{\"agreed_status\":\"settled\",\"delivery_state\":\"none\",\"iso20022\":{\"payee_observed\":\"ACCC\",\"payer_observed\":\"ACSC\"},\"payment_state\":\"agreed\",\"terms\":\"473a18fa3a1cea72b6a74f80210bc4232bd47a4f3489bcb268e5e41d5d52dea9\",\"terms_amount\":\"equal\"}},\"report_check\":\"passed\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "b294b53a12d24016c65446eb89626d6fa52e9a668b76f19041d3c220e1758b92"
+    },
+    {
+      "name": "agreed_legs_pass_buyer_side",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-a9be5c51b67a10cc\",\"rows\":[{\"id\":\"paid_as_agreed\",\"payment\":{\"check\":\"pass\",\"checked_over\":[\"538b634c40edbd4043a79d88c71c896be9867626c0419ed6302855d918939369\",\"f07a48f7b7431ab5f818ddefb89fa25d2b6dc915d2f60e569e7a2423899861ab\",\"34461686b116281780bbb4e082368e7cf7724d0affe32feb5c419580a70b4207\"],\"settlement\":{\"agreed_status\":\"settled\",\"delivery_state\":\"none\",\"iso20022\":{\"payee_observed\":\"ACCC\",\"payer_observed\":\"ACSC\"},\"payment_state\":\"agreed\",\"terms\":\"473a18fa3a1cea72b6a74f80210bc4232bd47a4f3489bcb268e5e41d5d52dea9\",\"terms_amount\":\"equal\"}},\"report_check\":\"passed\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "f67f16da86330e091550850f47e179c4df9f4b61acb48bdd6207f2bde66d751f"
+    },
+    {
+      "name": "mismatched_legs_fail",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-371b2c459591c270\",\"rows\":[{\"id\":\"paid_as_agreed\",\"payment\":{\"check\":\"fail\",\"checked_over\":[\"893b5e87049294b6816b4e1432d63db1ec4392edb099f3034ee17c0948b5bef5\",\"4087685ce4a34ebec662c304f2b353a42c34f2d1cc908d66e313bcdaf4baf3af\",\"1ed8bdf1475585777c5f4e9441f28341be585bcab57ec6b18c20dcf24cfd2907\"],\"reason\":\"mismatch\",\"settlement\":{\"delivery_state\":\"none\",\"differs\":[\"amount\"],\"iso20022\":{\"payee_observed\":\"ACCC\",\"payer_observed\":\"ACSC\"},\"payment_state\":\"mismatch\",\"terms\":\"e5e70a137d3a21f2e9336956fbb2b6bad0c6c79f188f42e349067d362267b001\"}},\"report_check\":\"failed\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "343d30437534616e97e3c4f0df4bbf06b64ff8dbc6feb4f9c4e2662d0cab00e3"
+    },
+    {
+      "name": "mixed_amount_and_non_amount_rows",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-b4dc7c2d26d6783f\",\"rows\":[{\"id\":\"paid_as_agreed\",\"payment\":{\"check\":\"\",\"checked_over\":[\"2ab321774219ee1404842e112a9a9e93ff457707cef5586fa67f01cdcfd9eff7\"],\"reason\":\"not_agreed\",\"settlement\":{\"delivery_state\":\"none\",\"payment_state\":\"terms_only\",\"terms\":\"97f98f0b8c57ddcd070cc85e9025d95b3b793343f9c877331b268f8c1feffe07\"}},\"report_check\":\"not_run\"},{\"id\":\"deposit\",\"not_run\":\"not_recomputed\",\"payment\":null,\"report_check\":\"not_recomputed\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "3049bf9afacb8889e1ffd191fbaaa0e37bb8f615607feda32dc5562f8bd10de4"
+    },
+    {
+      "name": "missing_offer_pair_not_run",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-e08dd0e2f457a978\",\"rows\":[{\"id\":\"paid_as_agreed\",\"not_run\":\"no_offer_pair\",\"not_run_note\":\"this store holds the offer but not its signed copy, so the payment check cannot run here; receive the offer file again (deal receive) to keep it\",\"payment\":null,\"report_check\":\"not_run\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "308c7c284da63c49e4d1a6458835eb939e0258a370b4dad5672420cf02807594"
+    },
+    {
+      "name": "no_layer_before_first_act_not_started",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-756b2e4c9facbe31\",\"rows\":[],\"rows_note\":\"the deal has not started (not_started), so its rows are not listed yet\",\"rows_state\":\"not_started\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "d0b6c19509b44baac1592bcf098fa8b44792770654901653c46d7215a2361782"
+    },
+    {
+      "name": "no_layer_no_acceptor_key",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-1cecf5aa801ba133\",\"rows\":[{\"id\":\"paid_as_agreed\",\"not_run\":\"no_acceptor_key\",\"not_run_note\":\"your agreement names no key for the other side: it keeps no signed records of its own, so this record is one-sided and the payment check, which matches both sides' legs, cannot run on this deal\",\"notes\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"payment reference recorded after payment: the checkout showed no reference before paying, so the merchant's order number was recorded once paid, and the payment was not bound to it beforehand\"],\"payment\":null,\"report_check\":\"not_run\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "816d5f2f0992f70310d169021613994e9884c23016a6ec6ed9cbf9200952ad27"
+    },
+    {
+      "name": "merchant_order_unjoined_with_private_note",
+      "stdout_jcs": "{\"as_of\":\"<wall-clock-rfc3339>\",\"deal_id\":\"deal-e8867914d12064ca\",\"rows\":[{\"id\":\"paid_as_agreed\",\"notes\":[\"the payment's reference is the merchant's order number, in a type private to x-deal-v1 (x-deal-v1.merchant_order), which a generic verifier does not join, so the two sides' legs are not matched against each other\"],\"payment\":{\"check\":\"\",\"checked_over\":[\"b58d6f91a41cf42f75f6d5888c6ded6cb7c4d8e1d7c28d71d96f8b206707367f\",\"363c1a05d0f907bee6ea2129f8076a55cf7a84267682b593e8ae64ee4d9fc886\",\"20b5b02c46cb29d2f6141b00bea2abc762651456ab50da5389d11f34fc880b8b\"],\"reason\":\"unjoined\",\"settlement\":{\"delivery_state\":\"none\",\"iso20022\":{\"payee_observed\":\"ACCC\",\"payer_observed\":\"ACSC\"},\"payment_state\":\"unjoined\",\"terms\":\"7d31c77bd94c0cb6f50cf1c3a1b923684dabcac286af7ae40b5e2e829f9d26e1\"}},\"report_check\":\"not_run\"}],\"rows_state\":\"listed\",\"settled_note\":\"No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \\\"Settled\\\" here is computed from the agent's records, which the person has not signed.\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "52819979f043f02b80fe2d5d2a3a13177853cd76ad20c575740a38bf4bcb052c"
+    }
+  ]
+}

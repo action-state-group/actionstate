@@ -2091,7 +2091,7 @@ func (s *dealSession) persistShare(ctx context.Context, dealID string, record ma
 	if _, err = s.db.ExecContext(ctx, `UPDATE deal_disclosures SET cll_sequence=? WHERE deal_id=? AND n=?`, entry.Seq, dealID, n); err != nil {
 		return nil, err
 	}
-	cp, err := cutCheckpoint(ctx, lp, t.Log)
+	cp, err := cutCheckpoint(ctx, localOnly(lp), t.Log)
 	if err != nil {
 		return nil, err
 	}

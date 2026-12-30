@@ -20,6 +20,7 @@ use sha2::{Digest, Sha256};
 
 use super::gotime;
 use super::names::*;
+use super::outside_word::checked_basis;
 use super::record::{decode_value, Body, Record};
 use super::types::*;
 use crate::{Error, Ref, StageError, STAGE_CANONICALIZATION, STAGE_SCHEMA};
@@ -518,6 +519,23 @@ fn check_body(r: &Record) -> Result<(), Error> {
                     return Err(bad(
                         "the acceptor's agreement comes first: its seen is null".into(),
                     ));
+                }
+            }
+            Ok(())
+        }
+        Body::OutsideWord(body) => {
+            if r.block.counterparty.is_some() {
+                return Err(bad("an outside party's word carries no counterparty block: it is not the other side's identifiers".into()));
+            }
+            if r.block.refs.is_some() {
+                return Err(bad("an outside party's word carries no refs: a ref would name a record the holder's yes may not list".into()));
+            }
+            if let Some(basis) = checked_basis(&body.checked) {
+                if body.basis != basis {
+                    return Err(bad(format!(
+                        "{} goes only with basis {basis}",
+                        body.checked
+                    )));
                 }
             }
             Ok(())

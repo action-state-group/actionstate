@@ -1,0 +1,299 @@
+{
+  "target": "deal/go/internal/deal/deal_settlement_amount.go",
+  "scale": [
+    {
+      "name": "zero",
+      "scale": 0,
+      "ok": true
+    },
+    {
+      "name": "two",
+      "scale": 2,
+      "ok": true
+    },
+    {
+      "name": "six",
+      "scale": 6,
+      "ok": true
+    },
+    {
+      "name": "eleven",
+      "scale": 11,
+      "ok": true
+    },
+    {
+      "name": "thirty_max",
+      "scale": 30,
+      "ok": true
+    },
+    {
+      "name": "negative_refused",
+      "scale": -1,
+      "ok": false
+    },
+    {
+      "name": "thirty_one_refused",
+      "scale": 31,
+      "ok": false
+    },
+    {
+      "name": "overflow_refused",
+      "scale": 9223372036854775807,
+      "ok": false
+    },
+    {
+      "name": "decimal_refused",
+      "scale": 0,
+      "ok": false
+    },
+    {
+      "name": "non_numeric_refused",
+      "scale": 0,
+      "ok": false
+    },
+    {
+      "name": "empty_refused",
+      "scale": 0,
+      "ok": false
+    }
+  ],
+  "name": [
+    {
+      "name": "lightning_btc_scale_11",
+      "value": "msat",
+      "ok": true
+    },
+    {
+      "name": "lightning_btc_wrong_scale_8",
+      "ok": false
+    },
+    {
+      "name": "x402_usdc_scale_6",
+      "value": "USDC",
+      "ok": true
+    },
+    {
+      "name": "unknown_asset",
+      "ok": false
+    },
+    {
+      "name": "invalid_scale",
+      "ok": false
+    }
+  ],
+  "units": [
+    {
+      "name": "zero",
+      "value": "0",
+      "nil_value": false,
+      "ok": true
+    },
+    {
+      "name": "positive_usdc",
+      "value": "1500000",
+      "nil_value": false,
+      "ok": true
+    },
+    {
+      "name": "negative",
+      "value": "-500",
+      "nil_value": false,
+      "ok": true
+    },
+    {
+      "name": "huge_int",
+      "value": "123456789012345678901234567890",
+      "nil_value": false,
+      "ok": true
+    },
+    {
+      "name": "leading_plus",
+      "value": "100",
+      "nil_value": false,
+      "ok": true
+    },
+    {
+      "name": "leading_space_invalid",
+      "nil_value": true,
+      "ok": false
+    },
+    {
+      "name": "decimal_invalid",
+      "nil_value": true,
+      "ok": false
+    },
+    {
+      "name": "empty_invalid",
+      "nil_value": true,
+      "ok": false
+    }
+  ],
+  "text": [
+    {
+      "name": "msat_zero",
+      "value": "0 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_400",
+      "value": "400 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_1000_1sat",
+      "value": "1000 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_1500",
+      "value": "1500 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_2000_2sat",
+      "value": "2000 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_10000000_10000sat",
+      "value": "10000000 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_negative_2000",
+      "value": "-2000 msat",
+      "ok": true
+    },
+    {
+      "name": "usdc_1500000",
+      "value": "1.50 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_rounding_123456789",
+      "value": "123.46 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_0",
+      "value": "42 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_1",
+      "value": "4.5 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_2_boundary",
+      "value": "45.00 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_3_capped_to_2",
+      "value": "12.35 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_30_max",
+      "value": "1.50 USDC",
+      "ok": true
+    },
+    {
+      "name": "lightning_wrong_scale_8",
+      "ok": false
+    },
+    {
+      "name": "unknown_asset_rejected",
+      "ok": false
+    },
+    {
+      "name": "bad_scale_rejected",
+      "ok": false
+    }
+  ],
+  "spoken": [
+    {
+      "name": "msat_zero",
+      "value": "0 sat",
+      "ok": true
+    },
+    {
+      "name": "msat_400",
+      "value": "400 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_1000_1sat",
+      "value": "1 sat",
+      "ok": true
+    },
+    {
+      "name": "msat_1500",
+      "value": "1,500 msat",
+      "ok": true
+    },
+    {
+      "name": "msat_2000_2sat",
+      "value": "2 sat",
+      "ok": true
+    },
+    {
+      "name": "msat_10000000_10000sat",
+      "value": "10,000 sat",
+      "ok": true
+    },
+    {
+      "name": "msat_negative_2000",
+      "value": "-2 sat",
+      "ok": true
+    },
+    {
+      "name": "usdc_1500000",
+      "value": "1.50 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_rounding_123456789",
+      "value": "123.46 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_0",
+      "value": "42 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_1",
+      "value": "4.5 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_2_boundary",
+      "value": "45.00 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_3_capped_to_2",
+      "value": "12.35 USDC",
+      "ok": true
+    },
+    {
+      "name": "usdc_scale_30_max",
+      "value": "1.50 USDC",
+      "ok": true
+    },
+    {
+      "name": "lightning_wrong_scale_8",
+      "ok": false
+    },
+    {
+      "name": "unknown_asset_rejected",
+      "ok": false
+    },
+    {
+      "name": "bad_scale_rejected",
+      "ok": false
+    }
+  ]
+}

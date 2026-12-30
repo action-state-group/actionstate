@@ -1,0 +1,1 @@
+- `deal node checkpoint`'s help says what the id it prints is: `<root>:<mmr_size>`, not the SHA-256 of the signed statement (#4308).

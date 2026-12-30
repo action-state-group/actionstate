@@ -66,7 +66,7 @@ labels, not the version of the record that uses them, so every fingerprint keeps
 | `prev` | REQUIRED iff `seq` > 1 | digest ref of the book's record at `seq - 1`. |
 | `agreement_ref` | REQUIRED iff in a deal book and `seq` > 1 | digest ref of the book's agreement. |
 | `seen` | REQUIRED in a deal book | the record id of the last record its author held from the other side, or `null` (section 6). |
-| `refs` | per type | typed citations of earlier records, as v0's rel refs. Only journal records that are not sent carry them (a `verdict`'s `checks`, an `approval`'s `approves`); a deal-book record and a record sent whole carry none (section 5, "A journal record whose digest leaves the holder"). |
+| `refs` | per type | typed citations of earlier records, as v0's rel refs. Only journal records that are not sent carry them (a `verdict`'s `checks`, an `approval`'s `approves`, a later `intent`'s `replaces`, section 5); a deal-book record and a record sent whole carry none (section 5, "A journal record whose digest leaves the holder"). |
 | `marks` | OPTIONAL | the named records (the `named` of the rows) this record is, such as `["paid"]`. |
 | `counterparty` | OPTIONAL | v0's fingerprint block. |
 | `producer`, `commit_alg` | OPTIONAL | as v0. |
@@ -89,7 +89,7 @@ digests.
   that answers a verdict, an `ask` or `answer` between the two parties of a deal, and a journey
   record sealed after its offer exists; and `disclosure_yes` (section 10, the dispute copy, proposed).
 - ABSENT on the journal records that predate or span deals: an `approval` whose choice is
-  `confirm_limits`, `intent`, `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
+  `confirm_limits`, `intent` (but for a later one made for one deal, section 5), `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
   sealed before any offer.
 
@@ -815,6 +815,20 @@ the digest could try each likely content against it.
   plugin's name, `check --emit external-check-result/v0` (evidencebook#2720), each with no flags
   but `--pack`, `--limits` and `--unchecked-caps`. With these arguments, only `--limits` names a file. A holder seals no
   record for any other pin, and a reader refuses to replay one.
+- **A later limit** (actionstate#3472). An `intent` sealed to change what an earlier intent of the
+  same request says carries, in its block, exactly one ref, `{"rel": "replaces", ...}`: the digest
+  of the latest intent earlier in the journal that waits for no yes: the limit in force before it, as
+  section 8 reads the journal. A `deal_id` does not narrow what a change sets there. So two requests for a raise made one after the other, the first not yet
+  answered, name the same one. Where the change is made for
+  one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
+  yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
+  to no deal. A later intent
+  made for one deal carries that deal's own `seller`, where an intent of that deal named one, and
+  never one taken from the intent it replaces when that is another deal's. An agreement cites the latest later intent of its deal that waits for no yes when it is
+  sealed: one a `confirm_limits` yes approved, or one that needed none. With no such one it cites
+  the opening intent. A change that still waits for its yes is not cited, though a narrowing in it
+  already applies (section 8). A retail admission keeps citing the intent its rules read. The
+  opening intent carries no `refs`.
 - An `intent` carries the required `verbatim_commitment`, a `sha256-jcs-nonce256` commitment.
 - A buyer's intent MAY carry `seller` (evidencebook#1031): `key`, the seller's record key as the
   agreement that cites the intent names it in `counterparty_key`, or `null` for a seller with no
@@ -1309,7 +1323,37 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
   would, are refused. A reader older than the member refuses the copy by its name. The words are the holder's
   record of what they said; they are not evidence of who said them. The vectors are in
-  `testdata/deal-v1/own-words/`. The readers come one release before the writer: nothing writes
+  `testdata/deal-v1/own-words/`.
+  **A later limit on the own copy** (actionstate#3472). `book.words` may also carry this deal's
+  chain of intents: every later intent that carries this deal's `deal_id`, the line of every
+  `confirm_limits` approval whose one `approves` ref names one of them, yes or no, and the opening
+  intent where the agreement cites it or one of those later intents names it. A raise with this
+  deal's id is so shown with its yes, though the limit it replaced belongs to another deal; only
+  that other record stays off. A reader takes a later intent as this deal's only when its `deal_id`
+  is this deal's. Where its `replaces` ref names a carried intent, that intent MUST be the latest
+  one carried before it, in journal order, that waits for no yes; where it names a record the copy
+  does not carry, the copy shows a gap there. A chain is carried only with the intent the agreement cites: where that one cannot
+  be carried (above), no later intent is, and the page says its words cannot be shown.
+  `book.words` MAY carry `limit_changed_outside`: `true`, and no other value. A change left off
+  helped set the limits this deal ran under when section 8 read its limits for one of this deal's
+  checks or acts, or when a shown raise of this deal replaced it, since the raise was measured
+  against it. The holder's tool writes the member for a change of the first kind. A page says "Your limit was also changed outside this deal. This copy doesn't show that
+  change." when the member is there, or when a shown raise names a record the copy does not carry, a raise being
+  shown only by a `confirm_limits` approval of it that says yes and took effect (section 8: a no,
+  or a yes to a request a later one had replaced, raises nothing). A gap left by a change that
+  needed no yes says nothing by itself. Where a shown raise names a record that
+  is not on the copy a reader can see the gap; otherwise only the holder's own tool knows, so a
+  copy without the sentence does not prove there was no other change. A page shows the time of
+  each yes (the approval's `at`), and says so when that time is after the agreement's `at`, or
+  after the `at` of a payment record of the deal: such a yes came after what it is shown beside.
+  No other copy, no record sent and no deal-book record carries a later intent, its approval, their
+  words or `limit_changed_outside`: no limit reaches the counterparty.
+  Test case: two open purchases, deal A "up to $50" and then deal B "up to $30"; shop A asks $65
+  and the person says "yes, up to $70". The raise carries A's `deal_id` and replaces B's limit. A's
+  copy shows the raise and its yes, carries no record of B, and says the limit was also changed
+  outside this deal. It is run with the raise before A's agreement, which then cites the raise, and
+  after it, where the page also says the yes came after the agreement.
+  The readers come one release before the writer: nothing writes
   `words` yet.
 
 - **The counterparty's half** (evidencebook#850; Sherlock2's ruling on evidencebook-skills#242,

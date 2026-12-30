@@ -2202,8 +2202,9 @@ reader prints:
 > 3 disputes on those sales: it lost 1 and made it good, 2 were decided for the shop. No loss left
 > unpaid on sales or purchases in any range.
 
-No verifier says, of this derivation, that an outside record confirms the counts or that none is
-left out. A statement of that kind needs a later token with what supports it on the card.
+No verifier says, from a card alone, that an outside record confirms its counts or that none is
+left out. With a completeness statement it accepts (§21) it says of the sales a witness holds what
+§21.3 gives and nothing more: never that a witness confirms the counts, the disputes or the losses.
 
 ### 20.6 Who is answered
 
@@ -2248,3 +2249,179 @@ anchors, one anchor given a time in another week, two checkpoints of one second,
 anchor, and a card at a later checkpoint beside the earlier one held. As
 negatives: an exact number of deals on the card, a second range, another window, a token that does
 not match the slice, and an unknown requester asking for `/9` or for the handover.
+
+## 21. The completeness statement (proposed): an outside record beside a sliced card
+
+**Status of this section.** Proposed text (actionstate#4212, part B). Nothing reads or writes a
+completeness statement, it has no vectors, and no code is to be written for it before the product
+owner approves this text. actionstate#4257 is built first: the statement needs a recount of the
+card that passes (§21.2), and until a verifier can tell a test order in the handover from a real
+one, a shop that left out even one test order gets no statement.
+
+A sliced card (§20) is the holder's own count: the holder can keep a sale off it. This section adds
+one thing, a **completeness statement** by one outside witness, so that a reader may be told that,
+of the sales **reported to that witness**, none is left out, for the sales and with the one
+exception §21.3 names: a sale agreed in the last five minutes before the card's anchor.
+
+The statement travels beside a `standard_history_slice/1` card and changes no member, value or
+counting rule of it, so it takes **no new derivation token**. A reader that does not know the
+statement shows the card as before, as the holder's own count. A card under a new token would be
+unknown to that reader, which would show none of its counts (§20.4).
+
+**Signatures** in this section are Ed25519. Each is over a label, `0x0A`, and the JCS form of the
+object without its `signature` member; `signature` is 128 lowercase hex and a key is the 64
+lowercase hex of the public key.
+
+### 21.1 How the witness learns of a sale
+
+The agreement of a sale names the witness and its key. With its own signature on the agreement,
+which it gives **last**, the holder gives the buyer a **registration**, which holds these members
+and nothing else:
+
+| Member | Value |
+|---|---|
+| `registration` | `"standard_history_slice_sale/1"` |
+| `holder_key` | the key the holder's card envelopes are signed with |
+| `buyer_key` | the key the buyer uses with this holder |
+| `agreement` | the SHA-256 of the JCS form of the signed agreement |
+| `agreed_at` | the time of the agreement as the holder gives it when it signs; a deal entry made for the sale has the identical `agreed_at` (§11.2), to the second (§1) |
+| `slice` | the range of the agreed amount (§20.1), or `null` for a sale with no amount |
+| `test` | `true` for a test or simulated order, else `false` |
+| `signature` | by `holder_key`, label `standard_history_slice_sale/1` |
+
+The buyer's software checks the signature and every member against the agreement it holds. A
+registration passes only when, by the buyer's clock, its `agreed_at` is no earlier than 300
+seconds before the buyer signed the agreement and no later than 300 seconds after the buyer
+received the holder's signature on it (the allowance of §11.2 "Agreed no later than witnessed"),
+whenever the registration itself arrives, so that one left out and sent later still passes; and
+its `test` says what the sale
+is under §20.3: `true` when the offer the buyer accepted says the payment is a test, as the host
+profile names that mark (SH-2), or the payment network is one the host profile does not name as
+real money, and `false` otherwise.
+
+**When payment waits for it.** Only where this holder showed, in this deal, a card with a
+statement the software accepted (§21.2), as judged when it was shown and kept with the deal, does
+the buyer's software not pay until a registration that passes arrives, and it tells the person
+why. It does not say the sale was never agreed: both have signed. There, the buyer's software signs
+the agreement only when it names the witness that signed that statement, and its key; otherwise it
+tells the person why it did not sign. Every other holder sells as today, and the software says
+nothing of it.
+
+The buyer sends the registration to the witness, and nothing else of the deal; the holder may send
+it too. A sale is never held for the witness: when the witness cannot be reached the sale goes on,
+and the registration is sent again later. One that arrives after a card's `anchor_time` adds to the
+floor of a later card's statement only (§21.2). The witness checks the
+signature, records the registration and the time it received it, and answers with a receipt:
+`{"receipt": "standard_history_slice_receipt/1", "registration": <the signed registration>,
+"received_at", "witness_key", "signature"}`, signed with the label
+`standard_history_slice_receipt/1`.
+
+A buyer uses **one key for each holder** it deals with, so that a buyer key does not join its
+purchases from two holders.
+
+### 21.2 The statement
+
+The holder asks the witness for a statement about one card. The witness asks the holder for that
+card as any requester does (§20.1), so that it holds its own request, and the holder hands it the
+whole-shelf handover the card was counted from (§11.7). The witness signs only when all of these
+hold:
+
+- it accepts the card's envelope as the answer to its request (HF §4.3), and holds at least one
+  registration under the envelope's `responder` whose agreement the handover holds and names this
+  witness and its key;
+- the card is a standard card (§20.4), its `as_of` and `counts_recompute` are both `PASS`, and the
+  witness holds no other card of that holder key that it conflicts with (§20.2);
+- for every registration it holds under that key when it signs, whenever it received it, with
+  `test` `false` and an `agreed_at` in the card's window: the handover holds a deal entry whose
+  agreement has that digest, whose `role` is `provided`, and whose `agreed_at` and amount range are
+  the registration's. One whose `agreed_at` is within the 300 seconds before the card's
+  `anchor_time` may be missing, since the sale may not have been in the log yet.
+
+Where the handover holds such an entry and its agreement does not name this witness and its key,
+the registration does not stop the statement and is not counted in `sales`: it is not a sale
+reported to this witness, and the handover holds it, so the card counts it where it is in the
+card's range. Without this a buyer could stop a shop's statement by sending a registration to a witness
+the agreement does not name.
+
+The witness counts each agreement once for a holder key: the same registration sent again, by
+either party, is the one it already holds, with the time it first received it. It keeps, too, a
+registration of the same agreement that differs from one it holds in any member, `signature` aside,
+and signs a receipt for it: the holder has then signed two accounts of one sale. While it holds two,
+in either order of arrival, it signs no statement for that holder key, unless the signed agreement,
+handed to it with the handover, shows which account is true. It then keeps both as evidence, and
+for the matching below and for `sales` it reads only the one the agreement bears out, with the time
+it first received that one.
+
+A registration received after `anchor_time` adds nothing to this card's `sales`, and is checked
+all the same. A sale agreed well before the anchor is in the log the anchor commits, however late
+it was reported: where the handover does not hold it, the witness signs nothing. `agreed_at` alone
+places a sale in or out of the window, and the holder may give any time a buyer accepts (§21.1), so
+it can move a sale agreed near either end of the window out of it.
+
+The statement has exactly these members:
+
+| Member | Value |
+|---|---|
+| `statement` | `"standard_history_slice_complete/1"` |
+| `holder_key` | the envelope's `responder` |
+| `witness_key` | the witness's own key |
+| `card` | the SHA-256 of the card's octets |
+| `sales` | how many of this holder's sales the witness holds for the card: the registrations with `test` `false`, the card's `slice`, an `agreed_at` in its window and more than 300 seconds before its `anchor_time`, received by its `anchor_time` and held by the handover as above, its agreement naming this witness and its key, as one of §20.3's five floor values |
+| `complete` | `true`: there is no statement that says otherwise |
+| `issued_at` | the time it was signed |
+| `signature` | by `witness_key`, label `standard_history_slice_complete/1` |
+
+The card it names carries the slice, the disputes and the losses. Of numbers, the statement adds
+only the floor of the sales the witness holds, never their exact number. It travels beside the card's envelope. A reader accepts
+it **without a call** to the witness or to anyone, when the signature verifies under a witness key
+the reader trusts that is not the holder's; the card is a standard card (§20.4) with no property
+`FAIL`, `one_per_week` among them; `holder_key` is the accepted envelope's `responder`;
+`card` is the SHA-256 of the octets shown; `sales` is not above the card's `sales`; and the card's `anchor_time` is at or before
+`issued_at`, which is at or before the reader's time and no more than **24 hours** before it
+(five minutes of clock difference are allowed at either end).
+
+### 21.3 What a verifier shows
+
+With a statement it accepts, a reader adds to §20.5's words:
+
+> An outside record, kept by {witness}, holds {floor} of this shop's sales of {range} for the 12
+> months to {date}, and none of them is left out. It counts only sales reported to it by then. It
+> does not cover sales agreed in the last five minutes before that.
+
+where `{witness}` is the reader's own name for that key, `{floor}` is the statement's `sales` and
+`{range}` the card's `slice`, both in §20.5's words ("50 or more", "$100 to under $1,000"), and
+`{date}` is the card's `anchor_time`, as §20.5 writes it. The last two sentences are never left
+off: without them, a floor of "fewer than 10" could be untrue of what the witness holds. A sale
+agreed near either end of the months may have been dated outside them (§21.2).
+Without an accepted statement it says nothing of the kind, and shows the card as the holder's own
+count. A statement never changes a count, and no reader says of it that the disputes are complete.
+
+### 21.4 What it does not show
+
+- **Only sales this witness was told of.** A sale whose registration nobody sent, or whose
+  agreement names no witness or another one, is not counted in this statement. A shop chooses with
+  each buyer which witness an agreement names, so one witness's statement says nothing of the sales
+  that name another. Where the shop showed no statement the buyer's software accepted, a buyer that
+  wants its sale counted can name a witness it trusts in the agreement, and sends the registration
+  to that witness.
+- **Disputes.** The statement covers sales: a sale on the card can still have its dispute left
+  off (§20.7, actionstate#3792). Closing that is a later piece, a way to see the disputes a holder
+  left out, which actionstate#3792's ruling put off; nothing here does it.
+- **A second store or key** (§19). The witness holds registrations by holder key: a shop that
+  sells under another key has another record, and nothing here joins them.
+- **That the buyers are real.** A shop can invent buyers and report those sales too, and the
+  witness holds them as it holds any other. The dispute lines are what a reader can weigh.
+- **A sale called a test.** The holder states `test`; a buyer's software that accepts `true` for a
+  real order leaves it uncounted.
+- **The witness sees far more than the sales reported to it.** Its recount needs the whole-shelf
+  handover, which shows it every deal in the holder's log, in every range, bought and sold. It also
+  holds the exact number of each holder's reported sales in each range, which the card hides from
+  everyone else, and when each was agreed. Whatever in the records joins one buyer's deals across
+  the holders it serves is open to it, and separate buyer keys do not prevent that. This is more
+  than the project says of its witness today, which sees "never content" for the time stamps of a
+  shop's checkpoints (`skills/deal/ASSURANCE.md`). If the project's witness offers statements, a
+  shop turns it on itself, it is described apart from the time stamp, and that page changes with
+  the code.
+- **The witness is trusted** for what it received and when. Which witness a reader trusts by
+  default is for the product owner to decide: if it is the one the project runs, the project is the
+  party that vouches.

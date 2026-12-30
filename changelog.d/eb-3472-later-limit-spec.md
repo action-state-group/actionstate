@@ -1,0 +1,1 @@
+- x-deal-v1 PROFILE.md: how a later limit names its deal and the limit before it, and what the holder's own copy shows of it (actionstate#3472). Text only; nothing writes or reads it yet.

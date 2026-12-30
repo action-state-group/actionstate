@@ -691,7 +691,24 @@ func (s *dealSession) contractGate(ctx context.Context, c *cobra.Command, dealID
 	case cli.DecisionAskHuman:
 		return notRun(cli.DecisionAskHuman, cli.ErrPaused, answerID, reasons)
 	}
-	return notRun(cli.DecisionRefuse, cli.Hint(cli.ErrRefused, "the check did not allow this payment: "+strings.Join(reasons, "; ")+". Nothing was sent"), answerID, reasons)
+	why := "the check did not allow this payment: " + strings.Join(reasons, "; ") + ". Nothing was sent"
+	// A plugin an upgrade replaced no longer matches its pin, and the checker's own words for that are withheld:
+	// say what to do (actionstate#4049).
+	if outcome.Answer == nil && pinnedProgramChanged(s.contract.pin) {
+		why += rePinHint
+	}
+	return notRun(cli.DecisionRefuse, cli.Hint(cli.ErrRefused, why), answerID, reasons)
+}
+
+// pinnedProgramChanged reports whether the file the pin runs is no longer the
+// one it hashed; a file that cannot be read is not reported as changed.
+func pinnedProgramChanged(pin cli.ProfileRulesChecker) bool {
+	if len(pin.Command) == 0 {
+		return false
+	}
+	_, sum, cleanup, err := privateExecutableCopy(pin.Command[0])
+	defer cleanup()
+	return err == nil && sum != pin.SHA256
 }
 
 // finishGate seals the action record of a send the gate allowed, once

@@ -212,6 +212,7 @@ def fake_start(tmp_path, monkeypatch):
     monkeypatch.setattr(cs, "_certificate", lambda d: None)
     monkeypatch.setattr(cs, "_ca_bundle", lambda d, ca: None)
     monkeypatch.setattr(cs, "_wait_healthy", lambda d, proc, url, key: None)
+    monkeypatch.setattr(cs, "_takes_requests", lambda url, crt: True)
     monkeypatch.setattr(cs.subprocess, "Popen", popen)
     yield started
     for p in started:
@@ -245,11 +246,89 @@ def test_it_says_it_is_installing_only_when_it_installs(tmp_path, monkeypatch):
     py = tmp_path / "venv" / "bin" / "python"
     py.parent.mkdir(parents=True)
     py.write_text("")
-    (tmp_path / "venv" / ".capsule-anchor-ref").write_text(cs.ANCHOR_REF)
+    marker = tmp_path / "venv" / ".capsule-anchor-ref"
+    marker.write_text(cs._installs())
     said = []
     assert cs._python(tmp_path, said.append) == py and said == []
-    (tmp_path / "venv" / ".capsule-anchor-ref").write_text("another ref")
     monkeypatch.setattr(cs, "_python_311", lambda: "/usr/bin/true")
-    monkeypatch.setattr(cs.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=0, stderr=""))
+    ran = []
+    monkeypatch.setattr(cs.subprocess, "run", lambda argv, **k: ran.append(argv) or types.SimpleNamespace(returncode=0, stderr=""))
+    # actionstate#4334: a folder made with capsule-anchor alone, which its bare ref marks, is made again
+    marker.write_text(cs.ANCHOR_REF)
     cs._python(tmp_path, said.append)
     assert said == ["installing capsule-anchor (once per demo home)"]
+    assert ran[-1][-2] == cs.ANCHOR_PIP and Path(ran[-1][-1]).name == "countersign"
+    assert cs._python(tmp_path, said.append) == py and len(said) == 1
+
+
+@pytest.fixture
+def service(tmp_path):
+    """serve(status) -> the URL and certificate of an HTTPS service that answers every GET with that status."""
+    import http.server
+    import ssl
+    import threading
+
+    d = tmp_path / "service"
+    d.mkdir()
+    cs._certificate(d)
+    servers = []
+
+    def serve(status: int):
+        class Answer(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(status)
+                self.end_headers()
+
+            def log_message(self, *_):
+                pass
+        s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(d / "tls.crt", d / "tls.key")
+        s.socket = ctx.wrap_socket(s.socket, server_side=True)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        servers.append(s)
+        return f"https://localhost:{s.server_port}", d / "tls.crt"
+    yield serve
+    for s in servers:
+        s.shutdown()
+        s.server_close()
+
+
+def test_a_service_without_the_countersign_address_takes_no_requests(service):
+    """actionstate#4334: capsule-anchor alone answers /health, and 404 where countersign requests go."""
+    assert cs._takes_requests(*service(405)) is True  # the address is there and takes only POST
+    for status in (200, 404, 500, 503):
+        url, crt = service(status)
+        assert cs._takes_requests(url, crt) is False, status
+    assert cs._takes_requests("https://localhost:1", crt) is False
+
+
+def test_a_start_whose_service_takes_no_requests_says_what_to_do_and_installs_afresh_next_time(tmp_path, monkeypatch, service):
+    d = tmp_path / "service"
+    url, _ = service(404)
+    (d / "venv").mkdir()
+    (d / "venv" / cs.MARKER).write_text(cs._installs())
+    monkeypatch.setattr(cs, "_get", lambda u, crt, get=cs._get: {} if u.endswith("/health") else get(u, crt))
+    # a Python the caller names is never made again here, so its message is another one
+    monkeypatch.setenv("ARD_COUNTERSIGN_PYTHON", "/given/python")
+    with pytest.raises(cs.CountersignerError, match="/given/python.*Install .*python/countersign into it, or unset"):
+        cs._wait_healthy(d, types.SimpleNamespace(poll=lambda: None), url, "ab" * 32)
+    assert (d / "venv" / cs.MARKER).exists()
+    monkeypatch.delenv("ARD_COUNTERSIGN_PYTHON")
+    with pytest.raises(cs.CountersignerError, match="takes no countersign requests.*countersigner.py up.*again"):
+        cs._wait_healthy(d, types.SimpleNamespace(poll=lambda: None), url, "ab" * 32)
+    assert not (d / "venv" / cs.MARKER).exists()
+
+
+@pytest.mark.parametrize("takes", [True, False])
+def test_a_running_service_is_kept_only_when_it_takes_requests(tmp_path, monkeypatch, fake_start, takes):
+    d = tmp_path / "countersigner"
+    maya = _party(tmp_path, "maya", "deal-cadence/aaaa", "11" * 32)
+    monkeypatch.setattr(cs, "_name_directory", lambda d, parties: None)
+    monkeypatch.setattr(cs, "_certificate_ok", lambda d: True)
+    monkeypatch.setattr(cs, "_takes_requests", lambda url, crt: takes)
+    cs.start(d, [maya])
+    first = cs.running(d)["pid"]
+    cs.start(d, [maya])
+    assert (cs.running(d)["pid"] == first) is takes
+    assert cs.stop(d) is True

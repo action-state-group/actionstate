@@ -1,0 +1,166 @@
+{
+  "target": "deal/go/internal/deal/deal_settlement_lightning.go",
+  "decode_object": [
+    {
+      "name": "valid_invoice",
+      "jcs": "{\"amount_msat\":500000,\"payee\":\"02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"payment_hash\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"}"
+    },
+    {
+      "name": "invalid_json",
+      "error": "the invoice is not a JSON object: invalid character 'n' looking for beginning of object key string"
+    },
+    {
+      "name": "trailing_data",
+      "error": "the invoice has trailing data"
+    }
+  ],
+  "payee_observed_lightning": [
+    {
+      "name": "settled_with_preimage",
+      "member_jcs": "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"5000\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"495000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"2dda349a759170b1dd43acb2d467f908af44c0179dc7359d18bf5e169e6be47f\",\"version\":\"0\"}",
+      "member_sha256": "3e5098dd2594d78854c133deaa7115f6aaf95c0b6c0520f930887e93d2ed119f",
+      "account_ids": [
+        "02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      ],
+      "preimage": "abababababababababababababababababababababababababababababababab"
+    },
+    {
+      "name": "settled_same_second_999ms_allowed",
+      "member_jcs": "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"5000\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"495000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"2dda349a759170b1dd43acb2d467f908af44c0179dc7359d18bf5e169e6be47f\",\"version\":\"0\"}",
+      "member_sha256": "3e5098dd2594d78854c133deaa7115f6aaf95c0b6c0520f930887e93d2ed119f",
+      "account_ids": [
+        "02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      ],
+      "preimage": "abababababababababababababababababababababababababababababababab"
+    },
+    {
+      "name": "settled_without_preimage_zero_fee",
+      "member_jcs": "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"0\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"2dda349a759170b1dd43acb2d467f908af44c0179dc7359d18bf5e169e6be47f\",\"version\":\"0\"}",
+      "member_sha256": "ae8f7f77b14a0e1a747d96ccb657c613354ae8775aca9721b0b8582017032d9f",
+      "account_ids": [
+        "02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      ]
+    },
+    {
+      "name": "failed_without_preimage",
+      "member_jcs": "{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"0\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"0\"},\"sealer_role\":\"payee\",\"status\":\"failed\",\"terms_ref\":\"2dda349a759170b1dd43acb2d467f908af44c0179dc7359d18bf5e169e6be47f\",\"version\":\"0\"}",
+      "member_sha256": "3c4089ef27834c0727744d51aa462f03aab5992d85a5b98bf3a300b91b9f9fa0",
+      "account_ids": [
+        "02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      ]
+    },
+    {
+      "name": "refuse_bad_invoice_json",
+      "error": "the invoice is not a JSON object: invalid character 'b' looking for beginning of object key string"
+    },
+    {
+      "name": "refuse_invoice_trailing_data",
+      "error": "the invoice has trailing data"
+    },
+    {
+      "name": "refuse_bad_tx_json",
+      "error": "the transaction is not a JSON object: invalid character 'b' looking for beginning of object key string"
+    },
+    {
+      "name": "refuse_tx_trailing_data",
+      "error": "the transaction has trailing data"
+    },
+    {
+      "name": "refuse_bad_payment_hash_short",
+      "error": "the invoice needs payment_hash, 64 lowercase hex characters"
+    },
+    {
+      "name": "refuse_bad_payment_hash_upper",
+      "error": "the invoice needs payment_hash, 64 lowercase hex characters"
+    },
+    {
+      "name": "refuse_bad_payee_prefix",
+      "error": "the invoice needs payee, the node id it pays (66 lowercase hex characters)"
+    },
+    {
+      "name": "refuse_bad_payee_short",
+      "error": "the invoice needs payee, the node id it pays (66 lowercase hex characters)"
+    },
+    {
+      "name": "refuse_null_amount_msat",
+      "error": "the invoice needs a fixed amount_msat: an amount-less invoice does not say what the price was"
+    },
+    {
+      "name": "refuse_zero_amount_msat",
+      "error": "the invoice needs a fixed amount_msat: an amount-less invoice does not say what the price was"
+    },
+    {
+      "name": "refuse_tx_missing_hash",
+      "error": "the transaction is not this invoice's payment: payment_hash differs"
+    },
+    {
+      "name": "refuse_tx_hash_differs",
+      "error": "the transaction is not this invoice's payment: payment_hash differs"
+    },
+    {
+      "name": "refuse_tx_missing_inbound",
+      "error": "the transaction is not inbound: payment_received is a payment your wallet received"
+    },
+    {
+      "name": "refuse_tx_outbound",
+      "error": "the transaction is not inbound: payment_received is a payment your wallet received"
+    },
+    {
+      "name": "refuse_tx_missing_amount",
+      "error": "the transaction needs amount_msat and fee_msat as the wallet reported them"
+    },
+    {
+      "name": "refuse_tx_missing_fee",
+      "error": "the transaction needs amount_msat and fee_msat as the wallet reported them"
+    },
+    {
+      "name": "refuse_tx_pending",
+      "error": "the payment is still pending in your wallet: note it once the wallet reports it succeeded"
+    },
+    {
+      "name": "refuse_tx_unknown_status",
+      "error": "the transaction's status is not one a wallet reports (pending, succeeded, failed)"
+    },
+    {
+      "name": "refuse_preimage_on_failed",
+      "error": "the transaction carries a preimage but did not succeed"
+    },
+    {
+      "name": "refuse_wrong_preimage",
+      "error": "the transaction's preimage is not this payment's: its SHA-256 is not the payment hash"
+    },
+    {
+      "name": "refuse_sum_mismatch",
+      "error": "the wallet credited 495000 msat and deducted 4000 msat, which is not the invoice's 500000 msat"
+    },
+    {
+      "name": "refuse_sum_overflow_wraps_to_invoice",
+      "error": "the wallet credited 18446744073709551615 msat and deducted 500001 msat, which is not the invoice's 500000 msat"
+    },
+    {
+      "name": "refuse_observed_before_settled",
+      "error": "--observed-at is before the wallet says the payment settled"
+    },
+    {
+      "name": "refuse_structure_bad_terms_ref",
+      "error": "the leg would not verify: settlement_malformed"
+    }
+  ],
+  "must_time": [
+    {
+      "name": "valid_utc",
+      "rfc3339": "2026-02-10T12:00:00Z",
+      "is_zero": false
+    },
+    {
+      "name": "invalid_empty",
+      "rfc3339": "0001-01-01T00:00:00Z",
+      "is_zero": true
+    },
+    {
+      "name": "invalid_text",
+      "rfc3339": "0001-01-01T00:00:00Z",
+      "is_zero": true
+    }
+  ]
+}
