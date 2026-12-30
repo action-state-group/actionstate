@@ -80,7 +80,8 @@ describe.skipIf(executablePath === undefined)(
           return [...document.querySelectorAll<HTMLElement>(".conv-h .cwhy")]
             .map((why) => {
               // As long as the published reports' lines, which name several rules.
-              why.textContent = "not met: Can and cannot match the policy, ".repeat(6);
+              why.textContent =
+                "not met: Can and cannot match the policy, ".repeat(6);
               return { shown: why.clientHeight, whole: why.scrollHeight };
             })
             .filter((h) => h.shown > 0);
