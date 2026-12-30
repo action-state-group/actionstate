@@ -162,7 +162,10 @@ func (s *dealSession) recordHistoryShare(ctx context.Context, p cli.Profile, ids
 	selected, _ := ext[HistorySelectionExtension].(map[string]interface{})
 	picked := append([]string{}, ids...)
 	sort.Strings(picked)
-	if err := s.refuseAccounts(ctx, picked, file, page, []byte(recipient)); err != nil {
+	if err := s.refuseAccounts(ctx, picked, file, page); err != nil {
+		return err
+	}
+	if err := s.refuseAccountInName(ctx, picked, recipient); err != nil {
 		return err
 	}
 	for _, id := range picked {

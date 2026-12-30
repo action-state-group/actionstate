@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"regexp"
 	"strings"
@@ -19,40 +20,118 @@ var (
 	encodedCose      = regexp.MustCompile(`^[A-Za-z0-9+/_-]{100,}={0,2}$`)
 )
 
-// encodedMembers is parent/name of each such member; a list's items are
-// parent/name[], and name * is any member of parent. A slash, so that no entry
-// reads as a wording key.
-var encodedMembers = map[string]*regexp.Regexp{
-	"/root":           encodedDigest, // a bundle's
-	"checkpoint/root": encodedDigest, "checkpoint/key_id": encodedDigest, "checkpoint/cose": encodedCose,
-	"deal_checkpoint/root": encodedDigest,
-	"records[]/capsule_id": encodedDigest, "records[]/key_id": encodedDigest, "records[]/signature": encodedSignature,
-	"record/capsule_id": encodedDigest, "record/key_id": encodedDigest, "record/signature": encodedSignature,
-	"compute_attestation/agent_input_digest":       encodedDigest,
-	"evidence_record_header/payload_commitments[]": encodedDigest,
-	"field_commitments/*":                          encodedDigest,
-	"completeness_certificate/body_digests[]":      encodedDigest, "completeness_certificate/range_root": encodedDigest,
-	"intent/verbatim_commitment": encodedDigest,
-	"prev/digest":                encodedDigest, "agreement_ref/digest": encodedDigest,
-	"materiality/digest": encodedDigest, "materiality/label_commitment": encodedDigest,
-	"ids/domain": encodedDigest, "ids/name": encodedDigest, "ids/payee": encodedDigest,
-	"materiality_openings[]/nonce": encodedDigest, "materiality_openings[]/step": encodedDigest,
-	"journey[]/step": encodedDigest, "chain/parent_capsule_id": encodedDigest, "steps[]/step": encodedDigest, "steps[]/capsule_id": encodedDigest,
-	"report/asked_step": encodedDigest, "asked_opening/nonce": encodedDigest, "agent_input/nonce": encodedDigest,
-	"counterparty_openings/key": encodedDigest, "x-deal-v0/sealed_report": encodedDigest,
+// encodedPaths are the places the formats put such a value, each a full path
+// from the document's root: a member's own name says nothing about who wrote
+// it, since a free value (a condition, a note, a notice) takes any name
+// (actionstate#4385). "*" is a member named by a deal id or a digest, "~" any
+// member of a record header's field commitments, and [] a list's items. A
+// place not listed here is read.
+var encodedPaths, dealIDPaths, encodedKeyPaths = buildEncodedPaths()
+
+func buildEncodedPaths() (map[string]*regexp.Regexp, map[string]bool, map[string]bool) {
+	paths, ids, keys := map[string]*regexp.Regexp{}, map[string]bool{}, map[string]bool{}
+	add := func(prefix string, shape *regexp.Regexp, members ...string) {
+		for _, m := range members {
+			paths[prefix+m] = shape
+		}
+	}
+	id := func(prefix string, members ...string) {
+		for _, m := range members {
+			ids[prefix+m] = true
+		}
+	}
+	// A sealed record, wherever a format carries one.
+	record := func(prefix string) {
+		add(prefix, encodedDigest, "capsule_id", "key_id", "model_attestation/compute_attestation/agent_input_digest")
+		add(prefix, encodedSignature, "signature")
+	}
+	// A record's x-deal payload, at the root of a record to send, disclosed
+	// alone, or carried in a bundle's book.
+	payload := func(prefix string) {
+		for _, p := range []string{"x-deal-v0/", "x-deal-v1/"} {
+			add(prefix+p, encodedDigest, "prev/digest", "agreement_ref/digest")
+			id(prefix+p, "deal_id")
+		}
+	}
+
+	record("record/")
+	payload("payload/")
+	payload("")
+	id("", "header/subject_ref")
+
+	// An evidence bundle.
+	record("records[]/")
+	add("", encodedDigest, "root", "checkpoint/root", "checkpoint/key_id",
+		"completeness_certificate/body_digests[]", "completeness_certificate/range_root",
+		"records[]/chain/parent_capsule_id", "records[]/evidence_record_header/payload_commitments[]",
+		"records[]/evidence_record_header/field_commitments/~")
+	add("", encodedCose, "checkpoint/cose")
+	id("", "checkpoint/log_id", "completeness_certificate/log_id",
+		"completeness_certificate/memberships/*/log_coordinates/log_id",
+		"records[]/deal_id", "records[]/action_id",
+		"records[]/evidence_record_header/subject_ref", "records[]/evidence_record_header/book_id")
+	keys["completeness_certificate/memberships"], keys["disclosures"] = true, true
+
+	// What a bundle discloses of a record.
+	disclosed := "disclosures/*/agent_input/"
+	payload(disclosed)
+	add(disclosed, encodedDigest, "prev/digest")
+	id(disclosed, "deal_id")
+	id(disclosed, "subject_ref", "report/deal_id", "selection[]/deal_id", "selection[]/book/agreement_header/subject_ref")
+	add(disclosed, encodedDigest, "nonce", "report/asked_step", "report/steps[]/capsule_id",
+		"body/intent/verbatim_commitment", "body/materiality/digest", "body/materiality/label_commitment",
+		"body/counterparty/ids/payee")
+	add(disclosed+"x-deal-v0/counterparty/ids/", encodedDigest, "domain", "name", "payee")
+
+	// A report, a History and an x-deal-v1 copy, in a bundle's extensions.
+	for _, report := range []string{"extensions/x-deal-report|v0/", ""} {
+		record(report + "record/")
+		add(report+"agent_input/", encodedDigest, "nonce", "deal_checkpoint/root", "report/asked_step", "report/steps[]/capsule_id")
+		id(report+"agent_input/", "deal_id", "deal_checkpoint/log_id", "report/deal_id")
+	}
+	add("extensions/x-deal-v0/", encodedDigest, "sealed_report")
+	id("extensions/x-deal-v0/", "deal_id")
+	id("extensions/x-history-selection|v0/", "selection[]/deal_id", "selection[]/book/agreement_header/subject_ref")
+	book := "extensions/x-deal-v1/book/"
+	// A full copy also carries the books' records (report_full.go).
+	for _, r := range []string{"offer/", "agreement/", "relied_on/*/", "records/*/", "received/records/*/", "received_other[]/records/*/"} {
+		record(book + r + "record/")
+		payload(book + r + "payload/")
+		payload(book + r + "agent_input/")
+		id(book+r, "header/subject_ref")
+	}
+	return paths, ids, keys
 }
 
-// A deal's id is random hex too. These members name it, alone, as its book's
-// id or as one of its records. Only the id is left out: a record number after
-// it is read.
+// historyDeal is the path to one deal's own bundle in a History.
+var historyDeal = regexp.MustCompile(`^extensions/x-history-selection\|v0/deals/\*/`)
+
+// softwareNamed is a member name the formats make themselves.
+var softwareNamed = regexp.MustCompile(`^(deal-[0-9a-f]{16}|(sha256[:-])?[0-9a-f]{64})$`)
+
+// pathStep is a member name as a step of a path. A "/" in a name is written
+// "|", and a name that holds a character a path uses itself, or that stands
+// for a wildcard, matches nothing.
+func pathStep(name string) string {
+	switch {
+	case softwareNamed.MatchString(name):
+		return "*"
+	case name == "*" || name == "~" || strings.ContainsAny(name, "|[]"):
+		return "\x00"
+	}
+	return strings.ReplaceAll(name, "/", "|")
+}
+
+// A deal's id is random hex too: this store mints its own (Store.newDealID),
+// and a received offer brings its sender's. An offer forged and signed under
+// another key to choose one is a deliberate evasion this read does not cover,
+// as a number split over two fields or written in words is not. At dealIDPaths
+// it is named alone, as its book's id or as one of its records. Only the id is
+// left out: a record number after it is read.
 var (
 	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
 	dealIDWritten = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}`)
-	dealIDMembers = map[string]bool{"deal_id": true, "action_id": true, "subject_ref": true, "book_id": true, "log_id": true}
 )
-
-// encodedKeys are the maps whose member names are record digests.
-var encodedKeys = map[string]bool{"disclosures": true, "memberships": true}
 
 var jsonScripts = regexp.MustCompile(`(?s)<script type="application/json"[^>]*>(.*?)</script>`)
 
@@ -72,11 +151,11 @@ func withoutEncoded(data []byte) []byte {
 // member name of doc. Spaces keep every other byte where it was; a value's
 // own quotes stay.
 func blankEncoded(out []byte, base int, doc []byte) {
-	// level is one open object or list: parent and name place its members,
-	// key is the member being read.
+	// level is one open object or list: path is its place, key the path of
+	// the member being read.
 	type level struct {
-		parent, name, key string
-		object, wantKey   bool
+		path, key       string
+		object, wantKey bool
 	}
 	var open []level
 	dec := json.NewDecoder(bytes.NewReader(doc))
@@ -116,32 +195,39 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			open = open[:len(open)-1]
 			continue
 		}
-		var parent, name string
+		path := ""
 		if n := len(open); n > 0 {
 			top := &open[n-1]
 			if k, ok := tok.(string); ok && top.object && top.wantKey {
-				top.key, top.wantKey = k, false
-				if encodedKeys[top.name] && encodedDigest.MatchString(k) {
+				at := historyDeal.ReplaceAllString(top.path+"/", "")
+				top.wantKey = false
+				step := pathStep(k)
+				if strings.HasSuffix(top.path, "evidence_record_header/field_commitments") {
+					step = "~"
+				}
+				top.key = step
+				if top.path != "" {
+					top.key = top.path + "/" + step
+				}
+				if encodedKeyPaths[strings.TrimSuffix(at, "/")] && encodedDigest.MatchString(k) {
 					keys++
 					blank(k, keys)
 				}
 				continue
 			}
 			if top.object {
-				parent, name, top.wantKey = top.name, top.key, true
+				path, top.wantKey = top.key, true
 			} else {
-				parent, name = top.parent, strings.TrimSuffix(top.name, "[]")+"[]"
+				path = top.path + "[]"
 			}
 		}
 		switch t := tok.(type) {
 		case json.Delim:
-			open = append(open, level{parent: parent, name: name, object: t == '{', wantKey: true})
+			open = append(open, level{path: path, object: t == '{', wantKey: true})
 		case string:
-			shape := encodedMembers[parent+"/"+name]
-			if shape == nil {
-				shape = encodedMembers[parent+"/*"]
-			}
-			if shape == nil && dealIDMembers[name] {
+			at := historyDeal.ReplaceAllString(path, "")
+			shape := encodedPaths[at]
+			if shape == nil && dealIDPaths[at] {
 				shape = encodedDealID
 			}
 			if shape == encodedDealID {
@@ -155,4 +241,26 @@ func blankEncoded(out []byte, base int, doc []byte) {
 			}
 		}
 	}
+}
+
+// refuseAccountInName reads a recipient's name as written, leaving nothing
+// out: its writer chooses every byte, a document's shape included
+// (actionstate#4385). It refuses as refuseAccounts does.
+func (s *dealSession) refuseAccountInName(ctx context.Context, dealIDs []string, name string) error {
+	for _, id := range dealIDs {
+		g, err := s.accountGateOf(ctx, id)
+		if err != nil {
+			return err
+		}
+		if g == nil {
+			continue
+		}
+		if g.keyLost() {
+			return g.check(nil)
+		}
+		if err := g.read(name, 0); err != nil {
+			return err
+		}
+	}
+	return nil
 }
