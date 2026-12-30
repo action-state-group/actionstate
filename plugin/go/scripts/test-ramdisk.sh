@@ -123,30 +123,12 @@ if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
   exit 0
 fi
 
-out=$(python3 - "$runtmp" <<'PY'
-import importlib.util, sys
-spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
-run_tmp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(run_tmp)
-run_tmp.free_memory = lambda: 2 * 1024 ** 3
-sys.exit(run_tmp.ramdisk(["bash", "-c", 'echo "${EB_TEST_TMPDIR:-none}"']))
-PY
-)
-[[ "$out" == *"2.0 GiB of memory free, under 8"*$'\n'none ]] || fail "with little memory free, got: $out"
+out=$(CAPSULE_TEST_RAMDISK_MIN_FREE=1099511627776000 ramdisk bash -c 'echo "${EB_TEST_TMPDIR:-none}"')
+[[ "$out" == *"GiB of memory free, under"*$'\n'none ]] || fail "with little memory free, got: $out"
 [[ "$(disks)" == 0 ]] || fail "a disk was made with little memory free"
 
-# With too little memory free right now no disk can be made, so the cases below have nothing to check.
-if ! python3 - "$runtmp" <<'PY'
-import importlib.util, sys
-spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
-run_tmp = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(run_tmp)
-sys.exit(run_tmp.free_memory() < run_tmp.MIN_FREE)
-PY
-then
-  printf 'test-ramdisk: fallback ok (too little memory free for the disk cases)\n'
-  exit 0
-fi
+# These cases write a few bytes, so they need no memory to spare and do not depend on what is free right now.
+export CAPSULE_TEST_RAMDISK_MIN_FREE=0
 
 out=$(ramdisk bash -c 'touch "${EB_TEST_TMPDIR:?no disk}/a" && mount | grep -c " on $EB_TEST_TMPDIR (hfs"')
 [[ "$out" == 1 ]] || fail "no file system of its own: $out"
