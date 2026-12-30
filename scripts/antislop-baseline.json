@@ -42,10 +42,10 @@
   "nountypedmap": 6
  },
  "engine/go/pack": {
-  "noadhoctypeswitch": 14,
+  "noadhoctypeswitch": 10,
   "noanyreturn": 9,
   "nountypedmap": 1,
-  "safetyassert": 59
+  "safetyassert": 46
  },
  "engine/go/referee": {
   "noadhoctypeswitch": 5,
