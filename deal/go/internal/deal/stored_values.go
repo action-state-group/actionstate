@@ -323,6 +323,10 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 	var opening *dealOpen
 	var openingID string
 	key := dealprofile.DealKey(s.secret, dealID)
+	paying, err := s.opensAsPaying(ctx, dealID, steps)
+	if err != nil {
+		return nil, err
+	}
 	for i, st := range steps {
 		if st.local == "null" {
 			// A program calling package deal wrote it: it has no local form,
@@ -343,7 +347,7 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 			prev = events[len(events)-1].Digest
 		}
 		if json.Unmarshal([]byte(st.local), &ev) != nil || ev.DealID != dealID || ev.N != st.n || ev.Kind != st.kind || ev.Prev != prev ||
-			(i == 0) != (ev.Kind == "open" && ev.Open != nil) || i == 1 && ev.Kind != "intent" || r.changed {
+			paying && ((i == 0) != (ev.Kind == "open" && ev.Open != nil) || i == 1 && ev.Kind != "intent") || r.changed {
 			return bad()
 		}
 		if r.err != nil || held && r.content == nil {
@@ -396,7 +400,7 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 		}
 		// The opening keeps its own copy of the intent, which the check reads:
 		// it is the one the first intent step holds, which is sealed.
-		if i == 1 && !opening.matchedIntent(ev) {
+		if paying && i == 1 && !opening.matchedIntent(ev) {
 			return nil, altered(dealID, openingID, "open")
 		}
 		events = append(events, sealedEvent{CapsuleID: v1EventID(dealID, st.n), Digest: st.digest, Sequence: uint64(st.n), Event: ev})
@@ -407,6 +411,39 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 		}
 	}
 	return events, nil
+}
+
+// opensAsPaying is that the deal's steps start with an opening and its intent:
+// every deal's, except that of a seller who noted neither. Such a deal holds no
+// opening and no intent step, its first step is an act sealed in the deal's own
+// book, and that book's agreement states the seller's role.
+func (s *dealSession) opensAsPaying(ctx context.Context, dealID string, steps []storedStep) (bool, error) {
+	if len(steps) == 0 || steps[0].kind != "act" ||
+		slices.ContainsFunc(steps, func(st storedStep) bool { return st.kind == "open" || st.kind == "intent" }) {
+		return true, nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OwnAgreementID == "" {
+		return true, err
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil || len(book) == 0 {
+		return true, err
+	}
+	ag, ok := agreeOf(book[0])
+	if !ok || ag.Role != xdealv1.RoleSeller || book[0].Block.DealID != dealID {
+		return true, nil
+	}
+	for _, r := range v1Acts(book[1:]) {
+		digest, err := xdealv1.Digest(r)
+		if err != nil {
+			return true, err
+		}
+		if digest == steps[0].digest {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // sameList is that two optional lists are both absent or hold the same.

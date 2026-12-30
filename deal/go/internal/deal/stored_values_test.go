@@ -699,10 +699,21 @@ func verifyHonest(t *testing.T, deals []honestDeal) map[string]bool {
 
 // An untouched store is never refused, whatever it holds (actionstate#4319).
 func TestAnUntouchedStoreIsNeverRefused(t *testing.T) {
-	kinds := verifyHonest(t, append(honestScenario(t), honestLightning(t)))
+	kinds := verifyHonest(t, append(honestScenario(t), honestLightning(t), honestSellerActs(t)))
 	for _, k := range []string{"open", "intent", "message", "agent_move", "change", "evidence", "snapshot", "check", "act", "approval", "claim", "counterparty_profile"} {
 		assert.True(t, kinds[k], "no %s step was walked: %v", k, kinds)
 	}
+}
+
+// honestSellerActs is a seller's deal that noted no intent: its acts are its
+// first steps.
+func honestSellerActs(t *testing.T) honestDeal {
+	t.Helper()
+	h, _ := adjudicatedDeal(t)
+	h.seller.act(t)
+	dealRun(t, returnReceived(t, h.dealID, "R1")...)
+	dealRun(t, returnReceived(t, h.dealID, "R2")...)
+	return honestDeal{h.seller.party.config, h.dealID}
 }
 
 // A removed limit stops the agreement.
