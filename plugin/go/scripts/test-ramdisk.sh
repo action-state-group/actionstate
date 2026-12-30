@@ -77,7 +77,17 @@ def ejected(listed, table):
 assert ejected(["/dev/disk10"], "") == [], "another disk of the same size was ejected"
 assert ejected(["/dev/disk9"], "/dev/disk9 on /Volumes/other (hfs, local)\n") == [], "a disk mounted elsewhere was ejected"
 assert ejected(["/dev/disk9"], "/dev/disk9 on /r/mnt (hfs, local)\n") == ["umount", "hdiutil"], "the run's disk was kept"
-assert ejected(["/dev/disk9"], "") == ["hdiutil"], "the run's unmounted disk was kept"
+assert ejected(["/dev/disk9"], "") == [], "a disk not mounted in the run's folder was ejected"
+calls = fake("/dev/disk9 on /r/mnt (hfs, local)\n")
+run_tmp.devices = lambda _: ["/dev/disk9"]
+run_tmp.eject("/dev/disk9", 1, "/r/mnt")
+assert not any(set(c) & {"-f", "-force"} for c, _ in calls), f"an eject was forced: {calls}"
+assert run_tmp.SECTORS * 512 <= 2 * 1024 ** 3, "a disk over 2 GiB"
+
+pages = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\n" + "".join(
+    f"Pages {k}:  {n}.\n" for k, n in (("free", 10), ("inactive", 20), ("speculative", 1), ("purgeable", 1)))
+run_tmp.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=pages, stderr="")
+assert run_tmp.free_memory() == 32 * 16384, run_tmp.free_memory()
 
 import os, tempfile
 folder = tempfile.mkdtemp()
@@ -106,6 +116,18 @@ if [[ "$(uname -s)" != Darwin || "$opted_out" == 0 ]]; then
   printf 'test-ramdisk: fallback ok (no disk case off macOS or with CAPSULE_TEST_RAMDISK=0)\n'
   exit 0
 fi
+
+out=$(python3 - "$runtmp" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("run_tmp", sys.argv[1])
+run_tmp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(run_tmp)
+run_tmp.free_memory = lambda: 2 * 1024 ** 3
+sys.exit(run_tmp.ramdisk(["bash", "-c", 'echo "${EB_TEST_TMPDIR:-none}"']))
+PY
+)
+[[ "$out" == *"2.0 GiB of memory free, under 8"*$'\n'none ]] || fail "with little memory free, got: $out"
+[[ "$(disks)" == 0 ]] || fail "a disk was made with little memory free"
 
 out=$(ramdisk bash -c 'touch "$EB_TEST_TMPDIR/a" && mount | grep -c " on $EB_TEST_TMPDIR (hfs"')
 [[ "$out" == 1 ]] || fail "no file system of its own: $out"

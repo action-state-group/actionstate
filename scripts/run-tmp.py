@@ -12,7 +12,8 @@ folder with a lease and the next one removes the marked folders whose run is gon
                              size, which is drawn at random: only a ram:// disk of exactly that size is ever ejected.
                              A run killed outright leaves the disk to the next one. Off macOS, with
                              CAPSULE_TEST_RAMDISK=0 or when the disk cannot be made, CMD runs without it and one line
-                             says why.
+                             says why. A disk is at most 2 GiB, and none is made with less than 8 GiB of memory
+                             free.
     run-tmp.py sweep-disks ROOT
                              only the clean-up of ramdisk's ROOT: eject the disks no process holds.
 """
@@ -31,8 +32,9 @@ LEASE = ".eb-run-lease"
 DISK_LEASE = ".eb-ramdisk-lease"  # its content is the disk's size in sectors, which names it
 DEVICE = "device"  # the disk's device, written once attach has returned it
 MOUNT = "mnt"  # a RAM disk's mount point, inside its folder
-SECTORS = 8 * 1024 * 1024 * 2  # at most 8 GiB of 512-byte sectors; memory is taken only for blocks written
-SPREAD = 1_000_000  # up to 488 MiB less, so that two disks do not share a size
+SECTORS = 2 * 1024 * 1024 * 2  # at most 2 GiB of 512-byte sectors; memory is taken only for blocks written
+SPREAD = 100_000  # up to 49 MiB less, so that two disks do not share a size
+MIN_FREE = 8 * 1024 ** 3  # no disk is made with less memory than this free
 
 
 def mark(folder, fd):
@@ -93,19 +95,27 @@ def devices(sectors):
 
 
 def eject(device, sectors, mnt):
-    """Unmounts and ejects DEVICE, the one attach gave this run, if it is still the ram:// disk of SECTORS sectors and
-    mounted nowhere but MNT. A device of any other size is no longer that disk and is left alone."""
+    """Unmounts and ejects DEVICE, the one attach gave this run, only while it is still the ram:// disk of SECTORS
+    sectors and mounted at MNT. Anything else is left as it is; a disk of that size that is not at MNT is reported.
+    Nothing is forced."""
     if device not in devices(sectors):
         return
     table = subprocess.run(["mount"], capture_output=True, text=True, check=True).stdout.splitlines()
-    mounted = [line for line in table if line.startswith(f"{device} on ")]
-    if mounted and not mounted[0].startswith(f"{device} on {mnt} ("):
-        raise OSError(f"{device} is mounted elsewhere, not ejected: {mounted[0]}")
-    steps = ([["umount", "-f", mnt]] if mounted else []) + [["hdiutil", "detach", "-quiet", device]]
-    for command in steps:
+    if not any(line.startswith(f"{device} on {mnt} (") for line in table):
+        raise OSError(f"{device} is not mounted at {mnt}: left as it is")
+    for command in (["umount", mnt], ["hdiutil", "detach", "-quiet", device]):
         done = subprocess.run(command, capture_output=True, text=True)
         if done.returncode:
             raise OSError(f"{' '.join(command)}: {done.stderr.strip() or done.returncode}")
+
+
+def free_memory():
+    """Bytes of memory free or reclaimable now, from vm_stat (macOS)."""
+    out = subprocess.run(["vm_stat"], capture_output=True, text=True, check=True).stdout
+    page = int(out.split("page size of ", 1)[1].split()[0])
+    pages = dict(line.split(":", 1) for line in out.splitlines()[1:] if ":" in line)
+    return page * sum(int(pages[f"Pages {kind}"].strip(" .")) for kind in ("free", "inactive", "speculative",
+                                                                            "purgeable"))
 
 
 def recorded(folder):
@@ -201,6 +211,9 @@ def ramdisk(command):
     try:
         if why is None:
             try:
+                free = free_memory()
+                if free < MIN_FREE:
+                    raise OSError(f"{free / 1024 ** 3:.1f} GiB of memory free, under {MIN_FREE // 1024 ** 3}")
                 # A short path: a test's socket name must fit in 104 bytes under it.
                 root = env.get("CAPSULE_TEST_RAMDISK_ROOT") or f"/tmp/eb-ramdisk-{os.getuid()}"
                 os.makedirs(root, mode=0o700, exist_ok=True)
@@ -215,7 +228,7 @@ def ramdisk(command):
                 os.set_inheritable(fd, True)  # the command and its processes hold the lease too
                 os.rename(new, os.path.join(folder, DISK_LEASE))  # published locked, before the disk exists
                 env["EB_TEST_TMPDIR"] = make_disk(folder, sectors)
-            except (OSError, subprocess.CalledProcessError) as e:
+            except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError) as e:
                 why = f"no RAM disk ({e})"
         if why:
             print(f"test files stay on disk: {why}", flush=True)
