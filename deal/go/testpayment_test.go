@@ -32,6 +32,7 @@ func TestATestDealTakesNoRealPayment(t *testing.T) {
 		in.Status, in.Received = LegSettled, 6000
 		_, err := seller.store.Settle(ctx, id, in)
 		assert.ErrorContains(t, err, "says its payment is a test", name)
+		assert.ErrorContains(t, err, "If money did move, tell the person: the shop called this a test.", name)
 	}
 	check := xdealv1.RefTo(strings.Repeat("e", 64))
 	for member, rail := range map[string]string{`{"status":"settled"}`: "card", `{"payment_ref":{"type":"ln.payment_hash"}}`: xdealv1.RailSimulated,
@@ -39,6 +40,7 @@ func TestATestDealTakesNoRealPayment(t *testing.T) {
 		_, err := buyer.store.SealInBook(ctx, id, BookRecord{Body: xdealv1.SettleBody{Leg: xdealv1.LegPayer, Statements: []xdealv1.StatementItem{}, Check: &check, Rail: rail},
 			Members: map[string]json.RawMessage{"settlement": json.RawMessage(member)}})
 		assert.ErrorContains(t, err, "says its payment is a test", member)
+		assert.ErrorContains(t, err, "If money did move, tell the person: the shop called this a test.", member)
 	}
 
 	got, err := seller.store.Settle(ctx, id, SettleIn{Status: LegSettled, Received: 6000, PaymentRef: order})
@@ -46,4 +48,14 @@ func TestATestDealTakesNoRealPayment(t *testing.T) {
 	body, ok := settleOf(got.Record)
 	require.True(t, ok)
 	assert.Equal(t, xdealv1.RailSimulated, body.Rail)
+}
+
+// The refusal names the shop only where it signed the mark.
+func TestTheRefusalNamesTheShopOnlyWhereItSigned(t *testing.T) {
+	offer := &xdealv1.ProposeBody{}
+	offer.Terms.Conditions = map[string]string{testPaymentCondition: "yes"}
+	alone := &Deal{Role: "buyer", Side: "offerer", OwnAgreementID: "a"}
+	assert.Contains(t, ifMoneyMoved(alone, offer), "the offer called this a test")
+	alone.CounterpartyAgreement = "b"
+	assert.Contains(t, ifMoneyMoved(alone, offer), "the shop called this a test")
 }
