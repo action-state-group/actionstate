@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -123,10 +124,18 @@ func linkedOnceAQueue(name, path string, build func(out string) ([]byte, error))
 	defer func() { err = errors.Join(err, unlock()) }()
 	if _, err := os.Stat(kept); err != nil {
 		part := kept + ".part"
+		// A process killed here left a part, read-only if it got that far: no write would replace it.
+		if err := os.Remove(part); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
 		if out, err := onceAQueue(name, part, build); err != nil {
 			return out, err
 		}
-		if err := errors.Join(os.Chmod(part, 0o500), os.Rename(part, kept)); err != nil {
+		// Kept under its own name only once it is read-only.
+		if err := os.Chmod(part, 0o500); err != nil {
+			return nil, err
+		}
+		if err := os.Rename(part, kept); err != nil {
 			return nil, err
 		}
 	}
@@ -223,4 +232,42 @@ func TestLinkedOnceAQueueKeepsOneReadOnlyCopy(t *testing.T) {
 	_, own := install()
 	require.False(t, os.SameFile(first, own), "without the folder each process has its copy")
 	require.Equal(t, 1, builds)
+}
+
+// Processes of one queue start together; a lock held per open file serialises goroutines as it does processes.
+func TestLinkedOnceAQueueAtOnceAndAfterAKill(t *testing.T) {
+	t.Setenv("CAPSULE_TEST_BIN_CACHE", t.TempDir())
+	links := t.TempDir()
+	t.Setenv("CAPSULE_TEST_BIN_LINKS", links)
+	// What a process killed between chmod and rename leaves.
+	require.NoError(t, os.WriteFile(filepath.Join(links, "prog.part"), []byte("half"), 0o500))
+
+	var builds atomic.Int32
+	build := func(to string) ([]byte, error) {
+		builds.Add(1)
+		return nil, os.WriteFile(to, []byte("program"), 0o700)
+	}
+	paths := make([]string, 8)
+	for i := range paths {
+		paths[i] = filepath.Join(t.TempDir(), "prog")
+	}
+	errs := make([]error, len(paths))
+	var all sync.WaitGroup
+	for i, path := range paths {
+		all.Go(func() { _, errs[i] = linkedOnceAQueue("prog", path, build) })
+	}
+	all.Wait()
+
+	require.Equal(t, int32(1), builds.Load())
+	kept, err := os.Stat(filepath.Join(links, "prog"))
+	require.NoError(t, err)
+	for i, path := range paths {
+		require.NoError(t, errs[i])
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, "program", string(data))
+		info, err := os.Stat(path)
+		require.NoError(t, err)
+		require.True(t, os.SameFile(kept, info))
+	}
 }
