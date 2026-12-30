@@ -400,7 +400,6 @@ var (
 	pageLayoutAttrs = map[string]bool{"class": true, "id": true, "for": true, "style": true, "width": true, "height": true,
 		"sizes": true, "xmlns": true, "viewbox": true, "d": true, "points": true}
 	pageLayoutLinks = map[string]bool{"stylesheet": true, "modulepreload": true}
-	pageQuery       = regexp.MustCompile(`\?\S*`)
 )
 
 // pageLayout is whether an element only lays the page out.
@@ -412,9 +411,9 @@ func pageLayout(t html.Token) bool {
 
 // pageTexts are the private texts of a held web page: what a reader sees, and
 // every attribute but the layout's, so a form field's value, a hidden one's
-// too, and an address are read, of a picture's address what it was asked with. A colour in a style sheet (#000000) is
+// too, and every address are read whole. A colour in a style sheet (#000000) is
 // then no private number. The texts are given twice, run together, for a number
-// split by markup, and apart, for one that stands beside another. nil is an
+// split by markup, and each word apart, for one that stands beside another. nil is an
 // object its shop did not declare a page, or that is none, or one not parsed to
 // its end: all of it is read.
 func pageTexts(w *dealWrapped) []string {
@@ -431,7 +430,8 @@ func pageTexts(w *dealWrapped) []string {
 			if z.Err() != io.EOF || layout != "" || len(z.Raw()) != 0 {
 				return nil
 			}
-			return []string{strings.Join(texts, " "), strings.Join(texts, "|")}
+			page := strings.Join(texts, " ")
+			return []string{page, strings.Join(strings.Fields(page), "|")}
 		}
 		t := z.Token()
 		switch kind {
@@ -440,15 +440,11 @@ func pageTexts(w *dealWrapped) []string {
 				layout = t.Data
 			}
 			for _, a := range t.Attr {
-				v := a.Val
-				if a.Key == "srcset" || a.Key == "src" && t.Data == "img" {
-					v = strings.Join(pageQuery.FindAllString(v, -1), " ")
-				}
-				if pageLayout(t) || pageLayoutAttrs[a.Key] || v == "" {
+				if pageLayout(t) || pageLayoutAttrs[a.Key] {
 					continue
 				}
-				texts = append(texts, v)
-				if plain, err := url.QueryUnescape(v); err == nil && plain != v {
+				texts = append(texts, a.Val)
+				if plain, err := url.QueryUnescape(a.Val); err == nil && plain != a.Val {
 					texts = append(texts, plain)
 				}
 			}
