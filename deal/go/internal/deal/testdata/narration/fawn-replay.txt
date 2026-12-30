@@ -12,7 +12,7 @@ Got it, you OK'd sharing your contact details. I'll share them next.
 [check pay: ask]
 PAUSED FOR YOU
 Pay $1.90 to sticker_shop_example (marketplace.example): Fawn Sticker?
-$1.90 · on the card rail · refundable · within your $2 per-order limit
+$1.90 · by card · refundable · within your $2 per-order limit
 Why I'm asking: I said I'd check with you before paying.
 <Hold> <Pay $1.90>
 [approval: line]

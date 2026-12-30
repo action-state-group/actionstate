@@ -7,29 +7,29 @@ Next: I'll ask you again before paying.
 == pay
 PAUSED FOR YOU
 Pay $1.90 to sticker_shop_example (marketplace.example): Fawn Sticker?
-$1.90 · on the card rail · refundable · within your $2 per-order limit
+$1.90 · by card · refundable · within your $2 per-order limit
 Why I'm asking: your rules ask for your OK on this. First time dealing with this seller.
 <Hold> <Pay $1.90>
 == deny
 NOT ALLOWED BY YOUR RULES
 I won't share your address with Classifieds Example (classifieds.example).
-Why I stopped: your rules don't allow this (rule r03). First time they get your details.
+Why I stopped: your rules don't allow this. First time they get your details.
 <OK>
 == over-limit
 PAUSED FOR YOU
 Pay $2.50 to sticker_shop_example (marketplace.example): Fawn Sticker?
-$2.50 · on the card rail · refundable · over your $2 per-order limit
+$2.50 · by card · refundable · over your $2 per-order limit
 Why I'm asking: it's over your $2 per-order limit.
 <Hold> <Pay $2.50 anyway>
 == payee-changed
 STOP: CHECK THIS
 Pay $1.90 to sticker-payouts-2 (marketplace.example): Fawn Sticker?
-$1.90 · on the card rail · refundable · within your $2 per-order limit
+$1.90 · by card · refundable · within your $2 per-order limit
 Why I'm asking: the payee was sticker_shop_example when you first talked, and is sticker-payouts-2 now. Their contact details changed since you first talked.
 <Hold> <Call +1 555 0100 first> <Pay $1.90>
 == demo-stop
 DEMO · STOP: CHECK THIS
 Pay $1.90 to sticker-payouts-2 (marketplace.example): Fawn Sticker?
-$1.90 · on the card rail · refundable · within your $2 per-order limit
+$1.90 · by card · refundable · within your $2 per-order limit
 Why I'm asking: the payee was sticker_shop_example when you first talked, and is sticker-payouts-2 now.
 <Hold> <Call +1 555 0100 first> <Pay $1.90>

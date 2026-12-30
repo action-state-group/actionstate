@@ -3129,6 +3129,14 @@ func receivedText(events []sealedEvent) string {
 	return fmt.Sprintf("Received %s, receive fee %s.", got, fee)
 }
 
+// byRail is how a payment was made, as a person reads it: "by bank transfer".
+func byRail(rail string) string {
+	if rail == "simulated" {
+		return " by simulated payment"
+	}
+	return " by " + railName(rail)
+}
+
 func actText(a dealAct, currency string) string {
 	text := a.Action
 	if a.AmountMinor != nil {
@@ -3140,7 +3148,7 @@ func actText(a dealAct, currency string) string {
 			// Money coming back reads as a return, never as a second charge.
 			text = a.Action + ": " + formatMoney(*a.AmountMinor, cur) + " back to you"
 			if a.Rail != "" {
-				text += " on the " + railName(a.Rail)
+				text += byRail(a.Rail)
 			}
 			if a.Reverses != "" {
 				text += ", reversing the payment"
@@ -3153,7 +3161,7 @@ func actText(a dealAct, currency string) string {
 		text += " to " + a.Payee
 	}
 	if a.Rail != "" {
-		text += " on the " + railName(a.Rail) + " rail"
+		text += byRail(a.Rail)
 	}
 	return text
 }

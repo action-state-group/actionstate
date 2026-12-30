@@ -2373,8 +2373,6 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 	name, v := denialKeys[check], cli.V{}
 	switch name {
 	case "":
-		id, _, _ := strings.Cut(f.ID, "#")
-		name, v["rule"] = "rule", checkerLine(id, packWordMax)
 	case "limit":
 		var limit int64
 		_, period, _ := strings.Cut(f.ID, "#")
@@ -2415,7 +2413,8 @@ func denialSentence(w cli.Wording, r *dealRules, rail, floor string, money func(
 			name = "unnamed"
 		}
 	}
-	said := w.Line("card.why.rules_deny."+name, v)
+	// A rule without words of its own is not named: the record keeps its name.
+	said := w.Line(strings.TrimSuffix("card.why.rules_deny."+name, "."), v)
 	more := alsoStops(w, len(denying)-1)
 	if said == "" || more == "" {
 		return said

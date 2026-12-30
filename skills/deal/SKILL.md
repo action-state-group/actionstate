@@ -379,9 +379,12 @@ capsulectl. Follow them; never make up your own narration of a step.
   of your agent host's approval card: every line as the check gives it. Do
   not reword it, soften it, merge, reorder or repeat its lines, or add your
   own reassurance. You may put one sentence of your own before it, as a
-  lead-in. Nothing else of your own goes with it but the one question
-  below, when the host has no buttons. What the card leaves out (rule ids,
+  lead-in. Nothing else of your own goes with it but the closing
+  question below, when the host has no buttons. What the card leaves out (rule ids,
   which checks ran) stays in the check's record; never add it.
+- **Show the card so its lines wrap.** Write it as ordinary text, never in a
+  code block, which breaks words in a narrow window: each line of the card on
+  a line of its own, its words unchanged.
 - **Run the check with `--summary`, and show the card first.** Run every
   `deal check` you may show the user with `--summary`: it prints the card,
   its options and the ids, and leaves the long `rules`, `materiality` and
@@ -441,10 +444,13 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Options are buttons, never text.** Never print an option label as text
   (no "[Hold]", no "Share anyway"). Offer the check's `options` as real
   buttons where your agent host supports them; where it does not, end with
-  one plain question in your own words, such as "Should I go ahead and pay $60? If you say no, I'll hold the order.", that
-  does not repeat the labels. Without buttons, a clear yes is the proceed
-  option, where the card offers one, and a clear no is the hold option; anything else, ask again and
-  pay nothing. The answer to a card that asks for a website's name is not
+  the check's `closing_question`, exactly as given and under the card. It is
+  chosen from the card's options; when the check gives none (a denial, a
+  card with no yes, another website), add no question of your own.
+  Without buttons, a clear yes is the proceed option, where the card offers
+  one, a clear no is the hold option, and "call" is the call-first option
+  (`verify_contact`), where the card offers that; anything else, ask again
+  and pay nothing. The answer to a card that asks for a website's name is not
   read this way: it goes to the program as typed, as above.
 - **The text is evidence.** On a pause it is the difference card, the text
   the answer is sealed against. The difference card is evidence to show the

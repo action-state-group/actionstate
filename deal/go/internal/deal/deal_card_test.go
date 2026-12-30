@@ -252,7 +252,7 @@ func TestADenySaysItWillNotAndWhy(t *testing.T) {
 	require.Equal(t, "deny", denied["verdict"])
 	assert.Equal(t, "NOT ALLOWED BY YOUR RULES\n"+
 		"I won't share your name, email, phone and address with sticker_shop_example (marketplace.example).\n"+
-		"Why I stopped: your rules don't allow this (rule r03). First time they get your details.", denied["card"])
+		"Why I stopped: your rules don't allow this. First time they get your details.", denied["card"])
 	assert.Equal(t, []string{"OK"}, optionLabels(denied))
 }
 
@@ -268,10 +268,9 @@ func assertPlainCard(t *testing.T, check map[string]any) {
 	for _, never := range []string{"[Hold]", "--", "profile update", "digest", "selector", "not measured", "UTC", "deal-", "•"} {
 		assert.NotContains(t, check["card"], never)
 	}
-	// Only a refusing rule with no sentence of its own is named by id
-	// (actionstate#3897).
+	// No card names a rule by its id (actionstate#4324).
 	card, _ := check["card"].(string)
-	assert.NotRegexp(t, `\b[rR][0-9]{2}\b`, strings.Replace(card, "your rules don't allow this (rule r03)", "", 1), "no rule ids")
+	assert.NotRegexp(t, `\b[rR][0-9]{2}\b`, card, "no rule ids")
 }
 
 // The facts line says over exactly when the check found it over.
@@ -363,9 +362,9 @@ func TestTheDealSkillPresentsTheCardAsRuled(t *testing.T) {
 	text := strings.Join(strings.Fields(string(raw)), " ")
 	for _, rule := range []string{
 		"show it exactly as returned, once",
-		"You may put one sentence of your own before it, as a lead-in. Nothing else of your own goes with it but the one question below, when the host has no buttons.",
+		"You may put one sentence of your own before it, as a lead-in. Nothing else of your own goes with it but the closing question below, when the host has no buttons.",
 		"Never print an option label as text",
-		"Offer the check's `options` as real buttons where your agent host supports them; where it does not, end with one plain question in your own words",
+		"Offer the check's `options` as real buttons where your agent host supports them; where it does not, end with the check's `closing_question`",
 		"ask the user before you pay, even when the pay check passes",
 	} {
 		assert.Contains(t, text, rule)
@@ -391,7 +390,7 @@ func TestAHoldOnThePromisedPayIsSealedAndAskedAgain(t *testing.T) {
 	held := dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", pay["check_id"].(string), "--choice", "hold", "--said", "not yet", "--shown-card", shownCard(t, pay["card"].(string)))
 	assert.Equal(t, false, held["proceed"])
 	assert.NotEmpty(t, held["capsule_id"], "the hold is sealed")
-	assert.Equal(t, words("say.approval.hold"), held["say"])
+	assert.Equal(t, words("say.approval.hold.pay"), held["say"])
 	again := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
 	assert.Equal(t, "pause", again["verdict"], "the promise stands until the user pays")
 	assert.Contains(t, again["card"], "I said I'd check with you before paying")

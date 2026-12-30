@@ -91,7 +91,7 @@ func TestThePayPauseSaysTheFactsAndTheReasons(t *testing.T) {
 	require.Equal(t, "pause", check["verdict"])
 	assert.Equal(t, "PAUSED FOR YOU\n"+
 		"Pay $3 to Sticker Marketplace (stickers.example): Otterly Chaos - Unsupervised and Thriving Funny Otter…?\n"+
-		"$3 · on the card rail · refundable · within your $8 per-order limit\n"+
+		"$3 · by card · refundable · within your $8 per-order limit\n"+
 		"Why I'm asking: I picked size small 3.8in x 2.4in, which you didn't name.\n"+
 		"Good to know: Sticker listed on sale at $3.00 (list $3.50) (not checked).", check["card"])
 	assert.Equal(t, []string{"Hold", "Pay $3"}, optionLabels(check))
@@ -101,7 +101,7 @@ func TestThePayPauseSaysTheFactsAndTheReasons(t *testing.T) {
 func TestAPassHasNoCard(t *testing.T) {
 	check := passCheck(t)
 	assert.Equal(t, "", check["card"])
-	assert.Equal(t, "Pay $4.54 to Sticker Marketplace (stickers.example): otter sticker?\n$4.54, up to $4.80 · on the card rail · refundable · within your $5 per-order limit", check["approval_text"])
+	assert.Equal(t, "Pay $4.54 to Sticker Marketplace (stickers.example): otter sticker?\n$4.54, up to $4.80 · by card · refundable · within your $5 per-order limit", check["approval_text"])
 	assert.Equal(t, cli.VoiceSilent, check["voice"])
 }
 

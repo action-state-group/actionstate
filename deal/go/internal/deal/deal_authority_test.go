@@ -78,7 +78,7 @@ func TestAuthorityBlockListsEveryLayerWithItsTime(t *testing.T) {
 	assert.Equal(t, `example-platform asked separately (native-gate): "Approve $558.80 purchase"; the reply it returned: "Approve"`, lines[3].Text)
 	assert.Contains(t, lines[3].Note, "it does not answer your rules")
 	assert.Equal(t, "2026-10-06T09:17:00Z", lines[4].At)
-	assert.Equal(t, "Done: pay $558.80 to Travel Super Discount on the card rail", lines[4].Text)
+	assert.Equal(t, "Done: pay $558.80 to Travel Super Discount by card", lines[4].Text)
 	for _, l := range lines {
 		assert.NotContains(t, strings.ToLower(l.Text+" "+l.Note), "user approved")
 		if l.Layer == "platform_approval" {
@@ -380,7 +380,7 @@ func TestAuthorityBlockInTheEmailedReceipt(t *testing.T) {
 		assert.Contains(t, body, "Authority")
 		assert.Contains(t, body, "Approved by you: ")
 		assert.Contains(t, body, "it does not answer your rules")
-		assert.Contains(t, body, "Done: pay $558.80 to Travel Super Discount on the card rail")
+		assert.Contains(t, body, "Done: pay $558.80 to Travel Super Discount by card")
 		assert.NotContains(t, strings.ToLower(body), "verified")
 	}
 }
