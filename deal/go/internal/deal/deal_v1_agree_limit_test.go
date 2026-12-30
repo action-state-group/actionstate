@@ -498,7 +498,7 @@ func TestADenialSaysWhichRule(t *testing.T) {
 		"the floor":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "$5,000", "it's under the lowest price in your rules, $5,000"},
 		"no figure":           {[]dealRulesFinding{deny("f", "price_floor/1", "")}, "", "it's under the lowest price in your rules"},
 		"the way of paying":   {[]dealRulesFinding{deny("d", "destination_rail/1", "")}, "", "your rules don't allow paying by gift card"},
-		"a rule of one's own": {[]dealRulesFinding{deny("x9#a", "mine/1", "secret pack text")}, "", "your rules don't allow this (rule x9)"},
+		"a rule of one's own": {[]dealRulesFinding{deny("x9#a", "mine/1", "secret pack text")}, "", "your rules don't allow this"},
 		"two":                 {[]dealRulesFinding{deny("r", "dedupe/1", ""), caps, ask}, "", "your rules stop repeats, and this repeats one already recorded. One more of your rules also stops it"},
 		"three":               {[]dealRulesFinding{deny("r", "dedupe/1", ""), caps, deny("s", "credential_pattern/1", "")}, "", "your rules stop repeats, and this repeats one already recorded. Two more of your rules also stop it"},
 		"only asking":         {[]dealRulesFinding{ask, ask}, "", ""},

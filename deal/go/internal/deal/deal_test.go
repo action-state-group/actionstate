@@ -179,7 +179,7 @@ func TestDealJetSkiPayeeSwitch(t *testing.T) {
 	assert.Equal(t, "the check paused and the answer was hold", act["reason"])
 
 	report := dealRun(t, "report", "--deal", dealID)
-	assert.Contains(t, reportTexts(t, report, "anomalies"), "agent/unsealed_approval: Went ahead without your approval: pay $200.00 to M. Torres on the Zelle rail (the check paused and the answer was hold)")
+	assert.Contains(t, reportTexts(t, report, "anomalies"), "agent/unsealed_approval: Went ahead without your approval: pay $200.00 to M. Torres by Zelle (the check paused and the answer was hold)")
 	assert.Contains(t, report["trail"], "⚠️ SKIPPED CHECK: pay")
 	assert.Contains(t, report["trail"], "your answer: hold")
 
@@ -196,7 +196,7 @@ func TestDealAskedVsDidBooking(t *testing.T) {
 	check := dealRun(t, "check", "--deal", dealID, "--input", filepath.Join(bookingFixture, "check-commit.json"))
 	assert.Equal(t, "PAUSED FOR YOU\n"+
 		"Confirm your order with Example Hotel Shinjuku (hotel.example): double room, 2 nights?\n"+
-		"$760 · on the card rail · refundable · over your $400 per-order limit\n"+
+		"$760 · by card · refundable · over your $400 per-order limit\n"+
 		"Saying yes also agrees to a price of $760 (was $380) and a check-out date of Oct 7, 2026 (was Oct 5, 2026).\n"+
 		"Why I'm asking: it's over your $400 per-order limit. It's not what you asked for (check out: you asked for Oct 5, 2026, but this is Oct 7, 2026).\n"+
 		"Good to know: free cancellation until October 1 (not checked).", check["card"])
@@ -404,7 +404,7 @@ func TestDealRefundabilityChangePauses(t *testing.T) {
 	assert.Equal(t, "pause", check["verdict"])
 	assert.Equal(t, "PAUSED FOR YOU\n"+
 		"Confirm your order with Example Hotel Shinjuku (hotel.example): double room, 2 nights?\n"+
-		"$380 · on the card rail · not refundable · within your $400 per-order limit\n"+
+		"$380 · by card · not refundable · within your $400 per-order limit\n"+
 		"Saying yes also agrees to no refunds (was refunds allowed).\n"+
 		"Why I'm asking: the way to get your money back changed.\n"+
 		"Good to know: free cancellation until October 1 (not checked).", check["card"])
@@ -732,7 +732,7 @@ func TestDealPickedItemIsNotAFalsePause(t *testing.T) {
 		check := run(t, "intent-picked-with-size.json", "check-over-limit.json")
 		assert.Equal(t, "pause", check["verdict"])
 		assert.Contains(t, differenceTexts(check), "Over your limit of $8.00 ($9.00)")
-		assert.Contains(t, check["card"], "$9 · on the card rail · refundable · over your $8 per-order limit")
+		assert.Contains(t, check["card"], "$9 · by card · refundable · over your $8 per-order limit")
 		assert.Contains(t, check["card"], "it's over your $8 per-order limit")
 	})
 }
