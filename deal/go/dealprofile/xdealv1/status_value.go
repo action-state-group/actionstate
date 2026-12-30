@@ -5,7 +5,6 @@ package xdealv1
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -733,8 +732,8 @@ func buyerOwed(currency string, rows []Row) (sum *int64, one string, ok bool) {
 			continue
 		}
 		if json.Unmarshal(owed["amount_minor"], &minor) != nil {
-			// A whole number past the type gives no class; anything else is
-			// no amount.
+			// A number past the type gives no class; anything else is no
+			// amount.
 			if pastInt64(owed["amount_minor"]) {
 				return nil, "", false
 			}
@@ -765,10 +764,11 @@ func buyerOwed(currency string, rows []Row) (sum *int64, one string, ok bool) {
 	return sum, currency, true
 }
 
-// pastInt64 says raw is a whole number, written in digits, past int64.
+// pastInt64 says raw is a number of 2^63 or more, however long.
 func pastInt64(raw json.RawMessage) bool {
-	_, err := strconv.ParseInt(string(raw), 10, 64)
-	return errors.Is(err, strconv.ErrRange) && raw[0] != '-'
+	// Past float64 too, ParseFloat gives an infinity with its error.
+	f, _ := strconv.ParseFloat(string(raw), 64)
+	return f >= math.MaxInt64
 }
 
 // asciiUpper is s with its ASCII letters in upper case, as Rust and Python

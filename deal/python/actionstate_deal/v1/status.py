@@ -599,10 +599,12 @@ def _buyer_owed(currency: str, rows: Iterable[dict]) -> tuple[int | None, str] |
         if row.get("owed_by") != "buyer" or not isinstance(owed, dict):
             continue
         minor, named = owed.get("amount_minor"), owed.get("currency")
-        if isinstance(minor, bool) or not isinstance(minor, int) or minor < 0:
+        if isinstance(minor, bool) or not isinstance(minor, (int, float)):
             continue
         if minor >= 1 << 63:
             return None
+        if not isinstance(minor, int) or minor < 0:
+            continue
         if named is None:
             named = ""
         if not isinstance(named, str):

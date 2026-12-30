@@ -592,6 +592,30 @@
     "currency": "USD",
     "decade": 2
    }
+  },
+  {
+   "name": "one row past uint64",
+   "terms": {
+    "currency": "USD",
+    "price_minor": 80000
+   },
+   "rows": [
+    {
+     "id": "r0",
+     "owed_by": "buyer",
+     "owed": {
+      "amount_minor": 18446744073709551616,
+      "currency": "USD"
+     },
+     "due": {
+      "at": "2026-11-01T23:59:59Z"
+     },
+     "window_end": {
+      "at": "2026-11-04T23:59:59Z"
+     }
+    }
+   ],
+   "value_band": null
   }
  ]
 }
