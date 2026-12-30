@@ -515,6 +515,17 @@ const DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
     "Everything: the answer, the rules and conversations, the records and proofs.",
 };
 
+/**
+ * The hints of a file of plain records (actionstate#4106): it has no rules or conversations, so it has no Review view,
+ * and no hint promises one.
+ */
+const PLAIN_DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
+  summary: "The result of the checks. Audit adds the records and proofs.",
+  review: "The result of the checks. Audit adds the records and proofs.",
+  audit:
+    "Everything in this file: the result of the checks, the records and their proofs.",
+};
+
 /** The same hints on a receipt, whose levels hold other things (capsule-viewer#1346). */
 const RECEIPT_DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
   summary:
@@ -569,6 +580,8 @@ export interface DepthControlInput {
   /** The receipt is the one narrow centred card (x-deal-v1): the control takes its width. */
   readonly card?: boolean;
   readonly receipt?: boolean;
+  /** Level 1 holds only a list of records: no Review view, and level 1 is shown with level 2. */
+  readonly plain?: boolean;
   /** The window whose address carries `?depth=`; undefined where the page does not own it (an embedded copy). */
   readonly address?: Window;
   /** The page this control belongs to, whose claim on `address` it checks before it reads or writes it. */
@@ -646,7 +659,16 @@ export function installDepthControl(input: DepthControlInput): void {
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", DEPTH_WORDS.group);
   group.dataset.depthControl = "";
-  const hints = input.receipt === true ? RECEIPT_DEPTH_HINTS : DEPTH_HINTS;
+  const plain = input.plain === true;
+  const hints =
+    input.receipt === true
+      ? RECEIPT_DEPTH_HINTS
+      : plain
+        ? PLAIN_DEPTH_HINTS
+        : DEPTH_HINTS;
+  // A plain file's Review would add nothing: an address that asks for it gets Audit.
+  const shown = (view: DepthView): DepthView =>
+    plain && view === "review" ? "audit" : view;
   if (input.receipt === true) group.dataset.depthReceipt = "";
   if (input.card === true) group.dataset.depthCard = "";
   const label = doc.createElement("span");
@@ -660,7 +682,7 @@ export function installDepthControl(input: DepthControlInput): void {
   const hint = doc.createElement("p");
   hint.className = "cv-depth-hint";
   hint.dataset.depthHint = "";
-  let current: DepthView = input.initial;
+  let current: DepthView = shown(input.initial);
   // The screen's views only: print, like a page with no script, shows every level.
   let printing = false;
   let sheet: HTMLElement | undefined;
@@ -690,7 +712,11 @@ export function installDepthControl(input: DepthControlInput): void {
       findingsLine.hidden = printing || current !== "summary";
     if (sheet !== undefined)
       sheet.hidden = printing ? false : current === "summary";
-    input.L1.hidden = printing ? false : current === "summary";
+    input.L1.hidden = printing
+      ? false
+      : plain
+        ? current !== "audit"
+        : current === "summary";
     input.L2.hidden = printing ? false : current !== "audit";
     for (const [name, button] of buttons)
       button.setAttribute("aria-pressed", String(name === current));
@@ -699,21 +725,21 @@ export function installDepthControl(input: DepthControlInput): void {
     hint.textContent = hints[current];
   };
   const choose = (next: DepthView, write: boolean): void => {
-    current = next;
+    current = shown(next);
     apply();
     const win = input.address;
     // Only the page that owns the window's address writes it.
     if (write && win !== undefined && ownsAddress(win, input.page)) {
       try {
         const url = new URL(win.location.href);
-        url.searchParams.set("depth", next);
+        url.searchParams.set("depth", current);
         win.history.replaceState(win.history.state, "", url);
       } catch {
         // An address that cannot be rewritten keeps the view for this page only.
       }
     }
   };
-  for (const name of DEPTH_VIEWS) {
+  for (const name of DEPTH_VIEWS.filter((view) => shown(view) === view)) {
     const button = doc.createElement("button");
     button.type = "button";
     button.textContent = DEPTH_WORDS[name];

@@ -1,0 +1,1 @@
+- Receipt page: where only an outside witness is missing, a page of plain records now says on its first screen that the records have not changed since they were sealed, and that the file carries no witness receipt (#4104).
