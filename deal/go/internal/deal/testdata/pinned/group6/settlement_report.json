@@ -1,0 +1,318 @@
+{
+  "settlement_from_check": {
+    "ok_buyer": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_buyer_mixed_case_normalized": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_buyer_two_authorizations_same_payer": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_case_variant_member_ignored": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_seller_no_nonce": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_seller_second_authorization_other_payer": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "ok_seller_second_transfer_unaccepted_token": {
+      "id": "e004ee7cead92176e2f9fab25682a2b035770ac0d2017c6e3da2a6947237c6d8"
+    },
+    "refuse_altered_payload_value": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "settlement_onchain does not pass",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_bad_payload_b64": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no payment payload",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_bad_response_b64": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no settlement response",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_empty_report_list": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no check report",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_failed_tx_status_0x0": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "settlement_onchain does not pass",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_held_not_object": {
+      "id": "",
+      "err": {
+        "kind": "json.UnmarshalTypeError",
+        "exit_code": 1,
+        "text": "the held object: json: cannot unmarshal array into Go value of type map[string]jsontext.Value",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_nil_payee_fn": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the deal's records do not name this payee",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_accepted_token": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "not an accepted token and amount for the row",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_lookup_onchain_fail": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "settlement_onchain does not pass",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_network": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the settle record has no payment reference",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_payload": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no payment payload",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_report": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no check report",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_response": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no settlement response",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_no_transaction": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the settle record has no payment reference",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_other_amount": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "not an accepted token and amount for the row",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_other_currency": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "not an accepted token and amount for the row",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_other_network": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "another transaction or network than the settle record's",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_other_nonce": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "another nonce than the pay check's",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_other_transaction": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "another transaction or network than the settle record's",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_report_missing_status": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the held object has no check report",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_seller_second_transfer_same_token": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "more than one authorization in the transaction may fit the payee and amount",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_seller_second_transfer_second_accepted_token": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "more than one authorization in the transaction may fit the payee and amount",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_seller_two_authorizations_same_payer": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "more than one authorization in the transaction may fit the payee and amount",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_wrong_payee": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "the deal's records do not name this payee",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "refuse_zero_atomic_per_minor": {
+      "id": "",
+      "err": {
+        "kind": "plain",
+        "exit_code": 1,
+        "text": "not an accepted token and amount for the row",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    }
+  },
+  "accepted_amount": {
+    "first_asset_match": true,
+    "first_asset_upper_case": true,
+    "negative_atomic_ignored": false,
+    "second_asset_match": true,
+    "wrong_amount": false,
+    "wrong_asset": false,
+    "wrong_currency": false,
+    "wrong_network": false,
+    "zero_atomic_per_minor": false
+  },
+  "fitting_transfers": {
+    "nil_receipt": 0,
+    "other_payee": 0,
+    "positive_vector": 1,
+    "single_asset_only": 1,
+    "two_assets_match": 2
+  },
+  "authorizations_by": {
+    "nil_receipt": 0,
+    "one_other_asset": 1,
+    "positive_vector": 1,
+    "two_for_payer": 2,
+    "zero_other_payer": 0
+  },
+  "readable_report": {
+    "invalid_empty": false,
+    "invalid_not_json": false,
+    "invalid_null": false,
+    "invalid_object": false,
+    "invalid_second_no_property": false,
+    "invalid_second_no_status": false,
+    "invalid_wrong_method_type": false,
+    "valid_single": true,
+    "valid_two": true
+  },
+  "exact_object": {
+    "err_array": {
+      "returned_jcs": "null",
+      "err": {
+        "kind": "json.UnmarshalTypeError",
+        "exit_code": 1,
+        "text": "json: cannot unmarshal array into Go value of type map[string]jsontext.Value",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "err_malformed": {
+      "returned_jcs": "null",
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "invalid character 'b' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "ok_case_preserved": {
+      "jcs": "{\"From\":\"b\",\"from\":\"a\",\"num\":1}",
+      "digest": "a66a2e7b5ec9cf35a8098ace1e5b455785548b67eccf457d1cebf0b5f83e2306"
+    }
+  },
+  "text_member": {
+    "absent_key": "",
+    "empty_string": "",
+    "null_value": "",
+    "number_value": "",
+    "object_value": "",
+    "present_string": "hello"
+  }
+}

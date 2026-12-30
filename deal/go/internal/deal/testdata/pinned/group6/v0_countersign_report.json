@@ -1,0 +1,116 @@
+{
+  "shown_directory": {
+    "bare_name": "countersigners.json",
+    "custom_scheme_none": "address not shown",
+    "custom_scheme_path": "dir.json",
+    "custom_scheme_root": "address not shown",
+    "file_url_posix": "countersigners.json",
+    "file_url_windows": "cs.json",
+    "http_strip": "http://dir.example/cs.json",
+    "https_force_query": "https://dir.example/cs.json",
+    "https_full_strip": "https://dir.example:8443/v1/countersigners.json",
+    "malformed_url": "address not shown",
+    "posix_abs": "countersigners.json",
+    "posix_rel": "countersigners.json",
+    "windows_path": "countersigners.json"
+  },
+  "last_name": {
+    "bare": "c.json",
+    "empty": ".",
+    "mixed": "c.json",
+    "posix": "c.json",
+    "root": "/",
+    "windows": "c.json"
+  },
+  "v0_countersign_member": {
+    "absent_countersignatures": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "empty_countersignatures": {
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    "fixture_with_producer_key": {
+      "jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"independent\":false,\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"not_independent\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
+      "digest": "7fc1618cfeb354620cecb4c34fce7543bb1ae878a04cbeab28765ce260843f89"
+    },
+    "fixture_without_producer_key": {
+      "jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"unresolved_signer\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
+      "digest": "c1f1a396c941e6f05634ff0fe32bfb651de5877185e5e4a8bf06db3cfe89f6ae"
+    },
+    "malformed_directory": {
+      "jcs": "{\"directory\":\"<tmp>/bad-dir.json\",\"error\":\"reading countersigner directory: the countersigner directory is not a JSON array or object\"}",
+      "digest": "1c7a37e95347b3426ee25ab58292c8ee44ddf5078c449f9c8596b620da87e918"
+    },
+    "missing_directory": {
+      "jcs": "{\"directory\":\"<tmp>/missing-dir.json\",\"error\":\"invalid input or profile configuration\\ninput file not found: <tmp>/missing-dir.json\"}",
+      "digest": "1f0dd7be7054ccea4416d98b6cf5ec5a77316273e165c3d0d9fb65cdaffe3908"
+    },
+    "synthetic_valid_and_invalid_entry": {
+      "jcs": "{\"countersignatures_sha256\":\"105e0cc74d53abfa63b763cf83ad300f7db316ba0fb4c2d95c5e78d533f2feea\",\"directory\":\"synth-countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"signatures\",\"result\":\"pass\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-01T10:00:00Z\",\"signer\":{\"id\":\"signer-one\",\"key_id\":\"4cb00f5b65e14cb3615aeb33d39e489024391fca91269b23e5d3871756049ffd\"},\"signer_independent_of\":[\"buyer\",\"seller\"],\"signer_name\":\"Signer One\",\"state\":\"resolved\"},{\"detail\":\"signs a different bundle digest\",\"signer\":{\"id\":\"signer-two\",\"key_id\":\"ba25398937f30beac01f4906703e440ebc33b83df9eae3c518caec4bd79a8f65\"},\"state\":\"invalid\"}]}",
+      "digest": "5afecb69a9fd5992f67d67f79673d3c6cd11a824fd8104bb383ed0e0d16d567e"
+    },
+    "uncanonicalizable_nan": {
+      "jcs": "{\"directory\":\"dir.json\",\"error\":\"the bundle's countersignatures cannot be canonicalized: unsupported type float64 in JCS serialization\"}",
+      "digest": "33315c01d0431ab58dfd502c66e7b2ae5bcd568f5753f3bee0d3102aa2d0bebd"
+    }
+  },
+  "cli_verify_countersign": {
+    "ok_with_producer_key": {
+      "has_countersign": true,
+      "countersign_jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"independent\":false,\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"not_independent\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
+      "countersign_digest": "7fc1618cfeb354620cecb4c34fce7543bb1ae878a04cbeab28765ce260843f89",
+      "stderr": "",
+      "exit_code": 0
+    },
+    "ok_without_directory": {
+      "has_countersign": false,
+      "stderr": "",
+      "exit_code": 0
+    },
+    "ok_without_producer_key": {
+      "has_countersign": true,
+      "countersign_jcs": "{\"countersignatures_sha256\":\"2d773846990febcded2352b61c339ecc633ad746ca6aa9c737bc85848846b856\",\"directory\":\"countersigners.json\",\"entries\":[{\"checks\":[{\"name\":\"chain consistency\",\"result\":\"established\"}],\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:countersign.example\",\"key_id\":\"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737\"},\"signer_name\":\"Example Countersigners Ltd\",\"state\":\"resolved\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:producer.example\",\"key_id\":\"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0\"},\"state\":\"unresolved_signer\"},{\"detail\":\"signed by a key not tied to any record key in this Bundle\",\"receipt\":\"absent\",\"recomputed_at\":\"2026-11-20T00:00:00Z\",\"signer\":{\"id\":\"did:web:unknown.example\",\"key_id\":\"17cb79fb2b4120f2b1ec65e4198d6e08b28e813feb01e4a400839b85e18080ce\"},\"state\":\"unresolved_signer\"}]}",
+      "countersign_digest": "c1f1a396c941e6f05634ff0fe32bfb651de5877185e5e4a8bf06db3cfe89f6ae",
+      "stderr": "",
+      "exit_code": 0
+    },
+    "refuse_invalid_producer_key": {
+      "has_countersign": false,
+      "stdout": "",
+      "stderr": "",
+      "exit_code": 2,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "--producer-key: trusted keys must be 32-byte Ed25519 public keys in hex",
+        "safe": "--producer-key: trusted keys must be 32-byte Ed25519 public keys in hex"
+      }
+    },
+    "refuse_producer_key_without_directory": {
+      "has_countersign": false,
+      "stdout": "",
+      "stderr": "",
+      "exit_code": 2,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "--producer-key goes with --countersign-directory",
+        "safe": "--producer-key goes with --countersign-directory"
+      }
+    },
+    "refuse_without_bundle": {
+      "has_countersign": false,
+      "stdout": "",
+      "stderr": "",
+      "exit_code": 2,
+      "err": {
+        "kind": "ErrInput",
+        "exit_code": 2,
+        "text": "--countersign-directory and --producer-key go with --bundle",
+        "safe": "--countersign-directory and --producer-key go with --bundle"
+      }
+    }
+  }
+}

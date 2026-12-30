@@ -1,0 +1,46 @@
+{
+  "stamp_own_checks": {
+    "all_five_pass_witnesses_unstamped_non_utc": {
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"checkpoint\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"graph_closure\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"interval_coverage\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"per_record_membership\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"producer_signatures\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"count\":2,\"status\":\"pass\"},\"spec_version\":\"capsule-cli-result/v1\",\"verdict\":\"VALID\",\"witnesses\":{\"status\":\"pass\",\"verified\":1}}",
+        "sha256": "4e841aab0de73d70fc0a989783638a169e1a03d4e68db9c76d4613735a6d9bde",
+        "len": 526
+      },
+      "jcs": "{\"checkpoint\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"graph_closure\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"interval_coverage\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"per_record_membership\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"producer_signatures\":{\"at\":\"2026-02-10T12:15:30Z\",\"by\":\"capsulectl\",\"count\":2,\"status\":\"pass\"},\"spec_version\":\"capsule-cli-result/v1\",\"verdict\":\"VALID\",\"witnesses\":{\"status\":\"pass\",\"verified\":1}}",
+      "digest": "4e841aab0de73d70fc0a989783638a169e1a03d4e68db9c76d4613735a6d9bde"
+    },
+    "err_invalid_json": {
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      },
+      "err": {
+        "kind": "json.SyntaxError",
+        "exit_code": 1,
+        "text": "stamping the page's checks: invalid character 'n' looking for beginning of object key string",
+        "safe": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+      }
+    },
+    "malformed_check_values_skipped": {
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"checkpoint\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"graph_closure\":{\"status\":123},\"interval_coverage\":{},\"per_record_membership\":null,\"producer_signatures\":\"pass\"}",
+        "sha256": "4537cf090df6ffb5e809fc638c66e52b1e69a238e7d87d22dcb5d67b82931342",
+        "len": 190
+      },
+      "jcs": "{\"checkpoint\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"status\":\"pass\"},\"graph_closure\":{\"status\":123},\"interval_coverage\":{},\"per_record_membership\":null,\"producer_signatures\":\"pass\"}",
+      "digest": "4537cf090df6ffb5e809fc638c66e52b1e69a238e7d87d22dcb5d67b82931342"
+    },
+    "mixed_pass_fail_withheld_not_shown_missing": {
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"graph_closure\":{\"status\":\"withheld\"},\"interval_coverage\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"detail\":\"gap\",\"status\":\"fail\"},\"per_record_membership\":{\"status\":\"not_shown\"},\"producer_signatures\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"detail\":\"ok\",\"status\":\"pass\"},\"spec_version\":\"capsule-cli-result/v1\",\"verdict\":\"INVALID\",\"witnesses\":{\"status\":\"fail\"}}",
+        "sha256": "4229e10be91c314097b2f05a1057f176eb469a6e8bc05bd22a9364d5388c8069",
+        "len": 374
+      },
+      "jcs": "{\"graph_closure\":{\"status\":\"withheld\"},\"interval_coverage\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"detail\":\"gap\",\"status\":\"fail\"},\"per_record_membership\":{\"status\":\"not_shown\"},\"producer_signatures\":{\"at\":\"2026-02-10T12:00:00Z\",\"by\":\"capsulectl\",\"detail\":\"ok\",\"status\":\"pass\"},\"spec_version\":\"capsule-cli-result/v1\",\"verdict\":\"INVALID\",\"witnesses\":{\"status\":\"fail\"}}",
+      "digest": "4229e10be91c314097b2f05a1057f176eb469a6e8bc05bd22a9364d5388c8069"
+    }
+  }
+}
