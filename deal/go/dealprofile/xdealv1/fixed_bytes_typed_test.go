@@ -76,6 +76,11 @@ func TestRefusalsAreAsBefore(t *testing.T) {
 }
 
 var fixedRefusals = map[string]string{
+	"half bundle case":              "[counterparty_half] the half member \"Bundle\" is \"bundle\" spelled otherwise",
+	"half extra":                    "[counterparty_half] not {bundle, stamp_proof}: json: unknown field \"other\"",
+	"half nested case":              "[canonicalization] EOF",
+	"half no bundle":                "[counterparty_half] not {bundle, stamp_proof}: <nil>",
+	"half not a object":             "[counterparty_half] not {bundle, stamp_proof}: json: cannot unmarshal array into Go value of type xdealv1.CounterpartyHalf",
 	"capsule case":                  "the Capsule member \"Action_ID\" is \"action_id\" spelled otherwise",
 	"capsule nested":                "the Capsule.model_attestation member \"Compute_Attestation\" is \"compute_attestation\" spelled otherwise",
 	"capsule open":                  "accepted",
@@ -103,4 +108,25 @@ var fixedRefusals = map[string]string{
 	"pair shape":                    "[book] not a book pair {record, header, payload}: json: cannot unmarshal number into Go struct field .record of type map[string]jsontext.Value",
 	"v0 body unmarshalable":         "json: unsupported type: func()",
 	"v0 body":                       "[schema] the check body is not v0's body_check: jsonschema validation failed with 'file:///x-deal-v0.schema.json#/$defs/body_check'\n- at '': missing property 'action'\n- at '': additional properties 'nope' not allowed\n- at '': 'allOf' failed\n  - at '': missing property 'representing'\n  - at '': missing property 'posting'",
+}
+
+// A half's members are held to their exact names as before.
+func TestHalfMembersAreRefusedAsBefore(t *testing.T) {
+	for name, half := range map[string]string{
+		"bundle case":  `{"Bundle":{},"stamp_proof":null}`,
+		"nested case":  `{"bundle":{"Bundle_Version":"1"}}`,
+		"extra":        `{"bundle":{},"other":1}`,
+		"no bundle":    `{}`,
+		"not a object": `[]`,
+	} {
+		_, err := VerifyCounterpartyHalf(nil, []byte(half))
+		got := "accepted"
+		if err != nil {
+			got = err.Error()
+		}
+		if os.Getenv("PIN_PRINT") != "" {
+			fmt.Printf("PIN\t%q: %q,\n", "half "+name, got)
+		}
+		assert.Equal(t, fixedRefusals["half "+name], got, name)
+	}
 }
