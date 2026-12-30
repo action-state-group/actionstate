@@ -42,9 +42,10 @@ var encodedMembers = map[string]*regexp.Regexp{
 }
 
 // A deal's id is random hex too. These members name it, alone, as its book's
-// id or as one of its records.
+// id or as one of its records: a record number there is at most three digits,
+// one fewer than an account has.
 var (
-	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]+)?$`)
+	encodedDealID = regexp.MustCompile(`^(deal/)?deal-[0-9a-f]{16}(/[0-9]{1,3})?$`)
 	dealIDMembers = map[string]bool{"deal_id": true, "action_id": true, "subject_ref": true, "book_id": true, "log_id": true}
 )
 

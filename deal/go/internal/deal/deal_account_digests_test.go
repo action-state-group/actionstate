@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"strings"
 	"testing"
 
@@ -54,4 +55,44 @@ func TestTheAccountReadSkipsOnlyEncodedMembers(t *testing.T) {
 	// A digest's shape under a name no record gives it is read.
 	require(true, `{"terms":{"conditions":{"digest":"`+digest+`"}}}`)
 	require(true, `{"note":"`+strings.Repeat("0", 58)+account+`"}`)
+}
+
+// Every place a copy can show the account is refused, beside digests that are
+// left out (actionstate#4275). The same list is refused without that change.
+func TestTheAccountReadRefusesEveryPlaceACopyShowsIt(t *testing.T) {
+	const account = "482913"
+	key := make([]byte, 32)
+	g := &accountGate{key: key, forms: map[string]bool{accountForm(key, account): true}, endings: map[string]bool{"2913": true}}
+	d := strings.Repeat("ab", 32)
+	records := `"root":"` + d + `","records":[{"capsule_id":"` + d + `"}]`
+	encoded := base64.StdEncoding.EncodeToString([]byte("pay to " + account + " today"))
+	places := map[string]string{
+		"a text":                     "pay to " + account,
+		"spaced":                     "pay to 48-29 13",
+		"a string value":             `{` + records + `,"note":"` + account + `"}`,
+		"a longer string":            `{` + records + `,"note":"ref` + account + `x"}`,
+		"a member name":              `{` + records + `,"` + account + `":1}`,
+		"a number value":             `{` + records + `,"note":` + account + `}`,
+		"a list item":                `{` + records + `,"notes":["` + account + `"]}`,
+		"a JSON document in a text":  `{` + records + `,"note":"{\"account\":\"` + account + `\"}"}`,
+		"base64":                     `{` + records + `,"note":"` + encoded + `"}`,
+		"a page's text":              `<!doctype html><p>` + account + `</p><script type="application/json">{` + records + `}</script>`,
+		"a page's data block":        `<!doctype html><script type="application/json">{` + records + `,"note":"` + account + `"}</script>`,
+		"a page's attribute":         `<!doctype html><meta content="` + account + `">`,
+		"a URL escape":               `{` + records + `,"url":"https://x/?a=%34%38%32%39%31%33"}`,
+		"a header":                   `{"records":[{"evidence_record_header":{"subject_ref":"` + account + `"}}]}`,
+		"a subject beside a deal id": `{"deal_id":"deal-aaaaaaaaaaaaaaaa","subject_ref":"deal-aaaaaaaaaaaaaaaa/` + account + `"}`,
+	}
+	for name := range encodedMembers {
+		parent, member, _ := strings.Cut(strings.ReplaceAll(name, "[]", ""), ".")
+		if member == "*" {
+			member = "any"
+		}
+		if parent != "" {
+			places["under "+name] = `{"` + parent + `":{"` + member + `":"` + account + `"}}`
+		}
+	}
+	for place, doc := range places {
+		assert.ErrorContains(t, g.check([]byte(doc)), "bank account number", "%s: %s", place, doc)
+	}
 }
