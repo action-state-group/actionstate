@@ -491,8 +491,9 @@ func pageLayoutIs(object []byte, skipped []string) bool {
 
 // blankShownNumbers blanks the JSON values of object that are shown amounts, as
 // a number or as a string of exactly that number, and the shop's own numbers
-// known holds, each only as the value of its own member. An object that is not exactly one JSON value (a decoder alone
-// would take a stream of several) is returned unchanged.
+// known holds, each only as the value of its own member. An object that is not
+// exactly one JSON value (a decoder alone would take a stream of several) is
+// returned unchanged.
 func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers) []byte {
 	opts := []jsontext.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
 	if !jsontext.Value(object).IsValid(opts...) {
@@ -511,7 +512,8 @@ func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers
 		raw, end := tok.String(), int(dec.InputOffset())
 		v, err := strconv.ParseInt(raw, 10, 64)
 		amount := err == nil && shown[v]
-		if !amount && !slices.ContainsFunc(known, func(k shopNumbers) bool { return k.at(dec.StackPointer(), raw) }) {
+		its := slices.ContainsFunc(known, func(k shopNumbers) bool { return k.at(dec.StackPointer(), raw) })
+		if !amount && !its {
 			continue
 		}
 		switch tok.Kind() {
@@ -521,7 +523,7 @@ func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers
 			// In an object, the odd strings are the members' names.
 			kind, n := dec.StackIndex(dec.StackDepth())
 			isName := kind == '{' && n%2 == 1
-			if !isName && (!amount || raw == strconv.FormatInt(v, 10)) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
+			if !isName && (its || raw == strconv.FormatInt(v, 10)) && bytes.HasSuffix(object[:end], []byte(`"`+raw+`"`)) {
 				copy(out[end-len(raw)-1:end-1], strings.Repeat(" ", len(raw)))
 			}
 		}
