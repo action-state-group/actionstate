@@ -534,7 +534,7 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	}
 	// The offer's number never arrived: the card cannot tell, as where only
 	// an ending was agreed (actionstate#3842).
-	if ending, ok := s.askedUncompared(agreed, named); ok {
+	if ending, ok := s.askedUncompared(agreed, named); ok && agreed == s.signedAccount {
 		return cardAccount{change: accountFullNumber, uncompared: true, was: ending, now: ending}, true
 	}
 	change, was, now := compareAccounts(agreed, named)
