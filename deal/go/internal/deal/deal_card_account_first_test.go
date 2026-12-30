@@ -314,6 +314,14 @@ func TestTheAccountPaidIsAsked(t *testing.T) {
 			again := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "again.json")}
 			assert.Equal(t, c.say, dealRun(t, again...)["say"])
 
+			if c.name == "not an account at settlement" {
+				// The answer says so, and a later good report replaces it.
+				assert.Contains(t, out["next"], "could not be read as an account")
+				later := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", agreed, "--out", filepath.Join(t.TempDir(), "good.json")}
+				assert.Equal(t, "Your agent says it paid the agreed account, ending 6819.", dealRun(t, later...)["say"])
+				return
+			}
+
 			// A later, different answer does not take a warning off the record.
 			if strings.Contains(c.say, "7122") {
 				later := []string{"settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", "GB29NWBK99999999996819", "--out", filepath.Join(t.TempDir(), "later.json")}
@@ -338,6 +346,37 @@ func TestThePaidAccountIsWrittenNowhereElse(t *testing.T) {
 		for _, flag := range [][]string{{"--payment-ref", "INV 1234-5678"}, {"--rail", "bank_12345678"}, {"--preimage-file", "/nowhere/12345678"}} {
 			args := append([]string{"settle", "--deal", dealID, "--check", "any", "--status", "settled", "--paid-account", "12345678"}, flag...)
 			assert.Contains(t, v1Err(t, args...), "holds the account of --paid-account", flag[0])
+		}
+	}
+}
+
+// A settled payment with no answer on record says so on the report, however
+// its send was closed (check recovery asks nobody); a failed one says nothing.
+func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for _, c := range []struct {
+		status string
+		want   bool
+	}{{"settled", true}, {"failed", false}} {
+		dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`)).dealID
+		in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+		in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)
+		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+		id := check["check_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", id, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+		dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--paid-account", agreed, "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L")
+		dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", c.status, "--payment-ref", "E2E-9", "--out", filepath.Join(t.TempDir(), "leg.json"))
+		// As a send closed without the question leaves it.
+		withSession(t, func(s *dealSession) {
+			_, err := s.db.Exec(`UPDATE deal_v1_events SET local=json_remove(local,'$.act.description') WHERE deal_id=?`, dealID)
+			require.NoError(t, err)
+		})
+		dealRun(t, "tick", "--now")
+		report := dealRun(t, "report", "--deal", dealID)
+		if c.want {
+			assert.Contains(t, fmt.Sprint(report["paid_account_notes"]), "Your agent did not say which account it paid.")
+		} else {
+			assert.Nil(t, report["paid_account_notes"])
 		}
 	}
 }

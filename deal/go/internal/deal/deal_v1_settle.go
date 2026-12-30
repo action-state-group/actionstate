@@ -801,12 +801,18 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	}
 	if paid.asked && in.status == legSettled && paid.kind == paidNotSaid {
 		result["next"] = paidQuestion
+		if paid.unreadable {
+			result["next"] = paidUnreadable
+		}
 	}
 	return s.writePush(ctx, c, in.dealID, res.Pair, in.out, result)
 }
 
 // paidQuestion asks the agent, once the money has gone.
 const paidQuestion = "This payment's check named no bank account. Which account did you pay? Give it with --paid-account; only its ending is kept."
+
+// paidUnreadable answers a settlement whose --paid-account was no account.
+const paidUnreadable = "The value of --paid-account could not be read as an account, so the payment is recorded with no account. Report it again: the same command with --paid-account and the account number, or \"ending\" and its last four digits."
 
 // paidKind is how the account a payment went to reads against the agreed one.
 type paidKind int
@@ -826,6 +832,8 @@ type paidAccount struct {
 	asked          bool
 	kind           paidKind
 	ending, agreed string
+	// unreadable: a value was given at settlement that is no account.
+	unreadable bool
 }
 
 func (p paidAccount) say(w cli.Wording) string {
@@ -874,6 +882,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		bad = nil
 	}
 	if checkAccountInput(terms) != nil {
+		out.unreadable = true
 		return out, bad
 	}
 	if err := s.fingerprintAccount(ctx, in.dealID, events, terms); err != nil {
@@ -881,6 +890,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	}
 	to := terms.Conditions[bankAccountCondition]
 	if !accountFingerprint.MatchString(to) && !accountEnding.MatchString(to) {
+		out.unreadable = true
 		return out, bad
 	}
 	change, _, ending := compareAccounts(agreed, to)

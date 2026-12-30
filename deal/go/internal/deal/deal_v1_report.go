@@ -24,6 +24,7 @@ import (
 
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
@@ -390,7 +391,10 @@ func runV1Report(c *cobra.Command) (err error) {
 			}
 			// Which account the agent says it paid, where the check named
 			// none (actionstate#4301).
-			if paidNotes = v1PaidNotes(events); len(paidNotes) > 0 {
+			if paidNotes, err = s.v1PaidNotes(ctx, w, dealID, events); err != nil {
+				return err
+			}
+			if len(paidNotes) > 0 {
 				result["paid_account_notes"] = paidNotes
 			}
 			checks := v1CodeChecksOf(events, snap.Report.Settled)
@@ -659,16 +663,50 @@ func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 	return lines
 }
 
-// v1PaidNotes are the lines kept on the payments sent, saying which account
-// the agent says it paid.
-func v1PaidNotes(events []sealedEvent) []string {
+// v1PaidNotes says, for each settled payment whose check named no account,
+// which one the agent says it paid. A payment with no answer on record says
+// that: the line comes from the missing answer, so no path that closed a send
+// without asking leaves the page silent.
+func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID string, events []sealedEvent) ([]string, error) {
+	// Opened only where a payment check named no account: a report of any
+	// other deal reads nothing more than before.
+	var st *dealapi.Store
 	var lines []string
-	for _, se := range events {
-		if a := se.Event.Act; a != nil && a.Action == "pay" && se.Event.Nonces["sent"] != "" && a.Description != "" {
-			lines = append(lines, a.Description)
+	for i, se := range events {
+		if se.Event.Snapshot == nil || se.Event.Snapshot.Action != "pay" {
+			continue
 		}
+		state, err := foldDeal(events[:i])
+		if err != nil {
+			return nil, err
+		}
+		if !accountNotCompared(state, *se.Event.Snapshot) {
+			continue
+		}
+		if st == nil {
+			if st, err = s.v1Store(ctx); err != nil {
+				return nil, err
+			}
+		}
+		send, err := st.SendOf(ctx, dealID, se.Digest)
+		if err != nil {
+			return nil, libErr(err)
+		}
+		if send == nil || send.Leg == "" {
+			continue
+		}
+		j := slices.IndexFunc(events, func(e sealedEvent) bool { return e.Event.N == send.N })
+		if j < 0 || events[j].Event.Act == nil || events[j].Event.Act.AmountMinor == nil {
+			// A failed payment counts no amount: nothing was paid.
+			continue
+		}
+		line := events[j].Event.Act.Description
+		if line == "" {
+			line = paidAccount{kind: paidNotSaid}.say(w)
+		}
+		lines = append(lines, line)
 	}
-	return lines
+	return lines, nil
 }
 
 // personSignatureNote is the report's fixed interim line beside settled
