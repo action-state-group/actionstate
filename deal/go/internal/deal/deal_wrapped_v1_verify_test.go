@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"path/filepath"
 	"testing"
 
@@ -86,9 +87,21 @@ func TestAChangedLocalStepFailsAgainstTheSealedRecord(t *testing.T) {
 
 // A kept copy that no longer matches its digest is never written out, even
 // beside a good file given with --object.
-func TestKeptSound(t *testing.T) {
-	digest, err := wrappedDigest([]byte(keptPage), wrappedAsTransmitted)
-	require.NoError(t, err)
-	assert.True(t, keptSound(&dealWrapped{Object: []byte(keptPage), Octets: wrappedAsTransmitted, Digest: digest}))
-	assert.False(t, keptSound(&dealWrapped{Object: []byte(changedPage), Octets: wrappedAsTransmitted, Digest: digest}))
+func TestAChangedKeptCopyIsNotWrittenBesideAGoodFile(t *testing.T) {
+	h := everydayBuyer(t)
+	page := writeFile(t, "page.html", []byte(keptPage))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--object", page, "--object-type", "shop.refund-page")
+	withSession(t, func(s *dealSession) {
+		res, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_events SET local=json_set(local, '$.evidence.wrapped.object', ?) WHERE deal_id=? AND kind='evidence'`,
+			base64.StdEncoding.EncodeToString([]byte(changedPage)), h.dealID)
+		require.NoError(t, err)
+		n, err := res.RowsAffected()
+		require.NoError(t, err)
+		require.EqualValues(t, 1, n)
+	})
+	dir := t.TempDir()
+	_, err := verifyObject(t, "--deal", h.dealID, "--object", page, "--out", dir)
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.Contains(t, err.Error(), "nothing written")
+	assert.NoFileExists(t, filepath.Join(dir, "object"))
 }
