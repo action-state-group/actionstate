@@ -126,6 +126,8 @@ run_queue() {
   # to the summary; go test runs a test binary in its package's directory.
   cat >"$dir/worker.sh" <<'WORKER'
 dir=$1 timeout=$2 batch=$3
+# A test's temporary files go to EB_TEST_TMPDIR (a RAM disk, actionstate#4365); the build stays on disk.
+[[ -z "${EB_TEST_TMPDIR:-}" ]] || export TMPDIR=$EB_TEST_TMPDIR
 idx=$(head -1 "$batch" | cut -f1)
 line=$(awk -F'\t' -v i="$idx" '$1 == i' "$dir/bins")
 bin=$(cut -f2 <<<"$line") pdir=$(cut -f3 <<<"$line")
@@ -149,7 +151,8 @@ WORKER
   # A one-package job's log keeps every test's and subtest's result, so a
   # sharded pass can be compared by name with another run (evidencebook#1404).
   # With several packages a name alone would not say whose it is.
-  if [[ -n "${GITHUB_ACTIONS:-}" ]] && ((n == 1)); then
+  # CAPSULE_TEST_EVERY_RESULT=1 prints them locally too, subtests included (actionstate#4365).
+  if [[ -n "${GITHUB_ACTIONS:-}${CAPSULE_TEST_EVERY_RESULT:-}" ]] && ((n == 1)); then
     printf '::group::%s: every result\n' "$label"
     awk '$1 == "---" && $2 ~ /^(PASS|FAIL|SKIP):$/ { print $2, $3 }' "$dir/all.log"
     printf '::endgroup::\n'

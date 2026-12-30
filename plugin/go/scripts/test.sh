@@ -132,8 +132,15 @@ queued() { # label, race|plain, go test -timeout value
     printf '%s\n' "$names" >"$log.names" || return 1
     args+=(--names "$log.names")
   fi
-  bash "$queue_sh" --label "$label" --timeout "$timeout" --jobs "$jobs" --batches "$per_job" --budget "$budget" \
-    ${args[@]+"${args[@]}"} -- "${packages[@]}"
+  # internal/deal's plain pass writes its test files to a RAM disk on macOS (actionstate#4365).
+  local wrap=() p
+  for p in "${packages[@]}"; do
+    if [[ "$kind" == plain && "$p" == */internal/deal && -f "$root/scripts/run-tmp.py" ]]; then
+      wrap=(python3 "$root/scripts/run-tmp.py" ramdisk --)
+    fi
+  done
+  ${wrap[@]+"${wrap[@]}"} bash "$queue_sh" --label "$label" --timeout "$timeout" --jobs "$jobs" --batches "$per_job" \
+    --budget "$budget" ${args[@]+"${args[@]}"} -- "${packages[@]}"
 }
 
 status=0
@@ -145,6 +152,12 @@ settings_test() {
   [[ -f "$root/plugin/go/scripts/test-release-settings.sh" ]] || return 0
   bash "$root/plugin/go/scripts/test-release-settings.sh"
 }
+# The RAM disk's own shell test (actionstate#4365), run once like the one above.
+ramdisk_test() {
+  [[ "$pass" != race && "${CAPSULE_TEST_MODULE:-plugin/go}" == plugin/go && "$shard_index" == 1 ]] || return 0
+  [[ -f "$root/plugin/go/scripts/test-ramdisk.sh" ]] || return 0
+  bash "$root/plugin/go/scripts/test-ramdisk.sh"
+}
 if [[ -n "$queue" ]]; then
   if [[ "$pass" != plain ]]; then
     queued "race $shard" race "$race_timeout" || status=$?
@@ -153,6 +166,7 @@ if [[ -n "$queue" ]]; then
     queued "plain $shard" plain 10m || status=$?
   fi
   settings_test || status=$?
+  ramdisk_test || status=$?
   exit "$status"
 fi
 for m in "${modules[@]}"; do
@@ -164,4 +178,5 @@ for m in "${modules[@]}"; do
   fi
 done
 settings_test || status=$?
+ramdisk_test || status=$?
 exit "$status"
