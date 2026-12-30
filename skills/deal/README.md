@@ -1057,7 +1057,9 @@ capsulectl --profile deal deal verify-object --deal ID [--out DIR]
 To compare what you kept with what is there now, name the step and give the
 new file: `verify-object --deal ID --step N --object FILE`. A file that differs
 is reported as differing from the one kept, which still matches its sealed
-record. On an x-deal-v1 deal no shared copy carries the object's record, so to
+record.
+That alone does not show that the shop changed its terms: compare the two
+files before you say so. On an x-deal-v1 deal no shared copy carries the object's record, so to
 let someone else check it, give them the file with the
 `wrapped.digest` and `wrapped.wrapped_octets` that `deal note` printed, and
 they check it with the command below, `HEX` being that digest and `OCTETS`

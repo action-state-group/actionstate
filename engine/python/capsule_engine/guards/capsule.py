@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from typing import TypedDict
 
 from agent_action_capsule import (
@@ -168,6 +168,11 @@ def outcome_from_disposition(disposition: dict) -> str:
     raise ValueError(f"no guard outcome for disposition.decision {decision!r}")
 
 
+# The checks whose failure keeps its verdict and does nothing to the action
+# (evidencebook#3628).
+RECORD_ONLY_CHECKS = frozenset({"effort_recorded"})
+
+
 @dataclass(frozen=True)
 class ConstraintOutcome:
     """One check's result, on its way to becoming a ``ConstraintRecord``.
@@ -184,7 +189,9 @@ class ConstraintOutcome:
     reason: str | None = None
     evidence: dict | None = None
     severity: str | None = "blocking"
-    blocking: bool | None = None
+    # Keyword-only, so a positional call written for the removed ``blocking``
+    # slot fails instead of filling ``check_type`` with it.
+    _: KW_ONLY
     check_type: str | None = "policy"
     method: str | None = None
 
@@ -245,7 +252,9 @@ def _to_constraint_record(outcome: ConstraintOutcome) -> ConstraintRecord:
         id=outcome.id,
         result=outcome.result,
         severity=outcome.severity,
-        blocking=outcome.blocking,
+        # Whether a failure would have stopped or held this action, passed or
+        # not (actionstate#4392): every check but a record-only one.
+        blocking=outcome.id not in RECORD_ONLY_CHECKS,
         check_type=outcome.check_type,
         method=_method_name(outcome.method),
         evidence_digest=evidence_digest,

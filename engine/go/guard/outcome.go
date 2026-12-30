@@ -274,6 +274,11 @@ func (c Constraint) OutsideScope() (ClassScope, bool) {
 // MissingField names the absent field of a population-a n/a.
 func (c Constraint) MissingField() string { return c.missing }
 
+// Blocking is the record's blocking member (Python's _to_constraint_record):
+// whether a failure of this check would have stopped or held the action,
+// whatever its result (actionstate#4392).
+func (c Constraint) Blocking() bool { return !recordOnly[c.ID] }
+
 // EvidenceDigest is the evidence_digest the engine seals for this result, and
 // false where this port does not rebuild that evidence.
 func (c Constraint) EvidenceDigest() (string, bool, error) {

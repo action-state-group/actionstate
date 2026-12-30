@@ -9,7 +9,7 @@ account at all (a tool that predates it) the rule does not apply; a tool that
 could not read its notes says so and the rule is not evaluable; otherwise a
 point not given is one not recorded, and the rule is not met. Applies only to
 the configured ``action_classes``. A failure records and
-no more (the engine's ``_RECORD_ONLY_CHECKS``).
+no more (the engine's ``RECORD_ONLY_CHECKS``).
 """
 from __future__ import annotations
 
