@@ -344,6 +344,15 @@ its place (a separate ledger for a test run never replaces this one), and do not
 error. Report the error as printed, the ledger's path, and what the person has to check (for a ledger that cannot
 be opened: the path and its permissions), and wait for them.
 
+`verify: PATH — empty or not found` is not that case, and on its own it does not show that nothing was sealed
+there before: the key may be kept somewhere else. A sign that a ledger was there is any of: `verify` says a key
+file is beside the path and records may be lost; a `<ledger>.lock` file is there; the app, its documents or the
+person speak of records already sealed. With such a sign, stop. Say that the ledger is not there and earlier
+records may be lost, that sealing the export again makes a new ledger with today's times, which does not
+continue a checkpoint a witness may still hold, and ask the person whether to seal; seal only after they say
+yes. Delete and replace nothing. With none of these signs, treat it as a first run: seal without asking, and
+say in your report that you found no earlier ledger.
+
 If any other check fails, fix the cause in the app's code and run again; never loosen the check.
 
 Also run the matching quickstart, as a reference that the released capsule-evidence package, which the quickstarts install, works on this machine:
