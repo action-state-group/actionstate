@@ -14,6 +14,13 @@ const LINE = "No signed agreement from the other side in this copy";
 const NOT_ARRIVED = "No signed agreement from the other side had arrived when this page was made.";
 const HELD = "If this check passes, both sides signed the agreement. It says nothing about the outcome.";
 
+// The copy with their half in it, as `deal report` puts it there; the page reads only that it has records.
+const carrying = (source, n = 1) => {
+  const b = structuredClone(source);
+  b.extensions["x-deal-v1-counterparty-half"] = { bundle: { records: Array.from({ length: n }, (_, i) => ({ capsule_id: String(i + 1).repeat(64) })) } };
+  return b;
+};
+
 async function draw(source, proof, half) {
   const bundle = structuredClone(source);
   const rests = bundle.extensions["x-deal-report/v0"].agent_input.rests_on;
@@ -37,10 +44,19 @@ async function draw(source, proof, half) {
 
 describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (_, source) => {
   it("after, with their agreement in this copy: the circle and its line are as before", async () => {
-    const { text, circle } = await draw(source, "held", "verified");
+    const { text, circle } = await draw(carrying(source), "held", "verified");
     expect(circle).toEqual(["Both sides signed"]);
     expect(text).toContain("Both sides signed the agreement, not its outcome.");
     expect(text).not.toContain(LINE);
+  });
+
+  it("after, their agreement in this copy and no check run: not said to be missing", async () => {
+    for (const n of [1, 2]) {
+      const { text, circle } = await draw(carrying(source, n), "held", null);
+      expect(circle).toEqual(["Both sides signed"]);
+      expect(text).not.toContain(LINE);
+      expect(text).not.toContain(NOT_ARRIVED);
+    }
   });
 
   it("after, held and left out of this copy: the copy says so, and what a passed check would show", async () => {

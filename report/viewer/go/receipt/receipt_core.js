@@ -722,6 +722,8 @@
       out.counterparty_half_page = counterpartyHalfPage(v);
       out.counterparty_half_lines = counterpartyHalfLines(v);
       out.counterparty_half_record = carriedHalfRecord(c.bundle);
+      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
+      out.counterparty_half_carried = seq(map(map(map(map(c.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0;
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2678,6 +2680,7 @@
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
+      counterparty_half_carried: v.assurance.counterparty_half_carried === true,
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
@@ -7288,10 +7291,10 @@
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
   // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
   // (a page failure is never softened to reported); no answer is "not_checked".
-  // Whether this copy carries the other side's signed agreement: its step, or a check made of it (the verifier reports no
-  // half where the copy has none). Without it nothing says both sides signed (#4394).
+  // Whether this copy carries the other side's signed agreement: their half, its step, or a check made of it (a check is
+  // reported only for a half the copy carries). Without it nothing says both sides signed (#4394).
   P.otherSignedCarried = function (model) {
-    return model.counterparty_half !== null || model.counterparty_half_page !== null || (Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "other"; }));
+    return model.counterparty_half_carried || model.counterparty_half !== null || model.counterparty_half_page !== null || (Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "other"; }));
   };
   P.halfState = function (model) {
     var half = model.counterparty_half;

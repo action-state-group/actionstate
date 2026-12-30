@@ -725,6 +725,8 @@ const root = {};
       out.counterparty_half_page = counterpartyHalfPage(v);
       out.counterparty_half_lines = counterpartyHalfLines(v);
       out.counterparty_half_record = carriedHalfRecord(c.bundle);
+      // Whether the copy carries their half at all, checked or not, however many records its book has (#4394).
+      out.counterparty_half_carried = seq(map(map(map(map(c.bundle).extensions)["x-deal-v1-counterparty-half"]).bundle).records).length > 0;
       out.book_witnessed = bookWitnessed(v, extension);
       out.checks = reportedChecks(v);
       out.verify_command = reportedCommand(v);
@@ -2735,6 +2737,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
       counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
+      counterparty_half_carried: v.assurance.counterparty_half_carried === true,
       // This page's own result for each line of that check (counterpartyHalfLines).
       counterparty_half_lines: v.assurance.counterparty_half_lines || null,
       // capsulectl's report of the holder's own book's witness time: the keep copy's only (u219).
@@ -7345,10 +7348,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
   // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
   // (a page failure is never softened to reported); no answer is "not_checked".
-  // Whether this copy carries the other side's signed agreement: its step, or a check made of it (the verifier reports no
-  // half where the copy has none). Without it nothing says both sides signed (#4394).
+  // Whether this copy carries the other side's signed agreement: their half, its step, or a check made of it (a check is
+  // reported only for a half the copy carries). Without it nothing says both sides signed (#4394).
   P.otherSignedCarried = function (model) {
-    return model.counterparty_half !== null || model.counterparty_half_page !== null || (Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "other"; }));
+    return model.counterparty_half_carried || model.counterparty_half !== null || model.counterparty_half_page !== null || (Array.isArray(model.sealed_steps) && model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === "other"; }));
   };
   P.halfState = function (model) {
     var half = model.counterparty_half;
@@ -10272,7 +10275,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8137148735676bb136ffdd05da5064adc1fca405cebabd864565bdabd52c1389",
+      "script_sha256": "deaee2a51bf250ec93cd086f805348ce041dc70cfbc9e3586754bd83d733b05b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10319,7 +10322,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "309575c3f4ad7acacb7222c9d1ca463ca1a86e094497d5d3958db561d113ecb2",
+      "script_sha256": "02fc51e3089737a64ba061da6abd45468023696802e2f2f29e94f72f625694dc",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10365,7 +10368,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "76c9dc16e8d12c7128a97f054a9edb39df3c3d65c8782d48eb63f59880bf608a",
+      "script_sha256": "4be9ba21c3a055637f15b2b4f29370d8a11bdbb4906f58297b195c9a84ff2a56",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10413,7 +10416,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "8306eb1d3f6dabd549833808c13b0148cd5eeaa9b45167ac1c2f35ee8dd88bda",
+      "script_sha256": "ef4f04e340150ab07c92d9b92f8ce36faed5de42c3f1bbaac8fabad94a23f96c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10455,7 +10458,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2dd42a698d0f9998326c4d4e9320c734dea82749c096879ef579e2a757f45a16",
+      "script_sha256": "a70e9fe7f6856059c5c444f487761386b7c389c803af60e715330cb1858b9899",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

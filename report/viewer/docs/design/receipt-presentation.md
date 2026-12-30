@@ -70,6 +70,11 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
    mark, a solid neutral ring, its label kept, "No countersignature" under it, the hint "What this means" and the tip
    "Not countersigned in this copy. ..." (Sherlock2, Buzz thread 79ce90a8). V6 holds a fact badge to that fact line. The
    Witnessed badge with no witness reading stays not checked: nothing on the page establishes the book has none.
+   The first badge and its row say "Both sides signed" only where the copy carries the other side's signed agreement
+   (#4394). Without it, both say "No signed agreement from the other side in this copy" where the report's
+   `counterparty_proof` is `held`, and the row opens to "If this check passes, both sides signed the agreement. It says
+   nothing about the outcome."; otherwise both say "No signed agreement from the other side had arrived when this page
+   was made.", with no such line.
 8. The steps ("n steps", no lede), one level of rows. A row shows human words only; the record kind, leg token, payment reference and
    record id are in the technical details (V5).
 9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), and one row per check that did not fold
