@@ -55,7 +55,7 @@ rejects it. The generator no longer writes it.
   `hand_label: true` → `verdict: "met"`. The generator computes this rewrite from a literal
   `_tau2_case1_hand_label = True` rather than asserting the mapping in prose only.
 
-Neither tau2 file is vendored into this repository — capsule-compiler is a private repo, and no judge-shaped tau2 fixture exists anywhere yet to point at directly (see
+Neither tau2 file is vendored into this repository — capsule-compiler is a private repo, and no judge-shaped tau2 fixture exists to point at directly (see
 `spec/judge-record-family-v1.md` section 9). This fixture demonstrates the schema accepts data
 shaped like that family's real output, via the documented one-field rewrite, without requiring
 write access to that repo.
