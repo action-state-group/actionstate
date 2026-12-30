@@ -392,12 +392,13 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
     }
     if let Some(words) = &book.words {
         let intent = ag.intent.as_ref().map_or("", |i| i.digest.as_str());
-        verify_words(
+        verify_words_agreed(
             words,
             &r.audience,
             &first.record.block.deal_id,
             &ag.checkpoint_key,
             intent,
+            &first.record.block.at,
         )
         .map_err(bad)?;
     }
@@ -805,6 +806,19 @@ pub fn verify_words(
     checkpoint_key: &str,
     intent: &str,
 ) -> Result<(), String> {
+    verify_words_agreed(words, audience, deal_id, checkpoint_key, intent, "")
+}
+
+/// [`verify_words`] with the agreement's time, `""` for none (Go
+/// `verifyWords`'s `agreedAt`).
+pub fn verify_words_agreed(
+    words: &Value,
+    audience: &str,
+    deal_id: &str,
+    checkpoint_key: &str,
+    intent: &str,
+    agreed_at: &str,
+) -> Result<(), String> {
     if audience != AUDIENCE_KEEP {
         return Err(format!(
             "the words are carried on a keep copy only, not a {audience} copy"
@@ -882,7 +896,11 @@ pub fn verify_words(
             leaf: line["inclusion"]["leaf_index"].as_u64().unwrap_or_default(),
         });
     }
-    words_chain(&records, deal_id, intent)
+    let agreed = match agreed_at {
+        "" => None,
+        at => Some(gotime::parse(at).map_err(|_| "the agreement states no time")?),
+    };
+    words_chain(&records, deal_id, intent, agreed)
 }
 
 /// One verified line of the words with its place in the journal.
@@ -948,6 +966,7 @@ fn words_chain<T: PartialOrd>(
     records: &[WordsRecord<'_, T>],
     deal_id: &str,
     cited: &str,
+    agreed_at: Option<T>,
 ) -> Result<(), String> {
     let intents: BTreeMap<&str, &WordsRecord<'_, T>> = records
         .iter()
@@ -1008,12 +1027,16 @@ fn words_chain<T: PartialOrd>(
         }
     }
 
-    // The agreement cites an intent that waits for no yes.
+    // The agreement cites an intent that waits for no yes when it is sealed.
     if let Some(c) = intents.get(cited) {
         let raised = intents
             .get(c.replaced())
             .is_some_and(|over| raises(c.body, over.body));
-        if !yes.contains_key(cited) && (answered.contains(cited) || raised) {
+        let in_time = yes.get(cited).is_some_and(|all| {
+            all.iter()
+                .any(|a| agreed_at.as_ref().is_none_or(|sealed| a.at <= *sealed))
+        });
+        if !in_time && (answered.contains(cited) || raised) {
             return Err("the agreement cites a change that never had its yes".into());
         }
     }

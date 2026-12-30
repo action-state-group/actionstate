@@ -646,12 +646,13 @@ fn own_words_vectors() {
         .chain(chain.as_array().unwrap())
     {
         let text = |name: &str| c[name].as_str().unwrap();
-        let got = v1::verify_words(
+        let got = v1::verify_words_agreed(
             &c["words"],
             text("audience"),
             text("deal_id"),
             text("checkpoint_key"),
             text("intent"),
+            c["agreed_at"].as_str().unwrap_or_default(),
         );
         assert_eq!(got.is_ok(), c["ok"] == true, "{}: {got:?}", c["name"]);
     }

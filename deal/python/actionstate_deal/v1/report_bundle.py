@@ -245,7 +245,8 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
         try:
             parsed = json.loads(words)
             intent = (ag.get("intent") or {}).get("digest", "")
-            verify_words(parsed, r["audience"], first.record.block["deal_id"], ag.get("checkpoint_key", ""), intent)
+            verify_words(parsed, r["audience"], first.record.block["deal_id"], ag.get("checkpoint_key", ""), intent,
+                         first.record.block["at"])
         except ValueError as exc:
             raise _bad(str(exc)) from None
     other = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
@@ -526,16 +527,17 @@ def _included(proof, checkpoint, capsule_id: str) -> bool:
         leaf_format=leaf)
 
 
-def verify_words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:
+def verify_words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str,
+                 agreed_at: str = "") -> None:
     """The checks of a keep copy's words member (Go ``verifyWords``). Raises
     :class:`ValueError` where Go refuses."""
     try:
-        _words(words, audience, deal_id, checkpoint_key, intent)
+        _words(words, audience, deal_id, checkpoint_key, intent, agreed_at)
     except (TypeError, AttributeError, KeyError) as exc:
         raise ValueError(f"the words are not as their member states them: {exc!r}") from None
 
 
-def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str) -> None:
+def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent: str, agreed_at: str) -> None:
     if audience != AUDIENCE_KEEP:
         raise ValueError(f"the words are carried on a keep copy only, not a {audience} copy")
     member = "limit_changed_outside"
@@ -565,7 +567,7 @@ def _words(words: dict, audience: str, deal_id: str, checkpoint_key: str, intent
         block = _words_line(line, checkpoints[at], deal_id, intents)
         records.append(_WordsRecord(line["record_id"], block[0], block[1], gotime.parse(block[0]["at"]),
                                     checkpoints[at].log_id, line["inclusion"]["leaf_index"]))
-    _words_chain(records, deal_id, intent)
+    _words_chain(records, deal_id, intent, gotime.parse(agreed_at) if agreed_at else None)
 
 
 @dataclass(frozen=True)
@@ -587,7 +589,7 @@ class _WordsRecord:
         return self.log == other.log and self.leaf < other.leaf
 
 
-def _words_chain(records: list, deal_id: str, cited: str) -> None:
+def _words_chain(records: list, deal_id: str, cited: str, agreed_at) -> None:
     """The checks of the deal's chain of intents on its own copy (Go
     ``verifyWordsChain``; actionstate#3472)."""
     intents = {r.digest: r for r in records if r.block["record_type"] == "intent"}
@@ -620,8 +622,8 @@ def _words_chain(records: list, deal_id: str, cited: str) -> None:
                 if r.body.get("proceed"):
                     yes.setdefault(digest, []).append(r)
 
-    # The agreement cites an intent that waits for no yes.
-    if cited in intents and cited not in yes:
+    # The agreement cites an intent that waits for no yes when it is sealed.
+    if cited in intents and not any(agreed_at is None or a.at <= agreed_at for a in yes.get(cited, ())):
         over = intents.get(replaced(intents[cited].block))
         if cited in answered or (over is not None and _raises(intents[cited].body, over.body)):
             raise ValueError("the agreement cites a change that never had its yes")

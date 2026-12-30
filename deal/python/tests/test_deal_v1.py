@@ -586,7 +586,8 @@ _CHAIN = json.loads((Path(__file__).parents[3] / "testdata/deal-v1/own-words/cha
 def test_own_words_vectors(case):
     from actionstate_deal.v1.report_bundle import verify_words
 
-    args = (case["words"], case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
+    args = (case["words"], case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"],
+            case.get("agreed_at", ""))
     if case["ok"]:
         verify_words(*args)
         return

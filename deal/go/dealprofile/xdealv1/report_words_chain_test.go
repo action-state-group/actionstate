@@ -124,6 +124,7 @@ func chainCases(t *testing.T) []wordsCase {
 	second2 := chainIntent(t, at("14"), 3000, nil, "")
 	all := []*chainRecord{opening, ofB, raise, raiseYes, first, firstYes, second, stale, passed, tooLate, ofPassed, early, later, shared, second2, chainIntent(t, at("15"), 6000, later, chainDeal)}
 	ofLater := all[len(all)-1]
+	secondYes := chainYes(t, at("19"), true, second)
 	// Records the record checks refuse.
 	text := "up to 70"
 	refused := func(at string, block map[string]any) *chainRecord {
@@ -144,7 +145,7 @@ func chainCases(t *testing.T) []wordsCase {
 	dealOnly := refused(at("16"), map[string]any{"deal_id": chainDeal})
 	twoRefs := refused(at("17"), map[string]any{"refs": []any{ref("replaces"), ref("replaces")}})
 	mixed := refused(at("18"), map[string]any{"refs": []any{ref("replaces"), ref("source")}})
-	all = append(all, dealOnly, twoRefs, mixed)
+	all = append(all, dealOnly, twoRefs, mixed, secondYes)
 
 	d := newBundleDealCiting(t, nil, func(string) Record { return opening.rec })
 	log, err := d.buyer.shelf.Journal(ctx)
@@ -228,7 +229,14 @@ func chainCases(t *testing.T) []wordsCase {
 		add("limit_changed_outside "+name, false, opening, member(v), opening, raise, raiseYes)
 	}
 	add("limit_changed_outside with no later intent", true, opening, member(true), opening)
-	add("a chain of two raises", true, second, nil, opening, first, firstYes, second)
+	add("a chain of two raises", true, second, nil, opening, first, firstYes, second, secondYes)
+	agreed := func(at string) {
+		cases[len(cases)-1].AgreedAt = at
+	}
+	add("the cited raise had its yes before the agreement", true, first, nil, opening, first, firstYes)
+	agreed("2026-09-30T18:05:00Z")
+	add("the cited raise had its yes only after the agreement", false, first, nil, opening, first, firstYes)
+	agreed("2026-09-30T18:04:00Z")
 	add("the cited raise without the opening it replaces", true, first, nil, first, firstYes)
 	add("a raise not yet answered", true, opening, nil, opening, stale)
 	add("the agreement cites a raise with no yes", false, first, nil, opening, first)
@@ -268,7 +276,11 @@ func TestOwnWordsChainVectors(t *testing.T) {
 				require.False(t, c.OK, "%v", err)
 				return
 			}
-			err := verifyWords(w, c.Audience, c.DealID, AgreeBody{CheckpointKey: c.CheckpointKey, Intent: &Ref{Digest: c.Intent}})
+			var agreed []string
+			if c.AgreedAt != "" {
+				agreed = []string{c.AgreedAt}
+			}
+			err := verifyWords(w, c.Audience, c.DealID, AgreeBody{CheckpointKey: c.CheckpointKey, Intent: &Ref{Digest: c.Intent}}, agreed...)
 			if c.OK {
 				require.NoError(t, err)
 				return

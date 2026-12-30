@@ -414,7 +414,7 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 		}
 	}
 	if x.Book.Words != nil {
-		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag)); err != nil {
+		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag, first.Record.Block.At)); err != nil {
 			return bad("%v", err)
 		}
 	}

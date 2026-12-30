@@ -23,8 +23,8 @@ import (
 // checkpoint_key; every line's record is this deal's intent or approval, is
 // the payload its journal header commits to, that header is the one the
 // Capsule commits to, the Capsule is included under its checkpoint, and each
-// text opens its commitment.
-func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
+// text opens its commitment. agreedAt, where given, is the agreement's time.
+func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody, agreedAt ...string) error {
 	if audience != dealprofile.AudienceKeep {
 		return fmt.Errorf("the words are carried on a keep copy only, not a %s copy", audience)
 	}
@@ -87,7 +87,15 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody) error {
 	if ag.Intent != nil {
 		cited = ag.Intent.Digest
 	}
-	if err := verifyWordsChain(records, dealID, cited); err != nil {
+	var sealed time.Time
+	for _, at := range agreedAt {
+		t, err := time.Parse(time.RFC3339Nano, at)
+		if err != nil {
+			return fmt.Errorf("the words: the agreement's time: %w", err)
+		}
+		sealed = t
+	}
+	if err := verifyWordsChain(records, dealID, cited, sealed); err != nil {
 		return err
 	}
 	return u.verdict(nil)
