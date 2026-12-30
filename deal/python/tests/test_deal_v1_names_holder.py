@@ -5,12 +5,14 @@ those of the holder transcript ``status-provider-at-a-stamp``."""
 from __future__ import annotations
 
 import copy
+import datetime
+from types import SimpleNamespace
 
 import pytest
 
 from actionstate_deal.v1 import sent
 from actionstate_deal.v1.holder import CanActInput, ReceiveProfile
-from actionstate_deal.v1.status_provider import StatusProvider
+from actionstate_deal.v1.status_provider import StatusProvider, naming_holder
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.record import CITES, Entry, Link
 
@@ -69,3 +71,23 @@ def test_status_proof_names_the_holder(tmp_path, names_the_holder):
     # The first act waits on an agreement that names the holder (Go ``CanAct``).
     receive = ReceiveProfile(buyer.shelf)
     assert receive.can_act(CanActInput(mine["x-deal-v1"]["deal_id"], their_id)) is names_the_holder
+
+
+@pytest.mark.parametrize("apart", [0, 1])
+def test_receipts_that_read_as_equal_refuse(tmp_path, apart):
+    """The first received agreement decides; of two whose receipt times read as equal, the one that does not
+    name the holder does, whatever its log id."""
+    steps = case("status-provider-at-a-stamp")["steps"]
+    parties = replay(case("status-provider-at-a-stamp"), tmp_path, upto=3)
+    seller = parties["seller"]
+    sender, holder = seller.signer.public_key().hex(), parties["buyer"].signer.public_key().hex()
+    right = copy.deepcopy(steps[3]["record"])
+    wrong = copy.deepcopy(right)
+    wrong["body"]["counterparty_key"] = sender
+    at = datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc)
+    held = []
+    for log, record, after in (("deal/" + "a" * 32, right, apart), ("deal/" + "b" * 32, wrong, 0)):
+        _, pair = seal(seller, dict(steps[3], log=log), record)
+        held.append(SimpleNamespace(record=pair, received_at=at + datetime.timedelta(microseconds=after),
+                                    received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=log, prev="")))
+    assert naming_holder(held, sender, holder)[1] == "names_another"

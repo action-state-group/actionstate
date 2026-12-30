@@ -47,25 +47,27 @@ def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
     ``holder`` as a party with records of its own, ``held`` without any agreement log of ``sender``, and why. A
     later agreement that does name ``holder`` does not replace it: the first received still stands (Go
     ``namingHolder``)."""
+    # The first received agreement decides: a later one, in another book or forked into the same one, changes
+    # nothing. The store's receipt times are read to the microsecond (Go reads nanoseconds), so of receipts that
+    # read as equal, one that does not name the holder refuses.
     counted_log = choose_counterparty_log(held, sender, [])[0]
-    # The first received of the log's first records decides: a fork's later one, naming the holder or not,
-    # changes nothing.
-    first, at = None, None
+    firsts = []
     for h in held:
-        r_ = h.received
-        if r_.sender_key != sender or r_.log_id != counted_log or r_.position != 1:
-            continue
-        if first is not None and not h.received_at < at:
+        if h.received.sender_key != sender or h.received.position != 1:
             continue
         try:
             r = verify_book(h.record).record
         except (ValueError, StageError):
             continue
         if r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT:
-            first, at = r.body, h.received_at
+            firsts.append((h.received_at, h.received.log_id != counted_log, r.body))
     why = ""
-    if first is not None and not (first.get("counterparty_layer") is True and first.get("counterparty_key") == holder):
-        why = REFUSED_NAMES_ANOTHER if isinstance(first.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+    if firsts:
+        at = min(f[0] for f in firsts)
+        for _, _, ag in sorted((f for f in firsts if f[0] == at), key=lambda f: f[1]):
+            if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
+                why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+                break
     if not why:
         return held, ""
     logs = agreement_logs(held, sender)
