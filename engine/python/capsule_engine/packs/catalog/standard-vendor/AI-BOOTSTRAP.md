@@ -16,7 +16,8 @@ and a corpus and prints a measurability report: for each row, whether your
 corpus carries what a check of that row would need. It reads two things, the
 pack directory and a JSONL file with one unit per line, shaped
 `{"task_id": "...", "messages": [{"role": "...", "content": "..."}]}`,
-where `task_id` identifies a repeat entity. The command stops on a line with no `task_id`. It writes the report to
+where `task_id` identifies a repeat entity. Give every line one: the command
+stops when it meets a line without it. It writes the report to
 standard output and nothing else.
 
 **What does not run it.** Nothing here scores this pack's rows with a model.
@@ -55,8 +56,9 @@ job success; `informational` rows never gate.
   `evidence_instrument` names; the report names it, so you know what your
   agent would have to emit.
 - `refused` -- the pack refuses the row whatever the corpus holds.
-- `not_enough_repeat_traffic` -- the row compares repeat conversations, and
-  your corpus has too few with the same id.
+- `not_enough_repeat_traffic` -- the row is worked out across conversations
+  (C1-C6, and X1 between two groups), and your corpus has no two with the same
+  id.
 
 **Then run the oracle check:**
 
