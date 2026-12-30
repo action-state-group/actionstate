@@ -1740,3 +1740,57 @@ def test_go_tags_step_go_gets_every_module_from_an_empty_cache(tmp_path, unfetch
     assert (done.returncode == 0) == (unfetchable is None), done.stdout + done.stderr
     assert not any(Path(p).exists() for p in (tmp_path / "probes").read_text().split())  # every cache is removed
     assert unfetchable is None or f"cannot go get {unfetchable}@v1.2.3" in done.stdout
+
+
+def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tmp_path):
+    """v0.52.0: the launchers pinned engine/go v0.50.1 while engine/go at the release commit had moved on."""
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    def write(path, text):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+
+    def commit():
+        git("add", "-A")
+        git("commit", "-q", "-m", "x")
+
+    def require(version):
+        return f"module m\n\nrequire github.com/action-state-group/actionstate/engine/go {version}\n"
+
+    git("init", "-q", "-b", "main")
+    write("engine/go/guard/fold.go", "package guard\n")
+    write("engine/go/CHANGELOG.md", "old\n")
+    for module in rp.ENGINE_PROGRAM_MODULES:
+        write(f"{module}/go.mod", require("v0.50.1"))
+    commit()
+    git("tag", "engine/go/v0.50.1")
+    write("engine/go/CHANGELOG.md", "new\n")  # no binary holds it
+    commit()
+    assert rp.check_engine_pins(tmp_path, "HEAD") == []
+
+    write("engine/go/guard/fold.go", "package guard // changed\n")
+    commit()
+    problems = rp.check_engine_pins(tmp_path, "HEAD")
+    assert [p.split()[0] for p in problems] == list(rp.ENGINE_PROGRAM_MODULES)
+    assert "guard/fold.go" in problems[0]
+
+    git("tag", "engine/go/v0.52.1")
+    for module in rp.ENGINE_PROGRAM_MODULES:
+        write(f"{module}/go.mod", require("v0.52.1"))
+    commit()
+    assert rp.check_engine_pins(tmp_path, "HEAD") == []
+
+    write("deal/go/go.mod", require("v0.99.0"))  # a pin with no tag cannot be compared
+    commit()
+    assert any("cannot read" in p for p in rp.check_engine_pins(tmp_path, "HEAD"))
+
+    git("tag", "engine/go/v0.53.0", "engine/go/v0.52.1")  # the same content under another version
+    write("deal/go/go.mod", require("v0.53.0"))
+    commit()
+    assert ["different engine/go versions" in p for p in rp.check_engine_pins(tmp_path, "HEAD")] == [True]
+
+    quoted = 'module m\n\nrequire "github.com/action-state-group/actionstate/engine/go" v0.50.1\n'
+    write("deal/go/go.mod", quoted)
+    commit()
+    assert any(p.startswith("deal/go pins engine/go v0.50.1") for p in rp.check_engine_pins(tmp_path, "HEAD"))
