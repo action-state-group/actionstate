@@ -306,7 +306,7 @@ pub(crate) fn naming_holder(
                         .record
                         .agree()
                         .filter(|a| a.kind == KIND_AGREEMENT)
-                        .map(&names),
+                        .map(names),
                 ),
                 // A record between is not held. The named record still cites
                 // its book's agreement: a first record held with that digest
