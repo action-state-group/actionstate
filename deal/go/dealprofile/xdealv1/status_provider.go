@@ -385,9 +385,9 @@ type CounterpartyChoice struct {
 const (
 	RefusedNamesAnother = "names_another"
 	RefusedNamesNoOne   = "names_no_one"
-	// RefusedNotTraced: a record the holder's own records name cannot be traced
-	// to its first record, and the first records of its book do not agree on
-	// naming the holder, so which agreement is named is not known.
+	// RefusedNotTraced: a record the holder's own records name cannot be
+	// followed to the first record of its branch, and the records held do not
+	// settle whether that first record names the holder.
 	RefusedNotTraced = "not_traced"
 )
 
@@ -420,7 +420,7 @@ func RefusedSentence(role, why string) string {
 func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen []string) ([]evidencebook.HeldRecord, string) {
 	firstLog := ChooseCounterpartyLog(held, sender, nil).Log
 	reads := map[string]map[string]BookRead{}
-	opening := map[string][]*AgreeBody{}
+	opening := map[string]map[string]*AgreeBody{} // log, record digest
 	// What the records name, by log, taken before any record is set aside: a
 	// named record that reads no further still names its log.
 	named := map[string][]string{}
@@ -447,7 +447,10 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 		if !ok || a.Kind != KindAgreement || h.Position != 1 {
 			continue
 		}
-		opening[h.LogID] = append(opening[h.LogID], &a)
+		if opening[h.LogID] == nil {
+			opening[h.LogID] = map[string]*AgreeBody{}
+		}
+		opening[h.LogID][b.Digest] = &a
 		// A fork's later first record changes nothing here, unless the
 		// holder's records name its branch.
 		if h.LogID == firstLog && (first == nil || h.ReceivedAt.Before(at)) {
@@ -463,19 +466,16 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 		for _, seen := range named[logID] {
 			branch := branchTo(of, seen)
 			if branch == nil {
-				// Not traced to a first record. Where every first record of
-				// that log agrees on naming holder, the answer is theirs.
-				names := 0
-				for _, a := range opening[logID] {
-					if namesCounterparty(*a, holder) {
-						names++
-					}
+				// A record between is not held. The named record still cites
+				// its book's agreement: a first record held with that digest
+				// is the one. Otherwise which it is is not known.
+				var cited *AgreeBody
+				if ref := of[seen].Record.Block.AgreementRef; ref != nil {
+					cited = opening[logID][ref.Digest]
 				}
-				switch names {
-				case len(opening[logID]):
-				case 0:
-					agreements = append(agreements, opening[logID]...)
-				default:
+				if cited != nil {
+					agreements = append(agreements, cited)
+				} else {
 					unknown = true
 				}
 				continue

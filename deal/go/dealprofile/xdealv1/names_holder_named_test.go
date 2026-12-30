@@ -118,8 +118,8 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	_, why = namingHolder(fork, h.seller.key(), h.buyer.key(), []string{nextID})
 	assert.Equal(t, RefusedNamesAnother, why, "the records name the fork's second record")
 
-	// A named record that does not follow the one it cites is not traced:
-	// every first record of its book decides.
+	// A named record that does not follow the one it cites is set aside, so
+	// what it cites settles nothing.
 	looseLog := "deal/" + hex.EncodeToString(seed("loose log")[:16])
 	looseRoot, loose := h.seller.seal(looseLog, agreement(another))
 	bad := next
@@ -128,32 +128,43 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	looseID, loosePair := h.seller.seal(looseLog, bad)
 	unlinked := []evidencebook.HeldRecord{right, heldAs(looseLog, 1, looseRoot, 1, loose), heldAs(looseLog, 2, looseID, 2, loosePair)}
 	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID})
-	assert.Equal(t, RefusedNamesAnother, why, "the records name a record that is not traced")
+	assert.Equal(t, RefusedNotTraced, why, "a record that does not follow the one it cites settles nothing")
 
-	// Forked at its first record, the named record not traced: where the two
-	// first records differ on naming the holder it is not known which is named.
+	// The named record is not followed back: the agreement it cites settles it
+	// where that first record is held, and nothing else does.
 	for name, tc := range map[string]struct {
-		roots []string
+		cites string // whose first record the named record cites
 		want  string
 	}{
-		"they differ":       {[]string{h.buyer.key(), another}, RefusedNotTraced},
-		"both name us":      {[]string{h.buyer.key(), h.buyer.key()}, ""},
-		"both name another": {[]string{another, another}, RefusedNamesAnother},
+		"a held one naming us":      {h.buyer.key(), ""},
+		"a held one naming another": {another, RefusedNamesAnother},
+		"one not held":              {"", RefusedNotTraced},
 	} {
 		log := "deal/" + hex.EncodeToString(seed(name)[:16])
-		forked := []evidencebook.HeldRecord{}
-		if tc.roots[0] != h.buyer.key() {
-			forked = append(forked, right)
-		}
-		for i, root := range tc.roots {
-			r := agreement(root)
-			r.Block.At = []string{"2026-11-01T09:45:00Z", "2026-11-01T09:46:00Z"}[i]
-			id, p := h.seller.seal(log+hex.EncodeToString([]byte{byte(i)}), r)
-			forked = append(forked, heldAs(log, 1, id, 3+i, p))
-		}
-		forked = append(forked, heldAs(log, 2, looseID, 5, loosePair))
-		_, why = namingHolder(forked, h.seller.key(), h.buyer.key(), []string{looseID})
+		rootUs, rootThem := agreement(h.buyer.key()), agreement(another)
+		lost := agreement(another)
+		lost.Block.At = "2026-11-01T09:47:00Z" // a second beginning, not held here
+		idUs, pairUs := h.seller.seal(log+"00", rootUs)
+		idThem, pairThem := h.seller.seal(log+"01", rootThem)
+		cited := map[string]Record{h.buyer.key(): rootUs, another: rootThem, "": lost}[tc.cites]
+		d, err := Digest(cited)
+		require.NoError(t, err)
+		after := next
+		gap, ref := RefTo(ref('a').Digest), RefTo(d)
+		after.Block.Prev, after.Block.AgreementRef = &gap, &ref
+		after.Block.Seq = 3
+		h.seller.seal(log+"00", next) // the record between, not held here
+		afterID, afterPair := h.seller.seal(log+"00", after)
+		held := []evidencebook.HeldRecord{right, heldAs(log, 1, idUs, 3, pairUs), heldAs(log, 1, idThem, 4, pairThem), heldAs(log, 3, afterID, 5, afterPair)}
+		_, why = namingHolder(held, h.seller.key(), h.buyer.key(), []string{afterID})
 		assert.Equal(t, tc.want, why, name)
+		if tc.cites == "" {
+			// The same with one beginning held: the named record may be of the
+			// lost one, so it is not read by the one here.
+			one := []evidencebook.HeldRecord{right, heldAs(log, 1, idUs, 3, pairUs), heldAs(log, 3, afterID, 5, afterPair)}
+			_, why = namingHolder(one, h.seller.key(), h.buyer.key(), []string{afterID})
+			assert.Equal(t, RefusedNotTraced, why, "one beginning held")
+		}
 	}
 	assert.Contains(t, RefusedSentence(RoleBuyer, RefusedNotTraced), "is missing here")
 

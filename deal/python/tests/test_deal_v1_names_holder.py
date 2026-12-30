@@ -152,16 +152,19 @@ def test_the_named_record_is_traced_to_its_branch(tmp_path):
     second = [first, held_as(second_log, 1, wrong, "deal/" + "e" * 32, 1), good]
     assert naming_holder(second, sender, holder, [good.received.digest])[1] == ""
 
-    # Forked at its first record, the named record not traced: where the two first records differ on naming the
-    # holder it is not known which is named.
-    for n, (roots, want) in enumerate(((("right", "wrong"), "not_traced"), (("right", "right"), ""),
-                                       (("wrong", "wrong"), "names_another"))):
+    # The named record is not followed back: the agreement it cites settles it where that first record is held, and
+    # nothing else does.
+    lost_root = copy.deepcopy(wrong)
+    lost_root["x-deal-v1"]["at"] = "2026-11-01T09:47:00Z"  # a second beginning, not held here
+    for n, (cites, want) in enumerate(((right, ""), (wrong, "names_another"), (lost_root, "not_traced"))):
         log = "deal/" + str(n) * 32
-        forked = [] if roots[0] == "right" else [first]
-        for i, root_of in enumerate(roots):
-            record = copy.deepcopy(right if root_of == "right" else wrong)
-            record["x-deal-v1"]["at"] = f"2026-11-01T09:4{i}:00Z"
-            forked.append(held_as(log, 1, record, "deal/" + f"{n}{i}" * 16, 3 + i))
-        lost = SimpleNamespace(record=forked[-1].record, received_at=at + datetime.timedelta(seconds=9),
-                               received=SimpleNamespace(sender_key=sender, log_id=log, position=3, digest="9" * 64, prev="e" * 64))
-        assert naming_holder(forked + [lost], sender, holder, ["9" * 64])[1] == want, roots
+        us = held_as(log, 1, right, "deal/" + f"{n}0" * 16, 3)
+        them = held_as(log, 1, wrong, "deal/" + f"{n}1" * 16, 4)
+        cited = ref_to(digest(decode(cites)))
+        after = {"x-deal-v1": dict(nxt["x-deal-v1"], seq=3, prev=ref_to("a" * 64), agreement_ref=cited),
+                 "body": nxt["body"]}
+        seal(seller, dict(steps[3], log="deal/" + f"{n}0" * 16), nxt)  # the record between, not held here
+        later = held_as(log, 3, after, "deal/" + f"{n}0" * 16, 5)
+        assert naming_holder([first, us, them, later], sender, holder, [later.received.digest])[1] == want, want
+        if want == "not_traced":  # the same with one beginning held
+            assert naming_holder([first, us, later], sender, holder, [later.received.digest])[1] == want

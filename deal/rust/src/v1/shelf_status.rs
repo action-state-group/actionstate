@@ -242,7 +242,8 @@ pub(crate) fn naming_holder(
         )
     };
     let mut reads: BTreeMap<String, BTreeMap<String, BookRead>> = BTreeMap::new();
-    let mut opening: BTreeMap<String, Vec<(bool, bool)>> = BTreeMap::new();
+    // By log and record digest.
+    let mut opening: BTreeMap<String, BTreeMap<String, (bool, bool)>> = BTreeMap::new();
     // What the records name, by log, taken before any record is set aside: a
     // named record that reads no further still names its log.
     let mut named: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -265,7 +266,7 @@ pub(crate) fn naming_holder(
                 opening
                     .entry(h.received.log_id.clone())
                     .or_default()
-                    .push(names(a));
+                    .insert(b.digest.clone(), names(a));
                 // A fork's later first record changes nothing here, unless
                 // the holder's records name its branch.
                 if Some(&h.received.log_id) == first_log.as_ref()
@@ -298,14 +299,17 @@ pub(crate) fn naming_holder(
                         .filter(|a| a.kind == KIND_AGREEMENT)
                         .map(&names),
                 ),
-                // Not traced to a first record. Where every first record of
-                // that log agrees on naming the holder, the answer is theirs.
+                // A record between is not held. The named record still cites
+                // its book's agreement: a first record held with that digest
+                // is the one. Otherwise which it is is not known.
                 None => {
-                    let roots = opening.get(&log_id).map(Vec::as_slice).unwrap_or_default();
-                    match roots.iter().filter(|(holds, _)| *holds).count() {
-                        0 => decides.extend_from_slice(roots),
-                        n if n < roots.len() => unknown = true,
-                        _ => {}
+                    let cited = of
+                        .get(seen)
+                        .and_then(|b| b.record.block.agreement_ref.as_ref())
+                        .and_then(|r| opening.get(&log_id)?.get(&r.digest));
+                    match cited {
+                        Some(n) => decides.push(*n),
+                        None => unknown = true,
                     }
                 }
             }
@@ -1997,42 +2001,48 @@ mod tests {
     // The other side's book is the one the holder's records name in `seen`,
     // else the first received, never the lowest log id (a book's author
     // picks its own log id).
-    /// Forked at its first record, the named record not traced: where the two
-    /// first records differ on naming the holder it is not known which is
-    /// named (Go `TestTheNamedRecordIsTracedToItsBranch`).
+    /// The named record is not followed back: the agreement it cites settles it
+    /// where that first record is held, and nothing else does (Go
+    /// `TestTheNamedRecordIsTracedToItsBranch`).
     #[test]
-    fn an_untraced_record_of_a_forked_book_is_not_guessed() {
+    fn a_named_record_past_a_gap_is_settled_by_the_agreement_it_cites() {
         let key = signer();
         let key_id = hex::encode(key.verifying_key().to_bytes());
         let (holder, other) = ("ab".repeat(32), "cd".repeat(32));
-        for (second, want) in [(&holder, ""), (&other, "not_traced")] {
+        let agreement = |named: &str, minute: u8| {
+            let mut r = fixture("buyer-book/01-agreement.json");
+            r["body"]["counterparty_layer"] = json!(true);
+            r["body"]["counterparty_key"] = json!(named);
+            r["x-deal-v1"]["at"] = json!(format!("2026-11-01T09:4{minute}:00Z"));
+            r
+        };
+        let digest_of = |r: &Value| {
+            record_digest(&super::super::record::decode(&jcs(r).unwrap()).unwrap()).unwrap()
+        };
+        let us = agreement(&holder, 0);
+        let them = agreement(&other, 1);
+        let lost = agreement(&other, 7); // a second beginning, not held here
+        for (cites, want) in [(&us, ""), (&them, "names_another"), (&lost, "not_traced")] {
+            let log = "deal/22222222222222222222222222222222";
             let mut held_records = Vec::new();
-            // The right one, received first, in its own book, and two first
-            // records of a second book: `holder`, then `second`.
-            for (i, (log, named)) in [
-                ("deal/11111111111111111111111111111111", &holder),
-                ("deal/22222222222222222222222222222222", &holder),
-                ("deal/22222222222222222222222222222222", second),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let mut r = fixture("buyer-book/01-agreement.json");
-                r["body"]["counterparty_layer"] = json!(true);
-                r["body"]["counterparty_key"] = json!(named);
-                r["x-deal-v1"]["at"] = json!(format!("2026-11-01T09:4{i}:00Z"));
-                let (id, pair) = seal(&key, log, 1, &r, "");
-                let mut h = held(pair, &key_id, log, 1, "", &id);
-                h.received_at = Time::parse(&format!("2026-11-13T10:0{i}:00Z")).unwrap();
-                held_records.push(h);
+            for r in [&us, &them] {
+                let (id, pair) = seal(&key, log, 1, r, "");
+                held_records.push(held(pair, &key_id, log, 1, "", &id));
             }
-            // The named record: held, its predecessor not.
-            let mut lost = held_records[2].clone();
-            lost.received.position = 3;
-            lost.received.prev = "ef".repeat(32);
-            lost.received.digest = "99".repeat(32);
-            held_records.push(lost);
-            let (_, why) = naming_holder(held_records, &key_id, &holder, &["99".repeat(32)]);
+            let mut after = fixture("buyer-book/02-payment.json");
+            after["x-deal-v1"]["seq"] = json!(3);
+            after["x-deal-v1"]["prev"] = json!(ref_to(&"a".repeat(64)));
+            after["x-deal-v1"]["agreement_ref"] = json!(ref_to(&digest_of(cites)));
+            let (id, pair) = seal(&key, log, 3, &after, &"e".repeat(64));
+            held_records.push(held(pair, &key_id, log, 3, &"e".repeat(64), &id));
+            if want == "not_traced" {
+                // The same with one beginning held.
+                let mut one = held_records.clone();
+                one.remove(1);
+                let (_, why) = naming_holder(one, &key_id, &holder, std::slice::from_ref(&id));
+                assert_eq!(why, want);
+            }
+            let (_, why) = naming_holder(held_records, &key_id, &holder, &[id]);
             assert_eq!(why, want);
         }
     }

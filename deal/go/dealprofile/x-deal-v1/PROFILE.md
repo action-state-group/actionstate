@@ -1145,10 +1145,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     and the one the holder's own records name (`rests_on.counterparty.conflict`) must both name
     the holder: if either does not, none counts and the member is present; otherwise the member
     is absent. `rests_on.counterparty_refused` gives the reason of the first received if that one
-    does not name the holder, otherwise of the one the holder's own records name. A record the holder's own records name that cannot be traced to the first record of its book
-    (a record between is not held) is read by the first records of that book: where they all name
-    the holder, it changes nothing; where none does, the reason is theirs; where they differ, none
-    counts and the reason is `not_traced`, unless another reason above is known. A report that
+    does not name the holder, otherwise of the one the holder's own records name. `not_traced`: a record that the holder's own records name cannot be followed to the first
+    record of its branch, and the records held do not settle whether that first record names the
+    holder. They settle it where the named record's `agreement_ref` is the digest of a first
+    record held. Another reason above that is known is said before it. A report that
     refuses has no `rests_on.counterparty`, so no `conflict`. A verifier older than this member
     refuses a report that carries it. The holder cannot agree on such an agreement either.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:

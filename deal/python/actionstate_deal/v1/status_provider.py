@@ -40,8 +40,8 @@ _SIDE_OFFERER = "offerer"
 # Why the other side's agreement is not taken (the report's rests_on.counterparty_refused).
 REFUSED_NAMES_ANOTHER = "names_another"
 REFUSED_NAMES_NO_ONE = "names_no_one"
-# A record the holder's own records name cannot be traced to its first record, and the first records of its book do
-# not agree on naming the holder (Go ``RefusedNotTraced``).
+# A record the holder's own records name cannot be followed to the first record of its branch, and the records held
+# do not settle whether that first record names the holder (Go ``RefusedNotTraced``).
 REFUSED_NOT_TRACED = "not_traced"
 
 
@@ -80,7 +80,7 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
         r = b.record
         if rr.position != 1 or r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
             continue
-        opening.setdefault(rr.log_id, []).append(r.body)
+        opening.setdefault(rr.log_id, {})[b.digest] = r.body
         # The store's receipt times are read to the microsecond (Go reads nanoseconds), so a log whose first receipt
         # reads as equal to the first one's decides too.
         if first_log and received.get(rr.log_id) == received[first_log]:
@@ -89,9 +89,6 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
     # name its branch; of receipts that read as equal, one that does not name the holder refuses.
     at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
     agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]]
-    def names_holder(ag) -> bool:
-        return ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder
-
     unknown = False
     for log_id in sorted(named):
         of = reads.get(log_id, {})
@@ -99,13 +96,14 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
         for seen in named[log_id]:
             branch = branch_to(of, seen)
             if branch is None:
-                # Not traced to a first record. Where every first record of that log agrees on naming the holder, the
-                # answer is theirs.
-                roots = opening.get(log_id, [])
-                names = sum(names_holder(a) for a in roots)
-                if names == 0:
-                    agreements += roots
-                elif names < len(roots):
+                # A record between is not held. The named record still cites its book's agreement: a first record held
+                # with that digest is the one. Otherwise which it is is not known.
+                named_record = of.get(seen)
+                ref = named_record.record.block.get("agreement_ref") if named_record else None
+                cited = opening.get(log_id, {}).get(ref["digest"]) if ref else None
+                if cited is not None:
+                    agreements.append(cited)
+                else:
                     unknown = True
             elif branch[0].record.record_type == TYPE_AGREE and branch[0].record.body["kind"] == KIND_AGREEMENT:
                 agreements.append(branch[0].record.body)
