@@ -144,12 +144,12 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if atCheck.paidMoves != state.paidMoves && overAgreedLine(*orig) != "" {
 		added = append(added, "Money was sent or came back after this check asked about an amount over what was agreed")
 	}
-	// A payment sent on this deal since the check, or before it and not said
-	// by it, takes the payments together over a per-order limit: it is named.
-	// The limit is the one in force now, which may be lower than the check's.
+	// The payments together, or the order, over a per-order limit: by a
+	// payment the check did not count, or under a limit lower than it read,
+	// the deal's own narrowed by a later note or the rules' as they are now.
 	words, _ := cli.ActiveWording(s.p)
-	limits, ask := orig.Rules, s.askOfAmount(ctx, events[si].CapsuleID, base)
-	if snap.Action == "pay" && len(perOrderFindings(orig.Rules)) > 0 && len(s.p.RulesChecker.Command) > 0 {
+	limits := orig.Rules
+	if snap.Action == "pay" && len(s.p.RulesChecker.Command) > 0 {
 		input, history, err := s.rulesInput(ctx, events[si].CapsuleID, base)
 		if err != nil {
 			return err
@@ -158,16 +158,23 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 			limits = &current
 		}
 	}
-	over, err := s.sentOverLimit(ctx, state, snap, events, limits, checkDigest, ask)
+	latest, err := foldDeal(events)
 	if err != nil {
 		return err
 	}
-	then, err := s.sentOverLimit(ctx, state, snap, events, orig.Rules, checkDigest, nil)
+	over, err := s.perOrderOver(ctx, latest.intent.MaxTotalMinor, state, snap, events, limits, checkDigest, s.askOfAmount(ctx, events[si].CapsuleID, base))
+	if err != nil {
+		return err
+	}
+	then, err := s.perOrderOver(ctx, state.intent.MaxTotalMinor, state, snap, events, orig.Rules, checkDigest, nil)
 	if err != nil {
 		return err
 	}
 	verdict := now.Verdict
-	if over.unasked(orig) || over != nil && (then == nil || over.limit < then.limit) {
+	// A payment over a rules limit all by itself is left to the rules' re-run
+	// below, which names the rule.
+	changed := over != nil && (over.together() || !over.rulesSay) && (then == nil || over.limit < then.limit)
+	if over.unasked(orig) || changed {
 		d := over.difference(words, nil)
 		added = append(added, d[0].Text)
 		if checkRank(verdict) < checkRank("pause") {

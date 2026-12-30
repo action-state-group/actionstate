@@ -1245,7 +1245,8 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		askedOver = askedException(state.intent.Asked, terms, *total, field)
 	}
 	sentLine := ""
-	if o := state.sentOver; o != nil {
+	// An order alone over the limit keeps "you asked for this one".
+	if o := state.sentOver; o != nil && (o.together() || !askedOver) {
 		askedOver = false
 		sentLine = o.line(w, append([]limitSaid{limit}, broken...), money)
 	}
