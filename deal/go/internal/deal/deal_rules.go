@@ -1640,7 +1640,7 @@ func overlayTerms(base, top dealTerms) dealTerms {
 		}
 		for k, v := range top.Conditions {
 			// An empty account says the payment names none: it is no term.
-			if k == bankAccountCondition && v == "" {
+			if k == bankAccountCondition && strings.TrimSpace(v) == "" {
 				continue
 			}
 			merged[k] = v
@@ -2291,7 +2291,7 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// Calling back is for a payee or contact that changed since first
 	// contact (a STOP card), on the number from first contact.
 	if s.legFirst.Phone != "" && slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
-		changedAccount := r.Action == "pay" && d.Field == "conditions."+bankAccountCondition && d.Rule != ruleTermsNotCompared
+		changedAccount := r.Action == "pay" && d.Field == "conditions."+bankAccountCondition && (d.Rule == "terms_changed" || d.Rule == "not_asked")
 		return d.Rule == "payee_or_contact_changed" || changedAccount
 	}) {
 		r.Options = append(r.Options, dealOption{ID: "verify_contact"})

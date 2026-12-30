@@ -453,7 +453,7 @@ func (s dealState) namingNoAccount(snap *dealSnapshot, proposed dealTerms) dealT
 	if snap == nil || snap.Terms == nil || agreed == "" {
 		return proposed
 	}
-	if named, stated := snap.Terms.Conditions[bankAccountCondition]; !stated || named != "" {
+	if named, stated := snap.Terms.Conditions[bankAccountCondition]; !stated || strings.TrimSpace(named) != "" {
 		return proposed
 	}
 	proposed.Conditions = maps.Clone(proposed.Conditions)
@@ -462,6 +462,16 @@ func (s dealState) namingNoAccount(snap *dealSnapshot, proposed dealTerms) dealT
 	}
 	proposed.Conditions[bankAccountCondition] = agreed
 	return proposed
+}
+
+// paymentDue is what a payment's card asks to pay: the amount it states, or
+// else the order's total, never a larger authorized maximum. nil with neither.
+func paymentDue(snap dealSnapshot, terms dealTerms) *int64 {
+	if snap.AmountMinor != nil {
+		return snap.AmountMinor
+	}
+	total, _ := orderTotal(terms.PriceMinor, terms.Quantity)
+	return total
 }
 
 // cardAccount is what a payment's card says of the bank account before

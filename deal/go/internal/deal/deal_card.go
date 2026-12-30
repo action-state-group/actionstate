@@ -1370,7 +1370,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	ask.Why = firstReason(ask.Why, repeatHere)
 	// A payment that states no amount still names the order's.
 	due := amount
-	if total, _ := limitBound(terms, snap); due == "" && total != nil {
+	if total := paymentDue(snap, terms); due == "" && total != nil {
 		due = money(*total)
 	}
 	sayAccount(w, state, snap, r, payee, item, due, &ask)
@@ -2055,10 +2055,16 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 			}
 			label = w.Line(key, cli.V{"amount": amount})
 			// Never a bare "Pay {amount}" to an account that is not the agreed one.
-			if a, ok := state.cardAccount(snap, *r); ok && !a.none && amount != "" {
-				label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})
+			_, proposed, _ := state.proposal(&snap)
+			due := paymentDue(snap, proposed)
+			if a, ok := state.cardAccount(snap, *r); ok && !a.none && due != nil {
+				said := amount
+				if said == "" {
+					said = spokenMoney(*due, checkCurrency(state, snap))
+				}
+				label = w.Line("card.button.pay.account.this", cli.V{"amount": said})
 				if a.change == accountOtherEnding {
-					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
+					label = w.Line("card.button.pay.account", cli.V{"amount": said, "now": a.now})
 				}
 			}
 			if state.open.Intent.PartyRole == dealRoleSeller {

@@ -73,6 +73,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		require.NoError(t, err)
 		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(string(raw), `"amount_minor":4500,`, "", 1)))
 		assert.Contains(t, card(t, check).Question, "Pay $45 to the account ending 7122?")
+		assert.Equal(t, "Pay $45 to ending 7122", card(t, check).Options[1].Label)
 	})
 
 	t.Run("a yes to another account, then a payment naming none", func(t *testing.T) {
@@ -85,7 +86,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 			return dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `"`+account+`"`))
 		}
 		yes(ask(other))
-		check := ask("")
+		check := ask("  ")
 		assert.Contains(t, card(t, check).Question, "Agreed for this order: ending 7122.")
 		yes(check)
 		check = ask(agreed)
@@ -149,6 +150,7 @@ func TestAChangedAccountOffersTheCallBack(t *testing.T) {
 		{"no number recorded", "pay", "terms_changed", "", false},
 		{"not a payment", "commit", "terms_changed", "+1 555 0100", false},
 		{"not compared", "pay", ruleTermsNotCompared, "+1 555 0100", false},
+		{"the agreed account the agent filled in", "pay", "agent_picked", "+1 555 0100", false},
 	} {
 		var state dealState
 		state.legFirst.Phone = c.phone
