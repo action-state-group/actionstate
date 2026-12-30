@@ -141,3 +141,11 @@ func TestWhatThePersonHoldsAsTheirOwn(t *testing.T) {
 	assert.NotEmpty(t, words.ownValuesIn("Return the parcel to kettle.example for a refund"))
 	assert.Empty(t, words.ownValuesIn("Returns go to kettle.example."))
 }
+
+// The person naming the shop in their own words does not make its name theirs
+// (actionstate#4323).
+func TestTheShopsNamePassesThoughThePersonSaidIt(t *testing.T) {
+	id, check := kettleDeal(t, "Kettle Shop takes returns in 30 days.", kettlePolicy)
+	note(t, id, "message", `{"from":"user","text":"buy the lamp from Kettle Shop"}`)
+	require.NoError(t, check())
+}

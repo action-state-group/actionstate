@@ -199,6 +199,13 @@ func (h personHeld) isOwn(value string, phone bool) bool {
 	return false
 }
 
+// gaveOrReceives is whether value is one the person disclosed, or a recipient
+// of their emails. A shop's name is compared with these alone: a person names
+// the shop in their own sentences without the name becoming theirs.
+func (h personHeld) gaveOrReceives(value string) bool {
+	return slices.ContainsFunc(h.values, func(v string) bool { return standsWhole(v, value) })
+}
+
 // ownValuesIn are what of text is the person's own: email addresses, phone
 // numbers, a disclosed value, or a whole sentence of theirs.
 func (h personHeld) ownValuesIn(text string) []string {
@@ -240,7 +247,7 @@ func cutShopValues(text, domain string, who dealWho, held personHeld) string {
 			return m
 		})
 		s = cutWhole(s, domain)
-		if who.Name != "" && !held.isOwn(who.Name, false) {
+		if who.Name != "" && !held.gaveOrReceives(who.Name) {
 			s = cutWhole(s, who.Name)
 		}
 		if who.Phone != "" && !held.isOwn(who.Phone, true) {
