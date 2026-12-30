@@ -24,10 +24,15 @@ esac
 if [[ -n "$plat" ]]; then
   cache=${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}
   case $cache in /*) ;; *) cache=$PWD/${cache#./} ;; esac
-  # The newest build that runs: a half-installed or emptied one must not hide an older good one.
+  # The newest build that runs: a half-installed, emptied or broken one must not hide an older good one. A build
+  # runs when --version succeeds and names the version its folder is named for.
   c=$(for f in "$cache"/chrome/*-"$plat"/chrome-"$plat"/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"; do
     [[ -f "$f" && -s "$f" && -x "$f" ]] && printf '%s\n' "$f"
-  done | sort -V | tail -1)
+  done | sort -rV | while IFS= read -r f; do
+    v=${f#"$cache"/chrome/}
+    v=${v%%-"$plat"/*}
+    if out=$("$f" --version 2> /dev/null < /dev/null) && [[ " $out " == *" $v "* ]]; then printf '%s\n' "$f"; break; fi
+  done)
   if [[ -n "$c" ]]; then printf '%s\n' "$c"; exit 0; fi
 fi
 {
