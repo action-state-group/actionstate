@@ -14,11 +14,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// setDealClock fixes the deal clock for the rest of the test. clockAt puts back
+// the clock it found, so a call ahead of dealFixture does not leave a fixed
+// time to the tests that follow (actionstate#4351).
 func setDealClock(t *testing.T, at string) {
 	t.Helper()
 	ts, err := time.Parse(time.RFC3339, at)
 	require.NoError(t, err)
-	cli.Clock = func() time.Time { return ts }
+	clockAt(t, ts)
 }
 
 // A trial that becomes paid unless cancelled: the cancel-by date is sealed
