@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """A hosted scenario B seller (evidencebook#1820): the hosted loop takes asks and counters, it needs no adjudicator key,
-and Sparrow negotiates under standing approval only, with no owner to ask."""
+and Marlowick negotiates under standing approval only, with no owner to ask."""
 from __future__ import annotations
 
 import hashlib

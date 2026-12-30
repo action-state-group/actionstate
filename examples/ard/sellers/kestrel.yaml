@@ -1,7 +1,7 @@
 # Demo placeholders: what this seller tells a buyer it will disclose, and what it offers. Edit a value, then
 # reset and seed again: the seller signs a new commitment from this file (examples/ard/flow.py advertise), and its
 # ARD entry lists the new offer (its title and price are in examples/ard/catalog.yaml). Disclosure terms and the offer only, with the deal terms pack the offer names; nothing else belongs here.
-label: Kestrel Print
+label: Kestrelwick Badge Works
 offer:
   # The product it offers, by its id in the catalog stand-in (examples/ard/catalog.yaml), which holds its title and price.
   product: badges-200

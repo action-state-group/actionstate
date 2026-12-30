@@ -23,8 +23,8 @@ def _run(n: int) -> str:
 
 def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again():
     """#411: after the adjudicator's not-met ruling (Run 10) and its entry (Run 11), Maya opens her receipt as a page
-    while her latest deal is Kestrel's, so the seal shows; then the second order."""
-    assert "Show the ruling." in _run(10) and "against Kestrel Print" in _run(10)  # ruled with no person (#416)
+    while her latest deal is Kestrelwick's, so the seal shows; then the second order."""
+    assert "Show the ruling." in _run(10) and "against Kestrelwick Badge Works" in _run(10)  # ruled with no person (#416)
     step = _run(13)
     page, order = step.index("Show your receipt."), step.index("Order 200 more badges.")
     assert page < order
@@ -79,13 +79,13 @@ def test_the_limit_question_comes_after_the_search_and_one_yes_sets_only_the_lim
 
 
 def test_the_dark_seller_variant_closes_kestrels_window_before_the_dispute():
-    """#484: the one variant kept, the seller who goes dark, closes Kestrel's window before Run 7 (a window that is open
+    """#484: the one variant kept, the seller who goes dark, closes Kestrelwick's window before Run 7 (a window that is open
     answers within seconds), shows the no-answer lines the hand run read, and rejoins the main path at Run 13."""
     heads = re.findall(r"^## (.*)$", RUNBOOK, re.M)
     assert heads.index("Variant: the seller who goes dark") == heads.index("Troubleshooting") - 1
     section = RUNBOOK.split("\n## Variant: the seller who goes dark\n", 1)[1].split("\n## ", 1)[0]
-    assert "close Kestrel's window" in section and "Kestrel Print: no answer yet" in section
-    assert "before Run 7, close Kestrel's window" in section
+    assert "close Kestrelwick's window" in section and "Kestrelwick Badge Works: no answer yet" in section
+    assert "before Run 7, close Kestrelwick's window" in section
     assert "Runs 13 to 16" in section
     last = max(int(n) for n in re.findall(r"^### Run (\d+)\.", RUNBOOK, re.M))
     cited = [int(n) for m in re.findall(r"\bRuns? (\d+)(?: to (\d+))?", section) for n in m if n]
@@ -146,7 +146,7 @@ def test_the_leftover_check_skips_a_shell_that_only_names_the_demo_folder(tmp_pa
 
 def test_run_13_names_the_page_as_it_appears():
     """#660: the page Maya opens is the receipt, not a "Deal report"."""
-    assert "a receipt page for Kestrel" in _run(13)
+    assert "a receipt page for Kestrelwick" in _run(13)
     assert "Deal report" not in RUNBOOK
 
 
@@ -239,7 +239,7 @@ def test_the_testbed_section_waits_for_the_printed_time_like_step_6():
 
 
 def test_runs_2_4_13_and_14_hold_alder_over_a_220_dollar_order_limit_in_the_codes_words(monkeypatch):
-    """#1844, #2037: Run 2's per-order limit sits between the two prices, so Run 4 shows the over-limit line for Alder in the
+    """#1844, #2037: Run 2's per-order limit sits between the two prices, so Run 4 shows the over-limit line for Aldermoss in the
     words screens.over_limit_line prints, Run 13 points back to it, and Run 14's held question gains that reason. The runs are
     written in dollars (the main run); the msat figures of the older run are one stated sentence in "Before you type"."""
     import types
@@ -253,11 +253,11 @@ def test_runs_2_4_13_and_14_hold_alder_over_a_220_dollar_order_limit_in_the_code
     alder = types.SimpleNamespace(verdict="GO", price_msat=24000)
     line = screens.over_limit_line(alder, limits.Limits(per_order=22000, weekly=44000))
     assert line and f'"{line}"' in _run(4), line
-    assert '"Good to buy" for Kestrel at $200.00' in _run(4) and '"Good to buy" for both' not in _run(4)
+    assert '"Good to buy" for Kestrelwick at $200.00' in _run(4) and '"Good to buy" for both' not in _run(4)
     assert screens.OVER_LIMIT_PREFIX in _run(13) and "$220.00 limit for one order" in _run(13)
     assert "Over your $220 per-order limit" in _run(14) and "the 7-day total is $440.00" in _run(14)
     assert "1,500 msat for any one order and 3,000 msat over 7 days" in _run(2)  # the older run's message stays beside it
-    assert "read each dollar figure as its msat one: Kestrel Print 1 sat, Alder Print Co. 2 sat" in RUNBOOK
+    assert "read each dollar figure as its msat one: Kestrelwick Badge Works 1 sat, Aldermoss Badge Works 2 sat" in RUNBOOK
 
 
 def test_run_8_expects_the_sellers_short_reply_and_points_to_the_folded_tool_lines():

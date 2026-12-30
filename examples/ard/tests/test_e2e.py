@@ -4,9 +4,9 @@
 the one ``ARD_E2E_WITNESS_URL`` and ``ARD_E2E_WITNESS_KEY`` name (scripts/skills-check.sh and CI's local leg start one;
 :func:`_local_witness`), or Action State's hosted one only with ``ARD_E2E_WITNESS=hosted`` (CI's hosted leg); with
 neither it refuses (:mod:`_e2ewitness`, evidencebook-skills#453). It seeds a home (about a minute), then runs
-deal 1 (Maya buys from Kestrel, Kestrel's own delivery record says 150 of 200, Maya disputes, the adjudicator rules
-against Kestrel, both enter the ruling) and deal 2 (Kestrel's card counts the lost dispute; Maya's own ruling makes it
-NO; a buyer who holds no ruling sees LIMIT from the card alone; Alder is GO and paid).
+deal 1 (Maya buys from Kestrelwick, Kestrelwick's own delivery record says 150 of 200, Maya disputes, the adjudicator rules
+against Kestrelwick, both enter the ruling) and deal 2 (Kestrelwick's card counts the lost dispute; Maya's own ruling makes it
+NO; a buyer who holds no ruling sees LIMIT from the card alone; Aldermoss is GO and paid).
 
 Scenario B is in ``test_e2e_b.py``, which runs beside this file (actionstate#3690). With the hosted witness it needs the network. It runs only with ``ARD_E2E=1`` (CI's ard-demo job sets it). The approval dialogs are answered in
 the test, as ``demo.py run --auto`` does: never on a real rail."""
@@ -332,7 +332,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         assert a.verdict == "GO", (key, a.reasons)
     deal, shipped = _buy(w, "kestrel", made["kestrel"][1])
     assert shipped == "150 of 200 badges"
-    # #573: the rows of Maya's report after the short delivery, before any dispute: Kestrel said its payment row met when the
+    # #573: the rows of Maya's report after the short delivery, before any dispute: Kestrelwick said its payment row met when the
     # rail payment arrived and its delivery not met in its own record
     import receipt
     def maya_text() -> str:
@@ -360,14 +360,14 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     buyer.dispute(w["home"], w["maya"], deal)
     case = _case(w, w["maya"], deal.deal_id, 2)
     names = flow.case_names(case)
-    assert names == {"buyer": "Maya", "seller": "Kestrel Print"}
+    assert names == {"buyer": "Maya", "seller": "Kestrelwick Badge Works"}
     view = flow.case_view(case, names)
     assert set(view.answered) == {"buyer", "seller"}
-    assert "Kestrel Print's own signed delivery record: 150 of 200 badges" in view.deciding
-    assert "Kestrel Print's statement on the delivery: not met" in view.deciding  # beside the record's words (#416)
+    assert "Kestrelwick Badge Works's own signed delivery record: 150 of 200 badges" in view.deciding
+    assert "Kestrelwick Badge Works's statement on the delivery: not met" in view.deciding  # beside the record's words (#416)
     # the answers carry the rules digest the agreement names, so the adjudicator's guard against old rules reads one
     assert adj._rules_digests([a["file"] for a in case["answers"].values()]) == {adj.rules_digest()}
-    # no person rules (#416): the adjudicator's own step checks the case and seals the ruling on Kestrel's own word,
+    # no person rules (#416): the adjudicator's own step checks the case and seals the ruling on Kestrelwick's own word,
     # then takes its stamp (a slow witness: later, in the background, #307) and sends it to both parties
     assert w["adj"].rule_decided() == [deal.deal_id]
     assert w["adj"].rule_decided() == []  # once only
@@ -377,8 +377,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert r["ruling"] and set(r["books"]) == {"buyer", "seller"}
     assert (r["value"], r["against"], r["decided_by"]) == ("not_met", "seller", k["record_id"])
     lines = flow.case_lines(flow.case_view(fresh, names), names)
-    assert ("Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its "
-            "record says 150 of 200 badges shipped). Against Kestrel Print. Either side may challenge it within 7 days. A "
+    assert ("Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its "
+            "record says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side may challenge it within 7 days. A "
             "challenge is recorded beside the ruling and never replaces it.") in [x.strip() for x in lines], lines
 
     # each side enters it in its own records and sends its book back; the entry check reads both
@@ -399,7 +399,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         w["maya"].notes(flow.RULING_ENTERED)[0]["statement"]["stamped_at"] or w["maya"].notes(flow.RULING_STAMPED)),
         "the ruling's witnessed time in Maya's records", adj.LATER_S + 30, detail=ruling_stamp_line)
     # both entries read time-stamped once the witness has taken each side's book: Maya's proof goes on a later round of
-    # her entering (flow.enter_rulings), Kestrel's with its agent's; as long as the demo waits for a stamp taken later
+    # her entering (flow.enter_rulings), Kestrelwick's with its agent's; as long as the demo waits for a stamp taken later
     read: list[str] = []
 
     def both_witnessed():
@@ -431,7 +431,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         if None not in nos:
             assert nos == list(range(nos[0], nos[0] + len(nos))), (party, nos)
 
-    # #411: RUNBOOK step 13 opens Maya's Kestrel receipt as a page once the ruling is in her records. The page draws the
+    # #411: RUNBOOK step 13 opens Maya's Kestrelwick receipt as a page once the ruling is in her records. The page draws the
     # seal for a final not-met ruling (Steven, 2026-11-27: "Didn't go as agreed"), in the browser: capsule-viewer's
     # script sets data-seal when it renders, so the page is read as Chrome draws it.
     import receipt
@@ -485,14 +485,14 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert b.seller_of(w["maya"])(deal.deal_id) == "kestrel"
     assert _fresh(w, deal.deal_id)["ruling"]["against"] == "seller"
 
-    # Kestrel's ruling line, from its own report and the stamp time its agent noted (#360): the remedy Maya's card shows
+    # Kestrelwick's ruling line, from its own report and the stamp time its agent noted (#360): the remedy Maya's card shows
     kestrel, ticks = w["agents"]["kestrel"].party, [None]
     entered = flow.rulings_entered(kestrel)
     assert list(entered) == [deal.deal_id]
     rep = kestrel.report(deal.deal_id)
-    # the delivered count from each side's own records, as the ruling lines name it (#457): Kestrel's sealed delivery
+    # the delivered count from each side's own records, as the ruling lines name it (#457): Kestrelwick's sealed delivery
     # record and the delivery record Maya kept
-    stated = flow.DeliveryRecord("150 of 200 badges", True)  # Kestrel's record states its delivery not met (#416)
+    stated = flow.DeliveryRecord("150 of 200 badges", True)  # Kestrelwick's record states its delivery not met (#416)
     assert flow.delivery_record(kestrel, deal.deal_id) == stated
     assert flow.delivery_record(w["maya"], deal.deal_id) == stated
     seller_line = screens.ruled_for_seller(rep.get("report", rep), entered[deal.deal_id],
@@ -500,7 +500,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert len(seller_line) == 1 and seller_line[0].startswith(
         "The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 "
         "badges shipped). ")
-    # a reopened Kestrel window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
+    # a reopened Kestrelwick window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
     earlier = "\n".join(w["agents"]["kestrel"].kept())
     for line in ("deal agreed: ", "paid: the buyer says it paid 1 sat",
                  "shipped to the buyer: 150 of 200 badges (your delivery record says so, and says the "
@@ -509,7 +509,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         assert line in earlier, earlier
     assert seller_line[0].endswith(screens.NO_REFUND)
 
-    # Kestrel's own card counts it once Kestrel stamps (on demand: no wait for the cadence), as its agent's
+    # Kestrelwick's own card counts it once Kestrelwick stamps (on demand: no wait for the cadence), as its agent's
     # republish(now=True) does; the tick is kept to say whether the witness had taken the stamp
     def kestrel_card():
         ticks[0] = try_tick(kestrel.stamp)  # a refusal is tried again next round, as the agent's republish does
@@ -520,7 +520,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         c, _, _ = flow.read_card(published["card"])
         # the dispute's count and the deal's outcome can come one checkpoint apart: wait for both
         return c if c["disputes"]["received"]["by_outcome"]["against"] and c["outcomes"]["did_not_hold"] else None
-    card = stamp_wait(kestrel_card, "Kestrel's card counting the ruling", adj.LATER_S, tick=lambda: ticks[0])
+    card = stamp_wait(kestrel_card, "Kestrelwick's card counting the ruling", adj.LATER_S, tick=lambda: ticks[0])
     assert card["outcomes"]["did_not_hold"] == 1 and flow.decided(card)["decided"] == {"against": 1, "of": 1}
     # the shared copy Maya fetches leaves out the deal entries; a /5 card counts a deal with no witnessed time (no
     # not_counted member), so its line never says one waits for a time-stamp
@@ -529,7 +529,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert "deals" not in shared["extensions"]["x-standard-history/v0"] and "not_counted" not in card
     assert "waiting for a time-stamp" not in screens.card_line(card)
 
-    # deal 2: Maya's own ruling makes Kestrel NO, and the card's count shows with it
+    # deal 2: Maya's own ruling makes Kestrelwick NO, and the card's count shows with it
     made = _assess(w, w["maya"])
     ev, a = made["kestrel"]
     assert a.verdict == "NO" and "adverse-adjudication" in a.reasons and "disputes-against" in a.reasons
@@ -547,20 +547,20 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         "Small orders only: a dispute about this seller was decided against them. Its card says: Disputes received from other parties, "
         "across all counted deals: 1 (1 ruled against them).")
 
-    # Alder is paid, delivers all 200, and Maya says she received it. The person answers the payment dialog late, after
+    # Aldermoss is paid, delivers all 200, and Maya says she received it. The person answers the payment dialog late, after
     # 185 s on the buyer's waits' clock (_buy): within its 10-minute wait (desktop_server.DIALOG_GIVE_UP_S) but longer than
     # any wait for the other side (flow.WAIT_S): nothing reaches the seller before the yes (evidencebook-skills#289), so the
     # deal still goes through.
     assert 185 > flow.WAIT_S
     # evidencebook#1114: capsulectl's card says "first time dealing with this seller" beside a rules escalation or a
-    # broken limit (deal_card.go, card.why.first_dealing). Maya never dealt with Alder, after her deal with Kestrel, so
-    # Alder's held-order card says it as Kestrel's did (RUNBOOK steps 6 and 14): her limit is exactly the week's total with
-    # this order (as step 14's 3,000 msat), so only the rules' own hold asks, and she picks Alder and answers Buy anyway.
+    # broken limit (deal_card.go, card.why.first_dealing). Maya never dealt with Aldermoss, after her deal with Kestrelwick, so
+    # Aldermoss's held-order card says it as Kestrelwick's did (RUNBOOK steps 6 and 14): her limit is exactly the week's total with
+    # this order (as step 14's 3,000 msat), so only the rules' own hold asks, and she picks Aldermoss and answers Buy anyway.
     # The seller publishers are different registrable domains (ard.publisher).
     import limits
     limit = made["kestrel"][1].price_msat + made["alder"][1].price_msat
     limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
-    deal2, shipped2 = _buy(w, "alder", made["alder"][1], answer_after=185, picked="Pick Alder Print Co.")
+    deal2, shipped2 = _buy(w, "alder", made["alder"][1], answer_after=185, picked="Pick Aldermoss Badge Works")
     assert "first time dealing with this seller" in w["last_question"].text.lower(), w["last_question"].text
     assert shipped2 == "200 of 200 badges"
     buyer.close_received(w["home"], w["maya"], deal2)
@@ -618,7 +618,7 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
         assert "Countersigned by the demo's countersigner at " in text and "not independent of them" in text
         # evidencebook-skills#560: Maya's own keep copy of the real deal carries the sealed seller name
         named = receipt.sealed_seller(json.loads(maya.bundle(deal2.deal_id).read_text()))
-        assert named.startswith("Alder Print Co."), named
+        assert named.startswith("Aldermoss Badge Works"), named
         # RUNBOOK step 16 opens Maya's receipt page after the upgrade: its file carries the countersigned copy and the
         # directory row that names the demo's countersigner, for the page's own check (evidencebook#1015; the stamp
         # itself is drawn by the page's script, which the hand run reads in a browser), and it still verifies.
@@ -633,7 +633,7 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
         env = cs.start(d, parties)  # a new port: the outsider below must reach this one (Codex, round 1)
         assert maya.countersigned(deal2.deal_id)["rung"] == "countersigned"
         # someone the countersigner does not admit is refused, and nothing is stored for them
-        outsider = pt.Party(w["home"], "sample-buyer-alder")  # the seed's buyer of Alder's sample deals
+        outsider = pt.Party(w["home"], "sample-buyer-alder")  # the seed's buyer of Aldermoss's sample deals
         outsider.core("profile", "update", "--profile", outsider.profile, "--countersign-directory", str(d / "directory.json"))
         deals = [x["deal_id"] for x in outsider.deals() if x.get("version") == "x-deal-v1"]
         assert deals
@@ -678,7 +678,7 @@ def test_a_declined_or_unanswered_payment_leaves_the_sellers_card_as_it_was(worl
     # the seller's deal list has every deal at once. Its card is dated to the minute and counts a deal agreed within
     # that minute only from the next one (#1023), so the first read waits until it counts every earlier test's deal
     deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")
-    before = stamp_wait(card_of_every_deal, f"Alder's card counting its {deals} deals", adj.LATER_S, step=5)
+    before = stamp_wait(card_of_every_deal, f"Aldermoss's card counting its {deals} deals", adj.LATER_S, step=5)
     a = _assess(w, w["maya"])["alder"][1]
     for how, answer in (("declined", "no"), ("no answer in time", None)):
         made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
@@ -712,7 +712,7 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
         got = card()
         return got if got[0] == len(seller.deals()) else None
     # settled first: a card counts a deal agreed in its own minute only from the next one (#1023)
-    before, entries = stamp_wait(every_deal, "Alder's card counting every earlier deal", adj.LATER_S, step=5)
+    before, entries = stamp_wait(every_deal, "Aldermoss's card counting every earlier deal", adj.LATER_S, step=5)
     a = _assess(w, w["maya"])["alder"][1]
     with _witness_unreachable(monkeypatch):
         _buy(w, "alder", a)
@@ -721,7 +721,7 @@ def test_a_deal_both_signed_counts_once_on_the_sellers_card_while_the_witness_is
             try_tick(seller.tick)  # a checkpoint that covers the deal; its delivery fails here
             got = card()
             return got if got[0] == before + 1 else None
-        _, offline = stamp_wait(counted, "Alder's card counting the new deal without the witness", 420, step=3)
+        _, offline = stamp_wait(counted, "Aldermoss's card counting the new deal without the witness", 420, step=3)
     (new,) = offline.keys() - entries.keys()
     assert offline[new].get("no_witness_time") is True, offline[new]
 
@@ -772,9 +772,9 @@ def test_a_seller_window_closed_at_pay_time_delivers_when_it_reopens(world):
 
 
 def test_a_silent_seller_is_read_from_the_records_it_signed_that_the_buyer_holds(world):
-    """A second buyer buys from Alder; Alder's agent stops before the adjudicator asks for its books. The buyer's answer
-    carries its own book and the copy it holds of Alder's, so the case still reads Alder's own signed delivery record
-    (u211 item 2: a silent side is ruled on only from records it signed), and the ruling reads Alder's book from the
+    """A second buyer buys from Aldermoss; Aldermoss's agent stops before the adjudicator asks for its books. The buyer's answer
+    carries its own book and the copy it holds of Aldermoss's, so the case still reads Aldermoss's own signed delivery record
+    (u211 item 2: a silent side is ruled on only from records it signed), and the ruling reads Aldermoss's book from the
     buyer's held copy."""
     import adjudicator as adj
     import buyer
@@ -794,8 +794,8 @@ def test_a_silent_seller_is_read_from_the_records_it_signed_that_the_buyer_holds
     case = _case(w, second, deal.deal_id, 1, seconds=60)
     view = flow.case_view(case, flow.case_names(case))
     assert set(view.answered) == {"buyer"}
-    assert "Alder Print Co.'s own signed delivery record: 200 of 200 badges" in view.deciding
-    # the adjudicator waits RULE_AFTER_S for the silent side, then checks on the one answer: no record Alder signed
+    assert "Aldermoss Badge Works's own signed delivery record: 200 of 200 badges" in view.deciding
+    # the adjudicator waits RULE_AFTER_S for the silent side, then checks on the one answer: no record Aldermoss signed
     # states the delivery not met, so the case needs a person and nothing is sealed (#416)
     assert w["adj"].rule_decided(now=time.time() + adj.RULE_AFTER_S) == []
     fresh = _fresh(w, deal.deal_id)
@@ -851,13 +851,13 @@ def test_a_checkpoint_the_witness_did_not_get_is_delivered_by_a_later_tick_after
 
     _real_schedule(monkeypatch)  # about the schedule: its polls wait for the real minute
     w = world
-    # Kestrel's agent ticks the same profile on its own cadence: closed for this test (as a closed window is), so the
+    # Kestrelwick's agent ticks the same profile on its own cadence: closed for this test (as a closed window is), so the
     # failed delivery is this test's and the recovery is the reopened window's, never the agent's; reopened after.
     agent = w["agents"]["kestrel"]
     agent.stop()
     for t in agent.threads:
         t.join(60)
-    assert not any(t.is_alive() for t in agent.threads), "Kestrel's agent did not stop"
+    assert not any(t.is_alive() for t in agent.threads), "Kestrelwick's agent did not stop"
     try:
         p = pt.Party(w["home"], "kestrel")
         p.note(flow.JOINED, {"operator": p.profile, "key_id": p.key_id})  # something new, so the next tick checkpoints
@@ -872,7 +872,7 @@ def test_a_checkpoint_the_witness_did_not_get_is_delivered_by_a_later_tick_after
         def delivered():
             ticks.append(try_tick(again.tick))
             return ticks[-1] if any(t.get("delivered") for t in ticks) and ticks[-1].get("pending") == [] else None
-        stamp_wait(delivered, f"Kestrel's checkpoint {failed.get('checkpoint')} after its failed delivery", 420, step=3,
+        stamp_wait(delivered, f"Kestrelwick's checkpoint {failed.get('checkpoint')} after its failed delivery", 420, step=3,
                    tick=lambda: ticks[-1] if ticks else None)
     finally:
         w["agents"]["kestrel"] = flow.SellerAgent(w["home"], "kestrel")
@@ -884,7 +884,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     (``guard check --pack --limits``, evidencebook#1816) as its rules checker, and capsulectl's ``deal check`` runs them on the payment, checked on
     her offer before it is sent. Over her limit, the order is held: one question that lists every reason, with
     capsulectl's card under it. Don't buy seals her no and cancels the unsent
-    offer, so Alder's book is as it was; Buy anyway seals her yes on the card she saw, and the order is sent and paid."""
+    offer, so Aldermoss's book is as it was; Buy anyway seals her yes on the card she saw, and the order is sent and paid."""
     import buyer
     import flow
     import limits
@@ -937,7 +937,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
 
     made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
-                              "Pay (test)", answer("yes", True), lambda *_: None, simulated=True, picked="Pick Alder Print Co.")
+                              "Pay (test)", answer("yes", True), lambda *_: None, simulated=True, picked="Pick Aldermoss Badge Works")
     assert made is not None
     # both answers, shown: capsulectl takes the labels with each (evidencebook#1569). This run's capsulectl-deal is built from
     # evidencebook main, which has the flag; asking the probe here would let a probe that always says no pass
@@ -977,7 +977,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert held is not None and "per_order" not in held.limits and held.limits["weekly"][0] == raised
     assert held.limits["weekly"][1] >= 2 * a.price_msat  # this order and at least the one paid above, kept
 
-    # reaching the limit is within it (Sherlock2 on #361: RUNBOOK step 14, Kestrel's 1,000 and Alder's 2,000 make exactly
+    # reaching the limit is within it (Sherlock2 on #361: RUNBOOK step 14, Kestrelwick's 1,000 and Aldermoss's 2,000 make exactly
     # a 3,000 msat week): with the limit set to this week's total with this order, earlier paid deals included, no limit
     # holds the order and capsulectl's card says it is within the limit (capsule-engine fails the window only when the
     # total is over it)
@@ -1010,7 +1010,7 @@ def test_the_held_questions_first_price_takes_the_unit_of_its_reasons(world, ove
     finder.attach(w["home"], new)
     a = _assess(w, new)["alder"][1]
     assert a.verdict == "GO"
-    under = a.price_msat * 3 // 4  # no whole sat for Alder's 2,000 msat: 1,500 msat
+    under = a.price_msat * 3 // 4  # no whole sat for Aldermoss's 2,000 msat: 1,500 msat
     assert under % 1000
     for period in limits.PERIODS:
         limit = under if period in over else a.price_msat * 10
@@ -1018,7 +1018,7 @@ def test_the_held_questions_first_price_takes_the_unit_of_its_reasons(world, ove
     asked = []
     assert buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
                               "Pay (test)", lambda q: asked.append(q) or "no", lambda *_: None, simulated=True,
-                              picked="Pick Alder Print Co.") is None
+                              picked="Pick Aldermoss Badge Works") is None
     dialog = asked[-1].text.split(screens.CARD_HEAD)[0]
     first = dialog.split("\n")[0]
     assert f" for {a.price_msat:,} msat" in first, first
@@ -1038,7 +1038,7 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     w = world
     w["agents"]["alder"].stop()  # an earlier test may have closed its window: open it again
     w["agents"]["alder"] = flow.SellerAgent(w["home"], "alder")
-    new = pt.Party(w["home"], "re-asking-buyer").create("person")  # no deal with Alder
+    new = pt.Party(w["home"], "re-asking-buyer").create("person")  # no deal with Aldermoss
     finder.attach(w["home"], new)
     a = _assess(w, new)["alder"][1]
     assert a.verdict == "GO"
@@ -1049,7 +1049,7 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     def ask(answer):
         return buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
                                   "Pay (test)", lambda q: asked.append(q) or answer, lambda *_: None, simulated=True,
-                                  picked="Pick Alder Print Co.")  # her own pick, as the RUNBOOK's
+                                  picked="Pick Aldermoss Badge Works")  # her own pick, as the RUNBOOK's
     first = "your rules ask for your OK on this. First time dealing with this seller."
     # the first ask, the re-ask after Don't buy, the re-ask after a timeout (no answer)
     for n, answer in enumerate(("no", None, "no"), 1):
@@ -1104,19 +1104,19 @@ def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the
     deal = types.SimpleNamespace(seller="alder", seller_key=signer)
     named = pages.received_card_page(w["maya"], ev.read, "alder", [deal])
     unnamed = pages.received_card_page(w["maya"], ev.read, "alder", [types.SimpleNamespace(seller="alder", seller_key="0" * 64)])
-    assert named != unnamed and "Alder Print Co." in named.read_text()  # the input names her; the other page does not
-    assert "Alder Print Co." not in re.search(r'id="history-input">(.*?)</script>', unnamed.read_text(), re.S).group(1)
+    assert named != unnamed and "Aldermoss Badge Works" in named.read_text()  # the input names her; the other page does not
+    assert "Aldermoss Badge Works" not in re.search(r'id="history-input">(.*?)</script>', unnamed.read_text(), re.S).group(1)
     text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", _drawn(named), flags=re.S))))
-    assert "Alder Print Co." in text and "Your private copy" not in text and "Copy made for you" in text
+    assert "Aldermoss Badge Works" in text and "Your private copy" not in text and "Copy made for you" in text
     # #813: with no deal, the name from the listing she fetched the card by, said to be that and not checked
-    assert ev.listing == ("Alder Print Co.", signer)
+    assert ev.listing == ("Aldermoss Badge Works", signer)
     listed = pages.received_card_page(w["maya"], ev.read, "alder", [], listing=ev.listing)
     heading = re.search(r'<h1 class="cvh-title">(.*?)</h1>', _drawn(listed), re.S).group(1)
-    assert html.unescape(re.sub(r"<[^>]+>", "", heading)) == "History · Alder Print Co. (name from its ARD listing, not checked)"
-    # another seller's valid card put where Alder's was fetched gets none of Alder's listing name
+    assert html.unescape(re.sub(r"<[^>]+>", "", heading)) == "History · Aldermoss Badge Works (name from its ARD listing, not checked)"
+    # another seller's valid card put where Aldermoss's was fetched gets none of Aldermoss's listing name
     ev.read.file.write_bytes((flow.stage_dir(w["home"]) / "cards" / "kestrel.json").read_bytes())
     swapped = pages.received_card_page(w["maya"], ev.read, "alder", [], listing=ev.listing)
-    assert "<title>History card</title>" in swapped.read_text() and "Alder Print Co." not in swapped.read_text()
+    assert "<title>History card</title>" in swapped.read_text() and "Aldermoss Badge Works" not in swapped.read_text()
 
 
 def test_a_checkpoint_comes_by_the_one_a_minute_schedule(world, monkeypatch):

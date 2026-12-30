@@ -81,7 +81,7 @@ DEAL = "deal-0123456789abcdef"
 
 
 def _offered(home: Path, owed) -> flow.SellerAgent:
-    """A Kestrel agent with one offer at its listed price waiting, whose delivery row owes ``owed``."""
+    """A Kestrelwick agent with one offer at its listed price waiting, whose delivery row owes ``owed``."""
     agent = flow.SellerAgent.__new__(flow.SellerAgent)
     agent.home, agent.name, agent.log = home, "kestrel", []
     agent.party = _Seller(home / "kestrel")

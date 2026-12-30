@@ -27,7 +27,7 @@ def acp_desk(desk, monkeypatch):  # noqa: F811
 def test_find_then_buy_places_a_simulated_acp_order_after_a_yes(acp_desk, monkeypatch):
     monkeypatch.setenv("ARD_APPROVAL", "none")
     shown = acp_desk.ard_acp_find("badges")
-    assert "Kestrel" in shown and "Alder" in shown and "$200.00" in shown and "simulated" in shown
+    assert "Kestrelwick" in shown and "Aldermoss" in shown and "$200.00" in shown and "simulated" in shown
     out = acp_desk.ard_acp_buy("kestrel", 2)
     assert "Ordered 2" in out and "matches this purchase" in out and "demo sellers" in out and "simulated" in out
     assert "ACP carries no signed approval" in out and "You approved this purchase here" in out
@@ -41,7 +41,7 @@ def test_the_dialog_shows_the_sellers_checked_terms(acp_desk, monkeypatch):
     acp_desk.ard_acp_find("badges")
     acp_desk.ard_acp_buy("kestrel", 1)
     (text,) = shown
-    assert "Kestrel" in text and "$200.00" in text and "signed terms (SHA-256" in text and "signature checks out" in text and "Kestrel Print (signing key" in text and "history_card/2" in text
+    assert "Kestrelwick" in text and "$200.00" in text and "signed terms (SHA-256" in text and "signature checks out" in text and "Kestrelwick Badge Works (signing key" in text and "history_card/2" in text
 
 
 def test_no_yes_completes_nothing(acp_desk, monkeypatch):
@@ -104,7 +104,7 @@ def test_order_status_before_a_purchase_says_none_and_a_closed_window_is_said(ac
 def test_a_closed_seller_is_left_out_of_the_search(acp_desk, monkeypatch):
     monkeypatch.setattr(acp_desk, "_window_running", lambda entry, strict=False: entry["id"] != "kestrel")
     out = acp_desk.ard_acp_find("badges")
-    assert "Kestrel Print: the seller's window is not running, so it is left out" in out and "Alder" in out
+    assert "Kestrelwick Badge Works: the seller's window is not running, so it is left out" in out and "Aldermoss" in out
     out = acp_desk.ard_acp_buy("kestrel", 1)  # #2648: the closed window is what is said, not a tool to call
     assert out.startswith("REFUSED:") and "window is not running" in out and "ard_" not in out
 

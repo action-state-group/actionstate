@@ -15,7 +15,7 @@ import receipt  # noqa: E402
 import screens  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = {"buyer": "Maya", "seller": "Kestrel Print"}
+NAMES = {"buyer": "Maya", "seller": "Kestrelwick Badge Works"}
 AT = "2026-11-30T12:00:00Z"
 ENTERED = "entered it; the entry is time-stamped by witness.example"
 PENDING = [{"party": "buyer", "state": "entered", "words": ENTERED, "ruling_witnessed_at": ""},
@@ -166,7 +166,7 @@ class SellerParty:
 def test_the_seller_activity_waits_for_a_stamp_before_it_reads_and_a_slow_one_never_hides_the_card(monkeypatch, fail):
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
     import threading
-    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", Path("/x")
     sel.party = SellerParty(fail)
     order = []
     monkeypatch.setattr(ds, "seller", lambda: sel)
@@ -186,7 +186,7 @@ def test_the_seller_activity_waits_for_the_rulings_stamp_to_arrive(monkeypatch):
     """Codex's round 1: a taken checkpoint does not bring the adjudicator's stamped ruling; the tool waits for it."""
     import threading
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
-    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", Path("/x")
     sel.party = SellerParty()
     reads = []
 
@@ -207,7 +207,7 @@ def test_the_seller_activity_waits_for_the_rulings_stamp_to_arrive(monkeypatch):
 
 
 def test_the_runbook_steps_8_to_11_never_tell_the_presenter_to_ask_again():
-    """The closed-Kestrel scenario's deadline wait (two minutes after the request) is its own demonstration, not
+    """The closed-Kestrelwick scenario's deadline wait (two minutes after the request) is its own demonstration, not
     recovery typing, so only the Runs 8 to 11 text is read."""
     text = (ROOT / "RUNBOOK.md").read_text()
     parts = [text[text.index("### Run 8."):text.index("### Run 12.")]]
@@ -232,7 +232,7 @@ def test_the_seller_tool_has_one_bound_for_the_checkpoint_and_the_rulings_stamp(
     assert ds.ENTRY_WAIT_S >= 60 > 46  # above the 46 s the witness took under load (#370)
     clock = SimpleNamespace(now=0.0)
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
-    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", Path("/x")
     sel.party = SellerParty()
     sel.party.wait_checkpoint = lambda seconds=0, say=None, witness=True, until=None: clock.__setattr__("now", clock.now + 30) or {}
     monkeypatch.setattr(ds, "time", SimpleNamespace(monotonic=lambda: clock.now,
@@ -252,7 +252,7 @@ def test_the_seller_activity_waits_for_a_ruling_that_arrived_to_be_entered(monke
     """evidencebook-skills#1127: the ruling file is here but the window's agent enters it a moment later."""
     import threading
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
-    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", Path("/x")
     sel.party = SellerParty()
     sel.party.name = "kestrel"
     reads = []
@@ -277,7 +277,7 @@ def test_the_activity_skips_the_stamp_wait_when_an_arrived_ruling_never_enters(m
     """The wait for entry and the checkpoint share one bound (#1127)."""
     import threading
     sel = flow.SellerAgent.__new__(flow.SellerAgent)
-    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", Path("/x")
     sel.party = SellerParty()
     sel.party.name = "kestrel"
     monkeypatch.setattr(flow.wire, "pending", lambda home, name, kind: [("deal-fedcba9876543210", Path("/x/r"))])

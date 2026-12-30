@@ -32,7 +32,7 @@ def test_the_card_page_waits_for_the_witness_then_draws_and_a_slow_witness_still
 
         def log(self, line):
             logged.append(line)
-    path = pages.card_page(Slow(tmp_path, report("withheld")), "Alder Print Co.", rail="simulated", seller=True)
+    path = pages.card_page(Slow(tmp_path, report("withheld")), "Aldermoss Badge Works", rail="simulated", seller=True)
     assert waits == [pt.STAMP_WAIT_S] and path.exists() and "slow" in logged[0]
 
 

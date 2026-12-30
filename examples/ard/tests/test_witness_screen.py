@@ -45,7 +45,7 @@ def _not_due(delivered=(), numbered=True, pending=()):
 
 
 def _run(home, numbered=True):
-    """A run's ticks as each party's book reports them, with a stamp cut inside ``deal agree`` (Kestrel's no. 20) and
+    """A run's ticks as each party's book reports them, with a stamp cut inside ``deal agree`` (Kestrelwick's no. 20) and
     one inside ``deal ruling`` (the adjudicator's no. 7), each delivered by a later tick."""
     st = lambda party, tick, kind: feeds.stamp(home, party, W, tick, kind, "1m")  # noqa: E731
     st("kestrel", _ticked(18, 100, [(100, 18)], numbered), "routine")
@@ -60,28 +60,28 @@ def _run(home, numbered=True):
 
 def test_stamps_cut_inside_agree_and_ruling_reach_the_screen_numbered_with_their_party(tmp_path):
     deals, routine = feeds.witness_screen(_run(tmp_path), label)
-    assert any(line.endswith("Kestrel Print's book sent hash no. 20; Action State's witness time-stamped it.")
+    assert any(line.endswith("Kestrelwick Badge Works's book sent hash no. 20; Action State's witness time-stamped it.")
                for line in deals)
     assert any(line.endswith("the adjudicator's book sent hash no. 7; Action State's witness time-stamped it.")
                for line in deals)
     assert any(line.endswith("the adjudicator's book sent hash no. 8; Action State's witness time-stamped it.")
                for line in deals)
     for line in deals:  # every line names whose book: none starts with the witness
-        assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+  (Kestrel Print|the adjudicator)'s book sent hash no\. \d+; "
+        assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+  (Kestrelwick Badge Works|the adjudicator)'s book sent hash no\. \d+; "
                             r"Action State's witness time-stamped it\.", line), line
-    # no number skipped: Kestrel's 18 to 21 and the adjudicator's 7 and 8 are all on the screen
+    # no number skipped: Kestrelwick's 18 to 21 and the adjudicator's 7 and 8 are all on the screen
     events = _run(tmp_path / "again")
     nos = {(h.party, h.no) for h in feeds.witness_hashes(events)}
     assert nos == {("kestrel", n) for n in (18, 19, 20, 21)} | {("adjudicator", 7), ("adjudicator", 8)}
-    last = feeds._clock(events[3]["at"])  # Kestrel's no. 21, from the same run the screen is drawn from
+    last = feeds._clock(events[3]["at"])  # Kestrelwick's no. 21, from the same run the screen is drawn from
     assert feeds.witness_screen(events, label)[1] == [
-        f"Kestrel Print's routine stamps, one a minute: Action State's witness time-stamped 3, the last no. 21 at {last}."]
+        f"Kestrelwick Badge Works's routine stamps, one a minute: Action State's witness time-stamped 3, the last no. 21 at {last}."]
 
 
 def test_a_capsulectl_that_does_not_number_what_it_delivers_names_the_deal_step(tmp_path):
     # capsulectl v0.1.1 names a delivered checkpoint only by its size: the demo never works its number out from sizes
     deals, _ = feeds.witness_screen(_run(tmp_path, numbered=False), label)
-    assert any(line.endswith("Kestrel Print's book sent a hash for this deal step; Action State's witness time-stamped it.")
+    assert any(line.endswith("Kestrelwick Badge Works's book sent a hash for this deal step; Action State's witness time-stamped it.")
                for line in deals)
     assert any(line.endswith("the adjudicator's book sent a hash for this deal step; Action State's witness time-stamped it.")
                for line in deals)
@@ -106,14 +106,14 @@ def test_a_stamp_still_waiting_never_reads_as_time_stamped(tmp_path):
     events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
     deals, _ = feeds.witness_screen(events, label)
     assert [_after_time(d) for d in deals] == [
-        "Alder Print Co.'s book sent hash no. 30; no time-stamp back from Action State's witness yet.",
-        "Alder Print Co.'s book has hash no. 31 waiting to send to Action State's witness."]
+        "Aldermoss Badge Works's book sent hash no. 30; no time-stamp back from Action State's witness yet.",
+        "Aldermoss Badge Works's book has hash no. 31 waiting to send to Action State's witness."]
     feeds.stamp(tmp_path, "alder", W, _not_due([(200, 30), (210, 31)]), "routine")
     events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
     deals, _ = feeds.witness_screen(events, label)
     assert [_after_time(d) for d in deals] == [
-        "Alder Print Co.'s book sent hash no. 30; Action State's witness time-stamped it.",
-        "Alder Print Co.'s book sent hash no. 31; Action State's witness time-stamped it."]
+        "Aldermoss Badge Works's book sent hash no. 30; Action State's witness time-stamped it.",
+        "Aldermoss Badge Works's book sent hash no. 31; Action State's witness time-stamped it."]
 
 
 def test_routine_stamps_fold_into_one_line_per_party_with_any_still_waiting(tmp_path):
@@ -126,10 +126,10 @@ def test_routine_stamps_fold_into_one_line_per_party_with_any_still_waiting(tmp_
     events = [json.loads(x) for x in feeds.path(tmp_path, "witness").read_text().splitlines()]
     deals, routine = feeds.witness_screen(events, label)
     assert deals == []
-    assert re.fullmatch(r"Alder Print Co\.'s routine stamps, one a minute: Action State's witness time-stamped 5, the "
+    assert re.fullmatch(r"Aldermoss Badge Works's routine stamps, one a minute: Action State's witness time-stamped 5, the "
                         r"last no\. 5 at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+\.", routine[0]), routine[0]
     # the cadence's interval as the party reports it, never a literal; the waiting ones counted, sent too
-    assert re.fullmatch(r"Kestrel Print's routine stamps, one every 5 minutes: Action State's witness time-stamped 1, "
+    assert re.fullmatch(r"Kestrelwick Badge Works's routine stamps, one every 5 minutes: Action State's witness time-stamped 1, "
                         r"the last no\. 1 at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+; 2 waiting \(no\. 2 to 3\)\.", routine[1]), routine[1]
     assert len(routine) == 2
     assert feeds._every("1m") == "one a minute" and feeds._every("") == "on the cadence"
@@ -146,7 +146,7 @@ def test_stamps_cut_again_while_the_witness_is_slow_fold_into_one_line_and_the_d
     deals, folded = feeds.witness_screen(events, label)
     assert len(deals) == 1 and "hash no. 20" in deals[0], deals  # the step's own stamp keeps its line
     assert len(folded) == 1
-    assert re.fullmatch(r"Kestrel Print's book, stamps cut again while Action State's witness was slow: 6 sent with no "
+    assert re.fullmatch(r"Kestrelwick Badge Works's book, stamps cut again while Action State's witness was slow: 6 sent with no "
                         r"time-stamp back yet \(no\. 60 to 65\); 37 waiting to send \(no\. 23 to 59\); 2 sent and "
                         r"time-stamped by Action State's witness \(the last, no\. 22, at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+\)\.", folded[0]), folded[0]
 
@@ -185,9 +185,9 @@ def test_watch_once_prints_the_folded_witness_screen(tmp_path):
     run = subprocess.run([sys.executable, str(HERE / "watch.py"), "witness", "--once", "--home", str(tmp_path)],
                          capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "ARD_HOME"})
     assert run.returncode == 0, run.stderr
-    assert "Kestrel Print's book sent hash no. 20; Action State's witness time-stamped it." in run.stdout
+    assert "Kestrelwick Badge Works's book sent hash no. 20; Action State's witness time-stamped it." in run.stdout
     assert run.stdout.count("routine stamps, one a minute:") == 1
-    assert run.stdout.rstrip().splitlines()[-1].startswith("Kestrel Print's routine stamps")
+    assert run.stdout.rstrip().splitlines()[-1].startswith("Kestrelwick Badge Works's routine stamps")
 
 
 class _Tty(io.StringIO):
@@ -203,9 +203,9 @@ def test_follow_keeps_deal_lines_and_writes_the_routine_line_over_in_place(tmp_p
     watch.witness(tmp_path, out)
     text = out.getvalue()
     assert text.count("\x1b[2A\x1b[J") == 2  # the routine line (two rows at 80 columns) written over twice, never piled up
-    assert text.count("Kestrel Print's book sent hash no. 20;") == 1  # each deal line once, kept in the scrollback
+    assert text.count("Kestrelwick Badge Works's book sent hash no. 20;") == 1  # each deal line once, kept in the scrollback
     shown = re.sub(r"[^\n]*\n[^\n]*\n\x1b\[2A\x1b\[J", "", text)  # what the terminal shows once each overwrite is applied
-    assert shown.count("routine stamps, one a minute:") == 1 and shown.rstrip().splitlines()[-2].startswith("Kestrel Print's routine")  # two rows at 80 columns
+    assert shown.count("routine stamps, one a minute:") == 1 and shown.rstrip().splitlines()[-2].startswith("Kestrelwick Badge Works's routine")  # two rows at 80 columns
 
 
 def test_follow_off_a_terminal_writes_the_routine_line_again_only_when_it_changes(tmp_path, monkeypatch):
@@ -217,7 +217,7 @@ def test_follow_off_a_terminal_writes_the_routine_line_again_only_when_it_change
 
 
 def test_follow_prints_two_stamps_whose_lines_read_the_same(tmp_path, monkeypatch):
-    # two stamps of Kestrel's, neither numbered (capsulectl v0.1.1), time-stamped in the same second: two lines
+    # two stamps of Kestrelwick's, neither numbered (capsulectl v0.1.1), time-stamped in the same second: two lines
     at = "2026-11-27T20:27:36+00:00"
     one = {"at": at, "party": "kestrel", "witness": W, "kind": "routine", "every": "1m", "cut": None,
            "delivered": [{"size": 131, "no": None}], "pending": []}
@@ -225,7 +225,7 @@ def test_follow_prints_two_stamps_whose_lines_read_the_same(tmp_path, monkeypatc
     monkeypatch.setattr(watch.feeds, "batches", lambda home, role, poll_s=0.5: iter([[one], [two]]))
     out = io.StringIO()
     watch.witness(tmp_path, out)
-    assert out.getvalue().count("Kestrel Print's book sent a hash for this deal step;") == 2
+    assert out.getvalue().count("Kestrelwick Badge Works's book sent a hash for this deal step;") == 2
 
 
 def _tty_width(monkeypatch, columns):
@@ -236,7 +236,7 @@ def _tty_width(monkeypatch, columns):
 def test_fit_wraps_at_word_boundaries_and_indents_under_the_clock(monkeypatch, columns):
     # #736: the terminal itself broke "The names" and "time-stamped it." mid-word
     _tty_width(monkeypatch, columns)
-    line = ("2026-11-25 20:27:36 CST  Kestrel Print's book sent hash no. 20; Action State's witness time-stamped it. And then some more "
+    line = ("2026-11-25 20:27:36 CST  Kestrelwick Badge Works's book sent hash no. 20; Action State's witness time-stamped it. And then some more "
             "words so that even 160 columns are not enough for this one line to hold all of them in one row of text.")
     rows = watch.fit(line, _Tty()).split("\n")
     assert len(rows) > 1 and all(len(r) <= min(columns, watch.WRAP_MAX) for r in rows)  # never past 80, resized or not

@@ -31,9 +31,9 @@ class Clock:
 def test_a_slow_witness_reads_as_the_witness_not_having_stamped_yet():
     clock, calls = Clock(), []
     with pytest.raises(pytest.fail.Exception) as e:
-        stamp_wait(lambda: calls.append(1), "Kestrel's card counting the ruling", 180, step=2, tick=lambda: SLOW,
+        stamp_wait(lambda: calls.append(1), "Kestrelwick's card counting the ruling", 180, step=2, tick=lambda: SLOW,
                    clock=clock, sleep=clock.sleep)
-    assert str(e.value) == ("Action State's witness had not stamped Kestrel's card counting the ruling within 180 s "
+    assert str(e.value) == ("Action State's witness had not stamped Kestrelwick's card counting the ruling within 180 s "
                             "(checkpoint 3: witness_timeout; 2 more not sent yet)")
     assert clock.now == 180 and len(calls) == 91  # tried every 2 s up to the bound, and once at it
 
@@ -41,9 +41,9 @@ def test_a_slow_witness_reads_as_the_witness_not_having_stamped_yet():
 def test_nothing_pending_does_not_read_as_a_slow_witness():
     clock = Clock()
     with pytest.raises(pytest.fail.Exception) as e:
-        stamp_wait(lambda: None, "Kestrel's card counting the ruling", 180, tick=lambda: TAKEN,
+        stamp_wait(lambda: None, "Kestrelwick's card counting the ruling", 180, tick=lambda: TAKEN,
                    detail=lambda: "The card read did_not_hold 0.", clock=clock, sleep=clock.sleep)
-    assert str(e.value) == ("Kestrel's card counting the ruling: not seen within 180 s; the last stamp left nothing "
+    assert str(e.value) == ("Kestrelwick's card counting the ruling: not seen within 180 s; the last stamp left nothing "
                             "pending at Action State's witness. The card read did_not_hold 0.")
     assert "had not stamped" not in str(e.value)
 

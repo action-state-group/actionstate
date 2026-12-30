@@ -391,8 +391,8 @@ def _named(said: set[str], key: str) -> int:
 
 def named_how(words: str, seller: str) -> int:
     """How ``words`` name ``seller`` and no other seller: 2 exactly (its label's first word), 1 by a close misspelling of
-    it, 0 not at all. Only a 1 or 2 is the person's own pick of it. Words naming two sellers ("choose between Alder and
-    Kestrel") or none ("the cheaper one") are 0."""
+    it, 0 not at all. Only a 1 or 2 is the person's own pick of it. Words naming two sellers ("choose between Aldermoss and
+    Kestrelwick") or none ("the cheaper one") are 0."""
     said = set(re.findall(r"[a-z0-9]+", words.lower()))
     mine = _named(said, seller)
     return mine if mine and not any(_named(said, k) for k in SELLERS if k != seller) else 0

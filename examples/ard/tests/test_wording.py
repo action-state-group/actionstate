@@ -77,7 +77,7 @@ def test_the_scan_catches_each_retired_phrasing(line):
     "The payment term is still open to dispute until Dec 9.",  # one deal's own line
     "Another part of the deal is still open to dispute, so this deal is too.",
     "11 deals, 0 didn't go as agreed, 1 not final yet",  # third-party card
-    "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open).",
+    "Kestrelwick Badge Works's card says: Disputes received from other parties, across all counted deals: 1 (1 still open).",
 ])
 def test_the_scan_allows_the_pages_own_open_and_a_deals_own_line(line):
     assert not any(rx.search(line) for _, rx in wording.RETIRED), line
@@ -141,20 +141,20 @@ def test_the_hosted_after_deal_line_in_the_docs_is_the_modules():
 
 
 @pytest.mark.parametrize("witnessed, line", [
-    (True, "Signed by the key Kestrel Print's ARD listing names, and time-stamped by Action State's witness. The name is the "
+    (True, "Signed by the key Kestrelwick Badge Works's ARD listing names, and time-stamped by Action State's witness. The name is the "
            "listing's, not checked. These are the seller's own counts."),
-    (False, "Signed by the key Kestrel Print's ARD listing names. The name is the listing's, not checked. These are the "
+    (False, "Signed by the key Kestrelwick Badge Works's ARD listing names. The name is the listing's, not checked. These are the "
             "seller's own counts.")])
 def test_before_any_deal_the_signed_line_claims_the_listings_key_not_the_name(witnessed, line):
     """Sherlock2's words (PR 968)."""
-    assert screens.signed_line("Kestrel Print", "kestrel", witnessed, counted=True, listed=True) == line
-    assert "ARD listing" not in screens.signed_line("Kestrel Print", "kestrel", witnessed, counted=True)
+    assert screens.signed_line("Kestrelwick Badge Works", "kestrel", witnessed, counted=True, listed=True) == line
+    assert "ARD listing" not in screens.signed_line("Kestrelwick Badge Works", "kestrel", witnessed, counted=True)
 
 
 @pytest.mark.parametrize("deals, who", [
-    ([], "the key Kestrel Print's ARD listing names"),
-    ([SimpleNamespace(seller="kestrel", seller_key="other")], "the key Kestrel Print's ARD listing names"),
-    ([SimpleNamespace(seller="kestrel", seller_key="k")], "Kestrel Print")],
+    ([], "the key Kestrelwick Badge Works's ARD listing names"),
+    ([SimpleNamespace(seller="kestrel", seller_key="other")], "the key Kestrelwick Badge Works's ARD listing names"),
+    ([SimpleNamespace(seller="kestrel", seller_key="k")], "Kestrelwick Badge Works")],
     ids=["no deal", "a deal under another key", "a deal under this key"])
 def test_the_card_check_line_names_the_seller_as_signer_only_after_a_deal(monkeypatch, tmp_path, deals, who):
     """Sherlock2's words (PR 968)."""
@@ -162,7 +162,7 @@ def test_the_card_check_line_names_the_seller_as_signer_only_after_a_deal(monkey
                          verdict="VALID", witness_status="pass", file=tmp_path / "c.json")
     monkeypatch.setattr(flow, "fetch_card", lambda home, m, seller, key: read)
     maya = SimpleNamespace(name="maya", note=lambda *a, **k: {"record_id": "r"})
-    entry = {"id": "kestrel", "name": "Kestrel Print", "commitment": {"key_id": "k"}}
+    entry = {"id": "kestrel", "name": "Kestrelwick Badge Works", "commitment": {"key_id": "k"}}
     ev = buyer.gather(tmp_path, maya, entry, deals)
     assert screens.check_lines(ev)[0] == (f"✓ History card: signed by {who}, and it checks out, as of "
                                           f"{screens.local_time(read.anchor_time, date=True)}")

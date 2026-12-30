@@ -48,10 +48,10 @@ def maya(tmp_path, monkeypatch):
 
 
 def test_it_countersigns_her_latest_deal_with_that_seller_and_says_the_receipts_line(maya, tmp_path):
-    out = ds.ard_countersign("Alder")
+    out = ds.ard_countersign("Aldermoss")
     assert maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
     assert maya.looked == [cs.default_dir(tmp_path)]
-    assert out.strip() == "Your deal aaaa3333 with Alder Print Co.: " + receipt.countersign_line(STAMP, receipt.YOU)
+    assert out.strip() == "Your deal aaaa3333 with Aldermoss Badge Works: " + receipt.countersign_line(STAMP, receipt.YOU)
 
 
 def test_a_deal_prefix_picks_that_deal(maya):
@@ -59,8 +59,8 @@ def test_a_deal_prefix_picks_that_deal(maya):
     assert maya.asked[0][0] == "deal-aaaa1111aaaa1111"
 
 
-@pytest.mark.parametrize("deal,words", [("cccc", "no deal with Alder Print Co. matches"),
-                                        ("aaaa", "more than one deal with Alder Print Co. matches")])
+@pytest.mark.parametrize("deal,words", [("cccc", "no deal with Aldermoss Badge Works matches"),
+                                        ("aaaa", "more than one deal with Aldermoss Badge Works matches")])
 def test_a_prefix_that_names_no_deal_or_two_is_refused(maya, deal, words):
     out = ds.ard_countersign("alder", deal=deal)
     assert words in out and maya.asked == []
@@ -101,7 +101,7 @@ def test_the_terminal_run_countersigns_deal_2_and_says_the_receipts_line(tmp_pat
     s = _script(tmp_path)
     s.countersign(_deal("aaaa3333aaaa3333"))
     assert s.maya.asked == [("deal-aaaa3333aaaa3333", SERVICE)]
-    assert capsys.readouterr().out.strip() == ("Maya's deal aaaa3333 with Alder Print Co.: "
+    assert capsys.readouterr().out.strip() == ("Maya's deal aaaa3333 with Aldermoss Badge Works: "
                                                + receipt.countersign_line(STAMP, "Maya"))
     assert f"""Maya's receipt says: "{STAMP['covers']}""""" in receipt.countersign_line(STAMP, "Maya")
 

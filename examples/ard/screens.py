@@ -195,7 +195,7 @@ def plural(n: int, one: str, many: str = "") -> str:
 
 
 def stop(name: str) -> str:
-    """``name`` ending a sentence: a name that already ends in a period ("Alder Print Co.") gets no second one
+    """``name`` ending a sentence: a name that already ends in a period ("Acme Print Co.") gets no second one
     (evidencebook-skills#362)."""
     return name if name.endswith(".") else name + "."
 

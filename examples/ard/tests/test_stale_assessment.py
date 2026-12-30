@@ -39,7 +39,7 @@ def assessed(session, monkeypatch):  # noqa: F811
 
 @pytest.fixture
 def scenario_b(assessed, monkeypatch):
-    """The same, with the deal with Kestrel agreed at 900 msat, paid by :func:`desktop_server._pay_b`."""
+    """The same, with the deal with Kestrelwick agreed at 900 msat, paid by :func:`desktop_server._pay_b`."""
     s, now, sent = assessed
     agreed = types.SimpleNamespace(kind="agree", mine=False, deal_id="deal-1")
     monkeypatch.setattr(ds, "SCENARIO", "b")
@@ -66,8 +66,8 @@ def test_a_seller_still_good_at_buy_is_paid(assessed):
     assert sent == ["kestrel"] and now["prices"] == [1000]
 
 
-@pytest.mark.parametrize("adverse, said", [(True, "A ruling against Kestrel Print reached my records"),
-                                           (False, "no longer say Good to buy for Kestrel Print")])
+@pytest.mark.parametrize("adverse, said", [(True, "A ruling against Kestrelwick Badge Works reached my records"),
+                                           (False, "no longer say Good to buy for Kestrelwick Badge Works")])
 def test_a_seller_no_longer_good_at_buy_is_not_paid_and_is_dropped(assessed, adverse, said):
     s, now, sent = assessed
     now.update(verdict="NO-GO", adverse=adverse)
@@ -83,7 +83,7 @@ def test_records_that_cannot_be_read_at_buy_pay_nothing_and_leave_no_go(assessed
         raise ds.pt.Refused("capsulectl: no")
     monkeypatch.setattr(s.maya, "wait_checkpoint", lambda *a, **k: refuse(), raising=False)
     out = ds.ard_pick("kestrel")
-    assert "I could not check my records on Kestrel Print again" in out and sent == [], out
+    assert "I could not check my records on Kestrelwick Badge Works again" in out and sent == [], out
     assert "kestrel" not in s.assessed and "kestrel" not in s.picked
     assert ds.ard_pick("kestrel").startswith("REFUSED") and sent == []
 
@@ -95,7 +95,7 @@ def test_in_scenario_b_the_agreed_price_is_assessed_at_buy(scenario_b):
     assert "nothing was paid" in out and sent == [] and now["prices"] == [900], out
     now["verdict"] = "GO"
     ds.ard_pay("kestrel")
-    assert sent == ["Kestrel Print"]
+    assert sent == ["Kestrelwick Badge Works"]
 
 
 def test_a_reassessment_that_fails_leaves_no_go_to_pick(s, monkeypatch):  # noqa: F811

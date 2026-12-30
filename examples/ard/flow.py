@@ -308,7 +308,7 @@ class SellerAgent:
     activity: Path | None = None
 
     def delivery(self, deal_id: str = "") -> dict:
-        """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
+        """What this seller's delivery record says and states: the cast's story on the local run (Kestrelwick's short delivery and
         its dispute, RUNBOOK.md Run 6); in full, stating nothing of its own on the delivered row, for a hosted seller, whose
         guest cannot dispute (cast.FULL_SHIP). In scenario B, what the deal agreed to sell (cast.SHIPS_B_PRODUCT)."""
         if self.hosted and SCENARIO != "b" and not self.disputable(deal_id):  # scenario B ships what was agreed (#1820)
@@ -661,7 +661,7 @@ class SellerAgent:
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "act", act)
         # The seller says the payment row met now that the payment's rail record is in its book (the received leg above,
         # evidencebook-skills#573, Sherlock2: "only when the rail record of that payment exists"); a seller whose delivery
-        # record states its own row (Kestrel) says only the payment here, so the delivery row keeps the one statement.
+        # record states its own row (Kestrelwick) says only the payment here, so the delivery row keeps the one statement.
         # The statement follows the delivery record as sealed, not this build's settings: a hosted seller restored from a book whose
         # record an earlier build sealed short (before #693) keeps saying what that record says.
         body = _record_body(Path(act))
@@ -1087,7 +1087,7 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
 
 
 def buyer_words(observed: str) -> str:
-    """A delivery record's token in words. Scenario B's tokens carry more than a count (Sparrow's battery), so each is
+    """A delivery record's token in words. Scenario B's tokens carry more than a count (Marlowick's battery), so each is
     read as its cast says it (cast.SHIPS_B); every other one as buyer.shipped reads it."""
     import buyer
     if SCENARIO == "b":

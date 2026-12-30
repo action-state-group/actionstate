@@ -190,12 +190,12 @@ def test_the_window_ships_each_order_once_and_the_endpoint_then_shows_the_delive
     monkeypatch.setenv("ARD_APPROVAL", "none")
     desk.ard_ucp_find("badges")
     assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
-    assert "Kestrel Print has not marked order ord_" in desk.ard_ucp_order("kestrel")
+    assert "Kestrelwick Badge Works has not marked order ord_" in desk.ard_ucp_order("kestrel")
     agent = types.SimpleNamespace(home=tmp_path, name="kestrel")
     desk._ucp_order_lines(agent)  # the seller's window tells its owner and ships
     assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1
     out = desk.ard_ucp_order("kestrel")
-    assert "Kestrel Print marked order ord_" in out and "as delivered. The delivery is simulated: nothing was shipped." in out
+    assert "Kestrelwick Badge Works marked order ord_" in out and "as delivered. The delivery is simulated: nothing was shipped." in out
     assert "still match this purchase" in out and "simulated" in out
     desk._ucp_order_lines(agent)
     assert len(checkout.read_deliveries(checkout.deliveries_path(tmp_path, "kestrel"))) == 1  # shipped once
@@ -212,7 +212,7 @@ def test_a_closed_window_is_not_a_mismatch_the_check_could_not_be_made(desk, mon
     assert "Ordered 2" in desk.ard_ucp_buy("kestrel", 2)
     monkeypatch.setattr(desk, "_window_running", lambda entry, strict=False: False)
     out = desk.ard_ucp_order("kestrel")
-    assert "could not be checked just now (its window is not running)" in out and "Try again when Kestrel Print's window is open" in out
+    assert "could not be checked just now (its window is not running)" in out and "Try again when Kestrelwick Badge Works's window is open" in out
     assert "does NOT match" not in out
 
 

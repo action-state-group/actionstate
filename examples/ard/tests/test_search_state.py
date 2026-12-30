@@ -67,7 +67,7 @@ CARD = {"derivation": "standard_history/3",
 
 
 def _entry(key, price=1000):
-    return {"id": key, "name": key.title(), "commitment": {"key_id": f"k-{key}"}, "offer": {"price_msat": price}}
+    return {"id": key, "name": {"alder": "Aldermoss", "kestrel": "Kestrelwick"}.get(key, key.title()), "commitment": {"key_id": f"k-{key}"}, "offer": {"price_msat": price}}
 
 
 def _assessment(verdict="GO"):
@@ -157,19 +157,19 @@ def _search(s, *keys):
 
 
 def test_a_new_search_clears_the_assessments_and_evidence_with_the_entries_it_replaces(s):
-    """Both sellers were assessed under the first search; the second finds only Kestrel: Alder cannot be picked."""
+    """Both sellers were assessed under the first search; the second finds only Kestrelwick: Aldermoss cannot be picked."""
     _search(s, "kestrel")
     assert [e["id"] for e in s.entries] == ["kestrel"] and s.ask == "a new ask"
     assert s.assessed == {} and s.evidence == {} and s.picked == {}
     out = ds.ard_pick("alder")
     assert out.startswith("REFUSED") and screens.NOT_ASSESSED in out and screens.REOPENED not in out, out
-    out = ds.ard_pick("kestrel")  # Kestrel was found again, but the new search never assessed it
+    out = ds.ard_pick("kestrel")  # Kestrelwick was found again, but the new search never assessed it
     assert out.startswith("REFUSED") and screens.NOT_ASSESSED in out, out
     assert s.maya.notes_made == [] and s.picked == {}
 
 
 def test_a_seller_whose_card_fails_to_verify_on_reassessment_cannot_be_picked(s, monkeypatch):
-    """Both sellers answer the second search, but Alder's card does not check out when Maya's agent looks again: its
+    """Both sellers answer the second search, but Aldermoss's card does not check out when Maya's agent looks again: its
     assessment from the first search must not carry over."""
     _search(s, "alder", "kestrel")
     assert s.assessed == {} and s.evidence == {}
@@ -178,11 +178,11 @@ def test_a_seller_whose_card_fails_to_verify_on_reassessment_cannot_be_picked(s,
     history = ds.ard_show_history()
     assert "REFUSED" not in history and "History card:" in history, history  # the tool itself ran through
     out = ds.ard_assess()
-    assert "Alder" in out and "not assessed: no checked History card" in out, out
+    assert "Aldermoss" in out and "not assessed: no checked History card" in out, out
     assert set(s.assessed) == {"kestrel"}
     refused = ds.ard_pick("alder")
     assert refused.startswith("REFUSED") and screens.NOT_ASSESSED in refused and s.picked == {}, refused
-    assert "Going with Kestrel" in ds.ard_pick("kestrel") and set(s.picked) == {"kestrel"}
+    assert "Going with Kestrelwick" in ds.ard_pick("kestrel") and set(s.picked) == {"kestrel"}
 
 
 # -- one controlled interleaving per write: an old call is held at its slow step, a new search runs, the old call is released
@@ -214,21 +214,21 @@ def test_an_assess_from_the_earlier_search_adds_and_restores_no_assessment(s, mo
     monkeypatch.setattr(buyer, "assess", assess)
     th, out = _in_thread(ds.ard_assess)
     assert held.arrived.wait(10)
-    _search(s, "kestrel")  # the new search drops Alder; the old call is still assessing it
+    _search(s, "kestrel")  # the new search drops Aldermoss; the old call is still assessing it
     new = _assessment("NO")
     s.evidence["kestrel"] = buyer.Evidence("kestrel", card={"outcomes": {}})
-    s.assessed["kestrel"] = new  # the new search's own assessment of Kestrel
+    s.assessed["kestrel"] = new  # the new search's own assessment of Kestrelwick
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
-    assert s.assessed == {"kestrel": new}  # Alder was not restored and Kestrel's was not replaced
+    assert s.assessed == {"kestrel": new}  # Aldermoss was not restored and Kestrelwick's was not replaced
     assert ds.ard_pick("alder").startswith("REFUSED")
 
 
 def test_a_pick_from_the_earlier_search_sets_no_pick(s, monkeypatch):
     held = Held()
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: held.wait())  # returns None once released
-    th, out = _in_thread(ds.ard_pick, "kestrel", "Pick Kestrel Print.")
+    th, out = _in_thread(ds.ard_pick, "kestrel", "Pick Kestrelwick Badge Works.")
     assert held.arrived.wait(10)
     _search(s, "alder", "kestrel")
     held.go.set()
@@ -237,7 +237,7 @@ def test_a_pick_from_the_earlier_search_sets_no_pick(s, monkeypatch):
     assert s.picked == {}
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     again = ds.ard_pay("kestrel")  # nothing to pay: the pick belonged to the old search
-    assert again.startswith("REFUSED") and "No pick of Kestrel Print can be paid now" in again, again
+    assert again.startswith("REFUSED") and "No pick of Kestrelwick Badge Works can be paid now" in again, again
 
 
 def test_a_pick_from_the_earlier_search_deletes_no_pick_of_the_new_one(s, monkeypatch):
@@ -245,17 +245,17 @@ def test_a_pick_from_the_earlier_search_deletes_no_pick_of_the_new_one(s, monkey
 
     def hosted_problem(*a):
         held.wait()
-        return "Kestrel's allowance is used up"  # the old pick's seller refuses: the old call pops its own pick
+        return "Kestrelwick's allowance is used up"  # the old pick's seller refuses: the old call pops its own pick
     monkeypatch.setattr(buyer, "hosted_problem", hosted_problem)
     th, out = _in_thread(ds.ard_pick, "kestrel")
     assert held.arrived.wait(10)
     _search(s, "alder", "kestrel")
-    s.assessed["kestrel"] = _assessment()  # the new search assessed Kestrel and Maya picked it again, in her words
-    s.picked["kestrel"] = "Pick Kestrel Print."
+    s.assessed["kestrel"] = _assessment()  # the new search assessed Kestrelwick and Maya picked it again, in her words
+    s.picked["kestrel"] = "Pick Kestrelwick Badge Works."
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
-    assert s.picked == {"kestrel": "Pick Kestrel Print."}  # the old call's pop did not delete the new pick
+    assert s.picked == {"kestrel": "Pick Kestrelwick Badge Works."}  # the old call's pop did not delete the new pick
 
 
 def test_an_older_search_cannot_overwrite_a_newer_one(s, monkeypatch):
@@ -337,13 +337,13 @@ def test_a_payment_whose_pick_was_dropped_while_it_waited_pays_nothing(s, monkey
     try:
         th, out = _in_thread(ds.ard_pay, "kestrel")
         assert s.pay_lock.reached.wait(10)
-        monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "Kestrel's allowance is used up")
-        assert "REFUSED: Kestrel's allowance is used up" in _pick(monkeypatch, "kestrel")  # drops the pick
+        monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "Kestrelwick's allowance is used up")
+        assert "REFUSED: Kestrelwick's allowance is used up" in _pick(monkeypatch, "kestrel")  # drops the pick
         monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)  # and the seller is back
     finally:
         s.pay_lock.release()
     th.join(10)
-    assert not th.is_alive() and "No pick of Kestrel Print can be paid now" in out[0] and sent == [], out
+    assert not th.is_alive() and "No pick of Kestrelwick Badge Works can be paid now" in out[0] and sent == [], out
 
 
 def test_her_dont_buy_after_a_new_search_is_still_told_as_her_answer(s, monkeypatch):
@@ -368,7 +368,7 @@ def test_her_dont_buy_after_a_new_search_is_still_told_as_her_answer(s, monkeypa
 
 
 def test_a_card_that_stops_checking_out_in_the_same_search_drops_its_assessment_and_pick(s, monkeypatch):
-    """Maya's agent shows the history again before a second order, and Alder's card no longer verifies: the GO and the
+    """Maya's agent shows the history again before a second order, and Aldermoss's card no longer verifies: the GO and the
     pick it had from the same search stand for nothing."""
     _pick(monkeypatch, "alder")
     assert set(s.picked) == {"alder"}
@@ -379,7 +379,7 @@ def test_a_card_that_stops_checking_out_in_the_same_search_drops_its_assessment_
     assert "not assessed: no checked History card" in out, out
     assert set(s.assessed) == {"kestrel"} and s.picked == {}
     assert screens.NOT_ASSESSED in _pick(monkeypatch, "alder")
-    assert "No pick of Alder Print Co. can be paid now" in ds.ard_pay("alder")
+    assert "No pick of Aldermoss Badge Works can be paid now" in ds.ard_pay("alder")
 
 
 def test_an_assess_that_read_a_card_since_replaced_does_not_restore_its_assessment(s, monkeypatch):
@@ -397,8 +397,8 @@ def test_an_assess_that_read_a_card_since_replaced_does_not_restore_its_assessme
     assert held.arrived.wait(10)
     monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=None if e["id"] == "alder"
                                                                                else dict(CARD)))
-    ds.ard_show_history()  # Alder's card no longer checks out
-    assert "not assessed" in ds.ard_assess()  # drops Alder's GO from the search
+    ds.ard_show_history()  # Aldermoss's card no longer checks out
+    assert "not assessed" in ds.ard_assess()  # drops Aldermoss's GO from the search
     assert "alder" not in s.assessed
     held.go.set()
     th.join(10)
@@ -411,7 +411,7 @@ def test_a_pick_that_cited_an_assessment_since_replaced_sets_no_pick(s, monkeypa
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: held.wait())
     th, out = _in_thread(ds.ard_pick, "kestrel")
     assert held.arrived.wait(10)
-    s.assessed["kestrel"] = _assessment("NO")  # same search: Kestrel reassessed since
+    s.assessed["kestrel"] = _assessment("NO")  # same search: Kestrelwick reassessed since
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
@@ -431,7 +431,7 @@ def test_a_payment_queued_on_an_assessment_since_replaced_pays_nothing(s, monkey
     finally:
         s.pay_lock.release()
     th.join(10)
-    assert not th.is_alive() and "No pick of Kestrel Print can be paid now" in out[0] and sent == [], out
+    assert not th.is_alive() and "No pick of Kestrelwick Badge Works can be paid now" in out[0] and sent == [], out
 
 
 def test_a_yes_after_the_assessment_and_pick_were_cleared_in_the_same_search_sends_nothing(s, monkeypatch):
@@ -454,14 +454,14 @@ def test_a_yes_after_the_assessment_and_pick_were_cleared_in_the_same_search_sen
 
 
 def test_an_assess_that_read_a_failed_card_since_replaced_deletes_nothing(s, monkeypatch):
-    """The failed reading is old: Alder's card was fetched again and assessed GO and picked since; the old call's
-    deletion of Alder's assessment and pick must not run."""
+    """The failed reading is old: Aldermoss's card was fetched again and assessed GO and picked since; the old call's
+    deletion of Aldermoss's assessment and pick must not run."""
     held, old_ev = Held(), s.evidence["alder"]
     s.evidence["alder"] = buyer.Evidence("alder", card=None)  # the card this assess call reads: failed
     import builtins
     orig_print = print
 
-    def gated(*a, **kw):  # hold the call at Alder's not-assessed line, which is printed before the deletion
+    def gated(*a, **kw):  # hold the call at Aldermoss's not-assessed line, which is printed before the deletion
         if a and "not assessed: no checked History card" in str(a[0]):
             held.wait()
         return orig_print(*a, **kw)
@@ -470,11 +470,11 @@ def test_an_assess_that_read_a_failed_card_since_replaced_deletes_nothing(s, mon
     assert held.arrived.wait(10)
     s.evidence["alder"] = old_ev  # the card is fetched again, assessed and picked
     s.assessed["alder"] = _assessment()
-    s.picked["alder"] = "Pick Alder Print Co."
+    s.picked["alder"] = "Pick Aldermoss Badge Works"
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
-    assert "alder" in s.assessed and s.picked == {"alder": "Pick Alder Print Co."}
+    assert "alder" in s.assessed and s.picked == {"alder": "Pick Aldermoss Badge Works"}
 
 
 def test_a_late_hosted_refusal_deletes_no_newer_pick(s, monkeypatch):
@@ -484,21 +484,21 @@ def test_a_late_hosted_refusal_deletes_no_newer_pick(s, monkeypatch):
 
     def hosted_problem(*a):
         held.wait()
-        return "Kestrel's allowance is used up"
+        return "Kestrelwick's allowance is used up"
     monkeypatch.setattr(buyer, "hosted_problem", hosted_problem)
     th, out = _in_thread(ds.ard_pick, "kestrel")
     assert held.arrived.wait(10)
     newer = _assessment()
     s.assessed["kestrel"] = newer
-    s.picked["kestrel"] = "Pick Kestrel Print."
+    s.picked["kestrel"] = "Pick Kestrelwick Badge Works."
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
-    assert s.picked == {"kestrel": "Pick Kestrel Print."}
+    assert s.picked == {"kestrel": "Pick Kestrelwick Badge Works."}
 
 
 def _gather_gated(held):
-    """gather: the first call for Alder is held; later calls return a card that fails to check out."""
+    """gather: the first call for Aldermoss is held; later calls return a card that fails to check out."""
     calls = []
 
     def gather(home, maya, e, deals=()):
@@ -518,14 +518,14 @@ def test_an_older_show_history_does_not_overwrite_a_newer_one_and_a_replaced_car
     _pick(monkeypatch, "alder")
     th, out = _in_thread(ds.ard_show_history)
     assert held.arrived.wait(10)
-    ds.ard_show_history()  # the newer call: Alder's card fails, its GO and pick are dropped with the replaced card
+    ds.ard_show_history()  # the newer call: Aldermoss's card fails, its GO and pick are dropped with the replaced card
     newer = s.evidence["alder"]
     assert newer.card is None and "alder" not in s.assessed and "alder" not in s.picked
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
     assert s.evidence["alder"] is newer  # the older call's good card did not come back
-    assert "No pick of Alder Print Co. can be paid now" in ds.ard_pay("alder")
+    assert "No pick of Aldermoss Badge Works can be paid now" in ds.ard_pay("alder")
 
 
 def test_a_late_assessment_does_not_overwrite_a_newer_one_and_its_pick_does_not_pay(s, monkeypatch):
@@ -542,7 +542,7 @@ def test_a_late_assessment_does_not_overwrite_a_newer_one_and_its_pick_does_not_
     monkeypatch.setattr(buyer, "assess", assess)
     th, out = _in_thread(ds.ard_assess)
     assert held.arrived.wait(10)
-    ds.ard_assess()  # the newer call: Alder is NO
+    ds.ard_assess()  # the newer call: Aldermoss is NO
     assert s.assessed["alder"].verdict == "NO"
     held.go.set()
     th.join(10)
@@ -560,11 +560,11 @@ def test_a_late_agent_pick_does_not_overwrite_a_newer_pick_in_her_words(s, monke
     monkeypatch.setattr(buyer, "hosted_problem", hosted_problem)
     th, out = _in_thread(ds.ard_pick, "kestrel", "")  # the agent's pick, held at its hosted check
     assert held.arrived.wait(10)
-    assert "Going with Kestrel" in ds.ard_pick("kestrel", "Pick Kestrel Print.")  # her own pick, completed meanwhile
+    assert "Going with Kestrelwick" in ds.ard_pick("kestrel", "Pick Kestrelwick Badge Works.")  # her own pick, completed meanwhile
     held.go.set()
     th.join(10)
     assert not th.is_alive() and screens.SEARCH_CHANGED in out[0], out
-    assert s.picked == {"kestrel": "Pick Kestrel Print."}  # her words stand; the agent's empty pick did not replace them
+    assert s.picked == {"kestrel": "Pick Kestrelwick Badge Works."}  # her words stand; the agent's empty pick did not replace them
 
 
 def test_an_assessment_replaced_by_an_equal_one_still_refuses_the_payment_yes(s, monkeypatch):
@@ -606,25 +606,25 @@ def test_the_old_yes_after_a_revoked_and_remade_pick_pays_on_the_live_pick(s, mo
     real_seal = buyer.seal_pick
     seals = []
     monkeypatch.setattr(buyer, "seal_pick", lambda *a: seals.append(real_seal(*a)) or seals[-1])
-    _pick(monkeypatch, "kestrel", "Pick Kestrel Print.")
+    _pick(monkeypatch, "kestrel", "Pick Kestrelwick Badge Works.")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     s.picked.pop("kestrel")  # revoked while she looks at the dialog
-    _pick(monkeypatch, "kestrel", "Pick Kestrel Print.")  # the same assessment, the same words, sealed again
+    _pick(monkeypatch, "kestrel", "Pick Kestrelwick Badge Works.")  # the same assessment, the same words, sealed again
     assert len(seals) == 2 and seals[0] != seals[1]
     held.go.set()
     th.join(10)
     assert not th.is_alive() and "the payment started" in out[0] and screens.SEARCH_CHANGED not in out[0], out
     (chosen, words), = paid
-    assert chosen is s.assessed["kestrel"] and words == s.picked["kestrel"] == "Pick Kestrel Print."
+    assert chosen is s.assessed["kestrel"] and words == s.picked["kestrel"] == "Pick Kestrelwick Badge Works."
     picks = [n for n in s.maya.notes_made if n[0] == buyer.PICKED]
-    assert len(picks) == 2 and picks[1][1]["said"] == "Pick Kestrel Print."  # the live pick's own seal is in the ledger
+    assert len(picks) == 2 and picks[1][1]["said"] == "Pick Kestrelwick Badge Works."  # the live pick's own seal is in the ledger
 
 
 def test_a_pick_is_not_sealed_citing_an_assessment_replaced_before_the_seal(s, monkeypatch):
     held = Held()
     monkeypatch.setattr(buyer, "named_how", lambda said, key: (held.wait(), 2)[1])  # the slow step before the seal
-    th, out = _in_thread(ds.ard_pick, "kestrel", "Pick Kestrel Print.")
+    th, out = _in_thread(ds.ard_pick, "kestrel", "Pick Kestrelwick Badge Works.")
     assert held.arrived.wait(10)
     s.assessed["kestrel"] = _assessment("NO")  # reassessed in the same search
     held.go.set()
@@ -691,7 +691,7 @@ def test_a_search_leaves_out_a_seller_whose_window_is_closed(s, monkeypatch):
     monkeypatch.setattr(buyer, "record_search", lambda maya, registry, text, found: recorded.append([e["id"] for e in found]))
     out = _search(s, "alder", "kestrel")
     assert recorded == [["alder", "kestrel"]]  # the checks of the listing the stage served are kept before it is filtered
-    assert "found: Kestrel" in out and "Alder" not in out and "only Kestrel answered" in out, out
+    assert "found: Kestrelwick" in out and "Aldermoss" not in out and "only Kestrelwick answered" in out, out
     assert [e["id"] for e in s.entries] == ["kestrel"]
     monkeypatch.setattr(ds, "_window_running", lambda e: False)
     out = _search(s, "alder", "kestrel")

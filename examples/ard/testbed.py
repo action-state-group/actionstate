@@ -9,7 +9,7 @@
     python testbed.py down                               # close the screens, reset, stop the witness
     python testbed.py env                                # the export lines for this testbed's witness
 
-The roles and their choices are in ``testbed.yaml``. The four agents (Alder and Kestrel, the sellers; Maya, the buyer;
+The roles and their choices are in ``testbed.yaml``. The four agents (Aldermoss and Kestrelwick, the sellers; Maya, the buyer;
 the adjudicator) each get a Goose Desktop window (``goose/open-windows.py``), or with ``agents: cli`` a goose command line session in a
 window of the testbed's tmux session (no Goose Desktop, no Terminal window; the way an agent with no screen runs it); the witness, the payment rail, the catalog
 stand-in and the countersigner, which run no agent, each get a window of the tmux session ``ard-testbed`` showing what the parties sent that role and got back (``watch.py``). ``up`` runs,
@@ -44,6 +44,7 @@ import yaml
 
 import r1
 import countersigner
+from cast import SELLERS
 import folders
 
 HERE = Path(__file__).resolve().parent
@@ -268,7 +269,7 @@ def open_screen(role: str, env: dict[str, str]) -> None:
     keep = ("ARD_HOME", "ARD_RAIL")  # the screens word the amounts and the catalog for the run's rail
     exports = "".join(f"export {k}={shlex.quote(env[k])}; " for k in keep if env.get(k))
     cmd = f"{exports}exec {shlex.quote(_python())} {shlex.quote(str(HERE / 'watch.py'))} {role}"
-    _new_window(TITLES.get(role, role.capitalize() + " (testbed)"), cmd, f"the {role} screen")
+    _new_window(TITLES.get(role, role_name(role) + " (testbed)"), cmd, f"the {role} screen")
 
 
 #: How long the pane of a failed command lives on after the command ends (:func:`_held`).
@@ -319,8 +320,13 @@ def by_hand(command: str) -> str:
     return re.sub(r"(^|&& )exec ", r"\1", command, count=1)
 
 
+def role_name(role: str) -> str:
+    """What a window of ``role`` is called: a seller by the first word of its label, not by its id."""
+    return SELLERS[role]["label"].split()[0] if role in SELLERS else role.capitalize()
+
+
 def agent_window(role: str) -> str:
-    return role.capitalize() + " (agent)"
+    return role_name(role) + " (agent)"
 
 
 def _open_windows_module():

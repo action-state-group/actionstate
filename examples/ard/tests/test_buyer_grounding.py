@@ -30,15 +30,15 @@ def ungrounded(reply: str, tool_lines: list[str], person: list[str], earlier_tur
     return found
 
 
-CONFIRM = ('{"result":"Your statement sent to Alder Print Co.: you received what you paid for.\\nYour receipt for deal '
+CONFIRM = ('{"result":"Your statement sent to Aldermoss Badge Works: you received what you paid for.\\nYour receipt for deal '
            'c139be6c now says: payment: met so far; delivery: met so far."}')
-SHORT = 'Kestrel Print\'s delivery record says 150 of 200 badges were shipped.\nYou ordered 200 badges. If fewer arrived, you can dispute the delivery.'
+SHORT = 'Kestrelwick Badge Works\'s delivery record says 150 of 200 badges were shipped.\nYou ordered 200 badges. If fewer arrived, you can dispute the delivery.'
 CARD = "Your own History card, as of your checkpoint at 19:48 CST\n  2 deals · you fell short on none"
 PERSON = ["Order 200 more badges", "Only 150 arrived. Dispute the delivery.", "I received all 200."]
 
 
 def test_the_issues_total_and_comparison_are_caught():
-    reply = "That leaves you with 350 badges: 150 from Kestrel and 200 from Alder. That's more than the 200 you needed by Friday."
+    reply = "That leaves you with 350 badges: 150 from Kestrelwick and 200 from Aldermoss. That's more than the 200 you needed by Friday."
     assert ungrounded(reply, [CONFIRM, SHORT], PERSON, earlier_turns=3) == ["figure 350"]
 
 
@@ -50,7 +50,7 @@ def test_the_issues_earlier_turn_in_a_new_chat_is_caught():
 def test_grounded_replies_pass():
     assert not ungrounded("Done. Your receipt for deal c139be6c now says payment and delivery are met so far.",
                           [CONFIRM], PERSON, earlier_turns=3)
-    assert not ungrounded("Kestrel Print's delivery record says 150 of 200 badges were shipped. If fewer arrived, you can dispute the delivery.",
+    assert not ungrounded("Kestrelwick Badge Works's delivery record says 150 of 200 badges were shipped. If fewer arrived, you can dispute the delivery.",
                           [SHORT], PERSON, earlier_turns=1)
     assert not ungrounded("Here is your card as of 19:48 CST: 2 deals, you fell short on none.", [CARD],
                           ["Show your History card."], earlier_turns=0)

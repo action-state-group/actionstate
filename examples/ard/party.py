@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""One party of the demo on its own capsulectl-deal profile: Maya, Alder, Kestrel or the sample buyer.
+"""One party of the demo on its own capsulectl-deal profile: Maya, Aldermoss, Kestrelwick or the sample buyer.
 
 Every operation is one verb of the ``capsulectl-deal`` plugin, run through the Goose reference's ``Ctl``
 (evidencebook ``python/examples/goose/ctl.py``, at the commit the run sheet pins), with the party's directory as
@@ -181,7 +181,7 @@ STAMP_FAILED = "its time-stamp receipt does not check out"
 
 
 def not_verified(subject: str, verdict: str) -> str:
-    """Said when ``subject`` (``Your History card``, ``Alder Print Co.'s card``) fails verify on a verdict other than
+    """Said when ``subject`` (``Your History card``, ``Aldermoss Badge Works's card``) fails verify on a verdict other than
     its time-stamp receipt (Sherlock2 on #350). INCOMPLETE is not a failed signature: capsulectl also reads it when a
     member is a refusal (capsule-cli ``composed.go``)."""
     if verdict == "INCOMPLETE":

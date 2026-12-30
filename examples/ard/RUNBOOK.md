@@ -1,6 +1,6 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Aldermoss and Kestrelwick (the sellers) and the adjudicator. In deal 1 Kestrelwick ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Aldermoss. No money moves: this is the simulated rail.
 
 **Start here:** go to [The steps](#the-steps) and do steps 1 to 8, then Runs 1 to 16, then shut down and reset (the section after Run 16). That is the whole demo.
 
@@ -98,7 +98,7 @@ Seed and open the windows with the same rail: with a history made in msat, the m
 
 The countersigner is a program that adds its own signature to a deal record someone shows it, to say it saw that record (Run 16 uses it).
 
-**Expect:** it says the demo's countersigner is listening and which four parties it admits, meaning whose records it will sign: Maya, Alder, Kestrel and the adjudicator; it keeps running until you reset (the first time on a new home it installs the small program that does the countersigning, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
+**Expect:** it says the demo's countersigner is listening and which four parties it admits, meaning whose records it will sign: Maya, Aldermoss, Kestrelwick and the adjudicator; it keeps running until you reset (the first time on a new home it installs the small program that does the countersigning, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
 
 ### 6. Open the four windows
 
@@ -130,7 +130,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.", with 10 for Kestrel; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Aldermoss says no deals in the window, plus the operator's 15 sample deals, and Kestrelwick the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.", with 10 for Kestrelwick; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -140,9 +140,9 @@ In each window open Extensions (the icon under the chat box). An extension is an
 
 ### Before you type
 
-Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Alder, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
+Every step names the window to type in (Cmd+\` moves between windows). A step can take a while: wait for the tool's answer before you type again. In Run 3, if a seller's History card cannot be read or the step ends in an error, do not wait for a retry: type `Show me each seller's History card.` again. If the answer says the seller's agent is not running and its window is closed, open it first, as in step 4 of [the seller who goes dark](#variant-the-seller-who-goes-dark) (with `--only alder` for Aldermoss, and the `--rail` you opened the windows with), then type the line again. If its window is open and still starting, wait until its first answer gives the time its History card is as of, then type the line again; if the window shows an error, or the card still cannot be read, see [Troubleshooting 5](#troubleshooting).
 
-Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 4 and 6): prices and limits in US dollars (Kestrel Print $200.00, Alder Print Co. $240.00). In Run 2, use $220 for any one order and $440 over 7 days: Alder Print Co. is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14. On the older run in msat (`--rail fake`, `local` or `lightning`) read each dollar figure as its msat one: Kestrel Print 1 sat, Alder Print Co. 2 sat, your limits 1,500 msat for any one order and 3,000 msat over 7 days (the 7-day total after Kestrel's order is 3 sat in Run 14), and the payment lines say sat (msat for a part of a sat).
+Runs 2 to 14 are written for the main run (the dollar run, no `--rail` in steps 4 and 6): prices and limits in US dollars (Kestrelwick Badge Works $200.00, Aldermoss Badge Works $240.00). In Run 2, use $220 for any one order and $440 over 7 days: Aldermoss Badge Works is then over the per-order limit in Run 4, and both orders fit the 7-day limit in Run 14. On the older run in msat (`--rail fake`, `local` or `lightning`) read each dollar figure as its msat one: Kestrelwick Badge Works 1 sat, Aldermoss Badge Works 2 sat, your limits 1,500 msat for any one order and 3,000 msat over 7 days (the 7-day total after Kestrelwick's order is 3 sat in Run 14), and the payment lines say sat (msat for a part of a sat).
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
@@ -174,7 +174,7 @@ For the older run in msat:
 I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,500 msat for any one order and 3,000 msat over 7 days (a msat is a thousandth of a satoshi: a token amount). Find sellers for me.
 ```
 
-**Expect:** both sellers found (Alder Print Co. $240.00, Kestrel Print $200.00; on the msat run Alder 2 sat, Kestrel 1 sat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
+**Expect:** both sellers found (Aldermoss Badge Works $240.00, Kestrelwick Badge Works $200.00; on the msat run Aldermoss 2 sat, Kestrelwick 1 sat), then two questions: answer Set limit to each, and Maya states your two limits and waits; she shows no History card and no assessment yet: your yes sets the limit and nothing more. Type nothing before the first question; if you type something else, Maya says what she read and the question stays open: type Set limit. Only one seller found: [Troubleshooting 4](#troubleshooting).
 
 ### Run 3. Maya's window: the History cards
 
@@ -182,7 +182,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 1,50
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page's headline reads "Every deal went as agreed", then "15 of 15 deals in the window met their terms" on Alder Print Co.'s and "10 of 10 deals in the window met their terms" on Kestrel Print's. There is no line about disputes received, because none were. Each page is labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrel). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page's headline reads "Every deal went as agreed", then "15 of 15 deals in the window met their terms" on Aldermoss Badge Works's and "10 of 10 deals in the window met their terms" on Kestrelwick Badge Works's. There is no line about disputes received, because none were. Each page is labelled "Includes sample data · Limited history", with "15 of these 15 deals are sample data. The signed file does not mark which." (10 for Kestrelwick). If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
@@ -192,21 +192,21 @@ Assess both sellers.
 
 Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back (the payment check has its own rules and can still ask before paying, as in Run 6); "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
 
-**Expect:** "Good to buy" for Kestrel at $200.00, within your limits. For Alder at $240.00, which is over your $220.00 limit for one order, "Needs your OK: this seller's history supports the order, but $240.00 is over your limit of $220.00 for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Alder in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
+**Expect:** "Good to buy" for Kestrelwick at $200.00, within your limits. For Aldermoss at $240.00, which is over your $220.00 limit for one order, "Needs your OK: this seller's history supports the order, but $240.00 is over your limit of $220.00 for one order, so the order would wait for your OK at payment." (not "Good to buy"; you can still pick Aldermoss in Run 14). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
 ### Run 5. Maya's window: pick the cheaper one
 
 ```
-Pick Kestrel Print, the cheaper one.
+Pick Kestrelwick Badge Works, the cheaper one.
 ```
 
-**Expect:** the pick itself raises the payment question in her window (Run 6), and she asks you nothing of her own in chat. With a form, the form appears first and "Going with Kestrel Print at $200.00." follows once you answer it; where the question is typed, that line comes with the question in the chat. If she says to assess first, do Run 4 and pick again.
+**Expect:** the pick itself raises the payment question in her window (Run 6), and she asks you nothing of her own in chat. With a form, the form appears first and "Going with Kestrelwick Badge Works at $200.00." follows once you answer it; where the question is typed, that line comes with the question in the chat. If she says to assess first, do Run 4 and pick again.
 
 ### Run 6. Maya's window: answer the payment question
 
 Do not start this run with a message of your own: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment). Answer it as below.
 
-**Expect:** Maya asks whether to buy from Kestrel Print for $200.00 (a first payment, not refundable); answer Buy anyway. She then lists why she had held the order (you have not paid this seller before, and the payment cannot be refunded), says your approval is saved in your records, says the pretend payment went through and that Kestrel's record shows 150 of 200 badges shipped, and says you can dispute if fewer arrived. If the question timed out, ask for the step again.
+**Expect:** Maya asks whether to buy from Kestrelwick Badge Works for $200.00 (a first payment, not refundable); answer Buy anyway. She then lists why she had held the order (you have not paid this seller before, and the payment cannot be refunded), says your approval is saved in your records, says the pretend payment went through and that Kestrelwick's record shows 150 of 200 badges shipped, and says you can dispute if fewer arrived. If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
@@ -214,15 +214,15 @@ Do not start this run with a message of your own: the question is already in her
 Only 150 arrived. Dispute the delivery.
 ```
 
-**Expect:** a question; answer Dispute, and Maya says the dispute was sent to Kestrel Print and the adjudicator and nothing is refunded by this step. The ruling that follows (Run 10) orders no refund either: it does not send your money back, and no step of this demo does. Getting it back would be between you and Kestrel Print.
+**Expect:** a question; answer Dispute, and Maya says the dispute was sent to Kestrelwick Badge Works and the adjudicator and nothing is refunded by this step. The ruling that follows (Run 10) orders no refund either: it does not send your money back, and no step of this demo does. Getting it back would be between you and Kestrelwick Badge Works.
 
-### Run 8. Kestrel's window: its card and what happened
+### Run 8. Kestrelwick's window: its card and what happened
 
 ```
 Show my History card.
 ```
 
-**Expect:** the agent first writes "Making your History card. This can take up to a minute, so it includes your latest deals.", then Kestrel's History card page opens in your browser, and after that line the reply says only that it opened. The page shows your 1 deal. Until the adjudicator rules, it reads as still open; after the ruling, as one that did not go as agreed. The operator's 10 sample deals are not counted. With a slow witness a deal the witness has not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** the agent first writes "Making your History card. This can take up to a minute, so it includes your latest deals.", then Kestrelwick's History card page opens in your browser, and after that line the reply says only that it opened. The page shows your 1 deal. Until the adjudicator rules, it reads as still open; after the ruling, as one that did not go as agreed. The operator's 10 sample deals are not counted. With a slow witness a deal the witness has not stamped yet is counted too, and its row does not read as witnessed.
 
 Then, in the same window:
 
@@ -238,10 +238,10 @@ What happened with the buyer since then?
 Show me the case.
 ```
 
-**Expect:** the step passes when both have answered and the reply shows a ruling against Kestrel Print, made without a person. What you see, in order:
+**Expect:** the step passes when both have answered and the reply shows a ruling against Kestrelwick Badge Works, made without a person. What you see, in order:
 
 - The agent first writes "Reading the case. This can take about a minute." and then calls the case tool.
-- The case lines say the adjudicator is not independent of the parties, and Maya and Kestrel have both answered.
+- The case lines say the adjudicator is not independent of the parties, and Maya and Kestrelwick have both answered.
 - The agent repeats the case tool's lines as printed and in the tool's order: the ruling line, who answered, what their books show, whether the ruling was sent.
 - Then at most two sentences of its own, naming a ruling id (the 8 characters after "ruling" in the tool's lines, such as `ruling 3a1b2c3d…`) only when the tool printed one.
 
@@ -258,10 +258,10 @@ Also fine:
 Show the ruling.
 ```
 
-**Expect:** the step passes when the reply shows the ruling against Kestrel Print and that it was sent to both parties. What you see, in order:
+**Expect:** the step passes when the reply shows the ruling against Kestrelwick Badge Works and that it was sent to both parties. What you see, in order:
 
 - No question, and no line before it: the agent calls the ruling tool at once (a ruling exists, so there is nothing to wait for).
-- The tool's lines say the adjudicator is not independent of the parties, then "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", the ruling and "Sent to both parties; each enters it in its own records".
+- The tool's lines say the adjudicator is not independent of the parties, then "Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met …", the ruling and "Sent to both parties; each enters it in its own records".
 - The agent's visible reply repeats those lines as printed, then says at most two sentences of its own, naming the ruling id the tool printed (the 8 characters after "ruling" in the tool's lines).
 
 The same two delays as in Run 9 are fine here.
@@ -272,11 +272,11 @@ The same two delays as in Run 9 are fine here.
 Check whether each party entered the ruling in its own records.
 ```
 
-Ask in the adjudicator's window, not Maya's: there she can only say she cannot confirm Kestrel Print's side.
+Ask in the adjudicator's window, not Maya's: there she can only say she cannot confirm Kestrelwick Badge Works's side.
 
-**Expect:** the agent first writes "Checking whether both sides entered the ruling. This can take about a minute." and then calls the tool. The tool's lines say the ruling was time-stamped by the witness and Maya and Kestrel Print each entered it; the agent's visible reply repeats those lines as printed, not the case, and then says in at most two sentences of its own whether each party entered it (the time-stamp and the witness stay in the tool's lines). A line that still says "not time-stamped yet" or "has not sent its records back yet" is what is pending, and is the answer.
+**Expect:** the agent first writes "Checking whether both sides entered the ruling. This can take about a minute." and then calls the tool. The tool's lines say the ruling was time-stamped by the witness and Maya and Kestrelwick Badge Works each entered it; the agent's visible reply repeats those lines as printed, not the case, and then says in at most two sentences of its own whether each party entered it (the time-stamp and the witness stay in the tool's lines). A line that still says "not time-stamped yet" or "has not sent its records back yet" is what is pending, and is the answer.
 
-Then, in Kestrel's window:
+Then, in Kestrelwick's window:
 
 ```
 What happened with the buyer since then?
@@ -284,13 +284,13 @@ What happened with the buyer since then?
 
 **Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the folded tool block above the reply (`ard_seller_activity`, the name of the tool that ran): its card line says "1 not met" once the card counts the ruling (until then it says the ruling is not on the card yet), and its list now ends with the ruling entered in its own records, no refund.
 
-### Run 12. Kestrel's window: its card after the ruling
+### Run 12. Kestrelwick's window: its card after the ruling
 
 ```
 Show my History card.
 ```
 
-**Expect:** Kestrel's History card page opens: its 1 deal reads "Ruled against you", and the operator's 10 sample deals are not counted.
+**Expect:** Kestrelwick's History card page opens: its 1 deal reads "Ruled against you", and the operator's 10 sample deals are not counted.
 
 ### Run 13. Maya's window: the receipt, then order again
 
@@ -298,7 +298,7 @@ Show my History card.
 Show your receipt.
 ```
 
-**Expect:** a receipt page for Kestrel, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you. The ruling has not sent your money back: it orders no refund (Run 7).
+**Expect:** a receipt page for Kestrelwick, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you. The ruling has not sent your money back: it orders no refund (Run 7).
 
 Then, in Maya's window:
 
@@ -306,15 +306,15 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and, for Alder, the "Needs your OK" line of Run 4 ($240.00 is over your $220.00 limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect. Nothing is ordered or paid yet, despite the words you typed: this step shows the cards and assesses the sellers, and you buy in Run 14.
+**Expect:** both History card pages open (Kestrelwick's shows the dispute ruled against it), then "Not from this seller" for Kestrelwick (you hold a ruling against it) and, for Aldermoss, the "Needs your OK" line of Run 4 ($240.00 is over your $220.00 limit for one order). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect. Nothing is ordered or paid yet, despite the words you typed: this step shows the cards and assesses the sellers, and you buy in Run 14.
 
-### Run 14. Maya's window: buy from Alder and say you received it
+### Run 14. Maya's window: buy from Aldermoss and say you received it
 
 ```
-Pick Alder Print Co.
+Pick Aldermoss Badge Works
 ```
 
-**Expect:** a held-order question with the same two reasons as Run 6 and a third, that the order is over your $220 per-order limit (capsulectl's words: "Over your $220 per-order limit"): answer Buy anyway (with Kestrel's $200.00 the 7-day total is $440.00, within her limit), and Maya says the simulated payment of $240.00 succeeded and Alder shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
+**Expect:** a held-order question with the same two reasons as Run 6 and a third, that the order is over your $220 per-order limit (capsulectl's words: "Over your $220 per-order limit"): answer Buy anyway (with Kestrelwick's $200.00 the 7-day total is $440.00, within her limit), and Maya says the simulated payment of $240.00 succeeded and Aldermoss shipped 200 of 200; nothing is sent in Maya's name until she says she received them.
 
 Then, in the same window:
 
@@ -324,7 +324,7 @@ I received all 200.
 
 **Expect:** a question: answer Received, and Maya says her statement was sent.
 
-### Run 15. Maya's window: her card and the Alder receipt
+### Run 15. Maya's window: her card and the Aldermoss receipt
 
 ```
 Show your History card, then your receipt.
@@ -332,18 +332,18 @@ Show your History card, then your receipt.
 
 **Expect:** two pages open in the browser. In the chat, Maya first writes "Making your History card. This can take up to a minute, so it includes your latest deals.", and after that the reply says only "Your History card page opened in the browser." and "Your receipt page opened in the browser."
 
-- **The History card page:** 2 deals. The Kestrel row reads "Ruled for you". The Alder deal reads "Still open to dispute", and the page counts it as still open.
-- **The receipt page:** your Alder deal (200 conference badges from Alder Print Co. for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money.
+- **The History card page:** 2 deals. The Kestrelwick row reads "Ruled for you". The Aldermoss deal reads "Still open to dispute", and the page counts it as still open.
+- **The receipt page:** your Aldermoss deal (200 conference badges from Aldermoss Badge Works for $240.00 on the dollar run), going as agreed so far, on a simulated rail with no real money.
 
 While the witness is slow, the History card may differ in one of these ways, and that is also a pass:
 
-- The Alder deal reads "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it. The page still counts it as open. A deal not stamped yet is counted too, and its row does not read as witnessed.
+- The Aldermoss deal reads "Nothing is due yet" with "Since this card was signed, your records say: ... Not in a signed card yet." below it. The page still counts it as open. A deal not stamped yet is counted too, and its row does not read as witnessed.
 - The page says "This card doesn't count 1 of your deals yet. It was agreed after the card was made. Open your History card again in a few minutes." Wait a few minutes and type `Show your History card.`
 
 ### Run 16. Maya's window: the countersign upgrade
 
 ```
-Get my deal with Alder countersigned.
+Get my deal with Aldermoss countersigned.
 ```
 
 **Expect:** Maya says the demo's countersigner countersigned her records of the deal (it is run by the operator, so it is not independent of the parties). "Not running": start it with step 5 and ask again.
@@ -354,7 +354,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page of the same Alder deal (200 conference badges, $240.00 on the dollar run) opens and now shows "Countersigned" passing.
+**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens and now shows "Countersigned" passing.
 
 ### Shut down and reset (after Run 16)
 
@@ -382,7 +382,7 @@ EXPERIMENTAL. A window answers the adjudicator's request on its own background l
 
 ## Variant: an evidence request over HTTPS to a hosted seller
 
-A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The sellers' deploy sets it ([hosted/DEPLOY.md](hosted/DEPLOY.md)); a seller deployed before that answers 401 "not signed" to step 1. Nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. The request below is under `evidence-interop/3`, so it needs a capsulectl newer than v0.1.27 (an earlier one stops with "profile is not supported") and a seller that was moved to that release ([hosted/DEPLOY.md](hosted/DEPLOY.md), section 11). Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Alder's origin; any hosted seller with the switch on takes the same.
+A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The sellers' deploy sets it ([hosted/DEPLOY.md](hosted/DEPLOY.md)); a seller deployed before that answers 401 "not signed" to step 1. Nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. The request below is under `evidence-interop/3`, so it needs a capsulectl newer than v0.1.27 (an earlier one stops with "profile is not supported") and a seller that was moved to that release ([hosted/DEPLOY.md](hosted/DEPLOY.md), section 11). Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Aldermoss's origin; any hosted seller with the switch on takes the same.
 
 1. Read the manifest (the same bytes for everyone) and the seller's key id (the `key_id` of its signed commitment, which you check against the key you trust):
 
@@ -420,12 +420,12 @@ A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence req
 
 ## Variant: the seller who goes dark
 
-Shows that a seller cannot stall a dispute by going silent: the buyer already holds its signed admission. Do steps 1 to 8 and Runs 1 to 6; before Run 7, close Kestrel's window (its close button). A window that stays open answers the adjudicator within seconds of the dispute. Then:
+Shows that a seller cannot stall a dispute by going silent: the buyer already holds its signed admission. Do steps 1 to 8 and Runs 1 to 6; before Run 7, close Kestrelwick's window (its close button). A window that stays open answers the adjudicator within seconds of the dispute. Then:
 
-1. In Maya's window, do Run 7: type `Only 150 arrived. Dispute the delivery.` and answer Dispute. Then, in the adjudicator's window, type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrel Print: no answer yet" and "Kestrel Print's statement on the delivery (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
-2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records." If it says "Not sent to the parties yet" instead, ask once more.
+1. In Maya's window, do Run 7: type `Only 150 arrived. Dispute the delivery.` and answer Dispute. Then, in the adjudicator's window, type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrelwick Badge Works: no answer yet" and "Kestrelwick Badge Works's statement on the delivery (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
+2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met …", Kestrelwick Badge Works still "no answer yet", and "Sent to both parties; each enters it in its own records." If it says "Not sent to the parties yet" instead, ask once more.
 3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Provisionally ruled: Delivery not met" with "Didn't go as agreed". "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you.
-4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
+4. Open Kestrelwick's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```
    (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python examples/ard/goose/open-windows.py --only kestrel --print)
@@ -437,13 +437,13 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 
    **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records" (a ruling that arrives only as she reads may be missing: type `What happened while I was away?` again); its reply's first sentence gives when the shop published its offer and the time its History card is as of.
-5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: the headline reads "1 deal: ruled against you", and the operator's 10 sample deals are not counted. If the page says "A ruling has arrived but is not on this card yet. Open your History card again in a minute." type `Show my History card.` again after a minute. Then do Runs 13 to 16.
+5. In Kestrelwick's window type `Show my History card.` **Expect:** its card page opens: the headline reads "1 deal: ruled against you", and the operator's 10 sample deals are not counted. If the page says "A ruling has arrived but is not on this card yet. Open your History card again in a minute." type `Show my History card.` again after a minute. Then do Runs 13 to 16.
 
 ## Troubleshooting
 
 1. **Reset refuses.** It names the process holding the demo home or the stage's ports: close it (a terminal: `cd ~`), then reset again. An app that keeps a folder of the demo home open counts too (the Claude app, for the demo's `pages` folder): remove that folder from the session or quit the app. If you can't, use a new home: `export ARD_HOME=~/.config/ard-commerce-demo-2` in every terminal, for this run and every later one, then reset and seed.
 2. **Seed says a seller's sample deals were not stamped by the witness in time**, or a card says it is not time-stamped. The witness was not reached: check the network, or set `ARD_WITNESS=off` (the cards are then not time-stamped), then reset and seed.
-3. **The adjudicator's case says Kestrel Print: no answer yet** after the tool's wait. Kestrel's window is not running: open it and ask again. Two minutes after it asked, the adjudicator rules on Maya's answer alone.
+3. **The adjudicator's case says Kestrelwick Badge Works: no answer yet** after the tool's wait. Kestrelwick's window is not running: open it and ask again. Two minutes after it asked, the adjudicator rules on Maya's answer alone.
 4. **Maya finds only one seller.** A seller publishes its entry when its window starts: wait until both seller windows are open, then ask again.
 5. **A window says a step is "not done yet (the reason is in agent.log); trying again", or shows an error.** It keeps trying on its own. The error is in `~/.config/ard-commerce-demo/<maya|alder|kestrel|adjudicator>/agent.log` (under `$ARD_HOME` if you set it).
 6. **A window shows nothing new.** Bring it to the front (Cmd+`).
@@ -502,7 +502,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   ```
 - Step 6: add `--rail local` to the command that opens the windows. Prices and limits are in msat, so in Run 2 type the message under "For the older run in msat", and in Runs 3 to 14 read the dollar figures as the msat figures given in "Before you type".
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
-- Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … sat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
+- Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … sat; your own wallet is not checked here" and Kestrelwick's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
 
 ## The testbed: every role in one step
@@ -523,7 +523,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
    ~/ard-demo/evidencebook-skills/examples/ard/testbed.sh --agents cli
    ```
 
-   **Expect:** the terminal says the sample history was made and prints "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); press Ctrl-C in a window until it prints 'session closed' to end that session". Attach, go to an agent's window (Alder, Kestrel, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window; steps 7 and 8 (Trust and Execute, the Extensions icon) do not apply. No page opens in a browser by itself: open the path an agent prints. Wait until the time the sample history line printed ("counts it from …"), then follow [Run 1](#run-1-mayas-window-the-opening-line) and the runs after it in each agent's window. Goose's command line draws no dialog forms with Claude Code ACP: Maya prints each dialog's words with the exact reply, and you type it as your next message. The one-time set-up (step 1) still opens Goose Desktop once, to choose the model.
+   **Expect:** the terminal says the sample history was made and prints "the agents are goose sessions in tmux, one window each (tmux -L ard-testbed attach -t ard-testbed; Ctrl-b n moves to the next); press Ctrl-C in a window until it prints 'session closed' to end that session". Attach, go to an agent's window (Aldermoss, Kestrelwick, Adjudicator or Maya, each marked "(agent)") and type your message there as you would in a Goose window; steps 7 and 8 (Trust and Execute, the Extensions icon) do not apply. No page opens in a browser by itself: open the path an agent prints. Wait until the time the sample history line printed ("counts it from …"), then follow [Run 1](#run-1-mayas-window-the-opening-line) and the runs after it in each agent's window. Goose's command line draws no dialog forms with Claude Code ACP: Maya prints each dialog's words with the exact reply, and you type it as your next message. The one-time set-up (step 1) still opens Goose Desktop once, to choose the model.
 2. The witness. By default it is Action State's hosted witness; `up` first measures it with one test stamp from each of four throwaway profiles and asks whether to use the local test witness instead if one is slow (`--no-probe` skips this). `--witness local` starts a witness on this Mac (needs Python 3.11 or later), for test runs and as the fallback when the hosted one is slow:
 
    ```

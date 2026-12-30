@@ -16,7 +16,7 @@ import party as pt
 
 NOT_MET_BY_SELLER = {"id": pt.DELIVERED, "status": "waiting", "value": "not_met",
                      "relied_on": [{"record": "r", "side": "seller"}]}
-LINE = "Kestrel Print's own delivery record says not met. It is not final until its 7-day window ends."
+LINE = "Kestrelwick Badge Works's own delivery record says not met. It is not final until its 7-day window ends."
 
 
 class Maya:
@@ -68,7 +68,7 @@ def test_the_lines_days_are_the_demos_dispute_days(monkeypatch):
     """Sherlock2's note on #1118: the number is read from wording.DISPUTE_DAYS, as the hosted after-deal message reads it."""
     import wording
     monkeypatch.setattr(wording, "DISPUTE_DAYS", 3)
-    assert buyer.screens.seller_not_met_line("Kestrel Print").endswith("until its 3-day window ends.")
+    assert buyer.screens.seller_not_met_line("Kestrelwick Badge Works").endswith("until its 3-day window ends.")
 
 
 def test_the_sellers_own_not_met_inside_its_window_is_noted(seller_record):
@@ -123,7 +123,7 @@ def test_a_checkpoint_that_cannot_be_taken_leaves_the_line_out_without_failing_t
 def _assess(monkeypatch, own, verdict="GO"):
     import desktop_server as ds
     cards = {"outcomes": {}}
-    s = types.SimpleNamespace(entries=[{"id": "kestrel", "name": "Kestrel Print", "commitment": {"key_id": "k"},
+    s = types.SimpleNamespace(entries=[{"id": "kestrel", "name": "Kestrelwick Badge Works", "commitment": {"key_id": "k"},
                                         "offer": {"price_msat": 1000}}], assessed={}, picked={}, pack=packs.starting())
     s.evidence = {"kestrel": buyer.Evidence("kestrel", card=cards)}
     s.maya = types.SimpleNamespace(name="rin", records=[], note=lambda *a, **k: None, notes=lambda kind="": [])
@@ -137,7 +137,7 @@ def _assess(monkeypatch, own, verdict="GO"):
 @pytest.mark.parametrize("verdict", ["GO", "LIMIT"])
 def test_the_assessment_says_the_line_under_the_seller_and_keeps_its_verdict(monkeypatch, verdict):
     out = _assess(monkeypatch, buyer.Own(deals=1, stated_not_met=["deal-1"]), verdict).splitlines()
-    k = next(i for i, line in enumerate(out) if line.strip().startswith("Kestrel Print ") and f"{verdict}: line" in line)
+    k = next(i for i, line in enumerate(out) if line.strip().startswith("Kestrelwick Badge Works ") and f"{verdict}: line" in line)
     assert out[k + 1].strip() == LINE
 
 

@@ -102,7 +102,7 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     asked = []
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
     out = ds.ard_confirm_received("alder")
-    assert "Your statement sent to Alder Print Co.: you received what you paid for." in out
+    assert "Your statement sent to Aldermoss Badge Works: you received what you paid for." in out
     # the deal's state in her receipt's words, never "complete" (#457 F10)
     said = ("Payment: Both say the same so far.\nDelivery: Both say the same so far.\n"
             "Simulated payment: no money moved.")
@@ -112,8 +112,8 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     assert "already said you received it" in again and said in again  # a second ask seals nothing more
     assert session.maya.statements == [(DEAL.deal_id, {buyer.pt.PAID: "met", buyer.pt.DELIVERED: "met"})]
     assert sent == [("alder", DEAL.deal_id, "statement")] and len(asked) == 1
-    assert asked[0] == ("Did you receive what you paid for from Alder Print Co.? Its delivery record says 200 of 200 badges "
-                        "were shipped. Choosing Received sends Alder Print Co. your statement that you received it.")
+    assert asked[0] == ("Did you receive what you paid for from Aldermoss Badge Works? Its delivery record says 200 of 200 badges "
+                        "were shipped. Choosing Received sends Aldermoss Badge Works your statement that you received it.")
 
 
 def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies(session, monkeypatch, sent):  # #990
@@ -190,7 +190,7 @@ def test_the_payment_tool_seals_nothing_after_a_full_delivery(session, monkeypat
 @pytest.mark.parametrize("yes", [False, True])
 def test_the_run_scripts_receipt_question(tmp_path, sent, yes):
     maya, said = FakeMaya(), []
-    assert buyer.confirm_by_question(tmp_path, maya, DEAL, "Alder Print Co.", lambda q: yes, said.append) is yes
+    assert buyer.confirm_by_question(tmp_path, maya, DEAL, "Aldermoss Badge Works", lambda q: yes, said.append) is yes
     assert len(maya.statements) == (1 if yes else 0) and len(sent) == (1 if yes else 0)
     assert said == (["Your statement sent: you received what you paid for."] if yes else ["Nothing was sent in your name."])
 
@@ -208,7 +208,7 @@ def test_a_disputed_deal_named_or_not_is_reported_as_disputed(session, monkeypat
 def test_an_unknown_deal_is_refused_not_reported_confirmed(session, monkeypatch, sent, named):
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
     out = ds.ard_confirm_received("alder", named)
-    assert "REFUSED:" in out and "no deal with Alder Print Co. matches" in out and "already said" not in out, out
+    assert "REFUSED:" in out and "no deal with Aldermoss Badge Works matches" in out and "already said" not in out, out
     assert session.maya.statements == [] and sent == []
 
 
@@ -222,7 +222,7 @@ def test_the_pick_result_names_no_tool(monkeypatch):
     monkeypatch.setattr(ds, "_pay", lambda *a: None)  # the payment ard_pick goes on to is not what this reads
     out = ds.ard_pick("alder")
     assert "REFUSED" not in out and s.picked == {"alder": ""}, out
-    assert "ard_" not in out and "Going with Alder Print Co. at 2 sat." in out, out
+    assert "ard_" not in out and "Going with Aldermoss Badge Works at 2 sat." in out, out
     assert "?" not in out and "Ask Maya" not in out, out  # #584: the dialog is the one confirmation, no chat question
 
 
@@ -243,9 +243,9 @@ def test_a_hosted_refusal_replaces_the_pick_line_and_drops_an_earlier_pick(monke
         asked.append((seller, seller_key))
         return problem["now"]
     monkeypatch.setattr(buyer, "hosted_problem", hosted_problem)
-    assert "Going with Kestrel Print" in ds.ard_pick("kestrel") and s.picked == {"kestrel": ""}
+    assert "Going with Kestrelwick Badge Works" in ds.ard_pick("kestrel") and s.picked == {"kestrel": ""}
     problem["now"] = refusal  # the same pick again, once the seller's allowance is used up
-    out = ds.ard_pick("kestrel", said="Pick Kestrel Print.")
+    out = ds.ard_pick("kestrel", said="Pick Kestrelwick Badge Works.")
     assert "REFUSED: " + refusal in out and "Going with" not in out, out
     assert s.picked == {}, s.picked  # the earlier pick is gone, so a payment cannot follow it
     assert asked == [("kestrel", "k"), ("kestrel", "k")]

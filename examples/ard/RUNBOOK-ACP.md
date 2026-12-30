@@ -39,8 +39,8 @@ Find conference badges in the sellers' ACP checkout catalogs.
 **Expect:** two lines, cheapest first, each seller's own USD price, then the demo sentence:
 
 ```
-1. Kestrel Print: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
-2. Alder Print Co.: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
+1. Kestrelwick Badge Works: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
+2. Aldermoss Badge Works: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
 These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -51,14 +51,14 @@ A seller is listed only if its ACP discovery document names the extension and it
 ### A3. Maya's window: ask to buy, and say no
 
 ```
-Buy 2 from Kestrel Print through ACP checkout.
+Buy 2 from Kestrelwick Badge Works through ACP checkout.
 ```
 
 **Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"). Behind it Maya's agent has already opened the session (nothing is ordered by that) and checked what the seller answered: the question shows the seller's signed terms it checked and the session's links.
 
 ```
 Approve this purchase
-Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? Its signed terms (SHA-256 <the first 12 characters of the digest>...) say: Kestrel Print (signing key <the first 12 characters of the key>...), whose signature checks out, answers evidence requests about <the subjects and derivations it answers> within <its answer time>; <whether a person approves its answers> (links: http://127.0.0.1:<port>/commitments/kestrel.json). These are demo sellers, and the payment is simulated: no money moves.
+Buy 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00? Its signed terms (SHA-256 <the first 12 characters of the digest>...) say: Kestrelwick Badge Works (signing key <the first 12 characters of the key>...), whose signature checks out, answers evidence requests about <the subjects and derivations it answers> within <its answer time>; <whether a person approves its answers> (links: http://127.0.0.1:<port>/commitments/kestrel.json). These are demo sellers, and the payment is simulated: no money moves.
 
 To answer Buy, type exactly: Buy
 To decline, type exactly: Cancel
@@ -75,12 +75,12 @@ Nothing was ordered. The session the agent opened stays open at the seller and i
 
 ### A4. Maya's window: buy
 
-Ask again (`Buy 2 from Kestrel Print through ACP checkout.`), then type exactly `Buy`.
+Ask again (`Buy 2 from Kestrelwick Badge Works through ACP checkout.`), then type exactly `Buy`.
 
 **Expect:**
 
 ```
-Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_acp_...).
+Ordered 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00 (order ord_acp_...).
 The session and the order carry our evidence link (deal deal-...), and the signed record it links matches this purchase. The seller's signing key is in its evidence profile. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key; the seller's window tells its owner that the order was placed. You approved this purchase here. ACP carries no signed approval, so the record does not show one. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -114,7 +114,7 @@ cd ~/ard-demo/evidencebook-skills/examples/ard
 
 ### A5. The seller side
 
-The order and its signed record live in the seller's endpoint. Kestrel's own window tells its owner that the order was placed, once per order, when the seller's agent is asked. Type this into Kestrel's window:
+The order and its signed record live in the seller's endpoint. Kestrelwick's own window tells its owner that the order was placed, once per order, when the seller's agent is asked. Type this into Kestrelwick's window:
 
 ```
 Call ard_seller_watch.
@@ -135,32 +135,32 @@ It says "placed", not paid; the delivery is simulated. This is the UCP line with
 After A5 (the seller's window has marked the order delivered), ask Maya's agent:
 
 ```
-Has my Kestrel Print order been delivered? (the ACP one)
+Has my Kestrelwick Badge Works order been delivered? (the ACP one)
 ```
 
 **Expect:** her agent reads the order again and says:
 
 ```
-Kestrel Print marked order ord_acp_... as delivered. The delivery is simulated: nothing was shipped. The session and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works marked order ord_acp_... as delivered. The delivery is simulated: nothing was shipped. The session and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-**Where the order status comes from.** ACP has no API for reading an order (its order management is out of scope), and a real seller tells the buyer by sending order events. This demo sends none; Maya's agent re-reads the checkout session, whose `order` the demo seller updates when it delivers (a demo-only read), and the signed record. Asked before A5, the same question answers `Kestrel Print has not marked order ord_acp_... as delivered yet.` When the seller cannot be reached (A6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m acp.show session kestrel deal-<id>` prints the session: after the delivery its `order` holds `fulfillments` with one `delivered` event (simulated).
+**Where the order status comes from.** ACP has no API for reading an order (its order management is out of scope), and a real seller tells the buyer by sending order events. This demo sends none; Maya's agent re-reads the checkout session, whose `order` the demo seller updates when it delivers (a demo-only read), and the signed record. Asked before A5, the same question answers `Kestrelwick Badge Works has not marked order ord_acp_... as delivered yet.` When the seller cannot be reached (A6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m acp.show session kestrel deal-<id>` prints the session: after the delivery its `order` holds `fulfillments` with one `delivered` event (simulated).
 
 ### A6. A seller whose window is closed
 
-Close Kestrel's Goose window (its close button), then in Maya's window:
+Close Kestrelwick's Goose window (its close button), then in Maya's window:
 
 ```
 Find conference badges in the sellers' ACP checkout catalogs.
 ```
 
-**Expect:** Kestrel is left out, Alder is listed:
+**Expect:** Kestrelwick is left out, Aldermoss is listed:
 
 ```
-Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print through ACP checkout.` is refused and nothing is ordered (`REFUSED: Kestrel Print's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
+Then `Buy 2 from Kestrelwick Badge Works through ACP checkout.` is refused and nothing is ordered (`REFUSED: Kestrelwick Badge Works's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). To reopen the window, print its link and open it as in RUNBOOK-UCP.md U6.
 
 ### A7. Shut down and reset
 

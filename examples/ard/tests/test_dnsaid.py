@@ -132,7 +132,7 @@ def _world(tmp_path, monkeypatch):
     monkeypatch.setenv("ARD_TRANSPORT", "mcp")
     monkeypatch.setattr(ard.cm, "verify", lambda doc: None)
     doc = {"key_id": "e" * 64, "lcap": {}}
-    seller = {"label": "Alder Print Co.", "item": "200 badges", "price_msat": 2000}
+    seller = {"label": "Aldermoss Badge Works", "item": "200 badges", "price_msat": 2000}
     origin = discovery.SellerOrigin("alder", seller, lambda: doc)
     endpoint = seller_mcp.SellerEndpoint(tmp_path, "alder", origin_get=origin.get).start()
     lk = link.SellerLink(tmp_path, "maya", lambda s: endpoint.url, Ed25519PrivateKey.from_private_bytes(b"\x07" * 32))
@@ -147,7 +147,7 @@ def test_the_dns_path_reads_the_sellers_entry_and_terms_through_its_endpoint(tmp
         endpoint.close()
         origin.close()
     assert "problem" not in item and item["commitment"] == {"key_id": "e" * 64, "lcap": {}}
-    assert item["via"] == "dns-aid" and item["registry"] is None and item["name"] == "Alder Print Co."
+    assert item["via"] == "dns-aid" and item["registry"] is None and item["name"] == "Aldermoss Badge Works"
     assert item["checks"][0] == "found by a DNS-AID lookup, then read from the seller's own entry at the endpoint DNS returned"
     assert not any("registry" in c for c in item["checks"])  # no registry copy was compared, so none is claimed
     assert any("not tied to the DNS name" in c for c in item["checks"])
@@ -178,9 +178,9 @@ def test_a_page_the_endpoint_does_not_serve_is_not_read(tmp_path, monkeypatch):
 
 def test_the_listing_of_a_dns_found_seller_names_no_registry():
     import screens
-    entry = {"identifier": "urn:air:alder.test:print:alder", "displayName": "Alder Print Co.",
+    entry = {"identifier": "urn:air:alder.test:print:alder", "displayName": "Aldermoss Badge Works",
              "trustManifest": {"identity": "alder.test"}, "x-demo-offer": {"item": "200 badges", "price_msat": 2000}}
-    item = {"name": "Alder Print Co.", "entry": entry, "publisher": "alder.test", "registry": None, "via": "dns-aid",
+    item = {"name": "Aldermoss Badge Works", "entry": entry, "publisher": "alder.test", "registry": None, "via": "dns-aid",
             "checks": ["found by a DNS-AID lookup, then read from the seller's own entry at the endpoint DNS returned"]}
     text = "\n".join(screens.listing_lines(item))
     assert "registry" not in text and "None" not in text
@@ -233,9 +233,9 @@ def test_the_finder_takes_the_dns_path_only_when_dns_returned_the_stage_endpoint
 
 def test_a_dns_found_listing_with_a_wrong_identity_names_the_identifier_not_a_registry():
     import screens
-    entry = {"identifier": "urn:air:alder.test:print:alder", "displayName": "Alder Print Co.",
+    entry = {"identifier": "urn:air:alder.test:print:alder", "displayName": "Aldermoss Badge Works",
              "trustManifest": {"identity": "evil.test"}, "x-demo-offer": {"item": "200 badges", "price_msat": 2000}}
-    item = {"name": "Alder Print Co.", "entry": entry, "publisher": "alder.test", "registry": None, "via": "dns-aid",
+    item = {"name": "Aldermoss Badge Works", "entry": entry, "publisher": "alder.test", "registry": None, "via": "dns-aid",
             "problem": "the listing does not name the site it was published on", "checks": []}
     text = "\n".join(screens.listing_lines(item))
     assert "evil.test, though its own identifier names alder.test" in text and "registry" not in text

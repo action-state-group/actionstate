@@ -39,5 +39,5 @@ def test_a_card_short_of_a_ruling_is_drawn_as_incomplete(monkeypatch, tmp_path, 
     monkeypatch.setattr(pages, "_rulings_here", lambda p: {"deal-1": "2026-11-25T17:00:00Z"} if lags else {})
     monkeypatch.setattr(pages, "history_page", lambda view, title, lag=None: drawn.append(view) or "")
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
-    pages.card_page(OwnCard(tmp_path, report("pass")), "Alder Print Co.", rail="simulated", seller=True)
+    pages.card_page(OwnCard(tmp_path, report("pass")), "Aldermoss Badge Works", rail="simulated", seller=True)
     assert drawn[0].get("incomplete", False) is lags

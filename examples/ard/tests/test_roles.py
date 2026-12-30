@@ -48,7 +48,7 @@ def test_no_yes_sends_no_dispute(maya, monkeypatch, sent, how, words):  # noqa: 
 
 @pytest.mark.parametrize("observed,record", [
     ("partial:badges_150_of_200", "Its delivery record says 150 of 200 badges were shipped."),
-    (None, "Kestrel Print has sent no delivery record yet."),  # a delivery that never came can be disputed too
+    (None, "Kestrelwick Badge Works has sent no delivery record yet."),  # a delivery that never came can be disputed too
 ])
 def test_her_yes_sends_the_dispute_once(maya, monkeypatch, observed, record):
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: observed)
@@ -60,7 +60,7 @@ def test_her_yes_sends_the_dispute_once(maya, monkeypatch, observed, record):
     monkeypatch.setattr(buyer, "dispute", dispute)
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "yes")
     assert "Dispute raised on this deal's delivery" in ds.ard_dispute("kestrel")
-    assert asked == [f"Dispute your delivery from Kestrel Print? {record} Choosing Dispute sends Kestrel Print and the "
+    assert asked == [f"Dispute your delivery from Kestrelwick Badge Works? {record} Choosing Dispute sends Kestrelwick Badge Works and the "
                      "adjudicator your signed statement that the delivery was not met. It moves no money."]
     assert "already disputed" in ds.ard_dispute("kestrel")  # asked again: no second dialog, nothing sent again
     assert disputed == [KESTREL.deal_id] and len(asked) == 1
@@ -89,14 +89,14 @@ def test_an_offer_never_paid_is_no_deal_to_dispute(maya, monkeypatch):
                            offer="o", rail="simulated", me="maya")
     maya.deals[:] = [withdrawn]
     monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: pytest.fail("no dialog"))
-    assert ("REFUSED: You have no deal with Kestrel Print that Kestrel Print agreed to in this run, so there is nothing to dispute"
+    assert ("REFUSED: You have no deal with Kestrelwick Badge Works that Kestrelwick Badge Works agreed to in this run, so there is nothing to dispute"
             in ds.ard_dispute("kestrel"))
     maya.deals.append(KESTREL)  # with a paid one too, the paid one is the only choice, and the dialog names it
     monkeypatch.setattr(buyer, "take_delivery", lambda home, m, deal: None)
     asked = []
     monkeypatch.setattr(ds, "dialog_answer", lambda title, text, yes, no="Cancel": asked.append(text) or "no")
     ds.ard_dispute("kestrel")
-    assert asked[0].startswith("Dispute your delivery from Kestrel Print (deal fedcba98)?")
+    assert asked[0].startswith("Dispute your delivery from Kestrelwick Badge Works (deal fedcba98)?")
 
 
 RULED = {"rows": [{"id": "paid_as_agreed", "status": "agreed"},
@@ -109,7 +109,7 @@ class Seller:
     def __init__(self, tmp_path):
         self.agent = flow.SellerAgent.__new__(flow.SellerAgent)
         a = self.agent
-        a.log, a._lock, a.label, a.name, a.home = [], threading.Lock(), "Kestrel Print", "kestrel", tmp_path
+        a.log, a._lock, a.label, a.name, a.home = [], threading.Lock(), "Kestrelwick Badge Works", "kestrel", tmp_path
         a.party = type("P", (), {"log": lambda self, line: None})()
 
 
@@ -171,7 +171,7 @@ def test_a_dispute_says_the_payment_was_met_only_when_it_went_through(tmp_path, 
 
 
 def test_mayas_card_check_line_is_plain(monkeypatch, tmp_path):
-    """Sherlock2 on #352 (#332): "Alder's card: signed by Alder, and it checks out, as of <local time>"; the
+    """Sherlock2 on #352 (#332): "Aldermoss's card: signed by Aldermoss, and it checks out, as of <local time>"; the
     commitment and checkpoint words and the key itself stay in her records."""
     read = flow.CardRead(card={"outcomes": {}}, anchor="a" * 64, anchor_time="2026-11-25T22:00:00Z", signer="k",
                          verdict="VALID", witness_status="withheld", file=tmp_path / "c.json")

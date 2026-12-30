@@ -29,8 +29,8 @@ Find conference badges in the sellers' UCP catalogs.
 **Expect:** two lines, cheapest first, each seller's own USD price, then the demo sentence:
 
 ```
-1. Kestrel Print: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
-2. Alder Print Co.: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
+1. Kestrelwick Badge Works: 200 conference badges, delivered by Friday (product badges-200), $200.00 each
+2. Aldermoss Badge Works: 200 conference badges, delivered by Friday (product badges-200), $240.00 each
 These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -41,14 +41,14 @@ A search lists only sellers whose window is open (U6). A later search replaces t
 ### U3. Maya's window: ask to buy, and say no
 
 ```
-Buy 2 from Kestrel Print's UCP catalog.
+Buy 2 from Kestrelwick Badge Works's UCP catalog.
 ```
 
 **Expect:** a question in Maya's chat (or a form, see RUNBOOK.md "Before you type"):
 
 ```
 Approve this purchase
-Buy 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00? These are demo sellers, and the payment is simulated: no money moves.
+Buy 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00? These are demo sellers, and the payment is simulated: no money moves.
 
 To answer Buy, type exactly: Buy
 To decline, type exactly: Cancel
@@ -65,12 +65,12 @@ Nothing was ordered and no mandate was signed.
 
 ### U4. Maya's window: buy
 
-Ask again (`Buy 2 from Kestrel Print's UCP catalog.`), then type exactly `Buy`.
+Ask again (`Buy 2 from Kestrelwick Badge Works's UCP catalog.`), then type exactly `Buy`.
 
 **Expect:**
 
 ```
-Ordered 2 x 200 conference badges, delivered by Friday from Kestrel Print for $400.00 (order ord_...).
+Ordered 2 x 200 conference badges, delivered by Friday from Kestrelwick Badge Works for $400.00 (order ord_...).
 The order carries our evidence link (deal deal-...), and the signed record it links matches this purchase and names the checkout mandate your agent signed after you approved. The seller's endpoint keeps that record at /records/deal-....json, readable only with your key (the seller's window normally tells its owner that the order was placed: U5). Your History card has no public https address, so the order carries no pointer to it. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
@@ -110,7 +110,7 @@ Maya's AP2 mandate appears only in `steps U4`, as the `checkout_mandate` in the 
 
 ### U5. The seller side
 
-The order and its signed records live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrel's own window normally tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrel's window:
+The order and its signed records live in the seller's endpoint, which the demo serves; the record is read only with Maya's key, through ARD (`/records/deal-<id>.json`), which is what Maya's agent did in U4. Kestrelwick's own window normally tells its owner that the order was placed, once per order (a buyer's retry adds no second line), but the line comes when the seller's agent is asked: it does not appear by itself in the chat. Its activity (`ard_seller_activity`, the window's first reply) lists it too. Type this into Kestrelwick's window:
 
 ```
 Call ard_seller_watch.
@@ -124,39 +124,39 @@ The seller's agent does not repeat a tool's lines, so open the `ard_seller_watch
 Order placed through your UCP catalog: 2 x 200 conference badges, delivered by Friday, $400.00 in all, order ord_.... It carries the buyer's evidence link (deal deal-...). The payment is simulated: no money moved. Your shop marked the order delivered; the delivery is simulated too, so nothing was shipped. Your History card does not count this order: there is no agreement signed by both sides.
 ```
 
-It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrel's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Alder's window has the same tool and shows no line for an order Kestrel took.
+It says "placed", not paid; the delivery is simulated. Type the same line again: the order is not shown a second time. Quit Kestrelwick's window and open it again with the same link: its first reply, the activity, lists the order again, because the seller's home keeps it (`.ucp-orders-kestrel.jsonl` in the demo's home folder, `~/.config/ard-commerce-demo` by default). The activity has just shown it, so the typed watch then prints no second copy. Aldermoss's window has the same tool and shows no line for an order Kestrelwick took.
 
 ### U5b. Maya's window: ask about the order
 
 After U5 (the seller's window has marked the order delivered), ask Maya's agent:
 
 ```
-Has my Kestrel Print order been delivered?
+Has my Kestrelwick Badge Works order been delivered?
 ```
 
 **Expect:** her agent reads the order again from the seller and says:
 
 ```
-Kestrel Print marked order ord_... as delivered. The delivery is simulated: nothing was shipped. The order and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works marked order ord_... as delivered. The delivery is simulated: nothing was shipped. The order and the signed record it links still match this purchase (deal deal-...). These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Asked before U5, the same question answers `Kestrel Print has not marked order ord_... as delivered yet.` When the seller cannot be reached (U6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m ucp.show order kestrel deal-<id>` prints the order itself: after the delivery its line is `fulfilled` and `fulfillment.events` holds one `delivered` event (simulated).
+Asked before U5, the same question answers `Kestrelwick Badge Works has not marked order ord_... as delivered yet.` When the seller cannot be reached (U6) it answers `could not be checked just now (...)`, never that the order does not match. `../../.venv/bin/python -m ucp.show order kestrel deal-<id>` prints the order itself: after the delivery its line is `fulfilled` and `fulfillment.events` holds one `delivered` event (simulated).
 
 ### U6. A seller whose window is closed
 
-Close Kestrel's Goose window (its close button), then in Maya's window:
+Close Kestrelwick's Goose window (its close button), then in Maya's window:
 
 ```
 Find conference badges in the UCP catalogs.
 ```
 
-**Expect:** Kestrel is left out, Alder is listed:
+**Expect:** Kestrelwick is left out, Aldermoss is listed:
 
 ```
-Kestrel Print: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
+Kestrelwick Badge Works: the seller's window is not running, so it is left out. These are demo sellers, and the payment is simulated: no money moves.
 ```
 
-Then `Buy 2 from Kestrel Print's UCP catalog.` is refused and nothing is ordered (`REFUSED: Kestrel Print's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --only kestrel --print`, with `--rail fake` added on the older msat run, then `open '<the link it printed>'`).
+Then `Buy 2 from Kestrelwick Badge Works's UCP catalog.` is refused and nothing is ordered (`REFUSED: Kestrelwick Badge Works's window is not running, so nothing new was ordered. Start it, search again, then order. ...`). A seller whose window is open again is listed again by the next search; to reopen one window, print its link and open it as in RUNBOOK.md "the seller who goes dark" step 4 (`open-windows.py --only kestrel --print`, with `--rail fake` added on the older msat run, then `open '<the link it printed>'`).
 
 **Known, not yet fixed:** the first search right after a window closes can show Goose's own `The search didn't go through. The tool returned this error: Connection closed` in place of the line above. Ask again (evidencebook#2109 tracks it).
 

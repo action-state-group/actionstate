@@ -48,8 +48,8 @@ def _found(bad):
     entry = {"displayName": bad, "x-demo-offer": {"item": "200 badges", "price_msat": 1000}}
     return [{"id": "alder", "name": bad, "entry": entry, "registry": {"displayName": bad}, "checks": [],
              "commitment": {"key_id": "k-alder"}, "offer": {"price_msat": 1000}},
-            {"id": "kestrel", "name": "Kestrel Print", "entry": {"displayName": "Kestrel Print"},
-             "registry": {"displayName": "Kestrel Print"}, "checks": [], "commitment": {"key_id": "k-kestrel"},
+            {"id": "kestrel", "name": "Kestrelwick Badge Works", "entry": {"displayName": "Kestrelwick Badge Works"},
+             "registry": {"displayName": "Kestrelwick Badge Works"}, "checks": [], "commitment": {"key_id": "k-kestrel"},
              "offer": {"price_msat": 1000}}]
 
 
@@ -65,11 +65,11 @@ def test_one_unshowable_listing_name_refuses_that_seller_and_lists_the_others(tm
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     said = ds.ard_find_sellers("200 badges")
     assert f"listing refused: {screens.UNSHOWABLE_NAME}" in said and "found: alder" in said, said
-    assert "found: Kestrel Print" in said and "listing checks out" in said, said
+    assert "found: Kestrelwick Badge Works" in said and "listing checks out" in said, said
     assert [s["passed"] for _, s in maya.made if "passed" in s] == [False, True]
     monkeypatch.setattr(buyer, "gather", lambda home, who, e, deals=(): buyer.Evidence(e["id"]))
     history = ds.ard_show_history()
-    assert "alder" in history and "Kestrel Print" in history, history
+    assert "alder" in history and "Kestrelwick Badge Works" in history, history
     shown = ds.ard_show_listing("alder")
     assert screens.UNSHOWABLE_NAME in shown, shown
     for text in (said, history, shown):
@@ -79,7 +79,7 @@ def test_one_unshowable_listing_name_refuses_that_seller_and_lists_the_others(tm
 
 def test_a_dns_aid_listing_that_leaves_its_name_out_is_refused():
     entries = [{"id": "alder", "name": "alder", "entry": {}, "registry": None, "commitment": {}},
-               {"id": "kestrel", "name": "Kestrel Print", "entry": {"displayName": "Kestrel Print"}, "registry": None,
+               {"id": "kestrel", "name": "Kestrelwick Badge Works", "entry": {"displayName": "Kestrelwick Badge Works"}, "registry": None,
                 "commitment": {}}]
     finder._refuse_unshowable_names(entries)
     assert entries[0]["problem"] == screens.UNSHOWABLE_NAME and "commitment" not in entries[0]
@@ -128,7 +128,7 @@ def test_after_a_reopen_only_an_agreement_her_book_accepted_counts(books, monkey
     offer = maya.offer(seller.key_id, "200 badges", 1000, "1" * 64, named, SELLERS["kestrel"]["terms_pack"])
     deal = buyer.Deal(offer["deal_id"], "kestrel", seller.key_id, 1000, offer["offer"], "simulated",
                       offer_file=offer["file"])
-    deal.intent = maya.intent(deal.deal_id, "200 badges", "purchase", ["pay"], None, "Kestrel Print")
+    deal.intent = maya.intent(deal.deal_id, "200 badges", "purchase", ["pay"], None, "Kestrelwick Badge Works")
     if answer == "decline":
         seller.receive(offer["file"])
         file = seller.tmp("decline.json")
@@ -158,7 +158,7 @@ def test_after_a_reopen_only_an_agreement_her_book_accepted_counts(books, monkey
 
 @NEEDS_CTL
 def test_hosted_sellers_under_one_domain_stay_different_parties(books, monkeypatch):
-    """Sherlock2's acceptance (buzz ca9c028b): after an Alder intent the Kestrel check seals first_time true, and the
+    """Sherlock2's acceptance (buzz ca9c028b): after an Aldermoss intent the Kestrelwick check seals first_time true, and the
     same seller twice false. The payee is the DNS-AID name, which the dialog's card prints."""
     home, maya, seller, named = books
     monkeypatch.setattr(link, "hosted", lambda me, name: True)

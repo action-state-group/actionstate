@@ -52,7 +52,7 @@ def report(text: str, url: str = URL) -> list[str]:
         lines.append(f"         {_clean(r.get('url'))}")
     if not results:
         lines.append("  no results")
-    lines.append("  No Alder or Kestrel entry is there: they are local stand-ins. These results are shown only; the deal does not use them.")
+    lines.append("  No Aldermoss or Kestrelwick entry is there: they are local stand-ins. These results are shown only; the deal does not use them.")
     return lines
 
 

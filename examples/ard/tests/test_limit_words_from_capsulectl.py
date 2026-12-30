@@ -57,7 +57,7 @@ def test_the_reasons_are_capsulectls_words_in_the_checks_order():
 def test_a_limit_alone_keeps_the_figures_layout_from_the_sealed_finding():
     held = limits.read(check(WEEK_OVER), BOTH)
     assert held.over_limit and held.limits == {"weekly": (2000, 3000)}
-    title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Alder")
+    title, text = screens.hold_question("badges", 1000, held.limits, held.reasons, held.over_limit, "Aldermoss")
     assert title == "This order goes over your 7-day limit"
     assert text.split("\n")[1:4] == ["Spent in the last 7 days: 2 sat", "With this order: 3 sat",
                                      "Your 7-day limit: 2 sat"]
@@ -259,7 +259,7 @@ def asked_through_open_and_pay(monkeypatch, checked) -> buyer.Question:
     monkeypatch.setattr(buyer, "report_rules", lambda *a: None)
     maya = types.SimpleNamespace(name="maya", approve=lambda *a, **k: None)
     rail = types.SimpleNamespace(SEALED="simulated", checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
-    assert buyer.open_and_pay(None, maya, "alder", "k" * 64, types.SimpleNamespace(price_msat=1000), {}, rail, "Pay Alder.",
+    assert buyer.open_and_pay(None, maya, "alder", "k" * 64, types.SimpleNamespace(price_msat=1000), {}, rail, "Pay Aldermoss.",
                               lambda q: asked.append(q) or "no", lambda *a: None, simulated=True) is None
     return asked[0]
 

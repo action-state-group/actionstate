@@ -1,6 +1,6 @@
 # Host the demo sellers yourself
 
-This kit runs the seller side of the ARD demo, Alder and Kestrel, on your own host and your own domain. A buyer on another
+This kit runs the seller side of the ARD demo, Aldermoss and Kestrelwick, on your own host and your own domain. A buyer on another
 computer finds them through DNS and deals with them on a **simulated** payment rail: no goods exist and no money moves.
 The sellers hold their own keys and books. There is no buyer, adjudicator or demo window in the kit.
 
@@ -55,10 +55,10 @@ Check from another computer:
 
 ```bash
 curl https://alder-svc.<your zone>/health                  # ok
-curl https://alder-svc.<your zone>/.well-known/ard.json    # JSON with one entry, "Alder Print Co."
+curl https://alder-svc.<your zone>/.well-known/ard.json    # JSON with one entry, "Aldermoss Badge Works"
 ```
 
-The same two for `kestrel-svc` show "Kestrel Print". The first request can fail while Caddy is still getting the
+The same two for `kestrel-svc` show "Kestrelwick Badge Works". The first request can fail while Caddy is still getting the
 certificate; `docker compose logs proxy` shows its progress.
 
 ## The buyer's side
@@ -110,8 +110,8 @@ These are the default ports; if you set `ARD_STAGE_PORT`, use that port and that
 To take disputes:
 
 1. Put the same `ARD_ADJUDICATOR_URL` in `.env` and run `docker compose up -d`.
-2. On a deal whose agreement names the adjudicator at that address, both sellers take a dispute. Kestrel records a
-   delivery of 150 of 200 (the demo's short delivery); Alder ships in full. On every other deal, both ship in full and
+2. On a deal whose agreement names the adjudicator at that address, both sellers take a dispute. Kestrelwick records a
+   delivery of 150 of 200 (the demo's short delivery); Aldermoss ships in full. On every other deal, both ship in full and
    take none.
 
 When a deal is disputed, the seller sends that adjudicator its full records of that deal, including its copy of the

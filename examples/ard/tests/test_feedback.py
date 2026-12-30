@@ -151,7 +151,7 @@ def test_the_adjudicators_window_asks_without_anyone_opening_the_case(monkeypatc
 
 # -- #328: which record lacks a stamp ----------------------------------------------------------------
 
-NAMES = {"buyer": "Maya", "seller": "Kestrel Print"}
+NAMES = {"buyer": "Maya", "seller": "Kestrelwick Badge Works"}
 
 
 def test_the_entries_say_the_rulings_stamp_then_each_partys_entry():
@@ -162,14 +162,14 @@ def test_the_entries_say_the_rulings_stamp_then_each_partys_entry():
          "ruling_witnessed_at": "2026-11-25T22:25:00Z"}], NAMES)
     assert lines[0].startswith("deal 01234567: the ruling was time-stamped by Action State's witness (witness.agentactioncapsule.org) at ")
     assert lines[1] == "  Maya: entered it; the entry is time-stamped by witness.example"
-    assert lines[2] == "  Kestrel Print: entered it; the entry is not time-stamped yet"
+    assert lines[2] == "  Kestrelwick Badge Works: entered it; the entry is not time-stamped yet"
 
 
 @pytest.mark.parametrize("row,want", [
     # capsulectl's own words, printed as they are (evidencebook#1787); a row with none shows its state
-    ({"party": "seller", "state": "not_shown", "words": "capsulectl's words"}, "  Kestrel Print: capsulectl's words"),
-    ({"party": "seller", "state": "not_entered", "words": "had not entered it"}, "  Kestrel Print: had not entered it"),
-    ({"party": "seller", "state": "not_shown"}, "  Kestrel Print: not_shown"),
+    ({"party": "seller", "state": "not_shown", "words": "capsulectl's words"}, "  Kestrelwick Badge Works: capsulectl's words"),
+    ({"party": "seller", "state": "not_entered", "words": "had not entered it"}, "  Kestrelwick Badge Works: had not entered it"),
+    ({"party": "seller", "state": "not_shown"}, "  Kestrelwick Badge Works: not_shown"),
 ])
 def test_each_entry_is_printed_in_capsulectls_words(row, want):
     lines = flow.entry_lines(DEAL, [row], NAMES)
@@ -593,5 +593,5 @@ def test_an_unknown_entry_state_shows_capsulectls_words_and_never_raw_output():
     """Sherlock2's acceptance nit on #347: the fallback line for a state this demo does not know carries no raw output."""
     lines = flow.entry_lines(DEAL, [{"party": "seller", "state": "something_new", "words": "entered, as read"},
                                     {"party": "buyer", "state": "other_new"}], NAMES)
-    assert "  Kestrel Print: entered, as read" in lines and "  Maya: other_new" in lines
+    assert "  Kestrelwick Badge Works: entered, as read" in lines and "  Maya: other_new" in lines
     assert not any("{" in line or "}" in line for line in lines)

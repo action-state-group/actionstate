@@ -16,7 +16,7 @@ import party as pt
 import screens
 from test_received import FakeMaya
 
-SELLER = {"id": "alder", "name": "Alder Print Co.", "commitment": {"key_id": "k"}}
+SELLER = {"id": "alder", "name": "Aldermoss Badge Works", "commitment": {"key_id": "k"}}
 
 
 def report(stamp: str | None, verdict: str = "VALID") -> dict:
@@ -62,14 +62,14 @@ def test_a_stamp_receipt_that_does_not_check_out_refuses_the_card_in_words(tmp_p
     stage_card(tmp_path)
     with pytest.raises(pt.Refused) as exc:
         flow.fetch_card(tmp_path, Reader(tmp_path, report("fail", verdict="INVALID")), "alder", "k")
-    assert str(exc.value) == "Alder Print Co.'s card does not verify: its time-stamp receipt does not check out"
+    assert str(exc.value) == "Aldermoss Badge Works's card does not verify: its time-stamp receipt does not check out"
     # any other failed verdict says capsulectl reported it (Sherlock2 on #350)
     with pytest.raises(pt.Refused) as exc:
         flow.fetch_card(tmp_path, Reader(tmp_path, report(None, verdict="INVALID")), "alder", "k")
-    assert str(exc.value) == "Alder Print Co.'s card does not verify: capsulectl deal verify reported it INVALID."
+    assert str(exc.value) == "Aldermoss Badge Works's card does not verify: capsulectl deal verify reported it INVALID."
     with pytest.raises(pt.Refused) as exc:
         flow.fetch_card(tmp_path, Reader(tmp_path, report(None, verdict="INCOMPLETE")), "alder", "k")
-    assert str(exc.value) == ("Alder Print Co.'s card could not be fully checked: capsulectl deal verify reported it "
+    assert str(exc.value) == ("Aldermoss Badge Works's card could not be fully checked: capsulectl deal verify reported it "
                               "INCOMPLETE, because part of what it covers is withheld or missing from the file.")
 
 
@@ -91,7 +91,7 @@ def gathered(monkeypatch, tmp_path, status: str) -> list[str]:
     return screens.check_lines(buyer.gather(tmp_path, m, SELLER))[1:]
 
 
-@pytest.mark.parametrize("entry, listing", [({"displayName": "Alder Print Co."}, ("Alder Print Co.", "k")), (None, None)])
+@pytest.mark.parametrize("entry, listing", [({"displayName": "Aldermoss Badge Works"}, ("Aldermoss Badge Works", "k")), (None, None)])
 def test_a_fetched_card_keeps_its_listings_name_with_the_commitments_key(monkeypatch, tmp_path, entry, listing):
     read = flow.CardRead(card={"outcomes": {}}, anchor="a" * 64, anchor_time="2026-11-25T22:00:00Z", signer="k",
                          verdict="VALID", witness_status="pass", file=tmp_path / "c.json")
@@ -181,7 +181,7 @@ def test_a_partys_own_card_page_is_time_stamped_only_when_its_receipt_passed(mon
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     monkeypatch.setitem(pages.SAMPLE_DEALS, "alder", 1)  # the card's one deal (17:00) is the seed's, before the 18:00 boundary
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
-    text = pages.card_page(OwnCard(tmp_path, report(stamp)), "Alder Print Co.", rail="simulated", seller=True).read_text()
+    text = pages.card_page(OwnCard(tmp_path, report(stamp)), "Aldermoss Badge Works", rail="simulated", seller=True).read_text()
     assert "Time-stamped by" not in text  # nothing is written above the view (capsule-viewer#681)
     got = json.loads(text.split('id="history-input">')[1].split("</script>")[0])
     # the card's witness is capsulectl's own verify answer, passed to the viewer as it is, and the deal's time-stamp slot
@@ -192,7 +192,7 @@ def test_a_partys_own_card_page_is_time_stamped_only_when_its_receipt_passed(mon
 def test_a_partys_own_card_page_never_draws_a_failed_receipt_as_not_run(monkeypatch, tmp_path):
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     with pytest.raises(pt.Refused) as exc:
-        pages.card_page(OwnCard(tmp_path, report("fail", verdict="INVALID")), "Alder Print Co.", rail="simulated",
+        pages.card_page(OwnCard(tmp_path, report("fail", verdict="INVALID")), "Aldermoss Badge Works", rail="simulated",
                         seller=True)
     assert str(exc.value) == "Your History card does not verify: its time-stamp receipt does not check out."
 
@@ -360,7 +360,7 @@ def test_a_verify_failure_with_no_report_still_refuses(tmp_path):
 def test_a_partys_own_card_page_refuses_any_other_failed_verdict(monkeypatch, tmp_path, verdict, said):
     monkeypatch.setattr(pages, "home", lambda: tmp_path)
     with pytest.raises(pt.Refused) as exc:
-        pages.card_page(OwnCard(tmp_path, report(None, verdict=verdict)), "Alder Print Co.", rail="simulated",
+        pages.card_page(OwnCard(tmp_path, report(None, verdict=verdict)), "Aldermoss Badge Works", rail="simulated",
                         seller=True)
     assert str(exc.value) == said
 
@@ -379,6 +379,6 @@ def test_the_own_card_page_says_when_it_lacks_a_ruling(monkeypatch, tmp_path, en
     monkeypatch.setitem(pages.SAMPLE_DEALS, "alder", 1)
     monkeypatch.setattr(pages, "RULING_WAIT_S", 0)
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
-    text = pages.card_page(Ruled(tmp_path, report("pass")), "Alder Print Co.", rail="simulated", seller=True).read_text()
+    text = pages.card_page(Ruled(tmp_path, report("pass")), "Aldermoss Badge Works", rail="simulated", seller=True).read_text()
     assert (pages.LAG_LINE in text) is says
     assert ("p.id='ard-lag'" in text) is says  # put into the drawn view, so its own styles apply (#1160)
