@@ -123,13 +123,14 @@ func TestMixedPaymentsNameTheFailedPart(t *testing.T) {
 	}
 	card := orderPayCheck(t, h.dealID, 5000, "c3")["card"].(string)
 	assert.Contains(t, card, "Payments on this deal already come to $20.01. With this one it comes to $70.01, over your $60 per-order limit. That includes $10 recorded as failed on ")
+	assert.Contains(t, card, ". Check that it did not go through before you pay again.")
 	assert.NotContains(t, card, "An earlier payment of")
 
 	failed := orderPayCheck(t, h.dealID, 500, "c4")
 	payOn(t, h.dealID, failed)
 	settleAs(t, h.dealID, failed, "failed")
 	card = orderPayCheck(t, h.dealID, 5000, "c5")["card"].(string)
-	assert.Contains(t, card, "That includes $15 recorded as failed.")
+	assert.Contains(t, card, "That includes $15 recorded as failed. Check that they did not go through before you pay again.")
 }
 
 // sayYes records the person's yes to check's card, when it asked.
