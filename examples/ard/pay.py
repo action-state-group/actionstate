@@ -196,7 +196,7 @@ class LightningRail(Rail):
 
 
 class LocalRail(Rail):
-    """Two local Lexe wallets and the ``ln-pay-local`` program (action-state-group/ln-pay-local): the seller's wallet makes the invoice for
+    """Two local Lexe wallets and the ``ln-pay-local`` program (``ln-pay-local/`` in this folder): the seller's wallet makes the invoice for
     the picked price and the buyer's wallet pays it. No gcloud and no mesh-llm; mainnet, real money.
 
     ``program`` is the built binary; each wallet is a directory the Lexe SDK keeps (with its ``seedphrase.txt``). The
@@ -257,7 +257,7 @@ def from_env(name: str) -> Rail:
         if not program:
             from envhelp import LN_PAY_LOCAL_INSTALL
 
-            raise RailError(f"the local rail needs the ln-pay-local program: install it at the pinned commit "
+            raise RailError(f"the local rail needs the ln-pay-local program: install it from the demo's folder "
                             f"({folders.shown(LN_PAY_LOCAL_INSTALL)}), or set ARD_PAY_LOCAL")
         return LocalRail(program, wallets["ARD_WALLET_BUYER"], wallets["ARD_WALLET_SELLER"])  # type: ignore[arg-type]
     raise RailError(f"unknown rail {name!r}")

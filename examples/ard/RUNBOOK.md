@@ -354,7 +354,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens and now shows "Countersigned" passing.
+**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens, and where it said "Not countersigned" it now says "Countersigned by the demo's countersigner at" a time, "through record N of N" (both numbers the same), and that its directory entry does not list it as independent of the parties, which is expected.
 
 ### Shut down and reset (after Run 16)
 
@@ -366,13 +366,13 @@ osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard
 
 **Expect:** it prints a line starting `removed` with the demo's data folder (not the install) and, when there was any, that it cleared Goose's trust in the demo's recipes; it needs no network. It waits up to 60 s for Goose to finish quitting, and up to 30 s for the agents' helper processes to exit; if it still says "Goose Desktop is still running", quit Goose again (Command-Q), wait until its windows are gone and run the command again (it changed nothing).
 
-Then check that nothing of the demo is left running (the line skips only a `sh -c`, `bash -c` or `zsh -c` shell, such as the one running it, and the `tmux new -s ard` (with at most a `-c` folder, or the `setup.sh` that set-up ran in it, with or without `bash` and arguments) of your own set-up terminal, that merely name the demo's folder):
+Then check that nothing of the demo is left running. The line lists any program of the demo still running. It leaves out your own set-up terminal, which only mentions the demo's folder.
 
 ```
 ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ *[0-9]+ +(-?(/[^ ]*/)?(sh|bash|zsh) -c |tmux new -s ard( -c [^ ]+)?( (bash )?[^ ]*/setup\.sh( .*)?)?$)"
 ```
 
-**Expect:** nothing printed.
+**Expect:** nothing printed. If lines appear, each is a program of the demo still running and starts with its process number: end it with `kill <that number>` and run the check again.
 
 Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-goose`.
 
@@ -463,11 +463,10 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 
 **Once.**
 
-1. Install ln-pay-local, a small command-line wallet on Lexe's Lightning SDK (run it again after each upgrade of this guide: it moves ln-pay-local to the pin):
+1. Install ln-pay-local, a small command-line wallet on Lexe's Lightning SDK (run it again after each set-up, which updates the program with the demo's files; if there is no such folder, run set-up again first):
 
    ```
-   [ -d $HOME/ard-demo/ln-pay-local ] || git clone -q https://github.com/action-state-group/ln-pay-local $HOME/ard-demo/ln-pay-local; git -C $HOME/ard-demo/ln-pay-local fetch -q origin 4b936bb164d7dcea4db37075ad336d4a9f2ec102; git -C $HOME/ard-demo/ln-pay-local checkout -q 4b936bb164d7dcea4db37075ad336d4a9f2ec102
-   cargo install --path $HOME/ard-demo/ln-pay-local --locked
+   cargo install --path $HOME/ard-demo/evidencebook-skills/examples/ard/ln-pay-local --locked
    ln-pay-local --help
    ```
 
@@ -584,7 +583,7 @@ To check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, 
 
 ## Versions
 
-This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. What the Expect lines above quote from a History card or receipt page was compared with the pages of release `actionstate/v0.47.0` (release set 12), which the set-up without `--main` installs at the time of writing; a later release may word a page differently, and `~/ard-demo/resolved.txt` names the one you have. Versions the guide was checked at: capsule-anchor d034212 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only), real rail: ln-pay-local 4b936bb.
+This guide runs evidencebook-skills main. The other repositories are not pinned here: for a person outside Action State the set-up installs the newest published release set when it runs (capsulectl, its plugins, the evidencebook checkout, capsule-engine, the capsulectl-actionstate launcher that runs a spending limit's rules check, and the History page's script of capsule-viewer, each file checked against the digest the set names, nothing cloned or built beyond evidencebook), and records what it resolved in `~/ard-demo/resolved.txt`. What the Expect lines above quote from a History card or receipt page was compared with the pages of release `actionstate/v0.47.0` (release set 12), which the set-up without `--main` installs at the time of writing; a later release may word a page differently, and `~/ard-demo/resolved.txt` names the one you have. Versions the guide was checked at: capsule-anchor d034212 (the demo's countersigner), Goose Desktop 1.59.2, Claude Code ACP adapter 0.108.0 (Claude Code ACP only).
 
 ## The strict History card rule (optional run)
 

@@ -13,13 +13,8 @@ import _paths
 import folders
 
 
-#: How to install ln-pay-local at the commit the runbook pins (its "Real rail, once" step), never an unpinned build.
-LN_PAY_LOCAL_COMMIT = "4b936bb164d7dcea4db37075ad336d4a9f2ec102"
-LN_PAY_LOCAL_INSTALL = ("([ -d $HOME/ard-demo/ln-pay-local ] || git clone -q https://github.com/action-state-group/ln-pay-local "
-                        "$HOME/ard-demo/ln-pay-local) && "
-                        f"git -C $HOME/ard-demo/ln-pay-local fetch -q origin {LN_PAY_LOCAL_COMMIT} && "
-                        f"git -C $HOME/ard-demo/ln-pay-local checkout -q {LN_PAY_LOCAL_COMMIT} && "
-                        "cargo install --path $HOME/ard-demo/ln-pay-local --locked")
+#: How to install ln-pay-local: the copy in the demo's own folder (the RUNBOOK's "Real rail, once" step).
+LN_PAY_LOCAL_INSTALL = "cargo install --path $HOME/ard-demo/evidencebook-skills/examples/ard/ln-pay-local --locked"
 
 
 @dataclass(frozen=True)
@@ -103,7 +98,7 @@ def problems(command: str | None, rail: str = "fake") -> tuple[list[Var], list[s
             wrong.append(why)
     if rail == "local" and command in ("run", "windows") and not os.environ.get("ARD_PAY_LOCAL") \
             and not shutil.which("ln-pay-local"):
-        wrong.append(f"ln-pay-local is not on the PATH: install it at the pinned commit ({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
+        wrong.append(f"ln-pay-local is not on the PATH: install it from the demo's folder ({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
                      "or set ARD_PAY_LOCAL to the binary")
     return missing, wrong
 

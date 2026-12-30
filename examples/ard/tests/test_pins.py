@@ -81,7 +81,6 @@ def test_the_code_pins_are_in_the_header():
     ow = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ow)
     assert f"adapter {ow.ACP_PIN}" in HEADER and _pin("acp") == ow.ACP_PIN
-    assert f"ln-pay-local {envhelp.LN_PAY_LOCAL_COMMIT[:7]}" in HEADER
     assert f"Goose Desktop {_pin('goose')}" in HEADER
 
 

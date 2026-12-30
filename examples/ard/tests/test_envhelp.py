@@ -107,18 +107,18 @@ def test_open_windows_help_and_missing_variables():
     assert "export ARD_EVIDENCEBOOK=/path/to/evidencebook" in run.stderr
 
 
-def test_the_ln_pay_local_hint_is_the_pinned_install_everywhere(monkeypatch, tmp_path):
-    # never an unpinned `cargo install --git`: the same clone, checkout and install the runbook pins
+def test_the_ln_pay_local_hint_is_the_folders_install_everywhere(monkeypatch, tmp_path):
+    # never a `cargo install --git`: the same install from the demo's folder as the runbook's
     import pay
 
-    assert envhelp.LN_PAY_LOCAL_COMMIT in envhelp.LN_PAY_LOCAL_INSTALL and "--git" not in envhelp.LN_PAY_LOCAL_INSTALL
+    assert "--git" not in envhelp.LN_PAY_LOCAL_INSTALL and "--locked" in envhelp.LN_PAY_LOCAL_INSTALL
     wallet = tmp_path / "w"
     wallet.mkdir()
     monkeypatch.setenv("ARD_WALLET_BUYER", str(wallet))
     monkeypatch.setenv("ARD_WALLET_SELLER", str(wallet))
     monkeypatch.delenv("ARD_PAY_LOCAL", raising=False)
     monkeypatch.setenv("PATH", str(tmp_path))  # no ln-pay-local on it
-    with pytest.raises(pay.RailError, match=envhelp.LN_PAY_LOCAL_COMMIT):
+    with pytest.raises(pay.RailError, match="examples/ard/ln-pay-local"):
         pay.from_env("local")
     assert any(envhelp.folders.shown(envhelp.LN_PAY_LOCAL_INSTALL) in w for w in envhelp.problems("run", "local")[1])
 
@@ -145,11 +145,12 @@ def test_print_needs_no_wallet_and_writes_placeholders(tmp_path):
     assert opened.returncode == 2 and "ARD_WALLET_BUYER" in opened.stderr  # opening still needs them
 
 
-def test_the_ln_pay_local_pin_is_the_runbooks():
-    # #320 review: the recovery command installs the commit the RUNBOOK pins, and can be run again
-    runbook = (Path(__file__).resolve().parent.parent / "RUNBOOK.md").read_text()
-    assert f"git -C $HOME/ard-demo/ln-pay-local checkout -q {envhelp.LN_PAY_LOCAL_COMMIT}" in runbook
-    assert envhelp.LN_PAY_LOCAL_INSTALL.startswith("([ -d $HOME/ard-demo/ln-pay-local ] ||")
+def test_the_ln_pay_local_install_is_the_runbooks():
+    # #320 review: the recovery command is the RUNBOOK's install, of a crate the demo's folder holds
+    ard = Path(__file__).resolve().parent.parent
+    assert envhelp.LN_PAY_LOCAL_INSTALL in (ard / "RUNBOOK.md").read_text()
+    assert envhelp.LN_PAY_LOCAL_INSTALL.split("/examples/ard/")[1].split()[0] == "ln-pay-local"
+    assert (ard / "ln-pay-local" / "Cargo.lock").is_file()
 
 
 def test_the_help_names_capsulectl_for_the_countersign_upgrade():
