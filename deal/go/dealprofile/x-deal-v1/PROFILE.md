@@ -1312,22 +1312,29 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   record of what they said; they are not evidence of who said them. The vectors are in
   `testdata/deal-v1/own-words/`.
   **A later limit on the own copy** (actionstate#3472). `book.words` may also carry this deal's
-  chain of intents: the opening intent's line, the line of each later intent of this deal, and the
-  line of every `confirm_limits` approval whose one `approves` ref names an intent of the chain,
-  yes or no. A reader takes a later intent as this deal's only when its `deal_id` is this deal's
-  and its `replaces` ref names the digest of the latest intent of the chain before it, in journal order, that waits for no
-  yes. A reader can check this only against what the copy carries: it does not detect a record the
-  holder left out. It takes
-  the opening intent only when such a later intent names it, and it takes a chain only when the
-  chain holds the intent the agreement cites. A change that replaces one made for another deal, or for no single deal,
-  is in no chain: that one is not carried, and neither is what follows it, even a change that set
-  the limits this deal ran under. Where no chain
-  holds the cited intent, only that intent and its approvals are carried, as above, and the copy
-  shows no later change. A change left off is not mentioned. A page shows the time of each yes (the
-  approval's `at`), and says so when that time is after the agreement's `at`, or after the `at` of
-  a payment record of the deal: such a yes came after what it is shown beside. No other copy, no
-  record sent and no deal-book record carries a later intent, its approval or their words: no limit
-  reaches the counterparty.
+  chain of intents: every later intent that carries this deal's `deal_id`, the line of every
+  `confirm_limits` approval whose one `approves` ref names one of them, yes or no, and the opening
+  intent where the agreement cites it or one of those later intents names it. A raise with this
+  deal's id is so shown with its yes, though the limit it replaced belongs to another deal; only
+  that other record stays off. A reader takes a later intent as this deal's only when its `deal_id`
+  is this deal's. Where its `replaces` ref names a carried intent, that intent MUST be the latest
+  one carried before it, in journal order, that waits for no yes; where it names a record the copy
+  does not carry, the copy shows a gap there. The copy MUST carry the intent the agreement cites.
+  `book.words` MAY carry `limit_changed_outside`: `true`, and no other value. The holder's tool
+  writes it when a change left off set limits that section 8 read for one of this deal's checks or
+  acts. A page says "Your limit was also changed outside this deal. This copy doesn't show that
+  change." when the member is there, or when a gap shows. Where a shown raise names a record that
+  is not on the copy a reader can see the gap; otherwise only the holder's own tool knows, so a
+  copy without the sentence does not prove there was no other change. A page shows the time of
+  each yes (the approval's `at`), and says so when that time is after the agreement's `at`, or
+  after the `at` of a payment record of the deal: such a yes came after what it is shown beside.
+  No other copy, no record sent and no deal-book record carries a later intent, its approval, their
+  words or `limit_changed_outside`: no limit reaches the counterparty.
+  Test case: two open purchases, deal A "up to $50" and then deal B "up to $30"; shop A asks $65
+  and the person says "yes, up to $70". The raise carries A's `deal_id` and replaces B's limit. A's
+  copy shows the raise and its yes, carries no record of B, and says the limit was also changed
+  outside this deal. It is run with the raise before A's agreement, which then cites the raise, and
+  after it, where the page also says the yes came after the agreement.
   The readers come one release before the writer: nothing writes
   `words` yet.
 
