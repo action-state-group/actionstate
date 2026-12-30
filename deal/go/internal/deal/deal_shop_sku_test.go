@@ -131,7 +131,7 @@ func TestShopArticleNumberUnderAnotherName(t *testing.T) {
 	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", dealID, "--input", writeJSON(t, pay)), "raw phone number in terms.conditions.call_us_at")
 }
 
-// Without the shop's sealed cart the refusal stays and names the way out.
+// Without the shop's sealed cart the refusal stays and says what is missing.
 func TestShopArticleNumberBeforeSeal(t *testing.T) {
 	w := newTestShop(t)
 	w.sku = "48213375"
