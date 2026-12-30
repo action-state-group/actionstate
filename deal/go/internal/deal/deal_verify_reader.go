@@ -173,18 +173,48 @@ func (r *dealReader) checkedParts(value map[string]interface{}, entry map[string
 }
 
 // cadenceAccountedFor says whether a cadence chain leaves nothing unverified:
-// one of the states written before a witness holds anything, or a witnessed
-// chain whose structure was verified. Any other state, "unverified" (a check
-// that failed) among them, or none, does not.
+// one of the states written before a witness holds anything, carrying only the
+// members written for that state, or a witnessed chain whose structure was
+// verified. Any other state, "unverified" (a check that failed) among them, or
+// none, does not.
 func (r *dealReader) cadenceAccountedFor(chain map[string]interface{}) bool { //nolint:antislop // the chain as the bundle carries it
-	switch chain["state"] {
-	case "not_configured", "scheduled", "pending", "not_carried":
-		return true
-	case "witnessed":
+	if chain["state"] == "witnessed" {
 		return r.cadence.Status == witness.StatusPass ||
 			r.cadence.Status == "withheld" && !slices.Contains(r.cadence.Findings, "checkpoint_unverified")
 	}
-	return false
+	return onlyUnwitnessed(chain)
+}
+
+// onlyUnwitnessed says whether chain is a state that claims no witnessing and
+// holds nothing but its members, each of the type written there.
+func onlyUnwitnessed(chain map[string]interface{}) bool { //nolint:antislop // the chain as the bundle carries it
+	var texts []string
+	var number string
+	switch chain["state"] {
+	case "not_configured", "not_carried":
+	case "scheduled":
+		texts = []string{"cadence", "due"}
+	case "pending":
+		texts, number = []string{"cadence", "reason", "text"}, "tick"
+	default:
+		return false
+	}
+	for member, value := range chain {
+		switch {
+		case member == "state":
+		case number != "" && member == number:
+			if _, ok := value.(json.Number); !ok {
+				return false
+			}
+		case slices.Contains(texts, member):
+			if _, ok := value.(string); !ok {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // the signature cli.ExtensionReader requires

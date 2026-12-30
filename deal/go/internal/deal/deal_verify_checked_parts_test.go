@@ -85,6 +85,24 @@ func TestCheckedPartsAccountForNothingUnverified(t *testing.T) {
 		assert.Empty(t, parts(map[string]interface{}{"state": state}, full), state)
 	}
 	assert.Equal(t, []string{dealSellerExtension}, parts(map[string]interface{}{"state": "unverified"}, map[string]interface{}{}))
+	written := []map[string]interface{}{
+		{"state": "scheduled", "cadence": "every 5m", "due": "2026-12-30T00:00:00Z"},
+		{"state": "pending", "cadence": "every 5m", "reason": "r", "text": "t", "tick": json.Number("3")},
+	}
+	for _, chain := range written {
+		assert.Equal(t, []string{DealCadenceExtension}, parts(chain, full), chain)
+	}
+	// Anything the writer does not put there is data nothing checked.
+	for _, chain := range []map[string]interface{}{
+		{"state": "not_configured", "path": []interface{}{}},
+		{"state": "not_carried", "cadence": "every 5m"},
+		{"state": "scheduled", "cadence": map[string]interface{}{"size": json.Number("1")}},
+		{"state": "scheduled", "receipts": "r"},
+		{"state": "pending", "tick": "3"},
+		{"state": "scheduled", "": json.Number("1")},
+	} {
+		assert.Empty(t, parts(chain, full), chain)
+	}
 }
 
 // A page embeds the report of dealAssess, which says nothing of parts.
