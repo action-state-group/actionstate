@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/disclosure"
 	"github.com/action-state-group/agent-action-capsule/go/envelope"
@@ -184,10 +183,10 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 				entry["note"] = "the copy's counterparty half does not verify: " + err.Error()
 				return entry
 			}
-			// A seller told that the buyer's half verifies is told whose signature it is.
+			// What the copy's records show of the two agents' signatures (actionstate#4284).
 			book, _ := section["book"].(map[string]interface{})
-			if agreement, err := json.Marshal(book["agreement"]); half != nil && err == nil && agreementRole(agreement) == xdealv1.RoleSeller {
-				entry["signature_note"] = buyerAgentSignedNote
+			if note := copySignatureNote(book, input, half != nil); ruleErr == nil && note != "" {
+				entry["signature_note"] = note
 			}
 			// An unknown value, and nothing failed (actionstate#3787).
 			if unknown {

@@ -7284,23 +7284,49 @@
     if (half === "verified") return { state: "filled" };
     return { state: model.checks === null ? "not_checked" : "open" };
   };
-  // Whether this copy tells the seller about the buyer's signature (#4284): the seller's own copy, or the copy the
-  // buyer made for the seller, of a deal between two agents. The sentence asserts a signature, so it is said only
-  // where one was verified: the x-deal-v1 report rule passed (it verifies every record the copy's book carries) and
-  // the buyer's agreement is one of those records, or the carried half of it verified. Absent, unchecked (no verify
-  // report, as on a page opened without one) and failed signatures say nothing.
-  P.buyerAgentSigned = function (model) {
-    var seller = model.role === "seller";
-    if (!seller && !(model.role === "buyer" && model.audience === "counterparty")) return false;
-    if (model.report_checked !== "pass" || this.halfState(model) === "failed") return false;
-    if (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") return false;
-    if (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true) return false;
+  // What a copy may say of the two agents' signatures on the agreement (#4284), decided by what the FILE carries. null
+  // where this says nothing: the buyer's own page, a shop that signs no records, a report rule that did not pass, or a
+  // failed signature (the page says that failure itself). The other side's signed agreement is its carried half, or an
+  // "agree" record of its book, which the x-deal-v1 report rule verified.
+  //   carried:  the file holds that signature, checked or not; without it "Both sides signed" is not said;
+  //   verified: it was checked, so the buyer's agent may be said to have signed a copy that carries it;
+  //   buyers:   the buyer's own signature is in the file and checked;
+  //   says:     the holder's report says both sides signed;
+  //   noPerson: the file carries no approval of the buyer's person.
+  P.signatures = function (model) {
+    if (model.role !== "seller" && !(model.role === "buyer" && model.audience !== "keep")) return null;
+    if (model.shop_unsigned || model.report_checked !== "pass" || this.halfState(model) === "failed") return null;
+    if (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") return null;
+    if (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true) return null;
     var agreed = function (book) { return model.sealed_steps.some(function (s) { return vof(s.kind) === "agree" && vof(s.book) === book; }); };
-    if (seller) return model.counterparty_half === "verified" || agreed("other");
-    // The buyer's copy for the seller: the buyer's own agreement, on a deal whose seller signed records too (the
-    // report counted them, or the copy carries one), so never a shop that keeps none.
-    var theirs = model.rests_on.counterparty;
-    return agreed("holder") && ((theirs !== null && theirs.counted > 0) || model.sealed_steps.some(function (s) { return vof(s.book) === "other"; }));
+    var verified = model.counterparty_half === "verified" || agreed("other");
+    var agreement = vof(model.agreement);
+    return {
+      carried: verified || model.counterparty_half_record !== null,
+      verified: verified,
+      buyers: model.role === "seller" ? verified : agreed("holder"),
+      says: agreement !== null && agreement.state === "started" && agreement.by !== "first_act",
+      noPerson: !this.carriesBuyersApproval(model),
+    };
+  };
+  // Whether the file carries an approval of the buyer's person: the buyer's approval record, or the notice of one
+  // (#4283). Where it does, the page does not say that nothing here shows one.
+  P.carriesBuyersApproval = function (model) {
+    var buyers = model.role === "seller" ? "other" : "holder";
+    return model.sealed_steps.some(function (s) { return vof(s.kind) === "approval_notice" || (vof(s.kind) === "approval" && vof(s.book) === buyers); });
+  };
+  // Sentences said one after another, as one node.
+  P.sentences = function (keys) {
+    return this.d.el("span", {}, keys.reduce(function (acc, key, i) { return acc.concat(i ? [" ", w(key)] : [w(key)]); }, []));
+  };
+  // The one party whose records a copy holds: "seller" or "buyer", "" where it holds one party's records beside the
+  // referee's (no party is named then), and null where it holds both books or neither.
+  P.onlyParty = function (model) {
+    var holds = function (book) { return model.sealed_steps.some(function (s) { return vof(s.book) === book; }); };
+    var holder = holds("holder"), other = holds("other") || model.counterparty_half_record !== null;
+    if (holder === other || (model.role !== "seller" && model.role !== "buyer")) return null;
+    if (holds("adjudicator")) return "";
+    return holder ? model.role : model.role === "seller" ? "buyer" : "seller";
   };
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
   // check of the half the copy carries passed; capsulectl's answer alone stays "reported"; a failure on either side is "failed"
@@ -8267,6 +8293,17 @@
     // the row below stays "Both sides signed" and failed where the half or the signatures failed. It has no badge: it is never counted
     // as "both sides signed" in the circles, the lede or the totals.
     var halfRow = out[out.length - 1];
+    // A copy without the other side's signed agreement does not say "Both sides signed" (#4284): the row says what the
+    // holder's report says, as reported, and what the copy does not carry. It has no badge and no stamp.
+    var signatures = this.signatures(model);
+    if (signatures !== null && !signatures.carried) {
+      var seller = model.role === "seller", said = [];
+      if (signatures.says) said.push(seller ? "deal.signature.says.seller" : "deal.signature.says.buyer");
+      said.push(seller ? "deal.signature.not_carried.seller" : "deal.signature.not_carried.buyer");
+      if (!seller && signatures.buyers) said.push("deal.signature.agent_signed");
+      if ((seller || signatures.buyers) && signatures.noPerson) said.push("deal.signature.no_person");
+      out[out.length - 1] = halfRow = { key: "counterparty_half", by: "capsulectl", pageRan: false, stamp: null, detail: "not_carried", badge: null, state: signatures.says ? "reported" : "not_checked", text: this.sentences(said), note: null, stated: false };
+    }
     var ownSigns = model.verification && isMap(model.verification.strict_pass) ? model.verification.strict_pass.signatures : undefined;
     var ownFailed = (model.checks !== null && own(model.checks, "producer_signatures") && model.checks.producer_signatures.status === "fail") || (isMap(model.verification) && isMap(model.verification.strict_fail) && model.verification.strict_fail.signatures === true);
     if (model.shop_unsigned && halfRow.state !== "failed" && !ownFailed && model.counterparty_half_page !== "fail" && model.counterparty_half !== "failed") {
@@ -8401,6 +8438,8 @@
       if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = null;
       // "Signed by your agent only" has no other half to compare: the line about each half is left out (checked: nothing to open).
       if (c.key === "counterparty_half" && c.detail === "agent_only" && c.state === "passed") x = null;
+      // A copy without the other half has nothing to compare: the row's own sentences say it all (#4284).
+      if (c.key === "counterparty_half" && c.detail === "not_carried") x = null;
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       // A line that states what the check found, under a ◐ row, says it is the verifier's report (hand re-check of 5a63efde2).
@@ -8597,7 +8636,9 @@
     var lede = checks === null ? "deal.proof.lede.none"
       : statuses.some(function (s) { return s === "fail"; }) ? "deal.proof.lede.failed"
       : statuses.every(function (s) { return s === "pass"; }) ? "deal.proof.lede.passed" : "deal.proof.lede.partial";
-    var signed = byKey("counterparty_half").state, witnessed = byKey("witnesses").state;
+    var half = byKey("counterparty_half"), witnessed = byKey("witnesses").state;
+    // A row for a half the copy does not carry is the holder's word, not a verifier's answer (#4284).
+    var signed = half.detail === "not_carried" ? "not_checked" : half.state;
     // Every row of the one list decides the summary: a failed countersignature or checkpoint is as much a failed test. A
     // verdict of INVALID with no failed row is still a failure: never "Yes" beside "can't be trusted" (#557).
     // Where this page ran some of the tests itself (✓), the line says which; it never says the page re-checked nothing.
@@ -9022,6 +9063,9 @@
       else if (records.some(function (c) { return c.state === "reported" || c.state === "passed"; })) key = "deal.closing.reported." + tail;
       else key = "deal.closing.unchecked";
     }
+    // A copy that holds one party's records never says "Both books'" (#4294).
+    var one = key === "deal.closing.adjudicator" || key === "deal.closing.reported.adjudicator" ? this.onlyParty(model) : null;
+    if (one !== null) key += ".one_book" + (one === "" ? "" : "." + one);
     // A shop that signed nothing has no copy of its own to ask about: the footer leaves that clause out.
     if (model.shop_unsigned && own(WORDS, key + ".unsigned")) key += ".unsigned";
     return key;
@@ -9073,11 +9117,11 @@
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
     var notices = dr.notices(model, verdict);
-    // The three circles, and beside their signatures what a seller is told of the buyer's (#4284).
+    // The three circles, and under a signature the copy carries, whose it is (#4284).
     var circles = function () {
-      var badges = dr.badges(checks, verdict);
-      if (verdict.line !== "failed" && dr.buyerAgentSigned(model))
-        badges.appendChild(d.el("p", { class: "cv-rcpt-sub", "data-buyer-agent-signed": "" }, [w("deal.badge.signed.buyer_agent")]));
+      var badges = dr.badges(checks, verdict), said = dr.signatures(model);
+      if (verdict.line !== "failed" && said !== null && said.verified && said.buyers)
+        badges.appendChild(d.el("p", { class: "cv-rcpt-sub", "data-buyer-agent-signed": "" }, [dr.sentences(said.noPerson ? ["deal.signature.agent_signed", "deal.signature.no_person"] : ["deal.signature.agent_signed"])]));
       return badges;
     };
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [

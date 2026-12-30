@@ -352,10 +352,6 @@ func runV1Report(c *cobra.Command) (err error) {
 		return err
 	}
 	result["countersign"] = countersign
-	// Said to a seller who holds the buyer's signed agreement, whatever the share.
-	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller && d.CounterpartyAgreement != "" {
-		result["signature_note"] = buyerAgentSignedNote
-	}
 	// What the person chose on a check, in the labels the host showed, is
 	// said in the holder's own copy only: no shared copy (counterparty,
 	// adjudicator or audit) carries it (Sherlock2, evidencebook#1590).
@@ -440,11 +436,13 @@ func runV1Report(c *cobra.Command) (err error) {
 	if withheld, _ := c.Flags().GetBool("withheld"); withheld {
 		return s.writeV1Withheld(c, dealID, d, snap, out, result)
 	}
+	var wrotePair, wroteBundle []byte // for the signature note below
 	if out != "" {
 		pair, digest, err := s.sealV1Report(p, snap.Report, at)
 		if err != nil {
 			return err
 		}
+		wrotePair = pair
 		// A report a reader cannot verify is never written: it is signed by
 		// the key that signed the deal's agreement, or refused.
 		// The file's exact bytes: what the gate reads, the record digests and
@@ -474,7 +472,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			if err != nil {
 				return err
 			}
-			carried = bundle
+			carried, wroteBundle = bundle, bundle
 			file, kind = append(bundle, '\n'), "bundle"
 			if asPage {
 				proof, dirPath, cleanupWitness, err := s.v1PageWitness(ctx, c, d, bundle)
@@ -584,6 +582,17 @@ func runV1Report(c *cobra.Command) (err error) {
 			addReaderNotice(c, result, carried)
 		}
 	}
+	// Said to a seller, of the signatures on the copy just written, else of the
+	// buyer's agreement the seller holds (actionstate#4284).
+	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
+		note, err := sellerSignatureNote(wroteBundle, wrotePair, snap.Book.Agreement, out != "", d.CounterpartyAgreement != "")
+		if err != nil {
+			return err
+		}
+		if note != "" {
+			result["signature_note"] = note
+		}
+	}
 	return cli.Output(c, result)
 }
 
@@ -658,11 +667,6 @@ func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 // (Sherlock2, evidencebook#727): no act carries the person's own signature
 // until its format exists. evidencebook#729 replaces it with the check per act.
 const personSignatureNote = "No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627). \"Settled\" here is computed from the agent's records, which the person has not signed."
-
-// buyerAgentSignedNote is what every answer that tells the seller about the signatures says
-// beside them (actionstate#4284): the approval of a person stays in the buyer's journal and is
-// never sent (x-deal-v1 sections 4 and 8).
-const buyerAgentSignedNote = "The buyer's agent signed this. Nothing here shows that a person approved it."
 
 // shopSignedNothingNote is what a row says where the offer names no key of the shop's (Sherlock,
 // Muse 3adf6971; the words of actionstate#3531): it is the person's own record, never a claim the shop left uncontested.

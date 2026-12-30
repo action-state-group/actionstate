@@ -1385,7 +1385,7 @@ describe("is this record intact, and check it yourself", () => {
     expect(
       [
         ...none.host.L0.querySelectorAll(
-          "[data-check-state]:not([data-page-ran])",
+          '[data-check-state]:not([data-page-ran]):not([data-trust-row="counterparty_half"])',
         ),
       ].every((r) => r.getAttribute("data-check-state") === "not_checked"),
     ).toBe(true);
@@ -1393,7 +1393,12 @@ describe("is this record intact, and check it yourself", () => {
       "none",
     );
     // Only what the page ran itself is passed (the words sealed, #691); nothing capsulectl said is.
-    expect(q(none.host.L0, '[data-check-state="reported"]')).toBeNull();
+    // The one reported row is the seller's own word that both signed, on a copy without the buyer's signature (#4284).
+    expect(
+      [...none.host.L0.querySelectorAll('[data-check-state="reported"]')].map(
+        (r) => r.getAttribute("data-trust-row"),
+      ),
+    ).toEqual(["counterparty_half"]);
     expect(
       [
         ...none.host.L0.querySelectorAll(
@@ -2294,7 +2299,9 @@ describe("#461: who and what, and capsulectl said once", () => {
     const none = await draw(bundleOf(SELLER, asKeep), {
       assurance: { counterparty_half: null },
     });
-    expect(row(none.host).getAttribute("data-check-state")).toBe("not_checked");
+    // Without the buyer's signature the row is what the seller says (#4284).
+    expect(row(none.host).getAttribute("data-check-state")).toBe("reported");
+    expect(row(none.host).getAttribute("data-stamp")).toBeNull();
     for (const checks of [
       ALL_PASS,
       { ...ALL_PASS, checkpoint: { status: "withheld", findings: [] } },
@@ -3435,7 +3442,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
       ),
     );
     expect(await closing(adj)).toBe(
-      "The verifier reported both books' records unchanged since sealed and each signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
+      "The verifier reported the records in this copy unchanged since sealed and each signed by a key the deal names. It holds the buyer's records only. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times.",
     );
     // With no per-check answer at all the page claims nothing.
     const none = await draw(bundleOf(SELLER, asKeep), {
@@ -4318,16 +4325,13 @@ describe("BOTH SIDES SIGNED, the first of the three badges (#481)", () => {
       "failed",
       "failed",
     ]);
-    expect(await row({ counterparty_half: null })).toEqual([
-      "both_sides",
-      "open",
-      "not_checked",
-    ]);
-    expect(await row({ counterparty_half: null, checks: null })).toEqual([
-      "both_sides",
-      "not_checked",
-      "not_checked",
-    ]);
+    // Absent: no stamp at all, and the seller's own word, reported (#4284).
+    for (const absent of [{}, { checks: null }])
+      expect(await row({ counterparty_half: null, ...absent })).toEqual([
+        null,
+        null,
+        "reported",
+      ]);
   });
 });
 

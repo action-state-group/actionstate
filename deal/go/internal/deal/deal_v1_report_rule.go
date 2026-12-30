@@ -3,6 +3,8 @@ package deal
 import (
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -56,4 +58,134 @@ func dealV1CounterpartyHalf(section map[string]interface{}, audience string, ext
 		return failed, err
 	}
 	return map[string]any{"status": "verified", "key": read.Key[:16], "record": read.RecordID, "size": read.Size}, nil
+}
+
+// What a command says of the two agents' signatures on the agreement
+// (actionstate#4284), by what a copy carries. The page says the same
+// (receipt_core.js, P.signatures).
+const (
+	buyerAgentSignedSentence = "The buyer's agent signed this."
+	noPersonSentence         = "Nothing here shows that a person approved it."
+	sellerSaysSignedSentence = "The seller says both sides signed."
+	buyerSaysSignedSentence  = "The buyer says both sides signed."
+	buyerNotCarriedSentence  = "This copy does not carry the buyer's signature on the agreement."
+	sellerNotCarriedSentence = "This copy does not carry the seller's signature on the agreement."
+)
+
+// copySignatureNote is the note for a copy whose records verified: book is its
+// x-deal-v1 book, report its sealed report and halfCarried whether it carries
+// the other side's verified half. It is "" for the buyer's own copy and for a
+// deal whose counterparty signs no records.
+func copySignatureNote(book, report map[string]any, halfCarried bool) string {
+	agreement, _ := book["agreement"].(map[string]any)
+	record, _ := agreement["record"].(map[string]any)
+	payload, _ := agreement["payload"].(map[string]any)
+	body, _ := payload["body"].(map[string]any)
+	role, _ := body["role"].(string)
+	theirKey, _ := body["counterparty_key"].(string)
+	audience, _ := report["audience"].(string)
+	if theirKey == "" || role != xdealv1.RoleSeller && role != xdealv1.RoleBuyer ||
+		role == xdealv1.RoleBuyer && audience == dealprofile.AudienceKeep {
+		return ""
+	}
+	buyerKey := theirKey
+	if role == xdealv1.RoleBuyer {
+		buyerKey, _ = record["key_id"].(string)
+	}
+	// An approval of the buyer's person, or the notice of one (actionstate#4283):
+	// where the copy carries it, it does not say that nothing shows one.
+	approved := carriesRecord(book, func(key, kind string) bool {
+		return kind == "approval_notice" || kind == xdealv1.TypeApproval && key == buyerKey
+	})
+	var said []string
+	noPerson := func() {
+		if !approved {
+			said = append(said, noPersonSentence)
+		}
+	}
+	if halfCarried || carriesRecord(book, func(key, kind string) bool { return kind == xdealv1.TypeAgree && key == theirKey }) {
+		said = append(said, buyerAgentSignedSentence)
+		noPerson()
+		return strings.Join(said, " ")
+	}
+	start, _ := report["start"].(map[string]any)
+	saysSigned := start["state"] == xdealv1.StateStarted && start["by"] != xdealv1.ByFirstAct
+	if role == xdealv1.RoleSeller {
+		if saysSigned {
+			said = append(said, sellerSaysSignedSentence)
+		}
+		said = append(said, buyerNotCarriedSentence)
+		noPerson()
+		return strings.Join(said, " ")
+	}
+	if saysSigned {
+		said = append(said, buyerSaysSignedSentence)
+	}
+	// The buyer's copy carries the buyer's own agreement.
+	said = append(said, sellerNotCarriedSentence)
+	said = append(said, buyerAgentSignedSentence)
+	noPerson()
+	return strings.Join(said, " ")
+}
+
+// carriesRecord is whether v, a book or a part of one, holds a record of which
+// is says yes to the signing key and the record type.
+func carriesRecord(v any, is func(key, kind string) bool) bool {
+	switch m := v.(type) {
+	case []any:
+		return slices.ContainsFunc(m, func(e any) bool { return carriesRecord(e, is) })
+	case map[string]any:
+		record, _ := m["record"].(map[string]any)
+		payload, _ := m["payload"].(map[string]any)
+		block, _ := payload[xdealv1.Profile].(map[string]any)
+		key, _ := record["key_id"].(string)
+		kind, _ := block["record_type"].(string)
+		if kind != "" && is(key, kind) {
+			return true
+		}
+		for _, e := range m {
+			if carriesRecord(e, is) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sellerSignatureNote is what deal report says to a seller: of the copy it
+// wrote (the bundle, or the bare sealed report when bundle is nil and wrote is
+// set), else of the buyer's agreement the seller holds. pair is the sealed
+// report and agreement the seller's own.
+func sellerSignatureNote(bundle, pair, agreement []byte, wrote, holdsBuyers bool) (string, error) {
+	if !wrote {
+		if holdsBuyers {
+			return buyerAgentSignedSentence + " " + noPersonSentence, nil
+		}
+		return "", nil
+	}
+	var report struct {
+		Input map[string]any `json:"agent_input"`
+	}
+	if err := json.Unmarshal(pair, &report); err != nil {
+		return "", err
+	}
+	book, half := map[string]any{}, false
+	if bundle != nil {
+		var carried struct {
+			Extensions map[string]any `json:"extensions"`
+		}
+		if err := json.Unmarshal(bundle, &carried); err != nil {
+			return "", err
+		}
+		section, _ := carried.Extensions[DealProfileV1].(map[string]any)
+		book, _ = section["book"].(map[string]any)
+		_, half = carried.Extensions[xdealv1.CounterpartyHalfExtension]
+	} else {
+		var own any
+		if err := json.Unmarshal(agreement, &own); err != nil {
+			return "", err
+		}
+		book["agreement"] = own
+	}
+	return copySignatureNote(book, report.Input, half), nil
 }

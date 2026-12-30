@@ -410,7 +410,7 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 				return errors.Join(rerr, err)
 			}
 			if d != nil && d.Role == xdealv1.RoleSeller && d.CounterpartyAgreement != "" {
-				out["signature_note"] = buyerAgentSignedNote
+				out["signature_note"] = buyerAgentSignedSentence + " " + noPersonSentence
 			}
 		}
 	}

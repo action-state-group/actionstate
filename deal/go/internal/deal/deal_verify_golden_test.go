@@ -213,6 +213,11 @@ func dropEarlierForm(v any) (claims int) {
 	return claims
 }
 
+// rc47SignatureNotes are the goldens' copies the x-deal-v1 entry now says
+// something of the signatures on (actionstate#4284): a buyer's copies for
+// others, which do not carry the seller's agreement.
+var rc47SignatureNotes = map[string]string{"v1-adjudicator": notFromSellerNote, "v1-counterparty": notFromSellerNote}
+
 // restoreNotRead puts the report's kind back into not_read, where rc47's
 // uninterpreted entry would have had it (actionstate#4131). dropNotRead then
 // checks the member against the entries. from is the report as written.
@@ -293,9 +298,15 @@ func TestDealVerifyReaderMatchesRC47Goldens(t *testing.T) {
 			// The goldens' checkpoints are in the earlier claims form, which the
 			// core now names in a finding (#3902); verdicts are unchanged.
 			require.Equal(t, earlierFormClaims[name], dropEarlierForm(norm.Extensions)+dropEarlierForm(map[string]any{"witnesses": norm.Witnesses}), "claims that name the earlier form")
+			said := ""
 			for _, extension := range norm.Extensions {
 				dropNotRead(t, extension)
+				if note, ok := extension["signature_note"].(string); ok {
+					said += note
+					delete(extension, "signature_note")
+				}
 			}
+			require.Equal(t, rc47SignatureNotes[name], said, "what is said of the signatures")
 			if name == dealVerifyExpectedDifference {
 				require.Equal(t, "VALID", want.Verdict, "rc47 read it VALID")
 				require.Equal(t, "INVALID", norm.Verdict, "the failing direct receipt stays visible")

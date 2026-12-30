@@ -321,8 +321,8 @@
     },
     {
       "name": "seller_receives_buyer_agreement_and_proof",
-      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}",
-      "output_jcs_sha256": "621e964ba4cdde2fb8ccbdf0b82a5b47ada73ed57bc7a6d5b9ec68a01cb7fd78"
+      "output_jcs": "{\"deal_id\":\"deal-43fdfe188facde63\",\"record\":\"kept, and counted\",\"record_type\":\"agree\",\"signature_note\":\"The buyer's agent signed this. Nothing here shows that a person approved it.\",\"spec_version\":\"capsule-cli-result/v1\",\"stamp_proof\":\"kept\",\"voice\":\"silent\"}",
+      "output_jcs_sha256": "1e76498f29e9caef04a068180b422aa42c9ebc2daf90273d65e977a19a049f5b"
     },
     {
       "name": "buyer_receives_seller_claim_statement",
