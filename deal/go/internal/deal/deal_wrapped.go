@@ -412,8 +412,9 @@ func pageLayout(t html.Token) bool {
 // pageTexts are the private texts of a held web page: what a reader sees, and
 // every attribute but the layout's, so a form field's value, a hidden one's
 // too, and every address are read whole. A colour in a style sheet (#000000) is
-// then no private number. The texts are given twice, run together, for a number
-// split by markup, and each word apart, for one that stands beside another. nil is an
+// then no private number. The texts are given three times: run together, for a
+// number split by markup; each apart, for one written with spaces beside another; and
+// each word apart, for one beside another in the same text. nil is an
 // object its shop did not declare a page, or that is none, or one not parsed to
 // its end: all of it is read.
 func pageTexts(w *dealWrapped) []string {
@@ -431,7 +432,7 @@ func pageTexts(w *dealWrapped) []string {
 				return nil
 			}
 			page := strings.Join(texts, " ")
-			return []string{page, strings.Join(strings.Fields(page), "|")}
+			return []string{page, strings.Join(texts, "|"), strings.Join(strings.Fields(page), "|")}
 		}
 		t := z.Token()
 		switch kind {

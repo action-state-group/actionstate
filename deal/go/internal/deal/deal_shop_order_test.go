@@ -545,6 +545,7 @@ func TestShopPageAtTheGate(t *testing.T) {
 		"seen":              "Call " + phone,
 		"split by markup":   "Call <b>217</b>555<i>0188</i>",
 		"beside another":    "<td>" + phone + "</td><td>42</td>",
+		"spaced, in a cell": "<td>217 555 01 88</td><td>42</td>",
 		"before a number":   "Call " + phone + " 2 times",
 		"written as codes":  "&#50;175550188",
 		"hidden field":      `<input type="hidden" name="phone" value="` + phone + `">`,
