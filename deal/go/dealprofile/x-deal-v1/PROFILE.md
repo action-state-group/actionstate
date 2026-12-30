@@ -66,7 +66,7 @@ labels, not the version of the record that uses them, so every fingerprint keeps
 | `prev` | REQUIRED iff `seq` > 1 | digest ref of the book's record at `seq - 1`. |
 | `agreement_ref` | REQUIRED iff in a deal book and `seq` > 1 | digest ref of the book's agreement. |
 | `seen` | REQUIRED in a deal book | the record id of the last record its author held from the other side, or `null` (section 6). |
-| `refs` | per type | typed citations of earlier records, as v0's rel refs. Only journal records that are not sent carry them (a `verdict`'s `checks`, an `approval`'s `approves`); a deal-book record and a record sent whole carry none (section 5, "A journal record whose digest leaves the holder"). |
+| `refs` | per type | typed citations of earlier records, as v0's rel refs. Only journal records that are not sent carry them (a `verdict`'s `checks`, an `approval`'s `approves`, a later `intent`'s `replaces`, section 5); a deal-book record and a record sent whole carry none (section 5, "A journal record whose digest leaves the holder"). |
 | `marks` | OPTIONAL | the named records (the `named` of the rows) this record is, such as `["paid"]`. |
 | `counterparty` | OPTIONAL | v0's fingerprint block. |
 | `producer`, `commit_alg` | OPTIONAL | as v0. |
@@ -89,7 +89,7 @@ digests.
   that answers a verdict, an `ask` or `answer` between the two parties of a deal, and a journey
   record sealed after its offer exists; and `disclosure_yes` (section 10, the dispute copy, proposed).
 - ABSENT on the journal records that predate or span deals: an `approval` whose choice is
-  `confirm_limits`, `intent`, `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
+  `confirm_limits`, `intent` (but for a later one made for one deal, section 5), `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
   sealed before any offer.
 
@@ -802,6 +802,15 @@ the digest could try each likely content against it.
   plugin's name, `check --emit external-check-result/v0` (evidencebook#2720), each with no flags
   but `--pack`, `--limits` and `--unchecked-caps`. With these arguments, only `--limits` names a file. A holder seals no
   record for any other pin, and a reader refuses to replay one.
+- **A later limit** (actionstate#3472). An `intent` sealed to change what an earlier intent of the
+  same request says carries, in its block, exactly one ref, `{"rel": "replaces", ...}`: the digest
+  of the intent in force before it, which is earlier in the journal. Where the change is made for
+  one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
+  yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
+  to no deal. A later intent carries the `seller` of the one it replaces where that one names a
+  seller. An agreement cites the intent in force when it is sealed: the opening one, or the latest
+  later one of its deal that a `confirm_limits` yes approved, or that needed no yes. A retail
+  admission keeps citing the intent its rules read. The opening intent carries no `refs`.
 - An `intent` carries the required `verbatim_commitment`, a `sha256-jcs-nonce256` commitment.
 - A buyer's intent MAY carry `seller` (evidencebook#1031): `key`, the seller's record key as the
   agreement that cites the intent names it in `counterparty_key`, or `null` for a seller with no
@@ -1296,7 +1305,18 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   copy when any line fails. A copy of another audience that carries the member, and a receipt that
   would, are refused. A reader older than the member refuses the copy by its name. The words are the holder's
   record of what they said; they are not evidence of who said them. The vectors are in
-  `testdata/deal-v1/own-words/`. The readers come one release before the writer: nothing writes
+  `testdata/deal-v1/own-words/`.
+  **A later limit on the own copy** (actionstate#3472). `book.words` may also carry, for each
+  later intent of this deal, that intent's line and the line of every `confirm_limits` approval
+  whose one `approves` ref names it, yes or no. A reader takes a later intent as this deal's only
+  when its `deal_id` is this deal's and its `replaces` ref names the digest of an intent already
+  in the chain. The chain starts at the opening intent and holds the one the agreement cites. A
+  later intent with no `deal_id`, or with another, is not carried, and the copy says nothing of
+  that change. A page shows the time of each yes (the approval's `at`), and says so when that time
+  is after the agreement's `at`, or after the `at` of a payment record of the deal: such a yes came
+  after what it is shown beside. No other copy, no record sent and no deal-book record carries a
+  later intent, its approval or their words: no limit reaches the counterparty.
+  The readers come one release before the writer: nothing writes
   `words` yet.
 
 - **The counterparty's half** (evidencebook#850; Sherlock2's ruling on evidencebook-skills#242,
