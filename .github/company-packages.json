@@ -24,6 +24,7 @@
   "report/viewer/pyproject": {"kind": "python", "manifest": "report/viewer/pyproject.toml", "unpublished": true},
   "report/viewer/package": {"kind": "npm", "manifest": "report/viewer/package.json", "unpublished": true},
   "rust/interop": {"kind": "cargo", "manifest": "rust/interop/Cargo.toml", "unpublished": true},
+  "examples/ard/ln-pay-local": {"kind": "cargo", "manifest": "examples/ard/ln-pay-local/Cargo.toml", "unpublished": true},
 
   "ignore": {
     "rust/Cargo.toml": "workspace root of the crates listed above",
