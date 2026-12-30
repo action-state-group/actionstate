@@ -87,13 +87,13 @@ func verifyWords(w ReportWords, audience, dealID string, ag AgreeBody, agreedAt 
 	if ag.Intent != nil {
 		cited = ag.Intent.Digest
 	}
-	var sealed time.Time
+	var sealed *time.Time
 	for _, at := range agreedAt {
 		t, err := time.Parse(time.RFC3339Nano, at)
 		if err != nil {
 			return fmt.Errorf("the words: the agreement's time: %w", err)
 		}
-		sealed = t
+		sealed = &t
 	}
 	if err := verifyWordsChain(records, dealID, cited, sealed); err != nil {
 		return err

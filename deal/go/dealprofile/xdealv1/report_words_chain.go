@@ -46,7 +46,7 @@ func (a wordsRecord) before(b wordsRecord) bool {
 // verifyWordsChain is the checks of the deal's chain of intents on its own
 // copy (actionstate#3472): which intents and approvals it may carry, and that
 // no replaces ref names a limit the copy shows was not in force.
-func verifyWordsChain(records []wordsRecord, dealID, cited string, agreedAt time.Time) error {
+func verifyWordsChain(records []wordsRecord, dealID, cited string, agreedAt *time.Time) error {
 	intents := map[string]wordsRecord{}
 	var later []wordsRecord
 	for _, r := range records {
@@ -111,7 +111,7 @@ func verifyWordsChain(records []wordsRecord, dealID, cited string, agreedAt time
 	if c, ok := intents[cited]; ok {
 		over, carried := intents[replaced(c.rec)]
 		inTime := slices.ContainsFunc(yes[cited], func(a wordsRecord) bool {
-			return agreedAt.IsZero() || !a.at.After(agreedAt)
+			return agreedAt == nil || !a.at.After(*agreedAt)
 		})
 		if !inTime && (answered[cited] || carried && raises(c.rec, over.rec)) {
 			return fmt.Errorf("the agreement cites a change that never had its yes")
