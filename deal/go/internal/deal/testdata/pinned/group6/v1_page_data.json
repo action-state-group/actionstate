@@ -1,11 +1,21 @@
 {
   "option_json": {
     "countersigner_row_struct": {
-      "jcs": "\"{\\\"name\\\":\\\"Notary One\\\",\\\"key_ids\\\":[\\\"k1\\\"],\\\"independent_of\\\":[\\\"buyer\\\",\\\"seller\\\"]}\"",
-      "digest": "5296ccb9f58aa5fd09a52c915e06d0129e515db5f76b227b671639b6059fc1dc"
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"name\":\"Notary One\",\"key_ids\":[\"k1\"],\"independent_of\":[\"buyer\",\"seller\"]}",
+        "sha256": "9bc5e5dc7db1cdb5bef3b80e348d434ecee41783f73949ae87fdd1830b321974",
+        "len": 74
+      },
+      "jcs": "{\"independent_of\":[\"buyer\",\"seller\"],\"key_ids\":[\"k1\"],\"name\":\"Notary One\"}",
+      "digest": "d18205a80bcd393e7b5a1e055f7e96a78abba53ad7335aea5a21982a47a7999f"
     },
     "err_nan": {
-      "returned_jcs": "\"\"",
+      "raw_bytes": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
       "err": {
         "kind": "json.UnsupportedValueError",
         "exit_code": 1,
@@ -14,12 +24,24 @@
       }
     },
     "nil_value": {
-      "jcs": "\"null\"",
-      "digest": "f072cbec3bf8841871d4284230c5e983dc211a56837aed862487148f947d1a1f"
+      "raw_bytes": {
+        "nil": false,
+        "raw": "null",
+        "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "len": 4
+      },
+      "jcs": "null",
+      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
     },
     "string_slice": {
-      "jcs": "\"[\\\"You chose A\\\",\\\"You chose B\\\"]\"",
-      "digest": "a5b62c6b93a91ba6ecfffe498224ea63fd1e1f3e45ce0bcbcb89849fa6471618"
+      "raw_bytes": {
+        "nil": false,
+        "raw": "[\"You chose A\",\"You chose B\"]",
+        "sha256": "5e00a2be1588aa8bc826b18d16fd0045c5c7fb27864a5163f890372a3d50cfd1",
+        "len": 29
+      },
+      "jcs": "[\"You chose A\",\"You chose B\"]",
+      "digest": "5e00a2be1588aa8bc826b18d16fd0045c5c7fb27864a5163f890372a3d50cfd1"
     }
   },
   "v1_countersigned_copy": {
@@ -38,11 +60,16 @@
   },
   "held_orders_of": {
     "absent_extension": {
-      "jcs": "null",
-      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      }
     },
     "err_bad_inner_ext": {
-      "returned_jcs": "null",
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      },
       "err": {
         "kind": "json.UnmarshalTypeError",
         "exit_code": 1,
@@ -51,7 +78,10 @@
       }
     },
     "err_bad_outer": {
-      "returned_jcs": "null",
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      },
       "err": {
         "kind": "json.SyntaxError",
         "exit_code": 1,
@@ -60,10 +90,18 @@
       }
     },
     "missing_field": {
-      "jcs": "null",
-      "digest": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      }
     },
     "present_orders": {
+      "raw_bytes": {
+        "nil": false,
+        "raw": "[{\"reason\":\"price over cap\",\"amount_minor\":6400}]",
+        "sha256": "8606c290dd6b1f66443a0b93ca5a689eabfea80b02cd38d35587aed47f92c711",
+        "len": 49
+      },
       "jcs": "[{\"amount_minor\":6400,\"reason\":\"price over cap\"}]",
       "digest": "715f680ca9384c4b5be81a55c1aab9fd60ee1d745fd62d699a136dc3c7785b53"
     }
@@ -71,12 +109,21 @@
   "without_held_orders": {
     "absent_unchanged": {
       "held": false,
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"spec_version\":\"evidence-bundle/v2\",\"seq\":9007199254740991,\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}}}",
+        "sha256": "5301acd20436245e168af4d578a7d5fbad27da55d1408207d31f36b2ce72e076",
+        "len": 104
+      },
       "jcs": "{\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}},\"seq\":9007199254740991,\"spec_version\":\"evidence-bundle/v2\"}",
       "digest": "7dd447d53d142b239e92979b03ebc68667da4f613281d8ff28ea59bd5ea06fff"
     },
     "err_bad_json": {
       "held": false,
-      "returned_bytes_jcs": "null",
+      "raw_bytes": {
+        "nil": true,
+        "len": 0
+      },
       "err": {
         "kind": "json.SyntaxError",
         "exit_code": 1,
@@ -86,6 +133,12 @@
     },
     "present_removed": {
       "held": true,
+      "raw_bytes": {
+        "nil": false,
+        "raw": "{\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}},\"seq\":9007199254740991,\"spec_version\":\"evidence-bundle/v2\"}",
+        "sha256": "7dd447d53d142b239e92979b03ebc68667da4f613281d8ff28ea59bd5ea06fff",
+        "len": 104
+      },
       "jcs": "{\"extensions\":{\"x-deal-v1\":{\"deal_id\":\"d1\"}},\"seq\":9007199254740991,\"spec_version\":\"evidence-bundle/v2\"}",
       "digest": "7dd447d53d142b239e92979b03ebc68667da4f613281d8ff28ea59bd5ea06fff"
     }

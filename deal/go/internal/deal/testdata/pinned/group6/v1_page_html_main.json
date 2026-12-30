@@ -287,7 +287,11 @@
   },
   "option_json_errors": {
     "unmarshalable_func": {
-      "returned_jcs": "\"\"",
+      "raw_bytes": {
+        "nil": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "len": 0
+      },
       "err": {
         "kind": "json.UnsupportedTypeError",
         "exit_code": 1,

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/cryptotest"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -51,18 +52,39 @@ type pg6LegacyAssembleCase struct {
 	HostCadenceJCS        string `json:"host_cadence_jcs"`
 }
 
-type pg6ReportMainFixture struct {
-	LegacyCLLAssemble      pg6LegacyAssembleCase          `json:"legacy_cll_assemble_main"`
-	OffLogBookAssemble     pg6LegacyAssembleCase          `json:"offlog_book_assemble_v0510_counterpart"`
-	MerchantExtensionsMain map[string]pg6ReportJSONResult `json:"merchant_extensions_main"`
+type pg6LegacyResealCase struct {
+	CheckpointVersion     uint64             `json:"checkpoint_version"`
+	CheckpointKind        string             `json:"checkpoint_kind"`
+	CheckpointLogID       string             `json:"checkpoint_log_id"`
+	CheckpointMMRSize     uint64             `json:"checkpoint_mmr_size"`
+	CheckpointKeyID       string             `json:"checkpoint_key_id"`
+	CheckpointAlg         int64              `json:"checkpoint_alg"`
+	CheckpointEarlierForm bool               `json:"checkpoint_earlier_form"`
+	RecordCount           int                `json:"record_count"`
+	DisclosedCount        int                `json:"disclosed_count"`
+	PriorWithheld         bool               `json:"prior_withheld"`
+	NewDisclosed          bool               `json:"new_disclosed"`
+	NewReportAgentInput   string             `json:"new_report_agent_input_jcs"`
+	NewReportAgentDig     string             `json:"new_report_agent_input_digest"`
+	StoredReportRows      []pg6DealReportRow `json:"stored_report_rows"`
+	HostCadenceJCS        string             `json:"host_cadence_jcs"`
 }
 
-func pg6InspectAssembledBundle(t *testing.T, b, cadence map[string]any, normalizeCPTime bool, lo, hi time.Time) pg6LegacyAssembleCase {
+type pg6ReportMainFixture struct {
+	LegacyCLLAssemble       pg6LegacyAssembleCase          `json:"legacy_cll_assemble_main"`
+	LegacySealAndReassemble pg6LegacyResealCase            `json:"legacy_seal_and_reassemble_main"`
+	OffLogBookAssemble      pg6LegacyAssembleCase          `json:"offlog_book_assemble_v0510_counterpart"`
+	MerchantExtensionsMain  map[string]pg6ReportJSONResult `json:"merchant_extensions_main"`
+}
+
+func pg6InspectAssembledBundle(t *testing.T, b, cadence map[string]any, normalizeCPTime bool, lo, hi, wantFixedCPTime time.Time) pg6LegacyAssembleCase {
 	t.Helper()
 	raw, err := json.Marshal(b)
 	require.NoError(t, err)
 	cloned := pg6DecodeJSON(t, raw)
 
+	// Tie signed COSE checkpoint timestamp to JSON checkpoint.timestamp and completeness_certificate.timestamp.
+	cpTime := pgSharedCheckBundleCheckpointTimes(t, cloned)
 	cp, ok := cloned["checkpoint"].(map[string]any)
 	require.True(t, ok, "checkpoint must be object")
 	coseB64, ok := cp["cose"].(string)
@@ -71,21 +93,22 @@ func pg6InspectAssembledBundle(t *testing.T, b, cadence map[string]any, normaliz
 	require.NoError(t, err)
 	rec, err := checkpoint.ParseRecord(stmt)
 	require.NoError(t, err)
-	// Verify the checkpoint's own signature before normalizing any wall-clock field.
-	require.NoError(t, rec.VerifySignature())
 
 	if normalizeCPTime {
 		ts, ok := cp["timestamp"].(string)
 		require.True(t, ok, "checkpoint.timestamp must be string")
-		pg6CheckRFC3339InWindow(t, ts, lo, hi)
+		pg6CheckRFC3339InWindow(t, ts, lo.Truncate(time.Millisecond), hi.Truncate(time.Millisecond))
 		cp["timestamp"] = pg6WallPH
 		cp["cose"] = pg6SigPH
 		if cert, ok := cloned["completeness_certificate"].(map[string]any); ok {
 			if cts, ok := cert["timestamp"].(string); ok {
-				pg6CheckRFC3339InWindow(t, cts, lo, hi)
+				pg6CheckRFC3339InWindow(t, cts, lo.Truncate(time.Millisecond), hi.Truncate(time.Millisecond))
 				cert["timestamp"] = pg6WallPH
 			}
 		}
+	} else if !wantFixedCPTime.IsZero() {
+		require.True(t, cpTime.Equal(wantFixedCPTime.UTC().Truncate(time.Second)),
+			"checkpoint time %s must equal input time %s", cpTime, wantFixedCPTime)
 	}
 
 	bJCS, bDig := pg3JCS(t, cloned)
@@ -145,12 +168,99 @@ func TestPinnedDealReportMainDiffs(t *testing.T) {
 
 	// Diff 2 (#4048 013b24b87): legacy CLL !offLog dealAssemble cuts current-form checkpoint.
 	leg := pg6NewV0LegacyDeal(t, "main-leg-assemble", "deal-6611223344558801", dealRoleBuyer, false)
-	lo := time.Now().UTC().Truncate(time.Second)
+	lo := time.Now()
 	legB, legCad, err := leg.session.dealAssemble(ctx, leg.events, map[string]bool{})
-	hi := time.Now().UTC().Add(time.Second)
+	hi := time.Now()
 	require.NoError(t, err)
-	legCase := pg6InspectAssembledBundle(t, legB, legCad, true, lo, hi)
+	legCase := pg6InspectAssembledBundle(t, legB, legCad, true, lo, hi, time.Time{})
 	assert.False(t, legCase.CheckpointEarlierForm, "PR #4048: legacy CLL cutCheckpoint must produce current-form checkpoint")
+
+	// Point 6: dealReportBundle on a !offLog deal with sealReport=true, heldReport=""
+	// seals a new in-log report onto the log and reassembles the bundle under the
+	// new checkpoint (disclosing the newly sealed report while withholding the prior one).
+	legReseal := pg6NewV0LegacyDeal(t, "main-leg-reseal", "deal-6611223344558806", dealRoleBuyer, false)
+	legResealRep := buildDealReport(legReseal.events, cli.ProfileRulesChecker{})
+	legReseal.session.reportAt = pg6BaseTime.Add(5 * time.Minute)
+	priorExt, err := legReseal.session.dealReportExtension(legReseal.events, legResealRep, dealprofile.AudienceKeep, "capsulectl deal verify --bundle prior.json", dealPrivate{}, nil)
+	require.NoError(t, err)
+	cryptotest.SetGlobalRandom(t, pg6Seed("main-leg-reseal-prior"))
+	priorRepID, err := legReseal.session.dealSealReport(ctx, legReseal.dealID, dealprofile.AudienceKeep, "", priorExt)
+	require.NoError(t, err)
+
+	legReseal.session.reportAt = pg6BaseTime.Add(10 * time.Minute)
+	cryptotest.SetGlobalRandom(t, pg6Seed("main-leg-reseal-new"))
+	rsLo := time.Now()
+	bReseal, err := legReseal.session.dealReportBundle(ctx, legReseal.events, legResealRep, dealprofile.AudienceKeep, "capsulectl deal verify --bundle leg-reseal.json", true, "")
+	rsHi := time.Now()
+	require.NoError(t, err)
+	legReseal.session.reportAt = time.Time{}
+
+	rsCPTime := pgSharedCheckBundleCheckpointTimes(t, bReseal)
+	pg6CheckRFC3339InWindow(t, rsCPTime.Format(time.RFC3339Nano), rsLo.Truncate(time.Millisecond), rsHi.Truncate(time.Millisecond))
+	rsCPMap, ok := bReseal["checkpoint"].(map[string]any)
+	require.True(t, ok)
+	rsCoseB64, ok := rsCPMap["cose"].(string)
+	require.True(t, ok)
+	rsStmt, err := base64.RawURLEncoding.DecodeString(rsCoseB64)
+	require.NoError(t, err)
+	rsRec, err := checkpoint.ParseRecord(rsStmt)
+	require.NoError(t, err)
+
+	rsExts, ok := bReseal["extensions"].(map[string]any)
+	require.True(t, ok)
+	rsV0, ok := rsExts[dealprofile.Profile].(map[string]any)
+	require.True(t, ok)
+	newRepID, ok := rsV0[dealprofile.ReportPointer].(string)
+	require.True(t, ok && len(newRepID) == 64)
+	require.NotEqual(t, priorRepID, newRepID, "newly sealed report must have a distinct capsule id")
+
+	rsRecs, ok := bReseal["records"].([]any)
+	require.True(t, ok)
+	require.Len(t, rsRecs, 3, "reassembled bundle must carry step + prior report + newly sealed report")
+	foundNewRec := false
+	for _, r := range rsRecs {
+		rm, rmOK := r.(map[string]any)
+		require.True(t, rmOK)
+		if rm["capsule_id"] == newRepID {
+			tsStr, tsOK := rm["timestamp"].(string)
+			require.True(t, tsOK)
+			pg6CheckRFC3339SecInWindow(t, tsStr, rsLo, rsHi)
+			foundNewRec = true
+		}
+	}
+	require.True(t, foundNewRec, "newly sealed report record must be present in reassembled bundle records")
+
+	rsDiscs, ok := bReseal["disclosures"].(map[string]any)
+	require.True(t, ok)
+	_, priorInDisc := rsDiscs[priorRepID]
+	newDiscRaw, newInDisc := rsDiscs[newRepID]
+	require.False(t, priorInDisc, "prior in-log report must stay withheld")
+	require.True(t, newInDisc, "newly sealed report must be disclosed in reassembled bundle")
+	newDiscMap, ok := newDiscRaw.(map[string]any)
+	require.True(t, ok)
+	newAgentInJCS, newAgentInDig := pg3JCS(t, newDiscMap["agent_input"])
+	require.Equal(t, dealPageReport(bReseal), dealReportOf(bReseal))
+	require.NotNil(t, dealPageReport(bReseal), "dealPageReport must resolve the newly sealed in-log report")
+
+	rsNormIDs := map[string]string{priorRepID: "<prior-report>", newRepID: "<new-report>"}
+	rsHostCadJCS, _ := pg3JCS(t, legReseal.session.hostCadence)
+	resealCase := pg6LegacyResealCase{
+		CheckpointVersion:     rsRec.Version,
+		CheckpointKind:        rsRec.Kind,
+		CheckpointLogID:       rsRec.LogID,
+		CheckpointMMRSize:     rsRec.MMRSize,
+		CheckpointKeyID:       rsRec.KeyID,
+		CheckpointAlg:         rsRec.Alg,
+		CheckpointEarlierForm: rsRec.EarlierForm(),
+		RecordCount:           len(rsRecs),
+		DisclosedCount:        len(rsDiscs),
+		PriorWithheld:         !priorInDisc,
+		NewDisclosed:          newInDisc,
+		NewReportAgentInput:   newAgentInJCS,
+		NewReportAgentDig:     newAgentInDig,
+		StoredReportRows:      pg6ReadDealReportsRows(t, legReseal, rsNormIDs),
+		HostCadenceJCS:        rsHostCadJCS,
+	}
 
 	// v0.51.0-side counterpart: off-log book deal cuts NO checkpoint and produces unnormalized exact bytes.
 	offLog := pg6NewV0BookDeal(t, "main-offlog-counterpart", "deal-6611223344558802", dealRoleBuyer, false)
@@ -158,7 +268,7 @@ func TestPinnedDealReportMainDiffs(t *testing.T) {
 	offB, offCad, err := offLog.session.dealAssemble(ctx, offLog.events, map[string]bool{})
 	require.NoError(t, err)
 	assert.Equal(t, snapBefore, pg6SQLiteSnapshotHash(t, offLog.dbPath), "off-log book dealAssemble must cut no new checkpoint")
-	offCase := pg6InspectAssembledBundle(t, offB, offCad, false, time.Time{}, time.Time{})
+	offCase := pg6InspectAssembledBundle(t, offB, offCad, false, time.Time{}, time.Time{}, pg6BaseTime)
 	assert.False(t, offCase.CheckpointEarlierForm)
 
 	// Diff 3 (#3980 7b1175d75): dealReportExtension with merchant email (without stated charge,
@@ -209,9 +319,10 @@ func TestPinnedDealReportMainDiffs(t *testing.T) {
 	require.NoError(t, statErr)
 
 	fix := pg6ReportMainFixture{
-		LegacyCLLAssemble:      legCase,
-		OffLogBookAssemble:     offCase,
-		MerchantExtensionsMain: merchOut,
+		LegacyCLLAssemble:       legCase,
+		LegacySealAndReassemble: resealCase,
+		OffLogBookAssemble:      offCase,
+		MerchantExtensionsMain:  merchOut,
 	}
 	pg6CompareMain(t, "report_main.json", pg3Marshal(t, fix))
 }

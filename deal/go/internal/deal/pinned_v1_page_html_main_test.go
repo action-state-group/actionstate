@@ -30,8 +30,8 @@ import (
 // header before normalizing that single verified timestamp + CSP hash token.
 
 type pg6V1PageHTMLFixture struct {
-	V1ReportPage   map[string]pg6HTMLResult       `json:"v1_report_page"`
-	OptionJSONErrs map[string]pg6ReportJSONResult `json:"option_json_errors"`
+	V1ReportPage   map[string]pg6HTMLResult  `json:"v1_report_page"`
+	OptionJSONErrs map[string]pg6RawJSONCase `json:"option_json_errors"`
 }
 
 func TestPinnedV1PageHTMLMain(t *testing.T) {
@@ -206,8 +206,8 @@ func TestPinnedV1PageHTMLMain(t *testing.T) {
 
 	// Direct optionJSON refusal check.
 	optRaw, optErr := optionJSON(func() {})
-	optErrs := map[string]pg6ReportJSONResult{
-		"unmarshalable_func": pg6JSONRes(t, optRaw, optErr),
+	optErrs := map[string]pg6RawJSONCase{
+		"unmarshalable_func": {RawBytes: pgSharedRawBytesOf([]byte(optRaw)), Err: pg6ErrVal(optErr)},
 	}
 
 	pg6CompareMain(t, "v1_page_html_main.json", pg3Marshal(t, pg6V1PageHTMLFixture{

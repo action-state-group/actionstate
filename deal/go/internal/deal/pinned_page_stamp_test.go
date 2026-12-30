@@ -14,7 +14,7 @@ import (
 // `git archive deal/go/v0.51.0` via PINNED_GROUP6_OUT.
 
 type pg6PageStampFixture struct {
-	StampOwnChecks map[string]pg6ReportJSONResult `json:"stamp_own_checks"`
+	StampOwnChecks map[string]pg6RawJSONCase `json:"stamp_own_checks"`
 }
 
 func TestPinnedV1PageStamp(t *testing.T) {
@@ -23,15 +23,15 @@ func TestPinnedV1PageStamp(t *testing.T) {
 	ranAtNonUTC := time.Date(2026, 2, 10, 7, 15, 30, 987654321, est) // 12:15:30Z
 	ranAtUTC := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 
-	out := map[string]pg6ReportJSONResult{}
+	out := map[string]pg6RawJSONCase{}
 	run := func(name, report string, at time.Time) {
 		got, err := stampOwnChecks([]byte(report), at)
 		if err != nil {
-			out[name] = pg6JSONRes(t, got, err)
+			out[name] = pg6RawJSONCase{RawBytes: pgSharedRawBytesOf(got), Err: pg6ErrVal(err)}
 			return
 		}
-		jcs, dig := pg3RawJCS(t, got)
-		out[name] = pg6ReportJSONResult{JCS: jcs, Digest: dig}
+		rb, jcs, dig := pgSharedRawJSON(t, got)
+		out[name] = pg6RawJSONCase{RawBytes: rb, JCS: jcs, Digest: dig}
 	}
 
 	// All five stamped checks pass + witnesses stays unstamped + non-UTC timestamp converted to UTC seconds.

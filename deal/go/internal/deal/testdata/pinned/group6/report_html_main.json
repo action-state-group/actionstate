@@ -14,6 +14,7 @@
     "refuse_canceled_context": {
       "returned_page": "",
       "returned_page_len": 0,
+      "witness_temp_dir_cleaned": true,
       "err": {
         "kind": "context.Canceled",
         "exit_code": 1,
@@ -233,7 +234,8 @@
         "3664c250dd9461e24c242d9019acc4b4e9297efabd1ed054ff8f655e9eeb6dc5"
       ],
       "render_options_jcs": "{\"audience\":\"*\",\"format\":\"html\",\"verifierHint\":\"capsulectl deal verify --bundle receipt.html\",\"verifierReport\":{\"bundle_digest\":\"3e13c976551cad18051b6b6b914b324b591286bb308e99fb259c024b22841d06\",\"checked_against\":{\"bundle_draft\":\"draft-mih-zhang-agent-disclosure-bundle-05\",\"checks\":\"aac-strict\"},\"checkpoint\":{\"findings\":[],\"status\":\"pass\"},\"countersignatures\":[],\"disclosures\":[{\"capsule_id\":\"f1c4080b35d0380728d727c5fb5e8688c02e9b79624d6a18322fd0fb199b2a26\",\"member\":\"agent_input\",\"status\":\"disclosure_match\"}],\"extensions\":[{\"claims\":[],\"kind\":\"x-deal-report/v0\",\"read_by\":\"capsulectl-deal\",\"report\":\"standalone\",\"status\":\"pass\"},{\"as_of\":\"as of the deal's last step at 2026-02-10T12:00:00Z (the producer's time); not witnessed\",\"claims\":[],\"kind\":\"x-deal-v0\",\"read_by\":\"capsulectl-deal\",\"report\":\"standalone\",\"sealed_report\":\"da2429fb1a25e596d9bd750d54bd3d305d8fd9b6cc2b53b7a78f95cdf628a8bd\",\"status\":\"pass\",\"witnessed\":{\"at\":\"2026-02-10T12:10:00Z\",\"independent_of\":[],\"own_witness\":true,\"status\":\"verified\",\"witness\":\"PG6 Synthetic Witness\"}}],\"graph_closure\":{\"findings\":[],\"status\":\"pass\"},\"interval_coverage\":{\"findings\":[],\"status\":\"pass\"},\"per_record_membership\":{\"findings\":[],\"status\":\"pass\"},\"producer_signatures\":{\"findings\":[],\"status\":\"pass\"},\"record_identity\":{\"f1c4080b35d0380728d727c5fb5e8688c02e9b79624d6a18322fd0fb199b2a26\":\"passed\"},\"record_signatures\":{\"f1c4080b35d0380728d727c5fb5e8688c02e9b79624d6a18322fd0fb199b2a26\":\"authored\"},\"say\":\"Checked: unchanged since it was locked.\",\"spec_version\":\"capsule-cli-result/v1\",\"verdict\":\"VALID\",\"voice\":\"report\",\"witnesses\":{\"findings\":[\"witness_receipt_absent\"],\"receipts\":[],\"status\":\"withheld\"}},\"verifyCommand\":\"capsulectl deal verify --bundle receipt.html\"}",
-      "render_options_sha256": "5a059d2a4809a2311f6bf66931d53b4b7801a23d3c4c7f157fabd2635c736008"
+      "render_options_sha256": "5a059d2a4809a2311f6bf66931d53b4b7801a23d3c4c7f157fabd2635c736008",
+      "witness_temp_dir_cleaned": true
     },
     "v0_without_page_witness_same_bundle": {
       "html_sha256": "76cf5ed0daec206e8940b2217f5afa5e799f1b4c3f67c2a130de3e48d992768d",

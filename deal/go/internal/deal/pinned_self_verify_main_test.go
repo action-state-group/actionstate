@@ -42,7 +42,7 @@ import (
 // envelope, and canceled context.
 
 type pg6SelfVerifyFixture struct {
-	SelfVerifyReport map[string]pg6ReportJSONResult `json:"self_verify_report"`
+	SelfVerifyReport map[string]pg6RawJSONCase `json:"self_verify_report"`
 }
 
 // pg6BuildMLDSABundle builds a deterministic single-record bundle whose record
@@ -126,24 +126,29 @@ func pg6BuildMLDSABundle(t *testing.T, label string) (bundleJSON []byte, coseKey
 func TestPinnedSelfVerifyMain(t *testing.T) {
 	pg6IsolateEnv(t)
 	ctx := t.Context()
-	out := map[string]pg6ReportJSONResult{}
+	out := map[string]pg6RawJSONCase{}
 
 	exePath, err := selfVerifyBinary()
 	require.NoError(t, err)
 
 	run := func(name string, callCtx context.Context, bundle []byte, proof *entryProof, dirPath string, extra []string) {
+		tmpDir := t.TempDir()
+		t.Setenv("TMPDIR", tmpDir)
 		raw, err := selfVerifyReport(callCtx, bundle, proof, dirPath, extra)
+		leftovers, rErr := os.ReadDir(tmpDir)
+		require.NoError(t, rErr)
+		require.Empty(t, leftovers, "%s: selfVerifyReport must remove its capsulectl-deal-page-* temp dir", name)
 		if err != nil {
-			res := pg6JSONRes(t, raw, err)
-			if res.Err != nil {
-				res.Err.Text = strings.ReplaceAll(res.Err.Text, exePath, "<self-verify-binary>")
-				res.Err.Safe = strings.ReplaceAll(res.Err.Safe, exePath, "<self-verify-binary>")
+			ev := pg6ErrVal(err)
+			if ev != nil {
+				ev.Text = strings.ReplaceAll(ev.Text, exePath, "<self-verify-binary>")
+				ev.Safe = strings.ReplaceAll(ev.Safe, exePath, "<self-verify-binary>")
 			}
-			out[name] = res
+			out[name] = pg6RawJSONCase{RawBytes: pgSharedRawBytesOf(raw), Err: ev}
 			return
 		}
-		jcs, dig := pg3RawJCS(t, raw)
-		out[name] = pg6ReportJSONResult{JCS: jcs, Digest: dig}
+		rb, jcs, dig := pgSharedRawJSON(t, raw)
+		out[name] = pg6RawJSONCase{RawBytes: rb, JCS: jcs, Digest: dig}
 	}
 
 	// 1. Earlier-form v0 bundle with countersign directory + producer key

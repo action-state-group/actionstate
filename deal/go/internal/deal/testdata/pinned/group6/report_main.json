@@ -12,6 +12,36 @@
     "bundle_digest": "b89844a3c830edfffe71c64af8abfbc9c407fcd10189df0e8ac3fe486e540521",
     "host_cadence_jcs": "{\"state\":\"not_configured\"}"
   },
+  "legacy_seal_and_reassemble_main": {
+    "checkpoint_version": 1,
+    "checkpoint_kind": "mmr_checkpoint",
+    "checkpoint_log_id": "deal/deal-6611223344558806",
+    "checkpoint_mmr_size": 4,
+    "checkpoint_key_id": "af09b9f44d5aa9e0a0833f16979c93f5cb4ca693e757ccfeda230fdad1336568",
+    "checkpoint_alg": -8,
+    "checkpoint_earlier_form": false,
+    "record_count": 3,
+    "disclosed_count": 2,
+    "prior_withheld": true,
+    "new_disclosed": true,
+    "new_report_agent_input_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344558806\",\"nonce\":\"3bd04dc2320aa40f0102ea162d0802f39ef7e1f145860fad53b6e064384bd6ee\",\"profile\":\"x-deal-v0\",\"report\":{\"anomalies\":[],\"asked\":\"buy one synthetic brass lamp for at most 50 USD\",\"asked_opening\":{\"nonce\":\"fd55e4552694ec8258ccdddd131a4e5daf2c12ddb00141f6fee50758c7271a03\",\"text\":\"buy one synthetic brass lamp for at most 50 USD\"},\"asked_step\":\"926ba91dda943a777abf03619797f66b9bfa3a4d8f20a113bf8e58d7b50ad574\",\"audience\":\"keep\",\"bounds_openings\":[],\"cancellations\":null,\"card_openings\":[],\"claim_openings\":[],\"counterparty_openings\":{\"key\":\"daaebd7f40aaf1773b4b99caa55710b54fe51309e31f1b6c288d6aa62a55000e\",\"steps\":[{\"domain\":\"kettle.example\",\"name\":\"Kettle Shop\",\"step\":\"926ba91dda943a777abf03619797f66b9bfa3a4d8f20a113bf8e58d7b50ad574\"}]},\"deadlines\":null,\"deal_id\":\"deal-6611223344558806\",\"did\":[],\"did_line\":\"What you asked, what was proposed and what you approved are sealed on the agent's device, where they happened. What the agent did is the agent's own report: no independent source is attached.\",\"email_scope\":\"This covers one email about this exchange. It is not a record of everything sent or charged.\",\"instructions\":\"\",\"journey\":[{\"by\":\"user\",\"facts\":{},\"key\":\"journey.user.asked\",\"move\":\"asked\",\"step\":\"926ba91dda943a777abf03619797f66b9bfa3a4d8f20a113bf8e58d7b50ad574\"}],\"lifecycle\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"later\":[],\"may_change\":\"Records can be linked to this receipt after it was made (a merchant's confirmation, a shipping notice, a refund). This receipt shows those sealed when it was made; to see later ones, make a new report with `capsulectl deal report`.\",\"open\":{\"as_of\":\"2026-02-10T12:10:00Z\",\"deal_id\":\"deal-6611223344558806\",\"opened_at\":\"2026-02-10T12:00:00Z\",\"past_expected\":false,\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"state\":\"open\",\"text\":\"Open: waiting for the merchant's confirmation. No close date was expected.\"},\"materiality_openings\":[],\"merchant\":[],\"page_built_by\":\"capsulectl 0.1.0-dev (unknown)\",\"page_producer\":{\"commit\":\"unknown\",\"name\":\"capsulectl\",\"version\":\"0.1.0-dev\"},\"page_version\":\"0.1.0-dev\",\"produced_by\":[\"capsulectl-deal 0.51.0 (0000000000000000000000000000000000000000)\"],\"representations\":[],\"scope\":\"This receipt covers this one exchange. It is not a record of everything the agent did.\",\"steps\":[{\"at\":\"2026-02-10T12:00:00Z\",\"capsule_id\":\"926ba91dda943a777abf03619797f66b9bfa3a4d8f20a113bf8e58d7b50ad574\",\"kind\":\"open\",\"line\":\"Opened: \\\"buy one synthetic brass lamp for at most 50 USD\\\"\",\"n\":1}],\"told\":[],\"verify_command\":\"capsulectl deal verify --bundle leg-reseal.json\"},\"type\":\"deal_report\"}",
+    "new_report_agent_input_digest": "d0a399f8554eb066d280d8d52a6aa6fdc0dd97748b1bd3aba1886683d5dd72c5",
+    "stored_report_rows": [
+      {
+        "deal_id": "deal-6611223344558806",
+        "capsule_id": "<prior-report>",
+        "audience": "keep",
+        "cll_sequence": 2
+      },
+      {
+        "deal_id": "deal-6611223344558806",
+        "capsule_id": "<new-report>",
+        "audience": "keep",
+        "cll_sequence": 3
+      }
+    ],
+    "host_cadence_jcs": "{\"state\":\"not_configured\"}"
+  },
   "offlog_book_assemble_v0510_counterpart": {
     "checkpoint_version": 1,
     "checkpoint_kind": "mmr_checkpoint",

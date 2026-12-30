@@ -45,8 +45,8 @@ counterpart cases:
    - **PR #4224** (`75fdd8a82`): `verify --bundle` reads `x-deal-report/v0` instead of reporting `"uninterpreted"` / `"not_read"`.
    - **PR #4048** (`013b24b87`): `verify --bundle` adds finding `"checkpoint_earlier_form"` for checkpoints in the earlier draft `-01` form.
    - Includes a current-form bundle counterpart (no earlier-form note), an earlier-form v0 bundle with countersignatures, an `INVALID` tampered bundle, a v1 witnessed bundle with `--stamp-proof` + `--witness-directory`, and an ML-DSA-65 signed bundle verified both with and without `withPageKeys`.
-2. `report_main.json` (`pinned_report_main_test.go`, `dealAssemble` and `dealReportExtension` in `deal_report.go`):
-   - **PR #4048** (`013b24b87`, updating `capsulectl` to `v0.1.32` / `capsule-evidence#1468`): `dealAssemble` on a `!offLog` legacy CLL deal calls `cutCheckpoint`, which now writes a current-form CLL-02 checkpoint (`EarlierForm() == false`) instead of an earlier-form checkpoint. Paired with an `offLog` book deal counterpart.
+2. `report_main.json` (`pinned_report_main_test.go`, `dealAssemble`, `dealReportBundle` in-log seal+reassemble, and `dealReportExtension` in `deal_report.go`):
+   - **PR #4048** (`013b24b87`, updating `capsulectl` to `v0.1.32` / `capsule-evidence#1468`): `dealAssemble` and `dealReportBundle` (sealing a new in-log report and reassembling) on a `!offLog` legacy CLL deal call `cutCheckpoint`, which now writes a current-form CLL-02 checkpoint (`EarlierForm() == false`) instead of an earlier-form checkpoint. Paired with an `offLog` book deal counterpart.
    - **PR #3980** (`7b1175d75`, `#3953`): `dealReportExtension` with merchant email evidence now emits `"charge_stated_on"` (populated only from an explicit stated charge line) and `"email_dated"` (from `SentAt`) instead of `"charged_on"`, and shared copies omit `"charged_on"`. Covered with emails both with and without a stated charge line (keep and shared), paired with a non-email `v0.51.0`-side counterpart.
 3. Expected offline HTML pages (`report_html_main.json`, `v1_page_html_main.json`, `history_page_main.json`) come from `main` (`68e2a4ea0`), not `deal/go/v0.51.0`. What differs from `deal/go/v0.51.0` in these expected pages:
    - **The viewer's own files — PR #4304 (`68e2a4ea0`):** raises `github.com/action-state-group/actionstate/report/viewer/go` in `deal/go` from `v0.51.0` to `v0.52.0`, changing the offline HTML shell, core runtime IIFE, and presentation modules embedded by `emitter.BuildOfflineHTML`.
@@ -71,6 +71,7 @@ To regenerate the `deal/go/v0.51.0` files in a throwaway directory:
 mkdir -p /tmp/g6-v0510 /tmp/g6-out
 git archive deal/go/v0.51.0 | tar -x -C /tmp/g6-v0510
 cp deal/go/internal/deal/pinned_group3_helpers_test.go \
+   deal/go/internal/deal/pinned_shared_helpers_test.go \
    deal/go/internal/deal/pinned_group6_helpers_test.go \
    deal/go/internal/deal/pinned_group6_gen_disabled_test.go \
    deal/go/internal/deal/pinned_group6_gen_enabled_test.go \

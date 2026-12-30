@@ -106,6 +106,7 @@
       "has_confirmation": true,
       "confirmation_jcs": "{\"lines\":[\"No confirmation email from the shop is recorded, so nothing was compared with what you agreed.\"],\"recorded\":false}",
       "confirmation_digest": "d12aa809c19487342f281c6b110ea02d1a4523390f962d70d37bf79849290a19",
+      "stderr": "",
       "exit_code": 0
     },
     "buyer_shared_counterparty_no_confirmation": {
@@ -117,6 +118,7 @@
       "has_confirmation": true,
       "confirmation_jcs": "{\"emails\":[{\"compared\":[{\"basis\":\"the deal's price\",\"confirmed\":\"$64\",\"detail\":\"The deal's price was $45; the shop's email says $64, over your limit of $50\",\"recorded\":\"$45\",\"result\":\"differs\",\"what\":\"total\"},{\"confirmed\":\"1\",\"result\":\"not_compared\",\"what\":\"quantity\"},{\"result\":\"not_compared\",\"what\":\"charged_before_cancel_by\"},{\"result\":\"none_found\",\"what\":\"duplicate_charge\"}],\"from\":\"shop.example\",\"signed_by_shop\":true,\"step\":\"ffafec523fbe5859d6db8308f2e85a250e70d5c9c03eb91288d6c87be12d075d\"}],\"lines\":[\"The shop's email differs on total: The deal's price was $45; the shop's email says $64, over your limit of $50.\",\"The shop's email: no duplicate charge found among the confirmations and payments recorded before this email.\",\"The shop's email, not compared: quantity, charge date.\"],\"recorded\":true}",
       "confirmation_digest": "9d2fdacb841720830aa3d6cce62c23057c5856bc18489cbdb747e5fcec047bac",
+      "stderr": "",
       "exit_code": 0
     },
     "buyer_withheld_no_confirmation": {
@@ -126,6 +128,8 @@
     },
     "refuse_unknown_deal": {
       "has_confirmation": false,
+      "stdout": "",
+      "stderr": "",
       "exit_code": 2,
       "store_before": {
         "table_counts": {
@@ -239,6 +243,7 @@
     },
     "seller_own_report_no_confirmation": {
       "has_confirmation": false,
+      "stderr": "",
       "exit_code": 0
     }
   }

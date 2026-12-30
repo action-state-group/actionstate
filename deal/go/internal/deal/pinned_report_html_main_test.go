@@ -84,8 +84,23 @@ func TestPinnedDealReportHTMLMain(t *testing.T) {
 	}, nil, verifyCmd, false)
 
 	// 4. Witnessed v0 book deal: with pageWitness != nil vs pageWitness == nil.
+	//    Isolate TMPDIR around pageWitness != nil to assert dealReportHTML
+	//    cleans up its capsulectl-deal-witness-* temp directory on both success
+	//    and refusal (Point 7).
 	witBundle, pageWit := pg6BuildDeterministicV0WithWitness(t, "html-v0-wit", "deal-w1w2w3w4w5w6w7w8")
-	run("v0_with_page_witness", ctx, witBundle, nil, pageWit, verifyCmd, false)
+	{
+		witTmp := t.TempDir()
+		t.Setenv("TMPDIR", witTmp)
+		page, wErr := dealReportHTML(ctx, witBundle, nil, pageWit, verifyCmd, false)
+		require.NoError(t, wErr)
+		leftovers, rErr := os.ReadDir(witTmp)
+		require.NoError(t, rErr)
+		require.Empty(t, leftovers, "dealReportHTML must clean up its capsulectl-deal-witness-* temp dir on success")
+		cleaned := len(leftovers) == 0
+		res := pg6PinHTML(t, page)
+		res.WitnessTempDirCleaned = &cleaned
+		out["v0_with_page_witness"] = res
+	}
 	run("v0_without_page_witness_same_bundle", ctx, witBundle, nil, nil, verifyCmd, false)
 
 	// 5. ML-DSA-65 signed bundle and pageKeys behavior on dealReportHTML:
@@ -112,10 +127,22 @@ func TestPinnedDealReportHTMLMain(t *testing.T) {
 	unmarshalable["pg6_unmarshalable"] = func() {}
 	run("refuse_json_marshal", ctx, unmarshalable, nil, nil, verifyCmd, false)
 
-	// 9. Refusal: canceled context fails selfVerifyReport.
+	// 9. Refusal: canceled context fails selfVerifyReport (also exercises witness temp dir cleanup on refusal).
 	canceledCtx, cancel := context.WithCancel(ctx)
 	cancel()
-	run("refuse_canceled_context", canceledCtx, buyerKeep, nil, nil, verifyCmd, false)
+	{
+		witTmpRef := t.TempDir()
+		t.Setenv("TMPDIR", witTmpRef)
+		page, rErr := dealReportHTML(canceledCtx, buyerKeep, nil, pageWit, verifyCmd, false)
+		require.Error(t, rErr)
+		leftovers, dErr := os.ReadDir(witTmpRef)
+		require.NoError(t, dErr)
+		require.Empty(t, leftovers, "dealReportHTML must clean up its capsulectl-deal-witness-* temp dir on refusal")
+		cleaned := len(leftovers) == 0
+		res := pg6PinHTMLErr(page, rErr)
+		res.WitnessTempDirCleaned = &cleaned
+		out["refuse_canceled_context"] = res
+	}
 
 	// 10. Refusal: pageCountersignRefusal on missing countersigner directory.
 	run("refuse_countersign_missing_directory", ctx, csBundle, &v0PageCountersign{

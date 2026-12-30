@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"strings"
@@ -28,10 +29,11 @@ import (
 // `git archive deal/go/v0.51.0` via PINNED_GROUP6_OUT.
 
 type pg6ReportRequestCase struct {
-	RequestJCS string        `json:"request_jcs,omitempty"`
-	PayloadJCS string        `json:"payload_jcs,omitempty"`
-	PayloadDig string        `json:"payload_digest,omitempty"`
-	Err        *pg6ReportErr `json:"err,omitempty"`
+	RequestJCS string            `json:"request_jcs,omitempty"`
+	PayloadRaw *pgSharedRawBytes `json:"payload_raw,omitempty"`
+	PayloadJCS string            `json:"payload_jcs,omitempty"`
+	PayloadDig string            `json:"payload_digest,omitempty"`
+	Err        *pg6ReportErr     `json:"err,omitempty"`
 }
 
 type pg6DealReportRow struct {
@@ -42,9 +44,10 @@ type pg6DealReportRow struct {
 }
 
 type pg6SealReportCase struct {
-	ReturnedID      string             `json:"returned_id,omitempty"`
+	ReturnedID      *string            `json:"returned_id,omitempty"`
 	StoredRows      []pg6DealReportRow `json:"stored_rows,omitempty"`
 	ReportIDs       map[string]bool    `json:"report_ids,omitempty"`
+	StoredBodyRaw   *pgSharedRawBytes  `json:"stored_body_raw,omitempty"`
 	StoredBodyJCS   string             `json:"stored_body_jcs,omitempty"`
 	StoredBodyDig   string             `json:"stored_body_digest,omitempty"`
 	BookHeaderJCS   string             `json:"book_header_jcs,omitempty"`
@@ -60,7 +63,7 @@ type pg6SealReportCase struct {
 }
 
 type pg6StandaloneCase struct {
-	ReturnedID         string           `json:"returned_id,omitempty"`
+	ReturnedID         *string          `json:"returned_id,omitempty"`
 	ReturnedSectionJCS string           `json:"returned_section_jcs,omitempty"`
 	AgentInputJCS      string           `json:"agent_input_jcs,omitempty"`
 	AgentInputDig      string           `json:"agent_input_digest,omitempty"`
@@ -112,7 +115,7 @@ func pg6NormIDMap(ids map[string]bool, norm map[string]string) map[string]bool {
 	return out
 }
 
-func pg6PinLegacyStoredRecord(t *testing.T, d *pg6V0Deal, capsuleID string, lo, hi time.Time) (bodyJCS, bodyDig, recJCS string) {
+func pg6PinLegacyStoredRecord(t *testing.T, d *pg6V0Deal, capsuleID string, lo, hi time.Time) (bodyRaw pgSharedRawBytes, bodyJCS, bodyDig, recJCS string) {
 	t.Helper()
 	ctx := t.Context()
 	artRec, err := d.session.t.Artifacts.Get(ctx, capsuleID)
@@ -124,12 +127,12 @@ func pg6PinLegacyStoredRecord(t *testing.T, d *pg6V0Deal, capsuleID string, lo, 
 
 	verifiedBody, err := d.session.verifiedPayload(ctx, capsuleID)
 	require.NoError(t, err)
-	bodyJCS, bodyDig = pg3RawJCS(t, verifiedBody)
+	bodyRaw, bodyJCS, bodyDig = pgSharedRawJSON(t, verifiedBody)
 
 	capMap := pg6DecodeJSON(t, artRec.Capsule)
 	ts, ok := capMap["timestamp"].(string)
 	require.True(t, ok, "legacy report capsule timestamp must be string")
-	pg6CheckRFC3339InWindow(t, ts, lo, hi)
+	pg6CheckRFC3339SecInWindow(t, ts, lo, hi)
 	require.Equal(t, capsuleID, capMap["capsule_id"], "legacy capsule_id must match returned id")
 	capMap["timestamp"] = pg6WallPH
 	capMap["capsule_id"] = pg6DigPH
@@ -168,7 +171,54 @@ func pg6PinLegacyStoredRecord(t *testing.T, d *pg6V0Deal, capsuleID string, lo, 
 		Artifacts:       arts,
 	}
 	recJCS, _ = pg3JCS(t, recordDoc)
-	return bodyJCS, bodyDig, recJCS
+	return bodyRaw, bodyJCS, bodyDig, recJCS
+}
+
+// pg6CheckBookReportCapsuleTS reads the sealed Capsule stored for a book
+// report and checks its timestamp lies strictly inside [lo, hi] (zero padding).
+func pg6CheckBookReportCapsuleTS(t *testing.T, d *pg6V0Deal, capsuleID string, lo, hi time.Time) {
+	t.Helper()
+	artRec, err := d.session.t.Artifacts.Get(t.Context(), capsuleID)
+	require.NoError(t, err)
+	capMap := pg6DecodeJSON(t, artRec.Capsule)
+	ts, ok := capMap["timestamp"].(string)
+	require.True(t, ok, "book report capsule timestamp must be string")
+	pg6CheckRFC3339SecInWindow(t, ts, lo, hi)
+}
+
+// pg6ExpectedPreparedReportIDs independently derives the exact candidate
+// CapsuleID(s) that dealSealReport seals for each integer second in
+// [lo.Truncate(Second), hi.Truncate(Second)] under seedLabel, without calling
+// reportRequest or dealSealReport.
+func pg6ExpectedPreparedReportIDs(t *testing.T, d *pg6V0Deal, seedLabel, audience, referee string, body map[string]any, lo, hi time.Time) []string {
+	t.Helper()
+	start := lo.UTC().Truncate(time.Second)
+	end := hi.UTC().Truncate(time.Second)
+	var ids []string
+	for sec := start; !sec.After(end); sec = sec.Add(time.Second) {
+		cryptotest.SetGlobalRandom(t, pg6Seed(seedLabel))
+		nonce := make([]byte, 32)
+		_, err := rand.Read(nonce)
+		require.NoError(t, err)
+		payload, err := dealprofile.ReportPayload(dealprofile.Report{
+			DealID:   d.dealID,
+			Audience: audience,
+			Body:     body,
+			Referee:  referee,
+			Nonce:    hex.EncodeToString(nonce),
+		})
+		require.NoError(t, err)
+		capsule, err := dealprofile.ReportCapsule(d.session.operator(), "capsulectl-deal", sec)
+		require.NoError(t, err)
+		rec, err := cli.Seal(cli.Request{
+			Version: "capsule-seal-request/v1",
+			Capsule: capsule,
+			Payload: payload,
+		}, d.ownKey)
+		require.NoError(t, err)
+		ids = append(ids, rec.CapsuleID)
+	}
+	return ids
 }
 
 func TestPinnedDealSealedReport(t *testing.T) {
@@ -183,12 +233,13 @@ func TestPinnedDealSealedReport(t *testing.T) {
 		req, err := reqBook.session.reportRequest(rep, at)
 		reqJCS, _ := pg3JCS(t, req)
 		if err != nil {
-			reqCases[name] = pg6ReportRequestCase{RequestJCS: reqJCS, Err: pg6ErrVal(err)}
+			rb := pgSharedRawBytesOf(req.Payload)
+			reqCases[name] = pg6ReportRequestCase{RequestJCS: reqJCS, PayloadRaw: &rb, Err: pg6ErrVal(err)}
 			return
 		}
-		payJCS, payDig := pg3RawJCS(t, req.Payload)
+		payRaw, payJCS, payDig := pgSharedRawJSON(t, req.Payload)
 		reqCases[name] = pg6ReportRequestCase{
-			RequestJCS: reqJCS, PayloadJCS: payJCS, PayloadDig: payDig,
+			RequestJCS: reqJCS, PayloadRaw: &payRaw, PayloadJCS: payJCS, PayloadDig: payDig,
 		}
 	}
 	bodyKeep := map[string]any{"deal_id": pg6DealID, "audience": dealprofile.AudienceKeep, "did_line": "Paid 45 USD."}
@@ -211,7 +262,7 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	nilUnchanged := snapBeforeNil == snapAfterNil
 	assert.True(t, nilUnchanged, "nil book refusal must store nothing")
 	sealCases["book_refuse_nil_book"] = pg6SealReportCase{
-		ReturnedID:     retNilID,
+		ReturnedID:     pgSharedStrPtr(retNilID),
 		StoreBefore:    &nilBefore,
 		StoreAfter:     &nilAfter,
 		StoreUnchanged: &nilUnchanged,
@@ -221,9 +272,12 @@ func TestPinnedDealSealedReport(t *testing.T) {
 
 	bookDeal := pg6NewV0BookDeal(t, "seal-book", "deal-6611223344557702", dealRoleBuyer, false)
 	cryptotest.SetGlobalRandom(t, pg6Seed("seal-book-1"))
+	b1Lo := time.Now()
 	idBook1, err := bookDeal.session.dealSealReport(ctx, bookDeal.dealID, dealprofile.AudienceKeep, "", bodyKeep)
+	b1Hi := time.Now()
 	require.NoError(t, err)
 	require.Len(t, idBook1, 64)
+	pg6CheckBookReportCapsuleTS(t, bookDeal, idBook1, b1Lo, b1Hi)
 	recs, err := bookDeal.session.book.Query(ctx, evidencebook.Filter{})
 	require.NoError(t, err)
 	require.Len(t, recs, 2)
@@ -231,7 +285,7 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	assert.Equal(t, pg6BaseTime.Format(time.RFC3339), recs[1].Header.CommittedAt, "book CommittedAt comes from shelf clock")
 	bookBody1, err := bookDeal.session.verifiedPayload(ctx, idBook1)
 	require.NoError(t, err)
-	bookBody1JCS, bookBody1Dig := pg3RawJCS(t, bookBody1)
+	bookBody1Raw, bookBody1JCS, bookBody1Dig := pgSharedRawJSON(t, bookBody1)
 	hdr1JCS, _ := pg3JCS(t, recs[1].Header)
 	ids1, err := bookDeal.session.reportIDs(ctx, bookDeal.dealID)
 	require.NoError(t, err)
@@ -242,6 +296,7 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	sealCases["book_first_report"] = pg6SealReportCase{
 		StoredRows:    pg6ReadDealReportsRows(t, bookDeal, norm1),
 		ReportIDs:     pg6NormIDMap(ids1, norm1),
+		StoredBodyRaw: &bookBody1Raw,
 		StoredBodyJCS: bookBody1JCS,
 		StoredBodyDig: bookBody1Dig,
 		BookHeaderJCS: hdr1JCS,
@@ -251,9 +306,12 @@ func TestPinnedDealSealedReport(t *testing.T) {
 
 	// Second sealed report on same book deal (counterparty).
 	cryptotest.SetGlobalRandom(t, pg6Seed("seal-book-2"))
+	b2Lo := time.Now()
 	idBook2, err := bookDeal.session.dealSealReport(ctx, bookDeal.dealID, dealprofile.AudienceCounterparty, "", bodyAdj)
+	b2Hi := time.Now()
 	require.NoError(t, err)
 	require.NotEqual(t, idBook1, idBook2)
+	pg6CheckBookReportCapsuleTS(t, bookDeal, idBook2, b2Lo, b2Hi)
 	ids2, err := bookDeal.session.reportIDs(ctx, bookDeal.dealID)
 	require.NoError(t, err)
 	require.True(t, ids2[idBook1] && ids2[idBook2])
@@ -265,12 +323,13 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	assert.Equal(t, idBook2, recs2[2].RecordID)
 	bookBody2, err := bookDeal.session.verifiedPayload(ctx, idBook2)
 	require.NoError(t, err)
-	bookBody2JCS, bookBody2Dig := pg3RawJCS(t, bookBody2)
+	bookBody2Raw, bookBody2JCS, bookBody2Dig := pgSharedRawJSON(t, bookBody2)
 	hdr2JCS, _ := pg3JCS(t, recs2[2].Header)
 	norm2 := map[string]string{idBook1: "<report-1>", idBook2: "<report-2>"}
 	sealCases["book_second_report"] = pg6SealReportCase{
 		StoredRows:    pg6ReadDealReportsRows(t, bookDeal, norm2),
 		ReportIDs:     pg6NormIDMap(ids2, norm2),
+		StoredBodyRaw: &bookBody2Raw,
 		StoredBodyJCS: bookBody2JCS,
 		StoredBodyDig: bookBody2Dig,
 		BookHeaderJCS: hdr2JCS,
@@ -281,12 +340,12 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	// 3. dealSealReport on legacy CLL deal (onBook=false): success + full stored body & signed record + rollback on publish error.
 	legDeal := pg6NewV0LegacyDeal(t, "seal-leg", "deal-6611223344557703", dealRoleBuyer, true)
 	cryptotest.SetGlobalRandom(t, pg6Seed("seal-leg-1"))
-	legLo := time.Now().UTC().Truncate(time.Second)
+	legLo := time.Now()
 	idLeg1, err := legDeal.session.dealSealReport(ctx, legDeal.dealID, dealprofile.AudienceKeep, "", bodyKeep)
-	legHi := time.Now().UTC().Add(time.Second)
+	legHi := time.Now()
 	require.NoError(t, err)
 	require.Len(t, idLeg1, 64)
-	legBodyJCS, legBodyDig, legRecJCS := pg6PinLegacyStoredRecord(t, legDeal, idLeg1, legLo, legHi)
+	legBodyRaw, legBodyJCS, legBodyDig, legRecJCS := pg6PinLegacyStoredRecord(t, legDeal, idLeg1, legLo, legHi)
 	legEntries, err := legDeal.session.logEntries(ctx)
 	require.NoError(t, err)
 	legIDs, err := legDeal.session.reportIDs(ctx, legDeal.dealID)
@@ -298,6 +357,7 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	sealCases["legacy_first_report"] = pg6SealReportCase{
 		StoredRows:      pg6ReadDealReportsRows(t, legDeal, normLeg),
 		ReportIDs:       pg6NormIDMap(legIDs, normLeg),
+		StoredBodyRaw:   &legBodyRaw,
 		StoredBodyJCS:   legBodyJCS,
 		StoredBodyDig:   legBodyDig,
 		LegacyRecordJCS: legRecJCS,
@@ -322,7 +382,7 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	rbErrVal.Text = pg3NormPath(rbErrVal.Text, rollbackDeal.dir)
 	rbErrVal.Safe = pg3NormPath(rbErrVal.Safe, rollbackDeal.dir)
 	sealCases["legacy_publish_error_withdraws_row"] = pg6SealReportCase{
-		ReturnedID:     retRBID,
+		ReturnedID:     pgSharedStrPtr(retRBID),
 		StoredRows:     rowsAfterRB,
 		StoreBefore:    &rbBefore,
 		StoreAfter:     &rbAfter,
@@ -332,22 +392,29 @@ func TestPinnedDealSealedReport(t *testing.T) {
 
 	// Rollback test 2: close the legacy CLL backend so both publish and logEntries fail
 	// -> prepared deal_reports row is conservatively kept; record the REAL error and its class.
+	// Point 4: independently compute the expected CapsuleID for [clLo, clHi] and
+	// replace rowsAfterClosed[0].CapsuleID ONLY when it matches that exact expected ID.
 	closedDeal := pg6NewV0LegacyDeal(t, "seal-closed", "deal-6611223344557706", dealRoleBuyer, false)
 	require.NoError(t, closedDeal.session.t.Close())
 	clBefore, snapCLBefore := pg6CaptureStore(t, closedDeal.dbPath)
 	cryptotest.SetGlobalRandom(t, pg6Seed("seal-leg-closed"))
+	clLo := time.Now()
 	retClosedID, closedErr := closedDeal.session.dealSealReport(ctx, closedDeal.dealID, dealprofile.AudienceKeep, "", bodyKeep)
+	clHi := time.Now()
 	require.Error(t, closedErr)
 	clAfter, snapCLAfter := pg6CaptureStore(t, closedDeal.dbPath)
 	clUnchanged := snapCLBefore == snapCLAfter
 	rowsAfterClosed := pg6ReadDealReportsRows(t, closedDeal, nil)
 	require.Len(t, rowsAfterClosed, 1, "failed publish with unreadable log must keep prepared deal_reports row")
-	rowsAfterClosed[0].CapsuleID = "<unverified-prepared-report>"
+	expectedClosedIDs := pg6ExpectedPreparedReportIDs(t, closedDeal, "seal-leg-closed", dealprofile.AudienceKeep, "", bodyKeep, clLo, clHi)
+	require.Contains(t, expectedClosedIDs, rowsAfterClosed[0].CapsuleID,
+		"prepared deal_reports row capsule_id must equal the expected sealed report CapsuleID")
+	rowsAfterClosed[0].CapsuleID = "<expected-prepared-report>"
 	closedErrVal := pg6ErrVal(closedErr)
 	closedErrVal.Text = pg3NormPath(closedErrVal.Text, closedDeal.dir)
 	closedErrVal.Safe = pg3NormPath(closedErrVal.Safe, closedDeal.dir)
 	sealCases["legacy_publish_error_unreadable_log_keeps_row"] = pg6SealReportCase{
-		ReturnedID:     retClosedID,
+		ReturnedID:     pgSharedStrPtr(retClosedID),
 		StoredRows:     rowsAfterClosed,
 		StoreBefore:    &clBefore,
 		StoreAfter:     &clAfter,
@@ -410,15 +477,15 @@ func TestPinnedDealSealedReport(t *testing.T) {
 	runStandalone := func(name string, s *dealSession, audience, referee string, ext, b map[string]any) {
 		saBefore, snapBefore := pg6CaptureStore(t, saDeal.dbPath)
 		cryptotest.SetGlobalRandom(t, pg6Seed("standalone:"+name))
-		tLo := time.Now().UTC().Truncate(time.Second)
+		tLo := time.Now()
 		id, section, saErr := s.dealStandaloneReport(saDeal.dealID, audience, referee, ext, b)
-		tHi := time.Now().UTC().Add(time.Second)
+		tHi := time.Now()
 		saAfter, snapAfter := pg6CaptureStore(t, saDeal.dbPath)
 		unchanged := snapBefore == snapAfter
 		if saErr != nil {
 			secJCS, _ := pg3JCS(t, section)
 			standaloneCases[name] = pg6StandaloneCase{
-				ReturnedID:         id,
+				ReturnedID:         pgSharedStrPtr(id),
 				ReturnedSectionJCS: secJCS,
 				StoreBefore:        &saBefore,
 				StoreAfter:         &saAfter,
@@ -435,12 +502,14 @@ func TestPinnedDealSealedReport(t *testing.T) {
 			dealprofile.ReportExtension: section,
 		}
 		require.NoError(t, checkProducedReport(checkB))
+		cpTime := pgSharedCheckBundleCheckpointTimes(t, checkB)
+		require.True(t, cpTime.Equal(pg6BaseTime), "bundle checkpoint time must equal input time")
 
 		recMap, ok := section["record"].(map[string]any)
 		require.True(t, ok)
 		ts, ok := recMap["timestamp"].(string)
 		require.True(t, ok)
-		pg6CheckRFC3339InWindow(t, ts, tLo, tHi)
+		pg6CheckRFC3339SecInWindow(t, ts, tLo, tHi)
 		recCID, ok := recMap["capsule_id"].(string)
 		require.True(t, ok)
 		require.Equal(t, id, recCID)

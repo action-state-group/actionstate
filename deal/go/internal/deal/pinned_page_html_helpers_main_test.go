@@ -32,21 +32,22 @@ import (
 // deal/go from v0.51.0 to v0.52.0, changing every built offline HTML page).
 
 type pg6HTMLResult struct {
-	HTMLSHA256          string        `json:"html_sha256,omitempty"`
-	HTMLLen             int           `json:"html_len,omitempty"`
-	CSP                 string        `json:"csp,omitempty"`
-	Title               string        `json:"title,omitempty"`
-	ThemeCSS            string        `json:"theme_css,omitempty"`
-	BundleJCS           string        `json:"bundle_jcs,omitempty"`
-	BundleSHA256        string        `json:"bundle_sha256,omitempty"`
-	CoreRuntimeSHA256   string        `json:"core_runtime_sha256,omitempty"`
-	ModuleSHA256s       []string      `json:"module_sha256s,omitempty"`
-	RenderOptionsJCS    string        `json:"render_options_jcs,omitempty"`
-	RenderOptionsSHA256 string        `json:"render_options_sha256,omitempty"`
-	ReturnedPage        *string       `json:"returned_page,omitempty"`
-	ReturnedPageLen     *int          `json:"returned_page_len,omitempty"`
-	ReturnedPageNil     *bool         `json:"returned_page_nil,omitempty"`
-	Err                 *pg6ReportErr `json:"err,omitempty"`
+	HTMLSHA256            string        `json:"html_sha256,omitempty"`
+	HTMLLen               int           `json:"html_len,omitempty"`
+	CSP                   string        `json:"csp,omitempty"`
+	Title                 string        `json:"title,omitempty"`
+	ThemeCSS              string        `json:"theme_css,omitempty"`
+	BundleJCS             string        `json:"bundle_jcs,omitempty"`
+	BundleSHA256          string        `json:"bundle_sha256,omitempty"`
+	CoreRuntimeSHA256     string        `json:"core_runtime_sha256,omitempty"`
+	ModuleSHA256s         []string      `json:"module_sha256s,omitempty"`
+	RenderOptionsJCS      string        `json:"render_options_jcs,omitempty"`
+	RenderOptionsSHA256   string        `json:"render_options_sha256,omitempty"`
+	ReturnedPage          *string       `json:"returned_page,omitempty"`
+	ReturnedPageLen       *int          `json:"returned_page_len,omitempty"`
+	ReturnedPageNil       *bool         `json:"returned_page_nil,omitempty"`
+	WitnessTempDirCleaned *bool         `json:"witness_temp_dir_cleaned,omitempty"`
+	Err                   *pg6ReportErr `json:"err,omitempty"`
 }
 
 func pg6PinHTMLErr(page string, err error) pg6HTMLResult {
@@ -198,8 +199,6 @@ func pg6PinOwnV1HTML(t *testing.T, html string, before, after time.Time) pg6HTML
 	vr, ok := optsMap["verifierReport"].(map[string]any)
 	require.True(t, ok, "verifierReport must be a JSON object in renderOptions")
 
-	lo := before.UTC().Truncate(time.Second)
-	hi := after.UTC().Add(time.Second)
 	stampTS := ""
 	stampedCount := 0
 	for _, name := range stampedChecks {
@@ -218,9 +217,7 @@ func pg6PinOwnV1HTML(t *testing.T, html string, before, after time.Time) pg6HTML
 			require.Equal(t, ownCheckProgram, by, "check %s 'by' must be %q", name, ownCheckProgram)
 			atStr, atOK := chk["at"].(string)
 			require.True(t, atOK, "check %s must carry 'at'", name)
-			parsed, err := time.Parse("2006-01-02T15:04:05Z", atStr)
-			require.NoError(t, err, "check %s 'at' must be UTC RFC3339 seconds", name)
-			require.False(t, parsed.Before(lo) || parsed.After(hi), "check %s 'at' %s outside [%s, %s]", name, atStr, lo, hi)
+			pg6CheckRFC3339SecInWindow(t, atStr, before, after)
 			if stampTS == "" {
 				stampTS = atStr
 			} else {
@@ -652,11 +649,13 @@ func TestPinnedGroup6READMEAndGuards(t *testing.T) {
 		"charge_stated_on",
 		"email_dated",
 		"-tags=pinned_group6_gen",
+		"pinned_shared_helpers_test.go",
 	} {
 		require.Contains(t, readme, needle, "README.md must document %q", needle)
 	}
 
-	// Verify leftover generation variables error (never skip) in normal runs.
+	// Verify leftover generation variables error (never skip) in normal runs,
+	// and verify pgSharedWriteStaged rejects directory and file symlinks.
 	if !pg6AllowGenerate {
 		t.Run("leftover_PINNED_GROUP6_OUT_errors", func(t *testing.T) {
 			t.Setenv("PINNED_GROUP6_OUT", t.TempDir())
@@ -679,6 +678,20 @@ func TestPinnedGroup6READMEAndGuards(t *testing.T) {
 			require.Contains(t, crossErr.Error(), "PINNED_GROUP6_MAIN_OUT")
 		})
 	}
+	t.Run("symlink_staging_refused", func(t *testing.T) {
+		absFix, aErr := filepath.Abs(pg6Dir)
+		require.NoError(t, aErr)
+		baseTmp := t.TempDir()
+
+		dirLink := filepath.Join(baseTmp, "dir-link")
+		require.NoError(t, os.Symlink(absFix, dirLink))
+		require.ErrorContains(t, pgSharedWriteStaged(dirLink, pg6Dir, "report.json", []byte("{}")), "symlink")
+
+		fileDir := filepath.Join(baseTmp, "real-dir")
+		require.NoError(t, os.Mkdir(fileDir, 0o700))
+		require.NoError(t, os.Symlink(filepath.Join(absFix, "report.json"), filepath.Join(fileDir, "report.json")))
+		require.ErrorContains(t, pgSharedWriteStaged(fileDir, pg6Dir, "report.json", []byte("{}")), "symlink")
+	})
 }
 
 // pg6SignBundleEd25519Key helper keeps imports clean if unused.

@@ -31,12 +31,7 @@ import (
 // `git archive deal/go/v0.51.0` via PINNED_GROUP6_OUT.
 // HTML page rendering (`dealReportHTML`) is tested in a separate file.
 
-type pg6ReportErr struct {
-	Kind     string `json:"kind"`
-	ExitCode int    `json:"exit_code"`
-	Text     string `json:"text"`
-	Safe     string `json:"safe"`
-}
+type pg6ReportErr = pgSharedErr
 
 type pg6ReportJSONResult struct {
 	JCS            string           `json:"jcs,omitempty"`
@@ -79,15 +74,7 @@ type pg6ReportFixture struct {
 }
 
 func pg6ErrVal(err error) *pg6ReportErr {
-	if err == nil {
-		return nil
-	}
-	return &pg6ReportErr{
-		Kind:     pg6ErrClass(err),
-		ExitCode: cli.ExitCode(err),
-		Text:     err.Error(),
-		Safe:     cli.SafeError(err),
-	}
+	return pgSharedErrVal(err)
 }
 
 func pg6JSONRes(t *testing.T, v any, err error) pg6ReportJSONResult {
@@ -106,12 +93,16 @@ func pg6JSONRes(t *testing.T, v any, err error) pg6ReportJSONResult {
 // report_capsule_id matches record.capsule_id, and checking agent_input is
 // untouched), then replaces only the three wall-clock-dependent record fields
 // and the matching report_capsule_id pointer for deterministic pinning.
-func pg6NormalizeStandaloneBundle(t *testing.T, b map[string]any, lo, hi time.Time) map[string]any {
+func pg6NormalizeStandaloneBundle(t *testing.T, b map[string]any, lo, hi, wantCPTime time.Time) map[string]any {
 	t.Helper()
 	require.NoError(t, checkProducedReport(b))
 	raw, err := json.Marshal(b)
 	require.NoError(t, err)
 	cloned := pg6DecodeJSON(t, raw)
+
+	gotCPTime := pgSharedCheckBundleCheckpointTimes(t, cloned)
+	require.True(t, gotCPTime.Equal(wantCPTime.UTC().Truncate(time.Second)),
+		"standalone bundle checkpoint time %s must equal input time %s", gotCPTime, wantCPTime)
 
 	exts, ok := cloned["extensions"].(map[string]any)
 	require.True(t, ok, "extensions must be an object")
@@ -122,7 +113,18 @@ func pg6NormalizeStandaloneBundle(t *testing.T, b map[string]any, lo, hi time.Ti
 
 	ts, ok := rec["timestamp"].(string)
 	require.True(t, ok, "standalone record timestamp must be string")
-	pg6CheckRFC3339InWindow(t, ts, lo, hi)
+	pg6CheckRFC3339SecInWindow(t, ts, lo, hi)
+
+	// Tie agent_input.report.lifecycle.as_of directly to the bound checkpoint time.
+	if ai, ok := sr["agent_input"].(map[string]any); ok {
+		if rep, ok := ai["report"].(map[string]any); ok {
+			if lc, ok := rep["lifecycle"].(map[string]any); ok {
+				if asOf, ok := lc["as_of"].(string); ok {
+					require.Equal(t, gotCPTime.Format(time.RFC3339), asOf, "standalone report lifecycle.as_of must equal bound checkpoint time")
+				}
+			}
+		}
+	}
 
 	cid, ok := rec["capsule_id"].(string)
 	require.True(t, ok && len(cid) == 64, "standalone capsule_id must be 64-char hex")
@@ -581,15 +583,15 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	extOut["buyer_shared_counterparty_fixed_time"] = pg6JSONRes(t, extSharedCP, err)
 
 	buyer.session.reportAt = time.Time{}
-	loZero := time.Now().UTC().Truncate(time.Second)
+	loZero := time.Now()
 	extSharedCPNoTime, err := buyer.session.dealReportExtension(buyer.events, buyerReport, dealprofile.AudienceCounterparty, "capsulectl deal verify --bundle cp.json", priv, withhold)
-	hiZero := time.Now().UTC().Add(time.Second)
+	hiZero := time.Now()
 	require.NoError(t, err)
 	lcNoTime, ok := extSharedCPNoTime["lifecycle"].(map[string]any)
 	require.True(t, ok, "shared copy lifecycle must be an object")
 	asOfNoTime, ok := lcNoTime["as_of"].(string)
 	require.True(t, ok, "shared copy lifecycle.as_of must be a string")
-	pg6CheckRFC3339InWindow(t, asOfNoTime, loZero, hiZero)
+	pg6CheckRFC3339SecInWindow(t, asOfNoTime, loZero, hiZero)
 	lcNoTime["as_of"] = pg6WallPH
 	extOut["buyer_shared_counterparty_zero_time"] = pg6JSONRes(t, extSharedCPNoTime, nil)
 
@@ -643,6 +645,7 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	bUnsealed, err := buyer.session.dealReportBundle(ctx, buyer.events, buyerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle keep.json", false, "")
 	require.NoError(t, err)
 	buyer.session.reportAt = time.Time{}
+	require.True(t, pgSharedCheckBundleCheckpointTimes(t, bUnsealed).Equal(buyer.now))
 	jcsUnsealed, digUnsealed := pg3JCS(t, bUnsealed)
 	hcUnsealed, _ := pg3JCS(t, buyer.session.hostCadence)
 	bundleOut["buyer_keep_unsealed"] = pg6BundleCase{
@@ -651,12 +654,12 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 
 	// Sealed standalone buyer keep (offLog=true, sealReport=true): wall-clock validated & normalized.
 	cryptotest.SetGlobalRandom(t, pg6Seed("bundle-buyer-keep-standalone"))
-	lo := time.Now().UTC().Truncate(time.Second)
+	lo := time.Now()
 	bSealed, err := buyer.session.dealReportBundle(ctx, buyer.events, buyerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle keep.json", true, "")
-	hi := time.Now().UTC().Add(time.Second)
+	hi := time.Now()
 	require.NoError(t, err)
 	require.True(t, buyer.session.reportAt.IsZero(), "dealReportBundleAt must reset s.reportAt via defer")
-	normSealed := pg6NormalizeStandaloneBundle(t, bSealed, lo, hi)
+	normSealed := pg6NormalizeStandaloneBundle(t, bSealed, lo, hi, buyer.now)
 	jcsSealed, digSealed := pg3JCS(t, normSealed)
 	hcSealed, _ := pg3JCS(t, buyer.session.hostCadence)
 	bundleOut["buyer_keep_standalone_sealed"] = pg6BundleCase{
@@ -665,11 +668,11 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 
 	// Sealed standalone seller keep (x-deal-seller/v0 present).
 	cryptotest.SetGlobalRandom(t, pg6Seed("bundle-seller-keep-standalone"))
-	lo = time.Now().UTC().Truncate(time.Second)
+	lo = time.Now()
 	bSeller, err := seller.session.dealReportBundle(ctx, seller.events, sellerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle seller.json", true, "")
-	hi = time.Now().UTC().Add(time.Second)
+	hi = time.Now()
 	require.NoError(t, err)
-	normSeller := pg6NormalizeStandaloneBundle(t, bSeller, lo, hi)
+	normSeller := pg6NormalizeStandaloneBundle(t, bSeller, lo, hi, seller.now)
 	jcsSeller, digSeller := pg3JCS(t, normSeller)
 	hcSeller, _ := pg3JCS(t, seller.session.hostCadence)
 	bundleOut["seller_keep_standalone_sealed"] = pg6BundleCase{
@@ -678,11 +681,11 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 
 	// Shared counterparty & adjudicator standalone copies (with referee).
 	cryptotest.SetGlobalRandom(t, pg6Seed("bundle-buyer-cp-standalone"))
-	lo = time.Now().UTC().Truncate(time.Second)
+	lo = time.Now()
 	bCP, err := buyer.session.dealReportBundle(ctx, buyer.events, buyerReport, dealprofile.AudienceCounterparty, "capsulectl deal verify --bundle cp.json", true, "")
-	hi = time.Now().UTC().Add(time.Second)
+	hi = time.Now()
 	require.NoError(t, err)
-	normCP := pg6NormalizeStandaloneBundle(t, bCP, lo, hi)
+	normCP := pg6NormalizeStandaloneBundle(t, bCP, lo, hi, buyer.now)
 	jcsCP, digCP := pg3JCS(t, normCP)
 	hcCP, _ := pg3JCS(t, buyer.session.hostCadence)
 	bundleOut["buyer_counterparty_standalone"] = pg6BundleCase{
@@ -690,11 +693,11 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	}
 
 	cryptotest.SetGlobalRandom(t, pg6Seed("bundle-buyer-adj-standalone"))
-	lo = time.Now().UTC().Truncate(time.Second)
+	lo = time.Now()
 	bAdj, err := buyer.session.dealReportBundle(ctx, buyer.events, buyerReport, dealprofile.AudienceAdjudicator, "capsulectl deal verify --bundle adj.json", true, dealRefereeOf(dealprofile.AudienceAdjudicator, "Dispute Board"))
-	hi = time.Now().UTC().Add(time.Second)
+	hi = time.Now()
 	require.NoError(t, err)
-	normAdj := pg6NormalizeStandaloneBundle(t, bAdj, lo, hi)
+	normAdj := pg6NormalizeStandaloneBundle(t, bAdj, lo, hi, buyer.now)
 	jcsAdj, digAdj := pg3JCS(t, normAdj)
 	hcAdj, _ := pg3JCS(t, buyer.session.hostCadence)
 	bundleOut["buyer_adjudicator_standalone"] = pg6BundleCase{
@@ -742,6 +745,7 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	require.NoError(t, witDeal.session.t.Log.CommitWitness(ctx, witState.Attempts, nextWit))
 	bWit, cadWit, err := witDeal.session.dealAssembleAtCheckpoint(ctx, witDeal.events, map[string]bool{})
 	require.NoError(t, err)
+	require.True(t, pgSharedCheckBundleCheckpointTimes(t, bWit).Equal(pg6BaseTime))
 	jcsWit, digWit := pg3JCS(t, bWit)
 	hcWit, _ := pg3JCS(t, cadWit)
 	bundleOut["assemble_with_held_witness_receipt"] = pg6BundleCase{
@@ -755,6 +759,7 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	}
 	bAllWithheld, cadAllWithheld, err := witDeal.session.dealAssembleAtCheckpoint(ctx, witDeal.events, withholdAll)
 	require.NoError(t, err)
+	require.True(t, pgSharedCheckBundleCheckpointTimes(t, bAllWithheld).Equal(pg6BaseTime))
 	jcsAllWithheld, digAllWithheld := pg3JCS(t, bAllWithheld)
 	hcAllWithheld, _ := pg3JCS(t, cadAllWithheld)
 	bundleOut["assemble_all_records_withheld"] = pg6BundleCase{
@@ -769,6 +774,7 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	offNoKeyBefore, snapOffNoKeyBefore := pg6CaptureStore(t, offLogNoKey.dbPath)
 	bOffNoKey, cadOffNoKey, err := offLogNoKey.session.dealAssemble(ctx, offLogNoKey.events, map[string]bool{})
 	require.NoError(t, err)
+	require.True(t, pgSharedCheckBundleCheckpointTimes(t, bOffNoKey).Equal(pg6BaseTime))
 	offNoKeyAfter, snapOffNoKeyAfter := pg6CaptureStore(t, offLogNoKey.dbPath)
 	offNoKeyUnchanged := snapOffNoKeyBefore == snapOffNoKeyAfter
 	assert.True(t, offNoKeyUnchanged)
@@ -949,17 +955,17 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	})
 
 	// Point 4: own report without a report time (s.reportAt.IsZero()) compares the WHOLE report,
-	// normalizing only the wall-clock lifecycle.as_of after validating it against [lo, hi].
+	// normalizing only the wall-clock lifecycle.as_of and lifecycle.open.as_of after validating them in tight [lo, hi].
 	buyer.session.reportAt = time.Time{}
-	loKeepWall := time.Now().UTC().Truncate(time.Second)
+	loKeepWall := time.Now()
 	extWall, err := buyer.session.dealReportExtension(buyer.events, buyerReport, dealprofile.AudienceKeep, "capsulectl deal verify --bundle wall.json", dealPrivate{}, nil)
-	hiKeepWall := time.Now().UTC().Add(time.Second)
+	hiKeepWall := time.Now()
 	require.NoError(t, err)
 	lcWall, ok := extWall["lifecycle"].(map[string]any)
 	require.True(t, ok, "own report lifecycle must be an object")
 	asOfWall, ok := lcWall["as_of"].(string)
 	require.True(t, ok, "own report lifecycle.as_of must be a string")
-	pg6CheckRFC3339InWindow(t, asOfWall, loKeepWall, hiKeepWall)
+	pg6CheckRFC3339SecInWindow(t, asOfWall, loKeepWall, hiKeepWall)
 	openWall, ok := lcWall["open"].(map[string]any)
 	require.True(t, ok, "own report lifecycle.open must be an object")
 	openAsOf, ok := openWall["as_of"].(string)
@@ -969,15 +975,14 @@ func pg6PinnedExtensionAndBundle(t *testing.T) (extOut map[string]pg6ReportJSONR
 	openWall["as_of"] = pg6WallPH
 	extOut["buyer_keep_zero_time"] = pg6JSONRes(t, extWall, nil)
 
-	// Also verify checkpoint.cose bytes decode cleanly for witDeal (unused import guard & structural check).
+	// Verify signed checkpoint MMRSize on witDeal alongside timestamp binding above.
 	cpMap, ok := bWit["checkpoint"].(map[string]any)
 	require.True(t, ok)
 	coseB64, ok := cpMap["cose"].(string)
 	require.True(t, ok)
 	rawStmt, err := base64.RawURLEncoding.DecodeString(coseB64)
 	require.NoError(t, err)
-	parsedStmt, err := checkpoint.ParseRecord(rawStmt)
-	require.NoError(t, err)
+	parsedStmt := pgSharedCheckCheckpointStatementTime(t, rawStmt, pg6BaseTime)
 	assert.Equal(t, uint64(1), parsedStmt.MMRSize)
 
 	return extOut, bundleOut

@@ -76,7 +76,8 @@ func TestPinnedHistoryPageHTMLMain(t *testing.T) {
 	cancel()
 	run("refuse_canceled_context", canceledCtx, histBundle, verifyCmd)
 
-	// 7. Refusal: bad hex key in withPageKeys fails pageKeys.
+	// 7. Refusal: bad hex key in withPageKeys fails selfVerifyReport (line 35,
+	//    before pageKeys at line 45), returning a plain fmt.Errorf with exit_code 1.
 	run("refuse_bad_page_keys", withPageKeys(ctx, []string{"not-valid-hex"}), histBundle, verifyCmd)
 
 	// 8. Refusal: emitter placeholder in verifyCommand fails BuildOfflineHTML

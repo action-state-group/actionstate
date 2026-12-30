@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"math"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 // Fixed-byte characterization tests for the non-HTML data helpers in
@@ -18,32 +20,44 @@ import (
 // emission (`v1ReportPage`/`v1ReportPageJudged`) is in a separate file.
 
 type pg6WithoutHeldCase struct {
-	Held             bool          `json:"held"`
-	JCS              string        `json:"jcs,omitempty"`
-	Digest           string        `json:"digest,omitempty"`
-	ReturnedBytesJCS string        `json:"returned_bytes_jcs,omitempty"`
-	Err              *pg6ReportErr `json:"err,omitempty"`
+	Held     bool             `json:"held"`
+	RawBytes pgSharedRawBytes `json:"raw_bytes"`
+	JCS      string           `json:"jcs,omitempty"`
+	Digest   string           `json:"digest,omitempty"`
+	Err      *pg6ReportErr    `json:"err,omitempty"`
+}
+
+type pg6RawJSONCase struct {
+	RawBytes pgSharedRawBytes `json:"raw_bytes"`
+	JCS      string           `json:"jcs,omitempty"`
+	Digest   string           `json:"digest,omitempty"`
+	Err      *pg6ReportErr    `json:"err,omitempty"`
 }
 
 type pg6V1PageDataFixture struct {
-	OptionJSON          map[string]pg6ReportJSONResult `json:"option_json"`
+	OptionJSON          map[string]pg6RawJSONCase      `json:"option_json"`
 	V1CountersignedCopy map[string]pg6ReportJSONResult `json:"v1_countersigned_copy"`
-	HeldOrdersOf        map[string]pg6ReportJSONResult `json:"held_orders_of"`
+	HeldOrdersOf        map[string]pg6RawJSONCase      `json:"held_orders_of"`
 	WithoutHeldOrders   map[string]pg6WithoutHeldCase  `json:"without_held_orders"`
 }
 
 func TestPinnedV1PageData(t *testing.T) {
 	pg6IsolateEnv(t)
-	// 1. optionJSON.
-	optOut := map[string]pg6ReportJSONResult{}
-	s1, e1 := optionJSON([]string{"You chose A", "You chose B"})
-	optOut["string_slice"] = pg6JSONRes(t, s1, e1)
-	s2, e2 := optionJSON(v1PageCountersignerRow{Name: "Notary One", KeyIDs: []string{"k1"}, IndependentOf: []string{"buyer", "seller"}})
-	optOut["countersigner_row_struct"] = pg6JSONRes(t, s2, e2)
-	s3, e3 := optionJSON(nil)
-	optOut["nil_value"] = pg6JSONRes(t, s3, e3)
-	s4, e4 := optionJSON(math.NaN())
-	optOut["err_nan"] = pg6JSONRes(t, s4, e4)
+	// 1. optionJSON (exact raw string bytes pinned, catching any added newline/whitespace).
+	optOut := map[string]pg6RawJSONCase{}
+	pinOpt := func(name string, v any) {
+		s, err := optionJSON(v)
+		if err != nil {
+			optOut[name] = pg6RawJSONCase{RawBytes: pgSharedRawBytesOf([]byte(s)), Err: pg6ErrVal(err)}
+			return
+		}
+		rb, jcs, dig := pgSharedRawJSON(t, []byte(s))
+		optOut[name] = pg6RawJSONCase{RawBytes: rb, JCS: jcs, Digest: dig}
+	}
+	pinOpt("string_slice", []string{"You chose A", "You chose B"})
+	pinOpt("countersigner_row_struct", v1PageCountersignerRow{Name: "Notary One", KeyIDs: []string{"k1"}, IndependentOf: []string{"buyer", "seller"}})
+	pinOpt("nil_value", nil)
+	pinOpt("err_nan", math.NaN())
 
 	// 2. v1CountersignedCopy.
 	copyBytes := json.RawMessage(`{"spec_version":"evidence-bundle/v2","root":"aaa"}`)
@@ -85,7 +99,7 @@ func TestPinnedV1PageData(t *testing.T) {
 	bundleExtNoField := `{"spec_version":"evidence-bundle/v2","extensions":{"` + v1HeldOrdersExtension + `":{"other":"x"}}}`
 	bundleBadInner := `{"spec_version":"evidence-bundle/v2","extensions":{"` + v1HeldOrdersExtension + `":"not-an-object"}}`
 
-	heldOut := map[string]pg6ReportJSONResult{}
+	heldOut := map[string]pg6RawJSONCase{}
 	for name, raw := range map[string]string{
 		"absent_extension":  bundleNoHeld,
 		"present_orders":    bundleWithHeld,
@@ -94,7 +108,24 @@ func TestPinnedV1PageData(t *testing.T) {
 		"err_bad_inner_ext": bundleBadInner,
 	} {
 		v, err := heldOrdersOf([]byte(raw))
-		heldOut[name] = pg6JSONRes(t, v, err)
+		if err != nil || v == nil {
+			var rb pgSharedRawBytes
+			if rawMsg, ok := v.(json.RawMessage); ok {
+				rb = pgSharedRawBytesOf(rawMsg)
+			} else if v == nil {
+				rb = pgSharedRawBytesOf(nil)
+			} else {
+				encoded, mErr := json.Marshal(v)
+				require.NoError(t, mErr)
+				rb = pgSharedRawBytesOf(encoded)
+			}
+			heldOut[name] = pg6RawJSONCase{RawBytes: rb, Err: pg6ErrVal(err)}
+			continue
+		}
+		rawMsg, ok := v.(json.RawMessage)
+		require.True(t, ok, "%s: heldOrdersOf must return json.RawMessage", name)
+		rb, jcs, dig := pgSharedRawJSON(t, rawMsg)
+		heldOut[name] = pg6RawJSONCase{RawBytes: rb, JCS: jcs, Digest: dig}
 	}
 
 	withoutOut := map[string]pg6WithoutHeldCase{}
@@ -105,12 +136,11 @@ func TestPinnedV1PageData(t *testing.T) {
 	} {
 		got, had, err := withoutHeldOrders([]byte(raw))
 		if err != nil {
-			retJCS, _ := pg3JCS(t, got)
-			withoutOut[name] = pg6WithoutHeldCase{Held: had, ReturnedBytesJCS: retJCS, Err: pg6ErrVal(err)}
+			withoutOut[name] = pg6WithoutHeldCase{Held: had, RawBytes: pgSharedRawBytesOf(got), Err: pg6ErrVal(err)}
 			continue
 		}
-		jcs, dig := pg3RawJCS(t, got)
-		withoutOut[name] = pg6WithoutHeldCase{Held: had, JCS: jcs, Digest: dig}
+		rb, jcs, dig := pgSharedRawJSON(t, got)
+		withoutOut[name] = pg6WithoutHeldCase{Held: had, RawBytes: rb, JCS: jcs, Digest: dig}
 	}
 
 	pg6Compare(t, "v1_page_data.json", pg3Marshal(t, pg6V1PageDataFixture{

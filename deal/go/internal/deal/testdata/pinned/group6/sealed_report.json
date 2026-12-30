@@ -2,21 +2,45 @@
   "report_request": {
     "adjudicator_with_referee": {
       "request_jcs": "{\"capsule\":{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"},\"payload\":{\"audience\":\"adjudicator\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"0e922603cdd0ac692e3e163a21084ab241abcec1ca8c8ac938fa18339c1eedab\",\"profile\":\"x-deal-v0\",\"referee\":\"Dispute Panel\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"},\"spec_version\":\"capsule-seal-request/v1\"}",
+      "payload_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"adjudicator\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"0e922603cdd0ac692e3e163a21084ab241abcec1ca8c8ac938fa18339c1eedab\",\"profile\":\"x-deal-v0\",\"referee\":\"Dispute Panel\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"}",
+        "sha256": "91fb3620ed2f41ce040bc46308daee07d621386ea3e868b21e1041e763942194",
+        "len": 457
+      },
       "payload_jcs": "{\"audience\":\"adjudicator\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"0e922603cdd0ac692e3e163a21084ab241abcec1ca8c8ac938fa18339c1eedab\",\"profile\":\"x-deal-v0\",\"referee\":\"Dispute Panel\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"}",
       "payload_digest": "91fb3620ed2f41ce040bc46308daee07d621386ea3e868b21e1041e763942194"
     },
     "counterparty_with_checkpoint": {
       "request_jcs": "{\"capsule\":{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"},\"payload\":{\"audience\":\"counterparty\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"2a7bc1f07ee48edc037318236180baa57ca7313b945d05ed002aa3da48fed9a9\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"},\"spec_version\":\"capsule-seal-request/v1\"}",
+      "payload_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"counterparty\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"2a7bc1f07ee48edc037318236180baa57ca7313b945d05ed002aa3da48fed9a9\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+        "sha256": "8177007fe439b4be90cadbf0504da37b885978ea4d7a5ea98c1b0c1d2b865b57",
+        "len": 413
+      },
       "payload_jcs": "{\"audience\":\"counterparty\",\"deal_checkpoint\":{\"log_id\":\"deal/deal-6611223344556677\",\"mmr_size\":3,\"root\":\"66240c3b3d067da7b11d29f3097fe784a00d8c14ea663a471209dc827151e39d\"},\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"2a7bc1f07ee48edc037318236180baa57ca7313b945d05ed002aa3da48fed9a9\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
       "payload_digest": "8177007fe439b4be90cadbf0504da37b885978ea4d7a5ea98c1b0c1d2b865b57"
     },
     "keep_later_time": {
       "request_jcs": "{\"capsule\":{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:05:00Z\"},\"payload\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"a4533d10af6e9fda192f93e3313ff65e167e4b2dc6bf656b5cdb07e28cf9929b\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"},\"spec_version\":\"capsule-seal-request/v1\"}",
+      "payload_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"a4533d10af6e9fda192f93e3313ff65e167e4b2dc6bf656b5cdb07e28cf9929b\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+        "sha256": "f974ecdc7471441438713f6c3da379d119023b8baede645f56a26966834bab70",
+        "len": 260
+      },
       "payload_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"a4533d10af6e9fda192f93e3313ff65e167e4b2dc6bf656b5cdb07e28cf9929b\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
       "payload_digest": "f974ecdc7471441438713f6c3da379d119023b8baede645f56a26966834bab70"
     },
     "keep_no_checkpoint": {
       "request_jcs": "{\"capsule\":{\"ActionID\":\"capsulectl-deal-report\",\"ActionType\":\"fyi\",\"Chain\":null,\"Compute\":null,\"ComputeMembers\":null,\"DecisionID\":null,\"Developer\":\"capsulectl-deal\",\"Disposition\":null,\"Domain\":\"\",\"Effect\":null,\"EpochID\":\"\",\"Extensions\":null,\"Model\":null,\"Operator\":\"pg6-req-book\",\"Provenance\":\"\",\"ProvenanceMode\":null,\"References\":null,\"Timestamp\":\"2026-02-10T12:00:00Z\"},\"payload\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"ce39e810afa85c705a7f7ab6b9abdaa5c15b9faf366eafc9af48dcb13cf57b5f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"},\"spec_version\":\"capsule-seal-request/v1\"}",
+      "payload_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"ce39e810afa85c705a7f7ab6b9abdaa5c15b9faf366eafc9af48dcb13cf57b5f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+        "sha256": "05f8f70ef237c2e11f5928f2e66641a51944e88859d6ed0e11865d80f8926a90",
+        "len": 260
+      },
       "payload_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"nonce\":\"ce39e810afa85c705a7f7ab6b9abdaa5c15b9faf366eafc9af48dcb13cf57b5f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
       "payload_digest": "05f8f70ef237c2e11f5928f2e66641a51944e88859d6ed0e11865d80f8926a90"
     }
@@ -26,6 +50,12 @@
       "report_ids": {
         "<report-1>": true
       },
+      "stored_body_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344557702\",\"nonce\":\"b70f37be4963df740f17d258b06ed5c574403d3845aafa2651e25a51c6ed535f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+        "sha256": "abff666ff1ba038dbaf60a7e5e37d2971278a3ac60c5cb0099a1c7ecc746d07f",
+        "len": 260
+      },
       "stored_body_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344557702\",\"nonce\":\"b70f37be4963df740f17d258b06ed5c574403d3845aafa2651e25a51c6ed535f\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
       "stored_body_digest": "abff666ff1ba038dbaf60a7e5e37d2971278a3ac60c5cb0099a1c7ecc746d07f",
       "book_header_jcs": "{\"book_id\":\"deal/deal-6611223344557702\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[],\"payload_commitments\":[\"abff666ff1ba038dbaf60a7e5e37d2971278a3ac60c5cb0099a1c7ecc746d07f\"],\"record_type\":\"deal_report\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"v\":1}",
@@ -33,6 +63,7 @@
       "steps_in_after": 1
     },
     "book_refuse_nil_book": {
+      "returned_id": "",
       "store_before": {
         "table_counts": {
           "book_checkpoints": 1,
@@ -134,6 +165,12 @@
         "<report-1>": true,
         "<report-2>": true
       },
+      "stored_body_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"counterparty\",\"deal_id\":\"deal-6611223344557702\",\"nonce\":\"306592e73c37d67b77fa1692c50bcd2ee6752c20238fd4d8d4d3f2b27b987aae\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"}",
+        "sha256": "3e96f788bfcc7468a3c2872eef4f08ead814ff1e781173470957fe9fa4610fb9",
+        "len": 287
+      },
       "stored_body_jcs": "{\"audience\":\"counterparty\",\"deal_id\":\"deal-6611223344557702\",\"nonce\":\"306592e73c37d67b77fa1692c50bcd2ee6752c20238fd4d8d4d3f2b27b987aae\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"adjudicator\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Shared with adjudicator.\"},\"type\":\"deal_report\"}",
       "stored_body_digest": "3e96f788bfcc7468a3c2872eef4f08ead814ff1e781173470957fe9fa4610fb9",
       "book_header_jcs": "{\"book_id\":\"deal/deal-6611223344557702\",\"committed_at\":\"2026-02-10T12:00:00Z\",\"epistemic_type\":\"producer_claim\",\"links\":[],\"payload_commitments\":[\"3e96f788bfcc7468a3c2872eef4f08ead814ff1e781173470957fe9fa4610fb9\"],\"record_type\":\"deal_report\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"v\":1}",
@@ -152,6 +189,12 @@
       "report_ids": {
         "<legacy-report-1>": true
       },
+      "stored_body_raw": {
+        "nil": false,
+        "raw": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344557703\",\"nonce\":\"794754e2eb85c29167de7c5496d86cb123ed38de5c0707b097e2d4ae7d878f0c\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
+        "sha256": "277f1b5497a700c3a9eb06d4caae70a0f18bb6d5e6559b793b0c00567098f531",
+        "len": 260
+      },
       "stored_body_jcs": "{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344557703\",\"nonce\":\"794754e2eb85c29167de7c5496d86cb123ed38de5c0707b097e2d4ae7d878f0c\",\"profile\":\"x-deal-v0\",\"report\":{\"audience\":\"keep\",\"deal_id\":\"deal-6611223344556677\",\"did_line\":\"Paid 45 USD.\"},\"type\":\"deal_report\"}",
       "stored_body_digest": "277f1b5497a700c3a9eb06d4caae70a0f18bb6d5e6559b793b0c00567098f531",
       "legacy_record_jcs": "{\"artifacts\":[{\"binding\":\"model_attestation.compute_attestation.agent_input_digest\",\"digest\":\"277f1b5497a700c3a9eb06d4caae70a0f18bb6d5e6559b793b0c00567098f531\",\"name\":\"payload\",\"size\":260,\"state\":\"present\"}],\"capsule\":{\"action_id\":\"capsulectl-deal-report\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"standalone\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"<wall-clock-digest>\",\"developer\":\"capsulectl-deal\",\"format_version\":\"4\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"277f1b5497a700c3a9eb06d4caae70a0f18bb6d5e6559b793b0c00567098f531\"}},\"operator\":\"pg6-leg-seal-leg\",\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"<wall-clock-rfc3339>\"},\"envelope_len\":181,\"envelope_present\":true}",
@@ -159,10 +202,11 @@
       "holds_returned": true
     },
     "legacy_publish_error_unreadable_log_keeps_row": {
+      "returned_id": "",
       "stored_rows": [
         {
           "deal_id": "deal-6611223344557706",
-          "capsule_id": "<unverified-prepared-report>",
+          "capsule_id": "<expected-prepared-report>",
           "audience": "keep",
           "cll_sequence": 0
         }
@@ -222,6 +266,7 @@
       }
     },
     "legacy_publish_error_withdraws_row": {
+      "returned_id": "",
       "store_before": {
         "table_counts": {
           "capsule_store_artifacts": 1,
@@ -545,6 +590,7 @@
       "store_unchanged": true
     },
     "refuse_key_changed": {
+      "returned_id": "",
       "returned_section_jcs": "null",
       "store_before": {
         "table_counts": {
@@ -643,6 +689,7 @@
       }
     },
     "refuse_missing_checkpoint": {
+      "returned_id": "",
       "returned_section_jcs": "null",
       "store_before": {
         "table_counts": {
@@ -741,6 +788,7 @@
       }
     },
     "refuse_mldsa_identity": {
+      "returned_id": "",
       "returned_section_jcs": "null",
       "store_before": {
         "table_counts": {
@@ -839,6 +887,7 @@
       }
     },
     "refuse_unverified_last_step": {
+      "returned_id": "",
       "returned_section_jcs": "null",
       "store_before": {
         "table_counts": {

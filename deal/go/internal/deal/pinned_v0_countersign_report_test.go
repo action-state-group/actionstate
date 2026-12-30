@@ -27,8 +27,8 @@ type pg6VerifyCountersignCLICase struct {
 	HasCountersign bool          `json:"has_countersign"`
 	CountersignJCS string        `json:"countersign_jcs,omitempty"`
 	CountersignDig string        `json:"countersign_digest,omitempty"`
-	Stdout         string        `json:"stdout,omitempty"`
-	Stderr         string        `json:"stderr,omitempty"`
+	Stdout         *string       `json:"stdout,omitempty"`
+	Stderr         *string       `json:"stderr,omitempty"`
 	ExitCode       int           `json:"exit_code"`
 	Err            *pg6ReportErr `json:"err,omitempty"`
 }
@@ -195,8 +195,8 @@ func TestPinnedV0CountersignReport(t *testing.T) {
 		stdout, stderr, runErr := pg6RunCLI(t, nil, "", args...)
 		if runErr != nil {
 			cliOut[name] = pg6VerifyCountersignCLICase{
-				Stdout:   stdout,
-				Stderr:   stderr,
+				Stdout:   pgSharedStrPtr(stdout),
+				Stderr:   pgSharedStrPtr(stderr),
 				ExitCode: cli.ExitCode(runErr),
 				Err:      pg6ErrVal(runErr),
 			}
@@ -206,7 +206,7 @@ func TestPinnedV0CountersignReport(t *testing.T) {
 		if !hasCS {
 			cliOut[name] = pg6VerifyCountersignCLICase{
 				HasCountersign: false,
-				Stderr:         stderr,
+				Stderr:         pgSharedStrPtr(stderr),
 				ExitCode:       cli.ExitCode(runErr),
 			}
 			return
@@ -216,7 +216,7 @@ func TestPinnedV0CountersignReport(t *testing.T) {
 			HasCountersign: true,
 			CountersignJCS: jcs,
 			CountersignDig: dig,
-			Stderr:         stderr,
+			Stderr:         pgSharedStrPtr(stderr),
 			ExitCode:       cli.ExitCode(runErr),
 		}
 	}
