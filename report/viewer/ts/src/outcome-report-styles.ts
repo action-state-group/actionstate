@@ -25,6 +25,7 @@ import {
   scrollCss,
 } from "./report-front-styles.js";
 import { caseTilesCss } from "./case-tiles.js";
+import { STATUS_FILTERS } from "./report-view-panels.js";
 import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 export const OUTCOME_REPORT_CSS =
@@ -272,6 +273,11 @@ export const OUTCOME_REPORT_CSS =
 .oi .rtier[data-requirement-tier="must_have"]{background:var(--aac-lit-blue-l,#E6EEF6);color:var(--aac-lit-blue,#2B5A85)}
 .oi .rtier[data-requirement-tier="informational"]{background:var(--aac-lit-amber-l,#FBEFD9);color:var(--aac-lit-amber-ink-8a5a00,#8A5A00)}
 .oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+/* A conversation card's name column is as wide as the longest name needs, so no name breaks (actionstate#4141). */
+@media (min-width:761px){.oi details.lv2.conv > summary.conv-h{grid-template-columns:1em minmax(130px,max-content) auto 1fr auto}.oi details.lv2.conv > summary.conv-h:has(> [data-trust-glyph]){grid-template-columns:1em auto minmax(130px,max-content) auto 1fr auto}}
+/* A status no conversation has says so where the filtered list would be (actionstate#4141). */
+.oi p[data-filter-none]{display:none;margin:0;color:var(--slate)}
+@media screen{${STATUS_FILTERS.map((k) => `.oi [data-status-filter="${k}"] .vs-pane:has(>p[data-filter-none="${k}"]){display:flex;flex-direction:column}.oi [data-status-filter="${k}"] p[data-filter-none="${k}"]{display:block;order:1}`).join("")}}
 ` +
   // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
   caseSetFrontCss() +
@@ -315,6 +321,15 @@ ${S} tr.rule td:first-child{min-width: 11em;}
 ${S} .oi table.rules th{white-space: normal;}
 ${S} .oi table.rules td.n{white-space: normal;}
 ${S} .oi table.rules td.n .nof{white-space: nowrap;}
+/* One rule's lists open together stay inside the card: the records chip and its list wrap rather than widen their column, a conversation's name never breaks, and a count column has room for its toggle on two lines (actionstate#4141). */
+@media (min-width: 641px){
+  ${S} .oi table.rules td.n .cv-ev > summary{white-space: normal;}
+  ${S} .oi table.rules td.n .cv-ev > .cv-ev-body{min-width: 11em; overflow-wrap: anywhere;}
+  ${S} .oi table.rules td.n .conv-row a.cid{white-space: nowrap;}
+}
+@media (min-width: 1000px){
+  ${S} .oi table.rules td.n{width: 150px;}
+}
 /* A phone's first screens stay short (#2416 H): the rule rows read two counts a line, a conversation row is its name, its why on one line and its four counts. */
 @media (max-width: 640px){
   /* Each cell names itself (its data-head), so the header row, six columns wide, is dropped: it was the part that ran past the viewport. */
