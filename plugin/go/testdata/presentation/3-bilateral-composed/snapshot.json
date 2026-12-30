@@ -139,7 +139,7 @@
     "· 9 passed · 0 failed · 3 not checked",
     "Checked by:",
     "this page's code: @action-state-group/capsule-viewer 0.52.2 at 965e05051d68, verifier @action-state-group/agent-action-capsule 0.24.0 with cll 0.12.0. The bundle's own report, which this page does not check, names the tool that built it as \"capsulectl\", version not stated.",
-    "The checks ran on Dec 30, 2026, 18:10 UTC.",
+    "The checks ran on Dec 30, 2026, 19:59 UTC.",
     "Signatures, digests and references: 4 passed, 2 not checked: checkpoint consistency, who controls the key",
     "How the records are built and fit together: 5 passed, 1 not checked: graph closure (walked from the root to the stated depth)",
     "Not checked on this page",
