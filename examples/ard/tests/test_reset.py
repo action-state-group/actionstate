@@ -374,6 +374,38 @@ def test_a_stranger_on_the_stage_port_refuses_before_anything_is_stopped(mac, tm
     assert home.exists() and len(list(hashes.glob("*.hash"))) == 3
 
 
+def test_one_lsof_answers_for_every_port_the_first_port_in_order_per_process(monkeypatch):
+    first, second = reset.demo_ports()[:2]
+    asked = []
+
+    def lsof(*args):
+        asked.append(args)
+        return [(11, "3", f"*:{second}"), (11, "4", f"127.0.0.1:{first}"), (12, "3", f"[::1]:{second}")]
+
+    monkeypatch.setattr(reset, "_lsof", lsof)
+    assert reset._listeners() == {11: first, 12: second}
+    assert len(asked) == 1 and asked[0][0] == "-nP" and asked[0][-1] == "-sTCP:LISTEN"
+    assert [a for a in asked[0] if a.startswith("-iTCP:")] == [f"-iTCP:{p}" for p in reset.demo_ports()]
+    monkeypatch.setattr(reset, "_lsof", lambda *args: [])
+    assert reset._listeners() == {}
+
+
+@pytest.mark.parametrize("name", ["", "*:http", "*:1", "no-port"])
+def test_a_listener_whose_port_cannot_be_read_refuses_before_anything_changes(mac, monkeypatch, name):
+    home, hashes, saved = mac
+    monkeypatch.setattr(reset, "_lsof", lambda *args: [(11, "3", name)] if "-sTCP:LISTEN" in args else [])
+    with pytest.raises(reset.ResetRefused, match="pid 11 on the stage's ports but not which one"):
+        reset.reset(home, say=lambda *_: None)
+    assert home.exists() and len(list(hashes.glob("*.hash"))) == 3 and saved.exists()
+
+
+def test_an_lsof_error_still_refuses_the_port_check(monkeypatch):
+    monkeypatch.setattr(reset.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=2, stdout="", stderr="boom"))
+    monkeypatch.setattr(reset.shutil, "which", lambda name: "/usr/sbin/lsof")
+    with pytest.raises(reset.ResetRefused, match="lsof could not finish"):
+        reset._listeners()
+
+
 @needs_lsof
 def test_another_homes_stage_from_this_checkout_is_refused_not_stopped(mac, tmp_path, monkeypatch):
     """Two homes whose port bases are 20 apart: the other's registry sits on this one's MCP port."""

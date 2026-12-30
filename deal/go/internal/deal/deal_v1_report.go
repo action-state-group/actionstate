@@ -262,7 +262,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// was not right") would hide that this is a wait
 			// (evidencebook#1491): the report says what it waits for itself.
 			if err := cli.Output(c, cli.Speak(map[string]any{"deal_id": dealID, "error": cli.SafeError(failed)}, p, func(w cli.Wording) cli.Narration {
-				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line("say.report.not_checkpointed", cli.V{"every": checkpointInterval(p, spokenInterval)})}
+				return cli.Narration{Voice: cli.VoiceError, Hold: true, Say: w.Line(notCheckpointedSay(p), nil)}
 			})); err != nil {
 				return errors.Join(failed, err)
 			}
@@ -835,6 +835,15 @@ func spokenInterval(d time.Duration) string {
 	return ShortDuration(d)
 }
 
+// notCheckpointedSay is the wording id a waiting report is said with: a host
+// member's checkpoint is sent by its host.
+func notCheckpointedSay(p cli.Profile) string {
+	if hostDir, err := joinedHost(p); err == nil && hostDir != "" {
+		return "say.report.not_checkpointed_host"
+	}
+	return "say.report.not_checkpointed"
+}
+
 // v1ReportError says in plain words why a report could not be computed.
 // errReportNotYet is the pending class of a report that waits only for the
 // next checkpoint: exit 4, and the same command can succeed later.
@@ -847,7 +856,11 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {
 	case notCheckpointed(err):
-		return cli.InputError("your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint: the next scheduled checkpoint covers it (about every " + checkpointInterval(p, spokenInterval) + "), then run the same command again. If checkpoints are not scheduled on this computer, running `deal tick` is the user's step, never the agent's.")
+		sent := "If a witness is set up and no schedule is running, it is also sent a fingerprint and the time, never the records."
+		if hostDir, err := joinedHost(p); err == nil && hostDir != "" {
+			sent = "Your host is asked to send a fingerprint to its witness now, never the records."
+		}
+		return cli.InputError("Your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. Run `capsulectl --profile " + p.Name + " deal tick --unless-scheduled`, then the same command again. This works without a network. " + sent + " An agent asks its person before it runs this.")
 	case strings.Contains(msg, "after as_of"):
 		return cli.InputError("a record of deal " + dealID + " is timed after now, so no report can be computed: this computer's clock or the time the other side's witness gave is off")
 	}

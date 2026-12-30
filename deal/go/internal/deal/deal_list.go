@@ -69,6 +69,12 @@ type dealListing struct {
 	OwnLegs *[]v1OwnLeg `json:"own_legs,omitempty"`
 	// events are the steps the listing was read from (none for x-deal-v1).
 	events []sealedEvent
+	// local are an x-deal-v1 deal's own steps, which its range counts and
+	// its line are read from.
+	local []sealedEvent
+	// unread is an x-deal-v1 deal whose steps cannot be read here (another
+	// program wrote them): its checks and money are not counted.
+	unread bool
 	// times are an x-deal-v1 deal's record times (its offer and own book),
 	// which --since and --until read.
 	times []string
@@ -161,12 +167,13 @@ func dealListCommand() *cobra.Command {
 		}
 		var list []dealListing
 		if ranged {
-			r, err := dealListInRange(logs, bounds)
+			r, err := dealListInRange(logs, v1, bounds)
 			if err != nil {
 				return err
 			}
 			if len(v1) > 0 {
-				r.Deals, r.V1Note = mergeListings(r.Deals, v1), v1RangeNote
+				r.Deals, r.V1Note = mergeListings(r.Deals, v1), v1RangeNoteFor(v1, len(r.Deals) > 0)
+				r.V1Uncounted = v1UncountedOf(v1)
 			}
 			if asJSON {
 				if err := s.fillReconcile(c.Context(), r.Deals, bounds.until); err != nil {
@@ -211,7 +218,7 @@ func dealListCommand() *cobra.Command {
 		}
 		notes := v1ListFooter(list)
 		if ranged && len(v1) > 0 {
-			notes = append(notes, v1RangeNote)
+			notes = append(notes, v1RangeNoteFor(v1, len(list) > len(v1)))
 		}
 		for _, note := range notes {
 			if _, err = fmt.Fprintln(c.ErrOrStderr(), note); err != nil {
@@ -229,9 +236,8 @@ func dealListCommand() *cobra.Command {
 // sayListings fills each listing's line.
 func sayListings(w cli.Wording, list []dealListing) {
 	for i := range list {
-		if len(list[i].events) == 0 {
-			// An x-deal-v1 deal has no line yet: its words go to the
-			// wording review with the default flip (#626 B5, #732).
+		if list[i].Version == dealVersionV1 {
+			list[i].Say = v1ListingSay(w, list[i])
 			continue
 		}
 		list[i].Say = listingSay(w, list[i], list[i].events)

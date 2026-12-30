@@ -1054,14 +1054,17 @@ signature:
 capsulectl --profile deal deal verify-object --deal ID [--out DIR]
 ```
 
-On an x-deal-v1 deal that command is not served yet (actionstate#4273), and no
-shared copy carries the object's record: give the recipient the file with the
+To compare what you kept with what is there now, name the step and give the
+new file: `verify-object --deal ID --step N --object FILE`. A file that differs
+is reported as differing from the one kept, which still matches its sealed
+record. On an x-deal-v1 deal no shared copy carries the object's record, so to
+let someone else check it, give them the file with the
 `wrapped.digest` and `wrapped.wrapped_octets` that `deal note` printed, and
 they check it with the command below, `HEX` being that digest and `OCTETS`
 that `wrapped_octets` value (`as-transmitted` or `jcs`). That checks the file
 against the digest you gave them, not against the deal's seal.
 
-Someone you gave the object to checks it against the `wrapped` digest and
+On an older deal, someone you gave the object to checks it against the `wrapped` digest and
 `wrapped_octets` in their copy's record, with no deal:
 
 ```sh

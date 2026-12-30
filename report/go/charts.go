@@ -101,14 +101,17 @@ type chartHolder struct {
 }
 
 // chartHoldersOf returns where a view entry holds its chart specs: each lane's
-// `chart` (calendar, timeline) and the `count` chart of a co-failure.
+// `chart` (calendar, timeline), each column's `chart` (by-period) and the
+// `count` chart (by-period, co-failure).
 func chartHoldersOf(entry map[string]interface{}) []chartHolder {
 	var holders []chartHolder
-	lanes, _ := entry["lanes"].([]interface{})
-	for _, raw := range lanes {
-		if lane, ok := raw.(map[string]interface{}); ok {
-			if _, ok := lane["chart"].(map[string]interface{}); ok {
-				holders = append(holders, chartHolder{lane, "chart"})
+	for _, member := range []string{"lanes", "columns"} {
+		list, _ := entry[member].([]interface{})
+		for _, raw := range list {
+			if held, ok := raw.(map[string]interface{}); ok {
+				if _, ok := held["chart"].(map[string]interface{}); ok {
+					holders = append(holders, chartHolder{held, "chart"})
+				}
 			}
 		}
 	}
