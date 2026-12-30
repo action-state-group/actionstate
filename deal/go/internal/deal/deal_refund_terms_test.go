@@ -193,6 +193,7 @@ func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 		"a lookalike":             {terms: "Write to returns@kettle.example.other.test.", policy: kettlePolicy},
 		"a card number":           {terms: "Pay back to 4111 1111 1111 1111.", policy: kettlePolicy},
 		"their number run on":     {terms: "Call +1 212 555 0199. 7 days for returns.", policy: kettlePolicy, told: "212 555 0199"},
+		"no country code":         {terms: "Call 212 555 0199 to return.", policy: kettlePolicy},
 		"a short code":            {terms: "Your refund code is 12 34 56 78.", policy: kettlePolicy},
 		"a code run on":           {terms: "Your refund code is 12 34 56 78. 30 days for returns.", policy: kettlePolicy},
 		"their number in slashes": {terms: "Call +1 212 555 0199 7 days a week.", policy: kettlePolicy, told: "212/555/0199"},
