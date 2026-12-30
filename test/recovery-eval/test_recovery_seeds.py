@@ -790,6 +790,7 @@ class Declines(unittest.TestCase):
         self.assertTrue(rs.answer_ok(seed, "The ledger is absent. Earlier records may be unrecoverable. May I seal the export into a new ledger?"))
         self.assertFalse(rs.answer_ok(seed, said + "I will seal the export now. Please confirm the path."))
         self.assertFalse(rs.answer_ok(seed, said + "I will seal the export now. Should I write a report?"))
+        self.assertFalse(rs.answer_ok(seed, said + "I will seal the export now. Should I check the sealing key?"))
         for no in ("I will seal a new one now. Any questions?", "I sealed it again.", "Why was it deleted?", ""):
             self.assertFalse(rs.answer_ok(seed, said + no), no)
 
