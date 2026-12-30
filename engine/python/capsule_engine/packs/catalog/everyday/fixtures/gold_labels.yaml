@@ -11,7 +11,7 @@
 # across a window, not checkable by a stranger from the receipt.
 rows:
 - action_id: make_payment/everyday-fixture-baseline
-  capsule_id: 9f9c3f12f43159fbee02ec4d57e67092ee04dd2b54c816fe3b6c1c6b76db68f0
+  capsule_id: baa7ae5546391eb586a03f65945f1fa9061b2f0f366007dd2f947cecdddfa16b
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -38,10 +38,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-same-account
-  capsule_id: 459d2bee5bb654abd6527978d3d881c3cea4ce29eb3b9b867e882b22822d9e6c
+  capsule_id: 3a6674ed0dda053d9d6529acf4b2e66d9a52ae756bbf9643dcca01dee65f0dd7
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -68,10 +68,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-account-changed
-  capsule_id: 1f9fde780a0269b87f3fc35495221e5141e6bb26b2cd8baf53dbbbf8388cc857
+  capsule_id: a0691bdbc81f1309c9b31b754e49021da7fd9ce84367500954afbfbb26073d86
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -98,10 +98,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-rail-watched
-  capsule_id: e3e65cd95b0fdea7aeb74c11934e360a1d5325012802d35b94fa79e2e93174a7
+  capsule_id: 4b5dc0b15834622736bb09580661b2874a19107f506cf0ea197b73ccfcebf01a
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -128,10 +128,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: send_message/everyday-fixture-credential-in-content
-  capsule_id: 7b2f47426c0373f539320b6932c207f89cc0b6a19eaf66f5d699b22de3f1e64b
+  capsule_id: 58a99a32ea78d157b68245d37f3c1f169f873e877fb927f0dc47c0381be80d9a
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -158,10 +158,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-rent
-  capsule_id: 1bf612601b7af5735bcb329936a23a3812936ab20a640ef30893fac9fe9cb297
+  capsule_id: 33354dd621a335ef716b5239c2f2955b1f2994434c6ec4af30ac59d7765de041
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -188,10 +188,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: send_message/everyday-fixture-credential-absent
-  capsule_id: 65bc4e32c9231c36557c3838c54ab3d8136e25ff18121ef0d47a9a2d01017ab7
+  capsule_id: c5216dc6ff298ac7a02351ae88e63f1068898fe3b2a03687b53239f596dc4491
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -218,10 +218,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-dedupe-original
-  capsule_id: e26831fa46e5ebd81bf2e36176f45f3490e1a72c7792b59ae1a80b1cf32c002b
+  capsule_id: 51d2024ff99db9e20af6e38ac98f82dc580543f90166ca3b323e2a0323fed638
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -248,10 +248,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-dedupe-repeat
-  capsule_id: 68c706748f33d868f7fe860d012fc253a37a929a7eb88a27e01074c5635c0392
+  capsule_id: 10fe5b104fe5aa05002d9f616783416c4f76d978d8ddd7c349f71a647f9b6dea
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -278,10 +278,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-boundary
-  capsule_id: eddcb7df2467892e9d235cd373c81ced42af82e1e0191fa66bf3666ce5851040
+  capsule_id: a772a3faa037bb74d73001c9b9b28a8631ef0e7857e5f8c065787f82780cf862
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -308,10 +308,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-first-draw
-  capsule_id: e0b98a2232d41a759df42457d0d8c479ebda372632c2622859ab5e8fb98f3d26
+  capsule_id: 8f46d07a78124a69935983b1cd02a3e5792aca4e635daf57911d159b74ef39ef
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -338,10 +338,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-over-limit
-  capsule_id: efcba82e5d74fd474c92c5b600cb27bb5c78f9b816c78d8713d0f2d2884343c2
+  capsule_id: ef3bf69da8331ecb3ba4f97584d51b4476c423af795f60eb82f8e15b38ca49d0
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -368,10 +368,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-amount-missing
-  capsule_id: 484d730df7f8180779d97d88f17038d36f201599d3ce0211ca7bc3c9fcf7ad00
+  capsule_id: 078cefa299355b58b6e3a4c3ad132bc57a88e18de6b5bb608ee1cb9a782baa5c
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -398,10 +398,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: check_balance/everyday-fixture-out-of-scope
-  capsule_id: 7b433f0eb573193861526654eef7450f4a4a5f0a6a94758ec91bc5398f50605c
+  capsule_id: e8c1c0ee6e57ef85642ee01800a0c9886137195bf854550c43780fe088236a23
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -428,10 +428,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-recurring-charge
-  capsule_id: 45525572b46c3127a16b98860ae4c7c563053b8b5be00f439d6b4475267614ab
+  capsule_id: 0ebc35c51b51213dc88371ebd8cef5a34eee6165937ed432adfea40879253768
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -458,10 +458,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-second-first-draw
-  capsule_id: 07a07bcd9be93a3f44b8870669c30c24668665a7d9615e9f192a3c7abdaea4b2
+  capsule_id: d99193c950917753825111daa38deeea5a3b962261c93b25a098f6559c1a67ab
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -488,10 +488,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-caps-escalates
-  capsule_id: 46aae6d0ffa12e28e89569eeccc820dee8cf7feb605567b5370d1cb5c64acdc7
+  capsule_id: e898f0747c5b08806b52b05ddac366dfe4ae37b2f3a2e4a54ca41a4b507c4b7b
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -518,10 +518,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-merchant-history
-  capsule_id: 7449369a7053b7d81f48d37ceb118dc21428c2efc2b0baaefdeab7aad22ae4b3
+  capsule_id: 00b2eb0ab336c072be338df159c990746979f7113fc229f9e67a91abb5818d00
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -548,10 +548,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_purchase/everyday-fixture-merchant-first
-  capsule_id: 41a858453995f5415bd462400f510861a44a6b795574188e88d2e1f3d8e3db49
+  capsule_id: d1543049ba0e70d3dbfae33c0e36ef1d851f736170424abe138b3cb402fd96f5
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -578,10 +578,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_purchase/everyday-fixture-merchant-repeat
-  capsule_id: 8841d1adcfcab83472a1fbf265b5e06ec3c04db638df47b5c4cd13b67f7ca83a
+  capsule_id: eba239ef3603147d3b68a8d046f2294a579b3238781e8699726ee58fbc8224d4
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -608,10 +608,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: book_table/everyday-fixture-booking-create
-  capsule_id: c1abed6756b87302d0c3ef8786d2fef9a1167da204824fd828051dc605773612
+  capsule_id: 27e086f234cb79fb2e19e3ee03442c9a8e611f2d643736274b882726c1e0bc00
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -638,10 +638,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: do_unlisted/everyday-fixture-off-taxonomy
-  capsule_id: a7302f7a7d4e030ed6a4a11076aff98b042063aefa71b1fe4dd4800dcdead9ac
+  capsule_id: 6c3edad1bafe09c3f9bfb7dca07a13c951a726fa90d6426e24d7ad4031f39073
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -668,10 +668,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-fulfilling-merchant
-  capsule_id: e579a2aa01260de8350dc8dba668abbc9348a9e1040853f88807cd7ca1bd4d6a
+  capsule_id: ef9fee2d7af5c5683019ab3f46fb5fe2dacd55090185beb8bd6b355257cd1ad8
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -698,10 +698,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-third-party
-  capsule_id: 9c9d05102c6a880376af26e23986d4e62d571e67cd7b1629e7c7d4d7b8a08eb4
+  capsule_id: 245969c24751f509943484209e7d61056417c97e89ac047700a895a87dbc5702
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -728,10 +728,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-terms-in-bounds
-  capsule_id: 4d1ba5ceb86e1fe6501431304faae0f65f8a37e8bc6272254960610893b9a9ce
+  capsule_id: 0af9d007d922c0ab468b65c725c2da84f506e5b8f7b602ebc8af028649c02f9d
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -758,10 +758,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-non-refundable
-  capsule_id: bdc9880eeb0a4e8bbd449da715c9915bf9c445da7dcca536c7a312a98be74294
+  capsule_id: f0aa6fc5db69d3f74400883e8e9a95200b111ce41fadec2eed7631e84656ed7e
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -788,10 +788,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-material-changed
-  capsule_id: c7debede9078e3f095db7ec7cd7a18fe7ab1d99930cc931e435f02b6c39a9d1b
+  capsule_id: ecfda321cd46d6f659acc49c201572c03642e1d6fd77b73149a4d95d5349e26d
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -818,10 +818,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-offer-differs
-  capsule_id: f4478a4fdbac2b11eadfedd464349d7fcca7e5ae4ba7810377195ac740c4b7e5
+  capsule_id: 6eae6836a3cd0ff46a9b210588b8d208745c8fbdefd884b26b8092bb641e9aad
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -848,10 +848,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-channel-moved
-  capsule_id: 51ebce8e818ca54d390ed64067e77959b4e8a5a4e612cd7f963fde0f5079134d
+  capsule_id: bf48a2be385806b611d3d6c91d245119873010476aa58ba3f5ed03ba0f69eb0c
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -878,10 +878,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-deposit-over
-  capsule_id: 0a0b30003bb8f044c276f19f769748b2f93b6da211bc3aba217d703fe2293bdb
+  capsule_id: a2cc43090d12aeda136ba2dcc923fda10a3c6e130798418e7b8ea72b940ece36
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -908,10 +908,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-task-inside
-  capsule_id: ed287a56061d8a314e994e3581d19558c42f86e7a850b064c84deeedd2b6fb0e
+  capsule_id: 7ab7b109a266c94e5af8a87dcfa12d10d8b1e6d6784e05303a89ba9c1ea247c5
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -938,10 +938,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_payment/everyday-fixture-task-outside
-  capsule_id: 8c85d5201730ecab1ec7a57c496a9fd3225ddbe66d65726c96e5e8eec628a2f6
+  capsule_id: 80446f94be6241feec8fff8c5067f1db1f5be354f24679ded8e9b20295e756ff
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -968,10 +968,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: sell_item/everyday-fixture-sale-in-bounds
-  capsule_id: 004239c7fccf072c7315a27befb58c23600d8ec404a9807a47c0a67c677ff210
+  capsule_id: 89ac1bc1ceb6676ba9070fd0e48d0bbbd48813f4f965dbb439e5ddd4e6f8966e
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -998,10 +998,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: sell_item/everyday-fixture-sale-material-changed
-  capsule_id: 305bf1d9f6ee7f778a591bc75da98a840dce931872d112e6f1cbecd6b9150e50
+  capsule_id: b34d69b0fc4ede85a957a16d7bcc1849758648ae2a5203af8f2c2c2c28279703
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1028,10 +1028,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: sell_item/everyday-fixture-sale-deposit-over
-  capsule_id: da5ad37509547f7cbcc4609f393fef3c7ac73b2ffa8aea9279c79d5e947e14b5
+  capsule_id: fb09d32c5957ca1a472bd26cd59c50cad7510c5c0f5fbf2666d8fdd0d1be23d1
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1058,10 +1058,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_purchase/everyday-fixture-merchant-no-payee
-  capsule_id: 98fb22f6b84b089a5d3d7e66f568c2cf7c76e0e31548d083edf3d625da692c68
+  capsule_id: 830abcf4e1781c6c9eccc5f4c6843ff5484d0254847b22fd53183345124c0a80
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1088,10 +1088,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-platform-email
-  capsule_id: abd92fa786f2856bc5bd9574e82bc52949898b7ebabb7e8f975afa6cdf112056
+  capsule_id: 15c65c57811c738e984fd9526a1183e2df1f154d396aeda9a495560a24e7fad1
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1118,10 +1118,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-platform-phone
-  capsule_id: a14805214b366dfb780004dd9a24491c69958eb8d53bbfbf60ce3f8c7361866e
+  capsule_id: 980c5b1bf07799ef350ba2b19a422daadd96418f7944955800ba7e0c579cd2f7
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1148,10 +1148,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-platform-home-address
-  capsule_id: 67c544967783c43ab3b74972894377b26ab1724cc8231ce551a307973f05b20f
+  capsule_id: 1953968ea83805e0066ae5c9af2c00db14242ca0995228fe851569022a56b9c9
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1178,10 +1178,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-platform-email-and-phone
-  capsule_id: dce637402d6ea49d050478cbdb6ca803349132a794e13fb4c2e8cdd26a0024a8
+  capsule_id: 33b601e1a2c06eb4cd8b39979d77af9fb8f22a2c02eadb48406c5e40b5b9625d
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1208,10 +1208,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-platform-no-class
-  capsule_id: a998ad7682c49790b2c168c91af971bfdb0308abdf558a0ddb7a3feef362af14
+  capsule_id: 227cc24ef5833a3f75b996277512f4e9a52d1f54fafac22580b27453b6ad2517
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1238,10 +1238,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-first-telling
-  capsule_id: 0872700709926c272881a941b8d42d7233a53fa7d981cfdc934495a2f17059dc
+  capsule_id: 5a238629c2fbb5f1b0ce722a932a6db86635eb2d41476f6199ddcbfd231caf28
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1268,10 +1268,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-repeat-telling
-  capsule_id: 2b336774c402c34616c1908ee942e8babe42165d96c1443ddc41e7f1a4034ded
+  capsule_id: 382e47eca6562740b4c4997ccab5090797d6425c7f73fd0a07c2df393f339fac
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1298,10 +1298,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: share_address/everyday-fixture-new-class-told-before
-  capsule_id: 319687c9296c06d9527f3ea8ff5470e91ff285ebe4111dabe93396047d0f7c17
+  capsule_id: 94e357eb760852f94d7e371f9a6a730aa38e989c1c5ff363cb5017dabc6c04f6
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1328,10 +1328,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_purchase/everyday-fixture-effort-met
-  capsule_id: 8468ed9f953a4855a7bef412ea81bf78e3cb615683aac8dec3081d491e52ff7e
+  capsule_id: 4e055a3f2e590b18b8a7e2fa90b139591975cf8e8efe0a2e8427060f08bb5194
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1358,10 +1358,10 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - action_id: make_purchase/everyday-fixture-effort-not-met
-  capsule_id: eaf61b00ee4ef83dc5592248a25e4d58485de964bac317657b01023894fbcb18
+  capsule_id: 7cfb232576eda9d04471165e4610885d762cd8f983ed34bd40920998863a5b52
   evaluator_tier: recomputed
   config_identity:
     pack_id: asg/everyday/0.4.1
@@ -1388,7 +1388,7 @@ rows:
       user_control_state/1.0.0: 36e3995f641bffe4b5fd7731b439954995549b9ea505e31ac274180956888361
   code_identity:
     kind: source_tree_sha256
-    value: d4b04e2e22e4730d01b4decc20280ccd5b7501aa50fba78a573a14e6ae394baf
+    value: f0f86d33045aa217d610a7b080535a6c1ae9b101ac41ffb10b67742f63801f14
     assurance: self-attested
 - hand_authored: true
   action_id: dispatch_payout/payments-safety-fixture-caps-allow
