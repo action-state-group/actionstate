@@ -804,9 +804,8 @@ the digest could try each likely content against it.
   record for any other pin, and a reader refuses to replay one.
 - **A later limit** (actionstate#3472). An `intent` sealed to change what an earlier intent of the
   same request says carries, in its block, exactly one ref, `{"rel": "replaces", ...}`: the digest
-  of the latest intent of that request, earlier in the journal, that waits for no yes and carries
-  no `deal_id`, or this change's `deal_id`: the limit in force before it. A change made for another
-  deal is passed over. So two requests for a raise made one after the other, the first not yet
+  of the latest intent earlier in the journal that waits for no yes: the limit in force before it, as
+  section 8 reads the journal. A `deal_id` does not narrow what a change sets there. So two requests for a raise made one after the other, the first not yet
   answered, name the same one. Where the change is made for
   one deal it also carries that deal's `deal_id`. A change that serves more than one deal, or none
   yet, carries no `deal_id`. Two deals can start from one request, so the ref alone ties a change
@@ -1319,8 +1318,9 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   yes. A reader can check this only against what the copy carries: it does not detect a record the
   holder left out. It takes
   the opening intent only when such a later intent names it, and it takes a chain only when the
-  chain holds the intent the agreement cites. A change that replaces one made for no single deal
-  is in no chain: the shared one is not carried, and neither is what follows it. Where no chain
+  chain holds the intent the agreement cites. A change that replaces one made for another deal, or for no single deal,
+  is in no chain: that one is not carried, and neither is what follows it, even a change that set
+  the limits this deal ran under. Where no chain
   holds the cited intent, only that intent and its approvals are carried, as above, and the copy
   shows no later change. A change left off is not mentioned. A page shows the time of each yes (the
   approval's `at`), and says so when that time is after the agreement's `at`, or after the `at` of
