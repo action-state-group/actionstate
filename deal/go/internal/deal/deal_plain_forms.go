@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -110,12 +111,14 @@ func plainCheck(result []byte) string {
 			lines = append(lines, date)
 		}
 	}
+	// The sealed expiry is in the check response; --summary leaves that out,
+	// and then only how long the check stays current is known.
 	valid := ""
 	var minutes int
-	if at, err := time.Parse(time.RFC3339, f.text("checked_at")); err == nil && json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
-		// checked_at is read after the sealed expiry was fixed, so a minute is
-		// taken off: never a later time than the check is held to.
-		valid = "Valid until " + at.Add(time.Duration(minutes-1)*time.Minute).UTC().Format("2006-01-02 15:04 UTC") + ". "
+	if until, err := time.Parse(time.RFC3339, f.object("check_response").text("valid_until")); err == nil {
+		valid = "Valid until " + until.UTC().Format("2006-01-02 15:04 UTC") + ". "
+	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
+		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
 	return plainLines(append(lines, valid+"Deal "+deal+", check "+check+".")...)
 }
@@ -133,7 +136,13 @@ func plainReport(result []byte) string {
 	// covers).
 	countersign := f.object("countersign")
 	limits := []string{f.text("scope"), f.object("assurance").text("text"), countersign.text("text"), countersign.text("covers"),
-		countersign.text("note"), prefixed("Countersignature not checked: ", countersign.text("unchecked_reason"))}
+		countersign.text("note")}
+	var entries []dealStoredCountersignature
+	if json.Unmarshal(countersign["entries"], &entries) == nil {
+		for _, e := range entries {
+			limits = append(limits, prefixed("Countersignature not checked: ", e.UncheckedReason))
+		}
+	}
 	// A result with a sentence of its own keeps it; one that wrote no file
 	// is left whole.
 	if say := f.text("say"); say != "" {

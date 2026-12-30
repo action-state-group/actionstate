@@ -19,7 +19,7 @@ func TestAPassingChecksPlainFormKeepsEveryWarning(t *testing.T) {
 		"say":"First payment to this address.","rules_notice":"The rules checker's line.",
 		"rules_notice_unavailable":"The cards were not read.","note":"Told them your email before.",
 		"unverified":["payee","price"],"open_deadlines":[{"cancel_by":"2026-10-05","note":"Nothing cancels it for you."},{"due_by":"2026-10-06"}],"remote":"unavailable",
-		"checked_at":"2026-10-03T12:00:00Z","stale_after_minutes":15}`))
+		"check_response":{"valid_until":"2026-10-03T12:15:00Z"},"stale_after_minutes":15}`))
 	assert.Equal(t, strings.Join([]string{
 		"This is a demo.",
 		"The check passed. It has no question for you. It compared what your agent says it will do with what you asked for and agreed. It can't tell whether the agent then does exactly that.",
@@ -31,8 +31,9 @@ func TestAPassingChecksPlainFormKeepsEveryWarning(t *testing.T) {
 		"The remote check was not available.",
 		"Cancel by 2026-10-05. Nothing cancels it for you.",
 		"Due by 2026-10-06",
-		"Valid until 2026-10-03 12:14 UTC. Deal deal-1, check c1.",
+		"Valid until 2026-10-03 12:15 UTC. Deal deal-1, check c1.",
 	}, "\n"), got)
+	assert.Contains(t, plainCheck([]byte(`{"verdict":"pass","deal_id":"d","check_id":"c","stale_after_minutes":15}`)), "It stays current for 15 minutes. Deal d, check c.")
 	for _, verdict := range []string{"pause", "deny", ""} {
 		assert.Empty(t, plainCheck([]byte(`{"verdict":"`+verdict+`","deal_id":"d","check_id":"c"}`)), verdict)
 	}
@@ -48,7 +49,7 @@ func TestAReportsPlainFormSaysWhatWasWrittenAndItsNotices(t *testing.T) {
 	assert.Contains(t, plainReport([]byte(`{"html":"p.html","audience":"counterparty"}`)), "A copy for the other side is written: p.html.")
 	assert.Empty(t, plainReport([]byte(`{"report":{}}`)), "no file written")
 	assert.Equal(t, "Already said.\nOne exchange only.\nSealed here.\nNot countersigned.\nCountersignature not checked: directory_unreadable\nWritten: r.json",
-		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned.","unchecked_reason":"directory_unreadable"}}`)))
+		plainReport([]byte(`{"file":"r.json","say":"Already said.","scope":"One exchange only.","assurance":{"text":"Sealed here."},"countersign":{"text":"Not countersigned.","entries":[{"state":"unchecked","unchecked_reason":"directory_unreadable"}]}}`)))
 }
 
 func TestAnOffersPlainForm(t *testing.T) {
