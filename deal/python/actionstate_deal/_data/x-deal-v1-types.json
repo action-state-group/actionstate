@@ -18,6 +18,9 @@
   "approval": {
    "struct": "dealprofile/xdealv1.ApprovalBody"
   },
+  "approval_notice": {
+   "struct": "dealprofile/xdealv1.ApprovalNoticeBody"
+  },
   "ask": {
    "struct": "dealprofile/xdealv1.AskBody"
   },
@@ -1436,6 +1439,38 @@
    },
    {
     "name": "nonce",
+    "type": "string"
+   }
+  ],
+  "dealprofile/xdealv1.ApprovalNoticeBody": [
+   {
+    "name": "agreement",
+    "type": {
+     "struct": "dealprofile.Ref"
+    }
+   },
+   {
+    "name": "check",
+    "type": {
+     "struct": "dealprofile.Ref"
+    }
+   },
+   {
+    "name": "approval",
+    "type": {
+     "struct": "dealprofile.Ref"
+    }
+   },
+   {
+    "name": "amount_minor",
+    "type": "int64"
+   },
+   {
+    "name": "currency",
+    "type": "string"
+   },
+   {
+    "name": "says",
     "type": "string"
    }
   ],

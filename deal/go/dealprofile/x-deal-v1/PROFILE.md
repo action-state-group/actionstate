@@ -92,6 +92,7 @@ digests.
   `confirm_limits`, `intent` (but for a later one made for one deal, section 5), `admit`, an `ask` or `answer` of an admission, `sale`, `thread`,
   `thread_opened`, `sale_unpost`, `counterparty_profile`, `disclosure`, and a journey record
   sealed before any offer.
+- An `approval_notice` serves one deal and carries its `deal_id`.
 
 A journey record (`message`, `sent_message`, `claim`, `evidence`, `detail_change`, `agent_move`) and a journal
 `ask` or `answer` cannot show on their own which case they are: the sealer knows whether the
@@ -104,6 +105,7 @@ offer exists and whether the ask is of an admission. `xdealv1.CheckSealed` takes
 |---|---|---|
 | `propose` | an offer or a counter-offer | the offerer's journal; sent whole (section 7) |
 | `sent_message` | a message sent to the other side, signed by its sender (read now, written from a later release) | the sender's journal; sent whole (section 7) |
+| `approval_notice` | the buyer's statement to the seller about the person's approval of one payment (read now, written from a later release) | the buyer's journal; sent whole (section 7) |
 | `agree` | `kind` `agreement`; `decline`; `cancellation` | an agreement opens a deal book at `seq` 1; a decline or cancellation is in the journal and sent whole |
 | `perform` | a delivery or other act; a remedy that is not a payment | deal book |
 | `settle` | a payment leg: payment, payment received, refund or another remedy that is a payment | deal book |
@@ -136,8 +138,9 @@ is settled by computation, with no close.
 `seq` > 1. A deal-book record carries `seen`, and `agreement_ref` exactly when `seq` > 1. A deal
 book opens with its agreement, and an agreement is only ever at `seq` 1. A journal record carries
 no `seq`, `prev`, `agreement_ref` or `seen`, so a record sent whole shows no place in the journal.
-A decline or cancellation also carries no `refs`, `marks` or `counterparty`, and neither does a
-`sent_message`, which carries `deal_id` only once its offer exists.
+A decline or cancellation also carries no `refs`, `marks` or `counterparty`, and neither does an
+`approval_notice` or a `sent_message`, which carries `deal_id` only once its offer exists. The
+approval, the check and the request a notice is about stay private.
 
 **On a shelf whose journal is split by window** (evidencebook#797, `deal init --window`): the
 journal is one book per time window, chained as `docs/design/689-window-books.md` §5 gives, and a
@@ -338,6 +341,38 @@ message in the conversation, or `null`), `seen` (the record digest of the last m
 the other side, or `null`), `to` (the recipient's record key, or `null` when the sender knows
 none) and `content_commitment` (the text's `sha256-jcs-nonce256` commitment). The text is never in
 the record. It is not the overlay's `message`, a note one side writes and never sends.
+
+**`approval_notice`** (actionstate#4283). The body is closed: `agreement` (the digest of the
+buyer's own agreement), `check` (the digest of the payment check), `approval` (the digest of the
+approval that authorized the payment), `amount_minor` and `currency` (what that check is about to
+pay) and `says`, one of:
+
+- `approved_within_limit`: the approval is the person's answer to its card (`approver` `user` or
+  `agent_card`), and the limit covers the payment;
+- `allowed_within_limit`: the approval rests on permission given before (`approver`
+  `standing_intent`), and the limit covers the payment;
+- `approved_or_allowed`: the limit does not cover it, or nothing says that it does, whoever
+  approved.
+
+**The limit covers a payment** when, at the moment the payment is authorized, the person had set a
+most-to-pay amount for this deal in the payment's currency, and what the buyer's own check holds
+against it (the largest of the order's total, the charge and the most the payment may be
+authorized for) is not above it. No member of a notice holds the limit.
+
+A notice states what the buyer's agent says, about a payment that was about to be made. It does
+not show that a person was asked, or that the payment went through. A reader keeps it when the
+buyer's key that the reader's own agreement names signed it, and `agreement` is the buyer's
+agreement the reader holds; before that agreement is held it is refused and can be given again. It
+matches a payment when exactly one payer leg of the buyer under that agreement that the payment
+check reads (section 7: counted, not replaced, neither a refund nor a remedy) names the same
+`check` and settles the same amount in the same currency; two that name the check match neither,
+and where the payment check does not run no payment is stated. Two different notices for one check
+are both kept and shown as differing. A missing or odd notice changes no row, payment or status,
+and its absence says nothing about whether the person approved (`testdata/deal-v1/approval-notice/`
+holds the records and the matching cases).
+
+One limit of this: in a deal with two payments, "within their limit" on one notice and no such
+words on the other lets a seller guess roughly where the limit is.
 
 **Conversations on offers and agreements.** `conversation` on an offer is the one its messages
 carry. `messages` is `{"sent", "seen"}`: the record digests of the author's own last sent message
@@ -842,7 +877,8 @@ the digest could try each likely content against it.
   one (`report.checkReceiptBundle`), whatever a verifier says of the member.
 - `xdealv1.CheckAuthorizations` refuses a journal in which two records share a nonce or a
   `verbatim_commitment`.
-- A record sent whole (an offer, a sent message, a decline, a cancellation; section 7) is exempt. Its content
+- A record sent whole (an offer, a sent message, a decline, a cancellation, an approval notice;
+  section 7) is exempt. Its content
   leaves with it, so its digest tells nobody anything the record does not.
 - The citation stays a plain digest ref, and the lookup in the holder's journal is unchanged, as
   with `reason_commitment`.
@@ -860,13 +896,19 @@ in the journal and `ruling` carry no `seen`.
 
 ## 7. Records sent whole
 
-An offer, a sent message, a decline and a cancellation leave the shelf whole. Each is sealed twice: as a journal
+An offer, a sent message, a decline, a cancellation and an approval notice leave the shelf whole. Each is sealed twice: as a journal
 book record whose payload commitment is the record digest, and as a standalone Capsule appended to
 no log, with `action_id` `"<deal_id>/sent"` (for a `sent_message`, `"<conversation>/sent"`, since
 there may be no deal yet), `action_type` `fyi`, no chain, no `references`,
 no `evidence_record_header`, and the record as its payload, so its `agent_input_digest` is the
 record digest. It travels as `{"record": <the Capsule>, "agent_input": <the record>}`, with
-`public_key` for an ML-DSA signer (below).
+`public_key` for an ML-DSA signer (below). An approval notice's pair may also carry
+`person_signatures`, person signatures beside the record as Person Signature v0 defines them
+(agent-action-capsule `spec/person-signature-v0.md`, section 5); no other sent pair does. The
+notice is the same record whoever signs it: a person signature is added beside it and changes no
+member of the record or of its Capsule. No reader of this profile verifies one yet: one that names
+the record's digest is reported as not checked, never as passed, and a member that names none as no
+signature.
 
 The Capsule in a pair carries two members beside its own: `signature`, its Producer Envelope, and
 `key_id`. A writer writes both in lowercase hex; a reader takes `signature` in either case. A
@@ -983,10 +1025,13 @@ amount in a currency with no known minor units is refused. The record digests th
 An act MUST NOT be relied on until the person's signature over each listed digest, from the
 person's own key, is held. The signature travels beside the approval record, never inside it, so
 it changes no record format; the member that carries it is defined in
-action-state-group/agent-action-capsule#627, not here (section 11). The person's signature
+Person Signature v0 (section 11), not here. The person's signature
 certifies what the approval already says, no more: on a `user` approval, the person's own answer;
 on an `agent_card` approval, that the person answered the card the agent composed, which, as in
 x-deal-v0 §6 rule 6, is not consent in the person's own words.
+
+An approval notice (section 5) authorizes nothing: no act rests on it, and it is not the person's
+signature this section asks for, whether or not a person signature travels with it.
 
 **The first-act gate** (Steven, `docs/design/461-deal-profile.md` §7.1 and §7.2). A party's first
 `perform` or payer `settle` of a deal is refused until the counterparty's stamp proof covers the
@@ -1617,5 +1662,7 @@ A member not listed here is refused, so the file has no overall result.
 
 ## 11. Not defined here yet
 
-The member that carries the person's signature beside an approval (section 8) is defined in
-action-state-group/agent-action-capsule#627.
+The member that carries the person's signature beside an approval (section 8) is
+`person_signatures`, defined by Person Signature v0 (agent-action-capsule
+`spec/person-signature-v0.md`). This profile does not yet say which person keys a verifier
+accepts, or check such a signature.

@@ -308,6 +308,19 @@ type PerformBody struct {
 	Tracking string `json:"tracking,omitzero"`
 }
 
+// ApprovalNoticeBody is the body of an approval notice: the buyer's own
+// agreement, the check of the payment, the approval that authorized it, what
+// the check was about to pay, and what the buyer's agent says of the
+// person's approval. It holds no limit.
+type ApprovalNoticeBody struct {
+	Agreement   Ref    `json:"agreement"`
+	Check       Ref    `json:"check"`
+	Approval    Ref    `json:"approval"`
+	AmountMinor int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+	Says        string `json:"says"`
+}
+
 // SettleBody is a settle record's body: a payment leg, a refund or another
 // remedy that is a payment (§3.3). The leg itself is the Capsule's
 // top-level settlement member, as v0 carries it.

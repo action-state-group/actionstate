@@ -1,0 +1,281 @@
+{
+ "notice": {
+  "agreement": {
+   "type": "deal-record",
+   "digest_alg": "SHA-256",
+   "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "check": {
+   "type": "deal-record",
+   "digest_alg": "SHA-256",
+   "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "approval": {
+   "type": "deal-record",
+   "digest_alg": "SHA-256",
+   "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "amount_minor": 6000,
+  "currency": "USD",
+  "says": "approved_within_limit"
+ },
+ "cases": [
+  {
+   "name": "no payment record",
+   "payments": [],
+   "want": "no_payment"
+  },
+  {
+   "name": "a payment of another check",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "no_payment"
+  },
+  {
+   "name": "the payment",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "payment_recorded"
+  },
+  {
+   "name": "a pending payment",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "pending",
+     "refund": false
+    }
+   ],
+   "want": "payment_recorded"
+  },
+  {
+   "name": "a failed payment",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "failed",
+     "refund": false
+    }
+   ],
+   "want": "payment_failed"
+  },
+  {
+   "name": "a reversed payment",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "reversed",
+     "refund": false
+    }
+   ],
+   "want": "payment_reversed"
+  },
+  {
+   "name": "a refund never matches",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": true
+    }
+   ],
+   "want": "no_payment"
+  },
+  {
+   "name": "a refund beside the payment",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    },
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": true
+    }
+   ],
+   "want": "payment_recorded"
+  },
+  {
+   "name": "another amount",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6001",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "unmatched"
+  },
+  {
+   "name": "another currency",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "EUR",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "unmatched"
+  },
+  {
+   "name": "another scale",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 3,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "unmatched"
+  },
+  {
+   "name": "two records name the check",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    },
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "failed",
+     "refund": false
+    }
+   ],
+   "want": "two_payments"
+  },
+  {
+   "name": "another check's payment beside it",
+   "payments": [
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     },
+     "value": "6000",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    },
+    {
+     "check": {
+      "type": "deal-record",
+      "digest_alg": "SHA-256",
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+     },
+     "value": "1",
+     "assetCode": "USD",
+     "assetScale": 2,
+     "status": "settled",
+     "refund": false
+    }
+   ],
+   "want": "payment_recorded"
+  }
+ ]
+}

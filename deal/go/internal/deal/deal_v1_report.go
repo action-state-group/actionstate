@@ -424,6 +424,15 @@ func runV1Report(c *cobra.Command) (err error) {
 	if said, ok := result["confirmation"].(v1ConfirmationSection); ok {
 		approvalNotes = append(approvalNotes, said.Lines...)
 	}
+	// What the buyer sent about the person's approval, on the seller's own
+	// page only (#4283). It stays beside the signed report.
+	if share == dealprofile.AudienceKeep && agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
+		lines, err := s.approvalNoticeLines(ctx, d, snap.Payments)
+		if err != nil {
+			return err
+		}
+		approvalNotes = append(approvalNotes, lines...)
+	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).
 	var ids []string
@@ -1757,4 +1766,43 @@ func carriesFullAccount(bundle []byte) bool {
 	}
 	a, ok := b.Extensions.Deal.Book.Offer.AgentInput.Body.Terms.Conditions[bankAccountCondition].(string)
 	return ok && !accountFingerprint.MatchString(a) && !accountEnding.MatchString(a) && numbersIn(a) >= 4
+}
+
+// approvalNoticeLines are what the seller's page says of the person's
+// approval: each notice the buyer sent, in the words of the buyer's agent,
+// with its payment and any signature, or that nothing was sent. No line says
+// a notice was checked by the page, and none that the person did not approve.
+// A deal whose other side has not agreed, or keeps no records, has none.
+func (s *dealSession) approvalNoticeLines(ctx context.Context, d *v1Deal, checks map[string]xdealv1.PaymentResult) ([]string, error) {
+	if d.CounterpartyAgreement == "" {
+		return nil, nil
+	}
+	own, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	var seen []string
+	for _, r := range own {
+		if r.Block.Seen.V != nil {
+			seen = append(seen, *r.Block.Seen.V)
+		}
+	}
+	notices, ok, err := xdealv1.ReadApprovalNotices(ctx, s.shelf, d.DealID, d.CounterpartyKey, seen, checks)
+	if err != nil || !ok {
+		return nil, err
+	}
+	w, _ := cli.ActiveWording(s.p)
+	say := func(key string, v cli.V) string { return w.Line("report.approval_notice."+key, v) }
+	if len(notices) == 0 {
+		return []string{say("none", nil)}, nil
+	}
+	var lines []string
+	for _, n := range notices {
+		amount := cli.V{"amount": formatMoney(n.Notice.AmountMinor, n.Notice.Currency)}
+		lines = append(lines, say(n.Notice.Says, nil), say("payment."+n.Payment, amount), say("signature."+n.Signature, nil))
+		if n.Differs {
+			lines = append(lines, say("differs", amount))
+		}
+	}
+	return lines, nil
 }

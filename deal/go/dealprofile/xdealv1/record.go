@@ -38,6 +38,9 @@ func (ChallengeDecisionBody) RecordType() string {
 	return TypeChallengeDecision
 }
 func (CheckBody) RecordType() string { return TypeCheck }
+func (ApprovalNoticeBody) RecordType() string {
+	return TypeApprovalNotice
+}
 
 // newBody is the zero body of a v1 record type, nil for no v1 record type.
 func newBody(recordType string) Body {
@@ -78,6 +81,8 @@ func newBody(recordType string) Body {
 		return &dealprofile.RulesVerdictBody{}
 	case TypeSentMessage:
 		return &SentMessageBody{}
+	case TypeApprovalNotice:
+		return &ApprovalNoticeBody{}
 	case TypeMessage:
 		return &dealprofile.MessageBody{}
 	case TypeClaim:
