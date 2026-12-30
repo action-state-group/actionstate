@@ -73,9 +73,11 @@ func TestRepeatingTheLinkShowsItNowhereNew(t *testing.T) {
 			out, err := invoke(t, "", args...)
 			s := shown{refused: err != nil, count: addressShown(out)}
 			for _, f := range files {
-				if raw, readErr := os.ReadFile(f); readErr == nil {
-					s.count += addressShown(string(raw))
+				raw, readErr := os.ReadFile(f)
+				if err == nil {
+					require.NoError(t, readErr, name)
 				}
+				s.count += addressShown(string(raw))
 			}
 			got[name] = s
 		}
@@ -93,31 +95,46 @@ func TestRepeatingTheLinkShowsItNowhereNew(t *testing.T) {
 	assert.Equal(t, without, with)
 	assert.True(t, with["audit"].refused, "the audit copy stays refused")
 	assert.False(t, with["counterparty"].refused)
+	assert.False(t, with["counterparty page"].refused)
 	assert.False(t, with["history"].refused)
 }
 
-// Only the shop's own https origin, in that one member of a payment check, is
-// read past.
+// Only the very link the deal was opened on, on the shop's own https origin,
+// in that one member of a payment check, is read past.
 func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 	record := func(action, member, link string) []byte {
 		return []byte(fmt.Sprintf(`{"body":{"action":%q,"terms":{"conditions":{%q:%q}}}}`, action, member, link))
 	}
-	cut, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, "https://Kettle.example:443/refunds?from=kettle.example"), "kettle.example")
-	require.NoError(t, err)
-	assert.Equal(t, 1, strings.Count(strings.ToLower(string(cut)), "kettle.example"), "the rest of the link is read: %s", cut)
-	for name, payload := range map[string][]byte{
-		"prefix":        record("pay", refundPolicyCondition, "https://kettle.example.evil.test/refunds"),
-		"userinfo":      record("pay", refundPolicyCondition, "https://someone@kettle.example/refunds"),
-		"port":          record("pay", refundPolicyCondition, "https://kettle.example:8443/refunds"),
-		"not https":     record("pay", refundPolicyCondition, "http://kettle.example/refunds"),
-		"other member":  record("pay", "pickup_note", shopRefundPage),
-		"not a payment": record("cancel", refundPolicyCondition, shopRefundPage),
-	} {
-		got, err := withoutOwnRefundOrigin(payload, "kettle.example")
-		require.NoError(t, err)
-		assert.Equal(t, string(payload), string(got), name)
+	opened := func(link string) []sealedEvent {
+		return []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Domain: "kettle.example"},
+			Terms: dealTerms{Conditions: map[string]string{refundPolicyCondition: link}}}}}}
 	}
-	got, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, shopRefundPage), "")
+	own := "https://Kettle.example:443/refunds?from=kettle.example"
+	cut, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, own), opened(own))
 	require.NoError(t, err)
-	assert.Contains(t, string(got), shopRefundPage, "no one domain, nothing read past")
+	require.True(t, changed)
+	assert.Equal(t, 1, strings.Count(strings.ToLower(string(cut)), "kettle.example"), "the rest of the link is read: %s", cut)
+	for name, link := range map[string]string{
+		"prefix":    "https://kettle.example.evil.test/refunds",
+		"userinfo":  "https://someone@kettle.example/refunds",
+		"port":      "https://kettle.example:8443/refunds",
+		"not https": "http://kettle.example/refunds",
+	} {
+		_, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, link), opened(link))
+		require.NoError(t, err)
+		assert.False(t, changed, name)
+	}
+	for name, c := range map[string]struct {
+		payload []byte
+		events  []sealedEvent
+	}{
+		"another path than opened": {record("pay", refundPolicyCondition, shopRefundPage+"/other"), opened(shopRefundPage)},
+		"opened with no link":      {record("pay", refundPolicyCondition, shopRefundPage), opened("")},
+		"other member":             {record("pay", "pickup_note", shopRefundPage), opened(shopRefundPage)},
+		"not a payment":            {record("cancel", refundPolicyCondition, shopRefundPage), opened(shopRefundPage)},
+	} {
+		_, changed, err := withoutOwnRefundOrigin(c.payload, c.events)
+		require.NoError(t, err)
+		assert.False(t, changed, name)
+	}
 }
