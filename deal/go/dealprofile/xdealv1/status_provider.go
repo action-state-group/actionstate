@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -137,7 +138,7 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 		}
 		// A book whose agreement does not name us is not the other side's
 		// book of this deal: nothing of it starts, counts or is stamped by both.
-		held, _ = namingHolder(held, *ag.CounterpartyKey.V, mine.KeyID)
+		held, _ = namingHolder(held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(b.Own))
 		choice = ChooseCounterpartyLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own))
 		if lg := choice.Log; lg != "" {
 			theirLog = lg
@@ -402,36 +403,60 @@ func RefusedSentence(role, why string) string {
 	return wrong + ", so it doesn't count. Ask the " + them + " for a new offer and start again."
 }
 
-// namingHolder is held, or, when the agreement read as the other side's
-// (ChooseCounterpartyLog) does not name holder as a party with records of its
-// own, held without any agreement log of sender, and why. A later agreement
-// that does name holder does not replace it: the first received still stands,
-// as it does for every second agreement.
-func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evidencebook.HeldRecord, string) {
-	counted := ChooseCounterpartyLog(held, sender, nil).Log
-	// The first received of the log's first records decides: a fork's later
-	// one, naming the holder or not, changes nothing.
-	var first *AgreeBody
-	var at time.Time
+// namingHolder is held, or held without any agreement log of sender, and why:
+// every agreement of sender's that decides must name holder as a party with
+// records of its own. Those are the first agreement of the log received first
+// and of every log the holder's own records name in seen (ownSeen), and every
+// first record they name. A later agreement that does name holder does not
+// replace one that does not: the first received still stands, as it does for
+// every second agreement.
+func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen []string) ([]evidencebook.HeldRecord, string) {
+	firstLog := ChooseCounterpartyLog(held, sender, nil).Log
+	decides := map[string]bool{firstLog: true}
 	for _, h := range held {
-		if h.SenderKey != sender || h.LogID != counted || h.Position != 1 || (first != nil && !h.ReceivedAt.Before(at)) {
+		if h.SenderKey == sender && slices.Contains(ownSeen, h.Digest) {
+			decides[h.LogID] = true
+		}
+	}
+	// Of each such log, the first received of its first records: a fork's later
+	// one changes nothing, unless the holder's own records name it.
+	firsts := map[string]*AgreeBody{}
+	at := map[string]time.Time{}
+	var named []*AgreeBody
+	for _, h := range held {
+		if h.SenderKey != sender || h.Position != 1 {
 			continue
 		}
 		b, err := VerifyBook(h.Record)
 		if err != nil {
 			continue
 		}
-		if a, ok := asAgree(b.Record.Body); ok && a.Kind == KindAgreement {
-			first, at = &a, h.ReceivedAt
+		a, ok := asAgree(b.Record.Body)
+		if !ok || a.Kind != KindAgreement {
+			continue
+		}
+		if slices.Contains(ownSeen, h.Digest) {
+			named = append(named, &a)
+		}
+		if t, seen := at[h.LogID]; decides[h.LogID] && (!seen || h.ReceivedAt.Before(t)) {
+			firsts[h.LogID], at[h.LogID] = &a, h.ReceivedAt
 		}
 	}
+	// The first received gives the reason shown when it does not name holder.
+	agreements := []*AgreeBody{firsts[firstLog]}
+	for _, l := range slices.Sorted(maps.Keys(firsts)) {
+		agreements = append(agreements, firsts[l])
+	}
 	why := ""
-	switch {
-	case first == nil || namesCounterparty(*first, holder):
-	case first.CounterpartyKey.V == nil:
-		why = RefusedNamesNoOne
-	default:
+	for _, a := range append(agreements, named...) {
+		if a == nil || namesCounterparty(*a, holder) {
+			continue
+		}
 		why = RefusedNamesAnother
+		if a.CounterpartyKey.V == nil {
+			why = RefusedNamesNoOne
+		}
+		break
 	}
 	if why == "" {
 		return held, ""
@@ -444,6 +469,41 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string) ([]evid
 		}
 	}
 	return out, why
+}
+
+// dealSeen are the record ids the holder's own deal books of dealID name in
+// seen. A record that cannot be read now names nothing.
+func dealSeen(ctx context.Context, shelf *evidencebook.Shelf, dealID string) ([]string, error) {
+	logs, err := shelf.Books(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, logID := range logs {
+		book, err := shelf.Open(ctx, logID)
+		if err != nil {
+			return nil, err
+		}
+		recs, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: book.Size()})
+		if err != nil {
+			return nil, err
+		}
+		for i, r := range recs {
+			rec, kind, err := v1Payload(ctx, book, r)
+			if err != nil {
+				return nil, err
+			}
+			if i == 0 {
+				if a, ok := asAgree(rec.Body); kind != payloadV1 || !ok || a.Kind != KindAgreement || rec.Block.DealID != dealID {
+					break
+				}
+			}
+			if s := rec.Block.Seen; kind == payloadV1 && s.V != nil {
+				out = append(out, *s.V)
+			}
+		}
+	}
+	return out, nil
 }
 
 // CounterpartyRefusedNow reports whether an agreement held for the deal book
@@ -493,7 +553,11 @@ func CounterpartyRefusal(ctx context.Context, shelf *evidencebook.Shelf, dealID,
 	if err != nil {
 		return "", err
 	}
-	_, why := namingHolder(held, sender, holder)
+	seen, err := dealSeen(ctx, shelf, dealID)
+	if err != nil {
+		return "", err
+	}
+	_, why := namingHolder(held, sender, holder, seen)
 	return why, nil
 }
 

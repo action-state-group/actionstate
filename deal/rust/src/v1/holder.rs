@@ -254,7 +254,33 @@ fn refused(
     sender: &str,
     holder: &str,
 ) -> Result<&'static str, ShelfError> {
-    Ok(super::shelf_status::naming_holder(shelf.held_by_deal(deal_id)?, sender, holder).1)
+    let seen = deal_seen(shelf, deal_id)?;
+    Ok(super::shelf_status::naming_holder(shelf.held_by_deal(deal_id)?, sender, holder, &seen).1)
+}
+
+/// The record ids the holder's own deal books of `deal_id` name in seen (Go
+/// `dealSeen`).
+fn deal_seen(shelf: &Shelf, deal_id: &str) -> Result<Vec<String>, ShelfError> {
+    let mut out = Vec::new();
+    for log_id in shelf.books()? {
+        let book = shelf.open(&log_id)?;
+        for seq in 1.. {
+            let Some(r) = book.record_by_seq(seq) else {
+                break;
+            };
+            let payload = v1_payload(&book, &r)?;
+            if seq == 1
+                && !matches!(&payload, Payload::V1(rec) if rec.block.deal_id == deal_id
+                    && rec.agree().is_some_and(|a| a.kind == KIND_AGREEMENT))
+            {
+                break;
+            }
+            if let Payload::V1(rec) = payload {
+                out.extend(rec.block.seen.value().cloned());
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The deal a first act is of, the record id of the counterparty's

@@ -333,7 +333,7 @@ func HeldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 // holder's own records name in seen, which pick the book the holder's report
 // reads (counterpartyAgreementLog), so the copy's half and the report agree.
 func HeldCounterpartyHalfSeen(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string) ([]byte, error) {
-	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func(held []evidencebook.HeldRecord, key string) string {
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, ownSeen, func(held []evidencebook.HeldRecord, key string) string {
 		return ChooseCounterpartyLog(held, key, ownSeen).Log
 	})
 }
@@ -346,10 +346,10 @@ func HeldCounterpartyHalfLog(ctx context.Context, shelf *evidencebook.Shelf, hol
 	if logID == "" {
 		return nil, nil
 	}
-	return heldCounterpartyHalf(ctx, shelf, holderAgreement, func([]evidencebook.HeldRecord, string) string { return logID })
+	return heldCounterpartyHalf(ctx, shelf, holderAgreement, nil, func([]evidencebook.HeldRecord, string) string { return logID })
 }
 
-func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, choose func(held []evidencebook.HeldRecord, key string) string) ([]byte, error) {
+func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holderAgreement []byte, ownSeen []string, choose func(held []evidencebook.HeldRecord, key string) string) ([]byte, error) {
 	holder, err := VerifyBook(holderAgreement)
 	if err != nil {
 		return nil, err
@@ -362,6 +362,15 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	held, err := shelf.HeldByDeal(ctx, holder.Record.Block.DealID)
 	if err != nil {
 		return nil, err
+	}
+	// Nothing is carried where the report takes nothing: an agreement of
+	// theirs that decides does not name the holder.
+	seen, err := dealSeen(ctx, shelf, holder.Record.Block.DealID)
+	if err != nil {
+		return nil, err
+	}
+	if _, why := namingHolder(held, key, holder.KeyID, append(seen, ownSeen...)); why != "" {
+		return nil, nil
 	}
 	logID := choose(held, key)
 	if logID == "" {

@@ -496,12 +496,26 @@ class ReceiveProfile:
             return verify_book(book_pair(jcs(stored.capsule), stored.envelope, stored.header, encode(rec)[0])).key_id
         return None
 
+    def _deal_seen(self, deal_id: str) -> list[str]:
+        """The record ids the holder's own deal books of ``deal_id`` name in seen (Go ``dealSeen``)."""
+        out: list[str] = []
+        for log_id in self.shelf.books():
+            book = self.shelf.open(log_id)
+            for i, r in enumerate(book.records()):
+                rec, kind = _v1_payload(book, r)
+                if i == 0 and (kind != _V1 or rec.record_type != TYPE_AGREE or rec.body["kind"] != KIND_AGREEMENT
+                               or rec.block["deal_id"] != deal_id):
+                    break
+                if kind == _V1 and rec.block.get("seen"):
+                    out.append(rec.block["seen"])
+        return out
+
     def _refused(self, deal_id: str, sender: str, holder: str) -> str:
         """Why the agreement held for the deal from ``sender`` does not name ``holder``, or "" (Go
         ``CounterpartyRefusal``)."""
         from .status_provider import naming_holder
 
-        return naming_holder(self.shelf.held_by_deal(deal_id), sender, holder)[1]
+        return naming_holder(self.shelf.held_by_deal(deal_id), sender, holder, self._deal_seen(deal_id))[1]
 
     def _gate_refusal(self, ag: dict, deal_id: str) -> str:
         """The gate's reason when the other side of the holder's agreement ``ag`` signed one that does not name

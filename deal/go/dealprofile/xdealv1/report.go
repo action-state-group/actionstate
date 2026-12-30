@@ -984,7 +984,7 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				if err != nil {
 					return ReportSnapshot{}, err
 				}
-				in.held, _ = namingHolder(in.held, *ag.CounterpartyKey.V, mine.KeyID)
+				in.held, _ = namingHolder(in.held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(rb.Books.Own))
 				// The counterparty's log, even when nothing of it is counted
 				// (a fork at its first record): the full copy carries what is held.
 				choice := ChooseCounterpartyLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own))
@@ -1109,7 +1109,7 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 			if err != nil {
 				return ReportBooks{}, nil, false, err
 			}
-			_, rb.Refused = namingHolder(held, *k, mine.KeyID)
+			_, rb.Refused = namingHolder(held, *k, mine.KeyID, seenOfRecords(b.Own))
 		}
 	}
 	return rb, pairs, true, nil

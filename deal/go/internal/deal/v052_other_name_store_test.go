@@ -13,26 +13,34 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const v052OtherNameStoreDir = "testdata/deal/v052-other-name-store"
-
-// A store actionstate/v0.52.0 wrote
-// (testdata/deal/v052-other-name-store/make.sh): a paid deal whose shop
-// agreement names another key. The payment stays on the record, the dispute
-// still opens, and the agreement is not counted.
+// Stores actionstate/v0.52.0 wrote
+// (testdata/deal/v052-other-name-store/make.sh), each a paid deal with a shop
+// agreement naming another key: that one alone, or received after one naming
+// the buyer, with a record of the buyer's naming it. The payment stays on the
+// record, the dispute still opens, and no agreement of the shop's is counted.
 func TestAPaidDealWhoseShopAgreementNamesAnotherKeepsItsPayment(t *testing.T) {
+	for name, dir := range map[string]string{
+		"the wrong one alone":          "testdata/deal/v052-other-name-store",
+		"a later one the records name": "testdata/deal/v052-later-wrong-store",
+	} {
+		t.Run(name, func(t *testing.T) { paidDealWithAnotherName(t, dir) })
+	}
+}
+
+func paidDealWithAnotherName(t *testing.T, dir string) {
 	home := t.TempDir()
 	dealTestEnv(t, home)
 	store := filepath.Join(t.TempDir(), "store")
 	require.NoError(t, os.MkdirAll(store, 0o700))
 	for _, name := range []string{"deal.db", "signing.seed", "checkpoint.seed"} {
-		require.NoError(t, os.WriteFile(filepath.Join(store, name), mustRead(t, filepath.Join(v052OtherNameStoreDir, "store", name)), 0o600))
+		require.NoError(t, os.WriteFile(filepath.Join(store, name), mustRead(t, filepath.Join(dir, "store", name)), 0o600))
 	}
 	profiles := filepath.Join(home, "capsule", "profiles")
 	require.NoError(t, os.MkdirAll(profiles, 0o700))
-	written := strings.ReplaceAll(string(mustRead(t, filepath.Join(v052OtherNameStoreDir, "deal.yaml"))), "@STORE@", store)
+	written := strings.ReplaceAll(string(mustRead(t, filepath.Join(dir, "deal.yaml"))), "@STORE@", store)
 	require.NoError(t, os.WriteFile(filepath.Join(profiles, "deal.yaml"), []byte(written), 0o600))
 	var ids struct{ Deal string }
-	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(v052OtherNameStoreDir, "ids.json")), &ids))
+	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, "ids.json")), &ids))
 
 	path := filepath.Join(t.TempDir(), "keep.json")
 	setDealClock(t, "2026-09-27T18:10:00Z") // past the next checkpoint

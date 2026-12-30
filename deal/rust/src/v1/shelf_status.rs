@@ -219,28 +219,34 @@ pub struct CounterpartyChoice {
     pub basis: &'static str,
 }
 
-/// `held`, or, when the agreement read as the other side's
-/// ([`choose_counterparty_log`]) does not name `holder` as a party with
-/// records of its own, `held` without any agreement log of `sender`, and why.
-/// A later agreement that does name `holder` does not replace it: the first
-/// received still stands (Go `namingHolder`).
+/// `held`, or `held` without any agreement log of `sender`, and why: every
+/// agreement of `sender`'s that decides must name `holder` as a party with
+/// records of its own. Those are the first agreement of the log received
+/// first and of every log the holder's own records name in seen (`own_seen`),
+/// and every first record they name. A later agreement that does name `holder`
+/// does not replace one that does not (Go `namingHolder`).
 pub(crate) fn naming_holder(
     held: Vec<HeldRecord>,
     sender: &str,
     holder: &str,
+    own_seen: &[String],
 ) -> (Vec<HeldRecord>, &'static str) {
-    let counted = choose_counterparty_log(&held, sender, &[]).log;
-    // The first received of the log's first records decides: a fork's later
-    // one, naming the holder or not, changes nothing.
-    let mut first: Option<(_, bool, bool)> = None;
-    for h in &held {
-        if h.received.sender_key != sender
-            || Some(&h.received.log_id) != counted.as_ref()
-            || h.received.position != 1
-            || first
-                .as_ref()
-                .is_some_and(|(at, _, _)| h.received_at >= *at)
-        {
+    let first_log = choose_counterparty_log(&held, sender, &[]).log;
+    let of_sender = |h: &&HeldRecord| h.received.sender_key == sender;
+    let mut decides: Vec<_> = held
+        .iter()
+        .filter(of_sender)
+        .filter(|h| own_seen.contains(&h.received.digest))
+        .map(|h| h.received.log_id.clone())
+        .collect();
+    decides.extend(first_log.clone());
+    // Of each log the first received decides: a fork's later one changes
+    // nothing, unless the holder's records name it. Each names (whether it
+    // names the holder, whether it names anyone).
+    let mut firsts = BTreeMap::new();
+    let mut named = Vec::new();
+    for h in held.iter().filter(of_sender) {
+        if h.received.position != 1 {
             continue;
         }
         let Ok(b) = verify_book(&h.record) else {
@@ -249,14 +255,39 @@ pub(crate) fn naming_holder(
         let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) else {
             continue;
         };
-        let names = a.counterparty_layer == Some(true)
-            && a.counterparty_key.value().is_some_and(|k| k == holder);
-        first = Some((h.received_at, names, a.counterparty_key.value().is_some()));
+        let names = (
+            a.counterparty_layer == Some(true)
+                && a.counterparty_key.value().is_some_and(|k| k == holder),
+            a.counterparty_key.value().is_some(),
+        );
+        if own_seen.contains(&h.received.digest) {
+            named.push(names);
+        }
+        if !decides.contains(&h.received.log_id) {
+            continue;
+        }
+        // The first received gives the reason shown when it does not name
+        // the holder.
+        let order = (
+            Some(&h.received.log_id) != first_log.as_ref(),
+            h.received.log_id.clone(),
+        );
+        match firsts.get(&order) {
+            Some((at, _)) if h.received_at >= *at => {}
+            _ => {
+                firsts.insert(order, (h.received_at, names));
+            }
+        }
     }
-    let why = match first {
-        Some((_, false, true)) => "names_another",
-        Some((_, false, false)) => "names_no_one",
-        _ => "",
+    let why = match firsts
+        .into_values()
+        .map(|(_, names)| names)
+        .chain(named)
+        .find(|(holds, _)| !holds)
+    {
+        Some((_, true)) => "names_another",
+        Some((_, false)) => "names_no_one",
+        None => "",
     };
     if why.is_empty() {
         return (held, why);
@@ -1085,7 +1116,13 @@ impl DealStatus {
         // both (Go `namingHolder`).
         if let Some(key) = ag.counterparty_key.value() {
             let mine = verify_book(&own[0].pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
-            held = naming_holder(held, key, &mine.key_id).0;
+            held = naming_holder(
+                held,
+                key,
+                &mine.key_id,
+                &seen_of(own.iter().map(|o| &o.rec)),
+            )
+            .0;
         }
         let mut b = StatusBooks {
             offer: offer.clone(),
@@ -1396,7 +1433,9 @@ impl DealStatus {
                     invalid("xdealv1: report: the book's first record has no pair".to_string())
                 })?;
                 let mine = verify_book(pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
-                refused = naming_holder(held, key, &mine.key_id).1.to_string();
+                refused = naming_holder(held, key, &mine.key_id, &seen_of(b.own.iter()))
+                    .1
+                    .to_string();
             }
         }
         Ok(Some((

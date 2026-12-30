@@ -1,14 +1,18 @@
 package deal
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/stretchr/testify/require"
 )
 
@@ -35,8 +39,27 @@ func TestMakeOtherNameStore(t *testing.T) {
 	buyer.act(t)
 	dealRun(t, "receive", offerFile)
 	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", buyerAgr)
+	// FIXTURE_CASE=later-wrong: the shop first agrees naming the buyer, and its
+	// second agreement, from a copy of its store, names another key.
+	later := os.Getenv("FIXTURE_CASE") == "later-wrong"
+	second := filepath.Join(tmp, "shop-second.json")
 	shop.act(t)
 	dealRun(t, "receive", buyerAgr)
+	before := filepath.Join(tmp, "shop-before")
+	require.NoError(t, os.CopyFS(before, os.DirFS(shopDir)))
+	if later {
+		dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", shopAgr)
+		require.NoError(t, os.RemoveAll(shopDir))
+		require.NoError(t, os.CopyFS(shopDir, os.DirFS(before)))
+		// Every file of the store is its owner's only.
+		require.NoError(t, filepath.WalkDir(shopDir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			return os.Chmod(p, 0o600)
+		}))
+		shopAgr, second = second, shopAgr
+	}
 	db, err := sql.Open("sqlite", filepath.Join(shopDir, "deal.db"))
 	require.NoError(t, err)
 	_, err = db.Exec(`UPDATE deal_v1 SET counterparty_key=? WHERE deal_id=?`, strings.Repeat("5a", 32), dealID)
@@ -44,6 +67,9 @@ func TestMakeOtherNameStore(t *testing.T) {
 	require.NoError(t, db.Close())
 	shop.act(t)
 	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", shopAgr)
+	if later {
+		shopAgr, second = second, shopAgr
+	}
 	buyer.act(t)
 	dealRun(t, "receive", shopAgr)
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
@@ -51,6 +77,30 @@ func TestMakeOtherNameStore(t *testing.T) {
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)))
 	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--status", "settled", "--out", filepath.Join(tmp, "leg.json"))
+
+	if later {
+		// The second arrives after the payment, and a record of the buyer's
+		// names it: no command writes that, so the library seals it.
+		setDealClock(t, "2026-09-27T18:01:00Z") // two receipts never share a time
+		dealRun(t, "receive", second)
+		s, err := openDealSession(context.WithValue(t.Context(), v1ReceiveKey{}, true), dealProfile(t))
+		require.NoError(t, err)
+		// The second agreement is the last record held: the other book's first.
+		held, err := s.shelf.HeldByDeal(t.Context(), dealID)
+		require.NoError(t, err)
+		require.NotEmpty(t, held)
+		got := held[0]
+		for _, h := range held {
+			if h.Position == 1 && h.ReceivedAt.After(got.ReceivedAt) {
+				got = h
+			}
+		}
+		st, err := s.dealStore(t.Context())
+		require.NoError(t, err)
+		_, err = st.SealInBook(t.Context(), dealID, dealapi.BookRecord{Body: xdealv1.StatementBody{Statements: []xdealv1.StatementItem{}, CancelRequest: true}, Seen: got.Digest})
+		require.NoError(t, err)
+		require.NoError(t, s.close())
+	}
 
 	require.NoError(t, os.MkdirAll(filepath.Join(out, "store"), 0o700))
 	for _, f := range []string{"deal.db", "signing.seed", "checkpoint.seed"} {

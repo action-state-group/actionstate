@@ -42,16 +42,24 @@ REFUSED_NAMES_ANOTHER = "names_another"
 REFUSED_NAMES_NO_ONE = "names_no_one"
 
 
-def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
-    """``held``, or, when the agreement read as the other side's (``choose_counterparty_log``) does not name
-    ``holder`` as a party with records of its own, ``held`` without any agreement log of ``sender``, and why. A
-    later agreement that does name ``holder`` does not replace it: the first received still stands (Go
+def _seen_of(records) -> list[str]:
+    """The record ids ``records`` name in seen."""
+    return [r.block["seen"] for r in records if r.block.get("seen")]
+
+
+def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> tuple[list, str]:
+    """``held``, or ``held`` without any agreement log of ``sender``, and why: every agreement of ``sender``'s that
+    decides must name ``holder`` as a party with records of its own. Those are the first agreement of the log
+    received first and of every log the holder's own records name in seen (``own_seen``), and every first record
+    they name. A later agreement that does name ``holder`` does not replace one that does not (Go
     ``namingHolder``)."""
-    # The first received agreement decides: a later one, in another book or forked into the same one, changes
-    # nothing. The store's receipt times are read to the microsecond (Go reads nanoseconds), so of receipts that
-    # read as equal, one that does not name the holder refuses.
-    counted_log = choose_counterparty_log(held, sender, [])[0]
-    firsts = []
+    first_log = choose_counterparty_log(held, sender, [])[0]
+    logs = agreement_logs(held, sender)
+    received = {lg: min(h.received_at for h in held if h.received.sender_key == sender and h.received.log_id == lg) for lg in logs}
+    # Logs whose first receipts read as equal to the first one's decide too.
+    decides = {lg for lg in logs if received[lg] == received[first_log]} if first_log else set()
+    decides |= {h.received.log_id for h in held if h.received.sender_key == sender and h.received.digest in own_seen}
+    firsts, named = [], []
     for h in held:
         if h.received.sender_key != sender or h.received.position != 1:
             continue
@@ -59,18 +67,24 @@ def naming_holder(held: list, sender: str, holder: str) -> tuple[list, str]:
             r = verify_book(h.record).record
         except (ValueError, StageError):
             continue
-        if r.record_type == TYPE_AGREE and r.body["kind"] == KIND_AGREEMENT:
-            firsts.append((h.received_at, h.received.log_id != counted_log, r.body))
+        if r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
+            continue
+        if h.received.digest in own_seen:
+            named.append(r.body)
+        if h.received.log_id in decides:
+            firsts.append((h.received.log_id != first_log, h.received.log_id, h.received_at, r.body))
+    # Of each log the first received decides: a fork's later one changes nothing, unless the holder's records name
+    # it. The store's receipt times are read to the microsecond (Go reads nanoseconds), so of receipts that read as
+    # equal, one that does not name the holder refuses.
+    at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
+    agreements = [ag for _, lg, t, ag in sorted(firsts, key=lambda f: f[:2]) if t == at[lg]] + named
     why = ""
-    if firsts:
-        at = min(f[0] for f in firsts)
-        for _, _, ag in sorted((f for f in firsts if f[0] == at), key=lambda f: f[1]):
-            if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
-                why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
-                break
+    for ag in agreements:
+        if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
+            why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+            break
     if not why:
         return held, ""
-    logs = agreement_logs(held, sender)
     return [h for h in held if h.received.sender_key != sender or h.received.log_id not in logs], why
 
 
@@ -136,7 +150,7 @@ class StatusProvider:
         # A book whose agreement does not name us is not the other side's book of this deal: nothing of it
         # starts, counts or is stamped by both (Go ``namingHolder``).
         if isinstance(ag["counterparty_key"], str):
-            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id)
+            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id, _seen_of(o.rec["record"] for o in own))
         link: dict = {"last_received": None, "checked_over": []}
         theirs: list = []
         their_log, prefix, others, basis = "", None, [], ""
@@ -373,7 +387,8 @@ class StatusProvider:
         unfit = not_counted_records(held, signers)
         refused = ""
         if isinstance(ag.get("counterparty_key"), str) and counterpart is None:
-            _, refused = naming_holder(held, ag["counterparty_key"], verify_book(pairs[books["own"][0]["record_id"]]).key_id)
+            _, refused = naming_holder(held, ag["counterparty_key"], verify_book(pairs[books["own"][0]["record_id"]]).key_id,
+                                       [s for o in books["own"] if (s := o["record"][PROFILE].get("seen"))])
         return {**({"NotCounted": unfit} if unfit else {}), **({"Refused": refused} if refused else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
                 "Own": {"log_id": log_id, "size": size, "last": books["own"][-1]["record_id"]},
                 "Checkpoint": {"log_id": log_id, "mmr_size": cp.tree_size, "root": cp.root},

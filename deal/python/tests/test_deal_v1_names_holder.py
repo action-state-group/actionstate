@@ -90,4 +90,31 @@ def test_receipts_that_read_as_equal_refuse(tmp_path, apart):
         _, pair = seal(seller, dict(steps[3], log=log), record)
         held.append(SimpleNamespace(record=pair, received_at=at + datetime.timedelta(microseconds=after),
                                     received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=log, prev="")))
-    assert naming_holder(held, sender, holder)[1] == "names_another"
+    assert naming_holder(held, sender, holder, [])[1] == "names_another"
+
+
+@pytest.mark.parametrize("first_wrong, second_wrong, names_second, refused", [
+    (True, False, True, True),
+    (False, True, True, True),
+    (False, False, True, False),
+    (False, True, False, False),
+])
+def test_the_received_and_the_named_agreement_must_both_name_the_holder(tmp_path, first_wrong, second_wrong,
+                                                                        names_second, refused):
+    """Go ``TestTheReceivedAndTheNamedAgreementMustBothNameTheHolder``."""
+    steps = case("status-provider-at-a-stamp")["steps"]
+    parties = replay(case("status-provider-at-a-stamp"), tmp_path, upto=3)
+    seller = parties["seller"]
+    sender, holder = seller.signer.public_key().hex(), parties["buyer"].signer.public_key().hex()
+    at = datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc)
+    held = []
+    for after, (log, wrong) in enumerate((("deal/" + "a" * 32, first_wrong), ("deal/" + "b" * 32, second_wrong))):
+        record = copy.deepcopy(steps[3]["record"])
+        if wrong:
+            record["body"]["counterparty_key"] = sender
+        _, pair = seal(seller, dict(steps[3], log=log), record)
+        held.append(SimpleNamespace(record=pair, received_at=at + datetime.timedelta(seconds=after),
+                                    received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=log, prev="")))
+    left, why = naming_holder(held, sender, holder, [held[1].received.digest] if names_second else [])
+    assert why == ("names_another" if refused else "")
+    assert len(left) == (0 if refused else 2)
