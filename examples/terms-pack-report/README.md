@@ -1,6 +1,6 @@
 # A report over a holder's records, asked for by a pack's digest
 
-An auditor wants to know whether the tool-call log of someone else's Goose agent reached that agent's book without a gap. The holder will not hand over its book, and the auditor will not take the holder's word for a verdict. So the auditor writes down the terms (a Terms Pack), names them by their SHA-256, and asks for the three fields the terms read. The holder answers with only those fields, proven to be in its log at a signed checkpoint. The auditor runs the terms over the answer, signs the Result, and builds one bundle that a machine verifies and a person reads as a page.
+An auditor wants to know whether the tool-call log of someone else's Goose agent reached that agent's book without a gap. The holder will not hand over its book, and the auditor will not take the holder's word for a verdict. So the auditor writes down the terms (a Terms Pack), names them by their SHA-256, and asks for the three fields the terms read and for one number the report states: how many entries each import pass committed for the first time. The holder answers with only those fields, proven to be in its log at a signed checkpoint. The auditor runs the terms over the answer, signs the Result, and builds one bundle that a machine verifies and a person reads as a page.
 
 Every command below runs offline against the latest released `capsulectl` and its book plugin (step 1 asks GitHub which release that is, so the page names no version). No judge and no model is called, so no key is needed. Nothing is built from source.
 
@@ -196,7 +196,7 @@ jq -c '{proven, rows: (.records | length)}' $QS/inputs.json
 jq -c '.records[] | .fields' $QS/inputs.json
 ```
 
-**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps`, `newly_recorded` (the number of entries that pass committed for the first time) and `refused`. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
+**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps`, and `refused`, and `newly_recorded` (the number of entries that pass committed for the first time) when the book plugin writes it: releases up to `actionstate/v0.52.x` do not, and their report then states no total. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
 
 ## 4. Run the terms and build the report
 
