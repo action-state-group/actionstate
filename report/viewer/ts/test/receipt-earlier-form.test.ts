@@ -9,7 +9,12 @@ import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
-const earlier = vi.hoisted(() => ({ on: false, unchecked: false }));
+const earlier = vi.hoisted(() => ({
+  on: false,
+  unchecked: false,
+  // The root of the drawn file, when only the copies it carries are the earlier draft's.
+  currentRoot: undefined as unknown,
+}));
 
 vi.mock("@action-state-group/agent-action-capsule", async (original) => {
   const actual =
@@ -21,10 +26,13 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
     ) => {
       const context = await actual.buildVerifiedBundleContext(...args);
       if (context.strict === undefined) return context;
+      const current =
+        !earlier.on ||
+        (args[0] as { root?: unknown }).root === earlier.currentRoot;
       const without = (findings: readonly string[]) =>
         findings.filter((f) => f !== "checkpoint_earlier_form");
       const claims = context.strict.claims.map((c) => {
-        if (!earlier.on) return { ...c, findings: without(c.findings) };
+        if (current) return { ...c, findings: without(c.findings) };
         return c.name === "checkpoint"
           ? {
               ...c,
@@ -33,7 +41,7 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
             }
           : c;
       });
-      if (!earlier.on) {
+      if (current) {
         // The library also carries the finding on the plain claims that rest on the checkpoint.
         const { intervalCoverage, perRecordMembership } = context.verification;
         return {
@@ -132,5 +140,37 @@ describe("a v1 deal receipt under an earlier-form checkpoint (#3722)", () => {
     );
     expect(why?.textContent).toBe(WHY);
     expect(why?.closest("details")).toBeNull();
+  });
+});
+
+describe("a current-format file carrying an earlier-form copy (#4137)", () => {
+  it("keeps the earlier sentence, which names no log of its own", async () => {
+    earlier.on = true;
+    earlier.currentRoot = json("bilateral-keep.bundle.json")["root"];
+    const host = await draw("bilateral-keep");
+    earlier.currentRoot = undefined;
+    expect(host.querySelector(".cv-verification__outcome")?.textContent).toBe(
+      "Checkpointed, earlier form",
+    );
+    expect(host.querySelector("[data-earlier-form-why]")?.textContent).toBe(
+      "The checkpoint is written in the format of an earlier draft, so this page does not call it verified.",
+    );
+  });
+});
+
+describe("a filled Witnessed stamp under an earlier-form checkpoint (#4137)", () => {
+  it("says whose check it is where no top note does", async () => {
+    earlier.on = true;
+    const run = (name: string): Record<string, unknown> =>
+      JSON.parse(
+        readFileSync(join(dir, "..", "ard-run", name), "utf8"),
+      ) as Record<string, unknown>;
+    const host = document.createElement("div");
+    await renderReceipt(run("kestrel-ruled.bundle.json"), host, {
+      verifierReport: run("kestrel-ruled.verify.json"),
+    });
+    expect(host.querySelector("[data-earlier-form-witness]")?.textContent).toBe(
+      "\"Witnessed\" is your own verifier's check, not this page's.",
+    );
   });
 });

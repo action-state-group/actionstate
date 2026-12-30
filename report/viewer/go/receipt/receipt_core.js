@@ -492,7 +492,7 @@
   function withCopies(own_, copies) {
     if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
     // Nor does it say more than its weakest copy's checkpoint allows.
-    if (copies.some(function (c) { return c.earlier_form; })) own_ = Object.assign({}, own_, { earlier_form: true });
+    if (copies.some(function (c) { return c.earlier_form; })) own_ = Object.assign({}, own_, { earlier_form: true, earlier_copy_only: !own_.earlier_form });
     var all = [own_].concat(copies);
     var some = function (k) { return all.some(function (c) { return c[k]; }); };
     // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
@@ -4698,6 +4698,8 @@
     return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown])]);
   };
   // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
+  // The sentence names "this file's log" only where the file's own log is the older one, not only a copy it carries (#4137).
+  var earlierWhy = function (result) { return result.earlier_copy_only ? "verify.earlier_form.why_copy" : "verify.earlier_form.why"; };
   var earlierFormSaid = function (result) { return result.earlier_form === true && seq(result.unchecked).indexOf("checkpoint") < 0; };
   P.checkedNote = function (result, plain) {
     var pill = result.earlier_form && result.outcome === "verified"
@@ -4786,7 +4788,7 @@
     // Never beside "did not check the checkpoint signature": a copy may carry both (two sides).
     if (earlierFormSaid(result)) {
       note.appendChild(this.d.doc.createTextNode(" "));
-      note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")]));
+      note.appendChild(this.d.el("span", { "data-earlier-form-why": "true" }, [w(earlierWhy(result))]));
     }
     if (!plain || !ran.length) return note;
     // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
@@ -9088,9 +9090,9 @@
         dr.tiles(model, verdict),
         callout,
         // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
-        earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w("verify.earlier_form.why")])]) : null,
+        earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w(earlierWhy(map(model.verification)))])]) : null,
         // Under a filled "Witnessed" stamp it also says whose check that is; the page drops this where its note at the top already does.
-        earlierFormSaid(map(model.verification)) && dr.timeStamp(model).state === "filled" ? d.el("p", { "data-earlier-form-witness": "true" }, [w("verify.earlier_form.witnessed_not_page")]) : null,
+        earlierFormSaid(map(model.verification)) && verdict.line !== "failed" && dr.timeStamp(model).state === "filled" ? d.el("p", { "data-earlier-form-witness": "true" }, [w("verify.earlier_form.witnessed_not_page")]) : null,
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
