@@ -142,9 +142,9 @@
   "packs": {
     "repo": "action-state-group/evidencebook",
     "branch": "main",
-    "commit": "bb34c5a98c6ed342394b01f583e0d5e384860b9c",
+    "commit": "8d7fac83623ca1e7aa8137176156372e4a6d61ae",
     "catalog": "packs/catalog.json",
-    "catalog_sha256": "a99994a318e071095ac611a33e73588519b758462736b95caecaaae814b19b8a",
+    "catalog_sha256": "514e64ef504563b10819df9cb5f76629bab07978b757e2d05cf4a4c7000f863b",
     "packs": {
       "agent-activity-starter": "9e9f680c6668c42f5a7f4cc11539f3e4acbd3a02f27e9cec1f2cfca66a56dc05",
       "asg/admission_baseline/1.4.0": "54f83d3ad1eb83754f19bcecda4683249a1443be124dab4db531e2964b057d9f",
@@ -157,7 +157,7 @@
       "airline-support-outcomes": "bf69edaf07dbb9625ee4b0fe8f33e7fa2a733201c18874725e6b9a134a3ba9f7",
       "demo/ard_admission/2.1.0": "9aef28983015abb8f9dcf62d00d0f8cd3300073289612558e10ea690264a7999",
       "ard-demo-deal-terms": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
-      "ard-demo-disclosure": "c1014ca1a8d1035065a0789f1a6b2b9a256d645612b9eab9c36ebd75f08eeec9",
+      "ard-demo-disclosure": "87014e463bc86927e4e1186782c49262edd294e22bf0d8a96727e45a7606ca6a",
       "demo/ard_negotiation_sparrow/1.0.0": "2ded261f2f40ff3ca3930c0d28ca899ab139e1b3e4821ac88aeeef822a61f11e",
       "demo/ard_negotiation_sparrow_hosted/1.0.0": "f4188c6681b8509e6137b95f98c5c3494ceba5ddab361a50cbc4174eb54dcd45",
       "demo/ard_negotiation_tallbrook/1.0.0": "3bbe8c01684e7d86842d6e184454cc33c35e5944f9107c7738c917f21ab83580",
@@ -180,7 +180,8 @@
       "asg/standard-vendor/1.0.1": "9ae420d59ebfb1f87ecd740c948be4d0df16cefac97d8640da24934302359ae2",
       "sticker-sale": "655d47a5f3bfbc243a11ae4b02e4d1ba0f9cedcb43a148dd34193ed1981732e5",
       "tau2-airline-policy/v1": "7dbf565d602dd3ca4bb734bbcc40d3bcd1687bf6ec1b399ccd03d5322b6cb18a",
-      "uk-fca-handbook-obligations": "efac79ac97742f1e5b552f3a6e58b54ade7a5880a67ff257d082e6d4bda268fa"
+      "uk-fca-handbook-obligations": "efac79ac97742f1e5b552f3a6e58b54ade7a5880a67ff257d082e6d4bda268fa",
+      "asg/admission_seller/1.0.0": "773eb608dc2553c3f461bf567f0941cb389699c1b7029cbdeda4297ea6e15c16"
     }
   }
 }
