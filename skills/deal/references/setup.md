@@ -221,7 +221,12 @@ host": on an agent host that asks before network access, that too is most
 likely a missing standing grant, and the tick names the site. It is tried
 again on a later capsulectl run, after a wait that grows up to an hour.
 
-Tell the user, in one message, exactly what this does: their deal steps are
+For a profile made with `--no-witness` that joined no host, speak of no witness:
+tell the user that their deal steps are sealed on this device, the checkpoints
+stay on this device and none of their record is sent anywhere.
+
+For a profile with a witness, tell the user, in one message, exactly what this
+does: their deal steps are
 sealed on this device; about every 5 minutes, whether or not anything happened, one
 checkpoint of hashes goes to the witness; the witness never sees content. The
 size of each send shows how many parts of their record changed since the one
