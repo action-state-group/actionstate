@@ -1,0 +1,417 @@
+{
+  "target": "deal/go/internal/deal/deal_settlement.go",
+  "refuse_settlement_input": [
+    {
+      "name": "nil_evidence"
+    },
+    {
+      "name": "clean_evidence"
+    },
+    {
+      "name": "has_settlement",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    },
+    {
+      "name": "has_settlement_objects",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    },
+    {
+      "name": "has_settlement_accounts",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    },
+    {
+      "name": "has_settlement_nonces",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    },
+    {
+      "name": "has_received_to",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    },
+    {
+      "name": "has_preimage",
+      "error_kind": "ErrInput",
+      "error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered",
+      "safe_error": "evidence --input cannot set a settlement leg: use deal note --kind payment_received or delivered"
+    }
+  ],
+  "terms_leg_id": [
+    {
+      "name": "ed25519_valid",
+      "value": "cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab"
+    },
+    {
+      "name": "mldsa_without_candidate_key_refused",
+      "error_kind": "ErrInput",
+      "error": "--terms <tmp>/mldsa-terms.json is not a valid settlement leg: envelope_key_unresolved",
+      "safe_error": "--terms <tmp>/mldsa-terms.json is not a valid settlement leg: envelope_key_unresolved"
+    },
+    {
+      "name": "mldsa_with_wrong_candidate_key_refused",
+      "error_kind": "ErrInput",
+      "error": "--terms <tmp>/mldsa-terms.json is not a valid settlement leg: envelope_key_unresolved",
+      "safe_error": "--terms <tmp>/mldsa-terms.json is not a valid settlement leg: envelope_key_unresolved"
+    },
+    {
+      "name": "mldsa_with_matching_candidate_key_valid",
+      "value": "f6ec8d0b3962578b702e73bd32fadc3573f52092701d6d19d19695f500f87c8b"
+    },
+    {
+      "name": "non_terms_leg_refused",
+      "error_kind": "ErrInput",
+      "error": "--terms <tmp>/x402-payer.json is not a terms leg: a leg answers the terms leg it names",
+      "safe_error": "--terms <tmp>/x402-payer.json is not a terms leg: a leg answers the terms leg it names"
+    },
+    {
+      "name": "tampered_signature_refused",
+      "error_kind": "ErrInput",
+      "error": "--terms <tmp>/tampered-terms.json is not a valid settlement leg: capsule_invalid",
+      "safe_error": "--terms <tmp>/tampered-terms.json is not a valid settlement leg: capsule_invalid"
+    },
+    {
+      "name": "missing_file_refused",
+      "error_kind": "ErrInput",
+      "error": "invalid input or profile configuration\ninput file not found: <tmp>/missing.json",
+      "safe_error": "input file not found: <tmp>/missing.json"
+    }
+  ],
+  "settlement_note_event": [
+    {
+      "name": "refuse_input_flag",
+      "error_kind": "ErrInput",
+      "error": "payment_received is built from the rail's and the terms' files, not --input",
+      "safe_error": "payment_received is built from the rail's and the terms' files, not --input"
+    },
+    {
+      "name": "refuse_missing_terms",
+      "error_kind": "ErrInput",
+      "error": "payment_received needs --terms: the terms leg it answers (the buyer's, as a capsule file)",
+      "safe_error": "payment_received needs --terms: the terms leg it answers (the buyer's, as a capsule file)"
+    },
+    {
+      "name": "refuse_bad_observed_at_format",
+      "error_kind": "ErrInput",
+      "error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future",
+      "safe_error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future"
+    },
+    {
+      "name": "refuse_non_utc_observed_at",
+      "error_kind": "ErrInput",
+      "error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future",
+      "safe_error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future"
+    },
+    {
+      "name": "refuse_future_observed_at",
+      "error_kind": "ErrInput",
+      "error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future",
+      "safe_error": "--observed-at is when your system reported it, in UTC (2026-10-06T09:14:00Z), not in the future"
+    },
+    {
+      "name": "x402_missing_settle_response",
+      "error_kind": "ErrInput",
+      "error": "payment_received needs --settle-response",
+      "safe_error": "payment_received needs --settle-response"
+    },
+    {
+      "name": "x402_missing_requirements",
+      "error_kind": "ErrInput",
+      "error": "payment_received needs --requirements",
+      "safe_error": "payment_received needs --requirements"
+    },
+    {
+      "name": "x402_unreadable_settle_response",
+      "error_kind": "ErrInput",
+      "error": "cannot read --settle-response <tmp>/missing.json",
+      "safe_error": "cannot read --settle-response <tmp>/missing.json"
+    },
+    {
+      "name": "x402_unreadable_requirements",
+      "error_kind": "ErrInput",
+      "error": "cannot read --requirements <tmp>/missing.json",
+      "safe_error": "cannot read --requirements <tmp>/missing.json"
+    },
+    {
+      "name": "x402_unreadable_receipt",
+      "error_kind": "ErrInput",
+      "error": "cannot read --receipt <tmp>/missing.json",
+      "safe_error": "cannot read --receipt <tmp>/missing.json"
+    },
+    {
+      "name": "x402_valid_settled",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\":\"eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6IjB4NUExRjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQzNEMiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsInBheWVyIjoiMHgyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyYmJiIn0=\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "4ef2a526a50cb65c5881cb2daaa797f46ffbb06f65f98f084241cbac60a27d8b",
+      "object_digests": [
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      ]
+    },
+    {
+      "name": "x402_valid_with_receipt_and_scale",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"},{\"digest\":\"2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.receipt\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4\":\"eyJyZWNlaXB0X2lkIjoicmNwdC0wMDEiLCJzdGF0dXMiOiJpc3N1ZWQifQ==\",\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\":\"eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6IjB4NUExRjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQzNEMiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsInBheWVyIjoiMHgyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyYmJiIn0=\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "d5bba6328e4df23ffb56b20dac44668bf9fe0b48603ede9a3136ff0f1b49c7e6",
+      "object_digests": [
+        "2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4",
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      ]
+    },
+    {
+      "name": "x402_unknown_asset_without_scale_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received: the asset's scale (its decimals, 0 to 255) is needed for this asset",
+      "safe_error": "payment_received: the asset's scale (its decimals, 0 to 255) is needed for this asset"
+    },
+    {
+      "name": "x402_unknown_asset_with_scale_8_valid",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x0000000000000000000000000000000000001234\",\"assetScale\":8,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x0000000000000000000000000000000000001234\",\"assetScale\":8,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\":\"eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6IjB4NUExRjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQzNEMiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsInBheWVyIjoiMHgyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyYmJiIn0=\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "1468ccd26bd42944e58032263c9afe808acb3cb5152475b31f5683d2c07c2930",
+      "object_digests": [
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      ]
+    },
+    {
+      "name": "x402_known_usdc_conflicting_scale_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received: the asset's scale is 6, not 8",
+      "safe_error": "payment_received: the asset's scale is 6, not 8"
+    },
+    {
+      "name": "x402_valid_failed",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"failed\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"e436cee89c60ca33f8ead08a35fae577707ef7d2addf1b1dd59d0c84f578458a\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"e436cee89c60ca33f8ead08a35fae577707ef7d2addf1b1dd59d0c84f578458a\":\"eyJzdWNjZXNzIjpmYWxzZSwidHJhbnNhY3Rpb24iOiIweDVBMUYwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMEMzRDIiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJwYXllciI6IjB4MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMmJiYiJ9\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "5dea710613d51376a6edebfef29279cb968194dc23f896898269e0453e03f84e",
+      "object_digests": [
+        "e436cee89c60ca33f8ead08a35fae577707ef7d2addf1b1dd59d0c84f578458a"
+      ]
+    },
+    {
+      "name": "x402_exact_scheme_receive_fee_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received: the x402 exact scheme transfers exactly the amount: it has no receive fee",
+      "safe_error": "payment_received: the x402 exact scheme transfers exactly the amount: it has no receive fee"
+    },
+    {
+      "name": "x402_omitted_observed_at_wall_clock",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"<wall-clock-rfc3339>\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\":\"eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6IjB4NUExRjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQzNEMiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsInBheWVyIjoiMHgyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyYmJiIn0=\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "f85e2661c97d06753649595c3fb7ab1160358cf690be2adf07f169566d87cf40",
+      "object_digests": [
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      ]
+    },
+    {
+      "name": "mix_ln_and_settle_response_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both",
+      "safe_error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both"
+    },
+    {
+      "name": "mix_ln_and_receive_fee_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both",
+      "safe_error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both"
+    },
+    {
+      "name": "mix_ln_and_asset_scale_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both",
+      "safe_error": "payment_received reads one rail: x402 (--settle-response, --requirements) or Lightning (--ln-invoice, --ln-transaction, which read the asset and the fee from the wallet), not both"
+    },
+    {
+      "name": "ln_missing_transaction_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received needs --ln-transaction",
+      "safe_error": "payment_received needs --ln-transaction"
+    },
+    {
+      "name": "ln_missing_invoice_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received needs --ln-invoice",
+      "safe_error": "payment_received needs --ln-invoice"
+    },
+    {
+      "name": "ln_unreadable_invoice_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read --ln-invoice <tmp>/missing.json",
+      "safe_error": "cannot read --ln-invoice <tmp>/missing.json"
+    },
+    {
+      "name": "ln_unreadable_transaction_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read --ln-transaction <tmp>/missing.json",
+      "safe_error": "cannot read --ln-transaction <tmp>/missing.json"
+    },
+    {
+      "name": "ln_valid_settled",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"preimage\":\"abababababababababababababababababababababababababababababababab\",\"received_to\":\"02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"5000\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"495000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"b34e9509e029f91d64508cc1a3bcae6cb88096cc487c364bd6f4237327485aba\",\"version\":\"0\"},\"settlement_accounts\":[\"02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\"],\"source\":\"lightning_wallet\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "74deef2ad9e5078a99e6266b719e17c0aa4c1c7ddd2855f56a44611995ef505c"
+    },
+    {
+      "name": "ln_valid_failed",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"type\":\"ln.payment_hash\",\"value\":\"9a2db2e23f1504cd056606553ac049c5e718e8f9ce9233876df1a7a1821af885\"},\"receive_fee\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"0\"},\"received\":{\"assetCode\":\"bip122:000000000019d6689c085ae165831e93/slip44:0\",\"assetScale\":11,\"value\":\"0\"},\"sealer_role\":\"payee\",\"status\":\"failed\",\"terms_ref\":\"b34e9509e029f91d64508cc1a3bcae6cb88096cc487c364bd6f4237327485aba\",\"version\":\"0\"},\"settlement_accounts\":[\"02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90\"],\"source\":\"lightning_wallet\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "17f05f0c5d18702e28862167bdeb9137c725551b022dc06282353a9df4ba2a35"
+    },
+    {
+      "name": "ln_bad_tx_pending_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received: the payment is still pending in your wallet: note it once the wallet reports it succeeded",
+      "safe_error": "payment_received: the payment is still pending in your wallet: note it once the wallet reports it succeeded"
+    },
+    {
+      "name": "ln_bad_invoice_json_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received: the invoice is not a JSON object: invalid character 'b' looking for beginning of object key string",
+      "safe_error": "payment_received: the invoice is not a JSON object: invalid character 'b' looking for beginning of object key string"
+    },
+    {
+      "name": "delivered_both_content_and_digest_refused",
+      "error_kind": "ErrInput",
+      "error": "delivered takes --content or --content-digest, not both",
+      "safe_error": "delivered takes --content or --content-digest, not both"
+    },
+    {
+      "name": "delivered_missing_handoff_refused",
+      "error_kind": "ErrInput",
+      "error": "delivered needs what was handed over: --content FILE (its exact octets) or --content-digest HEX, or --carrier for goods shipped",
+      "safe_error": "delivered needs what was handed over: --content FILE (its exact octets) or --content-digest HEX, or --carrier for goods shipped"
+    },
+    {
+      "name": "delivered_unreadable_content_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read --content <tmp>/missing.txt",
+      "safe_error": "cannot read --content <tmp>/missing.txt"
+    },
+    {
+      "name": "delivered_unreadable_proof_refused",
+      "error_kind": "ErrInput",
+      "error": "cannot read --proof <tmp>/missing.txt",
+      "safe_error": "cannot read --proof <tmp>/missing.txt"
+    },
+    {
+      "name": "delivered_valid_content_file",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"delivered\",\"settlement\":{\"delivery\":{\"content_digest\":\"7470ec42ae2eef695509999b14845567f30caad6bb17abd92ce0d992fceb7925\",\"direction\":\"sent\"},\"leg\":\"delivered\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"sealer_role\":\"payee\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\"},\"source\":\"seller_handoff\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "3ff2712926ee7c043992bb3485873101ce7681a72ff69da957e2fb134ba35475"
+    },
+    {
+      "name": "delivered_valid_content_digest_and_resolves",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"delivered\",\"resolves_step\":2,\"settlement\":{\"delivery\":{\"content_digest\":\"7470ec42ae2eef695509999b14845567f30caad6bb17abd92ce0d992fceb7925\",\"direction\":\"sent\"},\"leg\":\"delivered\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"sealer_role\":\"payee\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\"},\"source\":\"seller_handoff\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "f40af34389816842a79fd2741562705d697f61c55dfa23880cc6d098d1a27345"
+    },
+    {
+      "name": "delivered_valid_carrier_tracking_proof",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"delivered\",\"settlement\":{\"delivery\":{\"carrier\":\"Example Post\",\"delivered_at\":\"2026-02-10T11:30:00Z\",\"direction\":\"sent\",\"shipped_at\":\"2026-02-09T10:00:00Z\",\"status\":\"delivered\",\"tracking_digest\":\"d49a722cfd811dfa6907299ea2d71077e941c959eb3041887381a74f9cdf35c4\"},\"leg\":\"delivered\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"sealer_role\":\"payee\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"e60e8bc00062b270b2dc624cb64d44fd82c1026ba497fa98c9cfc5fd0e9be919\",\"digest_alg\":\"SHA-256\",\"type\":\"delivery.proof\"}]},\"settlement_accounts\":[\"EX-99887766\"],\"settlement_nonces\":{\"tracking\":\"02ae096556c258f9d7aadafabc3e974d8af05f9957141c13a93e65f03a9c893d\"},\"settlement_objects\":{\"e60e8bc00062b270b2dc624cb64d44fd82c1026ba497fa98c9cfc5fd0e9be919\":\"c2lnbmVkIGNhcnJpZXIgcHJvb2Ygb2YgZGVsaXZlcnk=\"},\"source\":\"seller_handoff\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "658d6646f5975ddb26088b89d7382cf38f11ba539e9a6d95e83426c9c1558422",
+      "object_digests": [
+        "e60e8bc00062b270b2dc624cb64d44fd82c1026ba497fa98c9cfc5fd0e9be919"
+      ]
+    },
+    {
+      "name": "delivered_bad_status_refused",
+      "error_kind": "ErrInput",
+      "error": "delivered: the leg would not verify: settlement_malformed",
+      "safe_error": "delivered: the leg would not verify: settlement_malformed"
+    },
+    {
+      "name": "mldsa_terms_with_candidate_key_valid",
+      "event_jcs": "{\"at\":\"\",\"deal_id\":\"\",\"evidence\":{\"about\":\"payment received\",\"received_to\":\"0x1111111111111111111111111111111111111aaa\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"f6ec8d0b3962578b702e73bd32fadc3573f52092701d6d19d19695f500f87c8b\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"}]},\"settlement_accounts\":[\"0x1111111111111111111111111111111111111aaa\",\"0x2222222222222222222222222222222222222bbb\"],\"settlement_objects\":{\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\":\"eyJzdWNjZXNzIjp0cnVlLCJ0cmFuc2FjdGlvbiI6IjB4NUExRjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwQzNEMiIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsInBheWVyIjoiMHgyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyYmJiIn0=\"},\"source\":\"x402_settle_response\"},\"kind\":\"evidence\",\"n\":0}",
+      "event_sha256": "ea587b35daa7d2676821dc14ab93b96b623ef8191f18164156ff0403f82b38a0",
+      "object_digests": [
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      ]
+    }
+  ],
+  "check_settlement_note": [
+    {
+      "name": "buyer_role_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received is the payee's leg: it is recorded on a deal where the user sells (intent.party_role seller)",
+      "safe_error": "payment_received is the payee's leg: it is recorded on a deal where the user sells (intent.party_role seller)"
+    },
+    {
+      "name": "legacy_records_refused",
+      "error_kind": "ErrInput",
+      "error": "payment_received is recorded only in an x-deal-v0 deal opened in the typed records",
+      "safe_error": "payment_received is recorded only in an x-deal-v0 deal opened in the typed records"
+    },
+    {
+      "name": "payment_same_payee_ok"
+    },
+    {
+      "name": "payment_other_payee_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to seal: this payment was received to another account than the one this deal recorded at step 2",
+      "safe_error": "refusing to seal: this payment was received to another account than the one this deal recorded at step 2"
+    },
+    {
+      "name": "delivered_no_resolves_ok"
+    },
+    {
+      "name": "delivered_resolves_deliver_by_ok"
+    },
+    {
+      "name": "delivered_resolves_perform_by_ok"
+    },
+    {
+      "name": "delivered_resolves_renewal_refused",
+      "error_kind": "ErrInput",
+      "error": "--resolves names a renewal obligation: a delivery resolves deliver_by or perform_by",
+      "safe_error": "--resolves names a renewal obligation: a delivery resolves deliver_by or perform_by"
+    }
+  ],
+  "v0_legs_and_command": [
+    {
+      "name": "deal_settlement_legs_x402",
+      "leg_count": 2,
+      "object_count": 2,
+      "legs": [
+        {
+          "label": "step 2",
+          "capsule_jcs": "{\"action_id\":\"deal-1122334455667788/2\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"77c2cb292d0405e46aa0f2a802322af86e95ad63d0be9181c43d21dbfdad969b\",\"chain\":{\"parent_capsule_id\":\"01ad659ac4ec0a36f4d7f3d49b28f3d7b7061c235969f425ede88d8a8e7917c5\",\"relation\":\"follows\"},\"deal_id\":\"deal-1122334455667788\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-1122334455667788\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:01:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"8ca4836e6319b335ea7641ac1c72fce49476e822ac07a00625dd26d67988b9b3\"},\"links\":[{\"target\":\"01ad659ac4ec0a36f4d7f3d49b28f3d7b7061c235969f425ede88d8a8e7917c5\",\"type\":\"cites\"}],\"payload_commitments\":[\"7edd755c43a47ea5ca4b83830a6ffc656af145939a403a54c533a9a84a7e2f37\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":2,\"subject_ref\":\"deal-1122334455667788/2\",\"v\":1},\"format_version\":\"4\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"7edd755c43a47ea5ca4b83830a6ffc656af145939a403a54c533a9a84a7e2f37\"}},\"operator\":\"pg4-v0-seller\",\"settlement\":{\"leg\":\"payee_observed\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"payment_ref\":{\"network\":\"eip155:8453\",\"type\":\"x402.transaction\",\"value\":\"0x5a1f00000000000000000000000000000000000000000000000000000000c3d2\"},\"receive_fee\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"0\"},\"received\":{\"assetCode\":\"eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913\",\"assetScale\":6,\"value\":\"1500000\"},\"sealer_role\":\"payee\",\"status\":\"settled\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\",\"wrapped\":[{\"digest\":\"8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.settle-response\"},{\"digest\":\"2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4\",\"digest_alg\":\"SHA-256\",\"type\":\"x402.receipt\"}]},\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:01:00Z\"}",
+          "capsule_sha256": "18be31e6c2e6dc3f54b27ee0302e6b05c1f9f3bc414084054df66c711d829d66",
+          "envelope_sha256": "34ccec1c2aff02e67926b7d36f3d562d77ab7d93c67669ffa3c2a47b3e2e5721"
+        },
+        {
+          "label": "step 3",
+          "capsule_jcs": "{\"action_id\":\"deal-1122334455667788/3\",\"action_type\":\"fyi\",\"assurance\":{\"attestation_mode\":\"self_attested\",\"effect_mode\":\"not_applicable\",\"ledger_mode\":\"chained\"},\"canonicalization_id\":\"jcs\",\"capsule_id\":\"41693dd61d789272310d6ce5534ff00742e26359c7f08d25e8737a5d9c7e5b62\",\"chain\":{\"parent_capsule_id\":\"77c2cb292d0405e46aa0f2a802322af86e95ad63d0be9181c43d21dbfdad969b\",\"relation\":\"follows\"},\"deal_id\":\"deal-1122334455667788\",\"developer\":\"capsulectl-deal\",\"evidence_record_header\":{\"book_id\":\"deal/deal-1122334455667788\",\"commit_alg\":\"sha256-jcs-nonce256\",\"committed_at\":\"2026-02-10T12:02:00Z\",\"epistemic_type\":\"producer_claim\",\"field_commitments\":{\"deal_local\":\"ca20440e95af9321c042d776e7398bd65ff8d153dbe753656013dd85e96d5cf4\"},\"links\":[{\"target\":\"77c2cb292d0405e46aa0f2a802322af86e95ad63d0be9181c43d21dbfdad969b\",\"type\":\"cites\"}],\"payload_commitments\":[\"87f21a5baa0caf2fe927ca262b5c2c477d3d10116f8b8c84465be11d2f7853eb\"],\"record_type\":\"deal_step\",\"retention_state\":\"AVAILABLE\",\"seq\":3,\"subject_ref\":\"deal-1122334455667788/3\",\"v\":1},\"format_version\":\"4\",\"model_attestation\":{\"compute_attestation\":{\"agent_input_digest\":\"87f21a5baa0caf2fe927ca262b5c2c477d3d10116f8b8c84465be11d2f7853eb\"}},\"operator\":\"pg4-v0-seller\",\"settlement\":{\"delivery\":{\"content_digest\":\"7470ec42ae2eef695509999b14845567f30caad6bb17abd92ce0d992fceb7925\",\"direction\":\"sent\"},\"leg\":\"delivered\",\"observed_at\":\"2026-02-10T12:00:00Z\",\"sealer_role\":\"payee\",\"terms_ref\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"version\":\"0\"},\"spec_version\":\"draft-mih-scitt-agent-action-capsule-05\",\"timestamp\":\"2026-02-10T12:02:00Z\"}",
+          "capsule_sha256": "8c17233e0df46146cea7392ba3b48c3ffdfbf69b0692b736d01befab60a0d180",
+          "envelope_sha256": "17de44444d7391e78d74a8d6e10781c0fb358f44b3453bde81d27cbedeba97ee"
+        }
+      ],
+      "objects": {
+        "2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4": "2d6563ba436ce70e15c26cba80e971a6832182fdabb074c99cf92b7d3bf453c4",
+        "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3": "8c0d54adbd7891172eab3b530b3b28c45f5a7a3c14efc33b2e5ec873a585c5e3"
+      }
+    },
+    {
+      "name": "cmd_v0_x402_agreed_payment_and_delivery",
+      "stdout_jcs": "{\"readings\":[{\"delivery\":\"the seller's handoff and the buyer's receipt name the same content\",\"payment\":\"both sides, under distinct keys, report the same payment reference, amount and status (settled), and the amount equals the terms\",\"terms\":\"<tmp>/x402-terms.json\"}],\"say\":\"Settled: both sides report the same payment.\",\"settlement\":{\"conforming\":true,\"failures\":[],\"findings\":[],\"key_policy\":\"not_applied\",\"legs\":[{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"77c2cb292d0405e46aa0f2a802322af86e95ad63d0be9181c43d21dbfdad969b\",\"record\":\"step 2\"},{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"41693dd61d789272310d6ce5534ff00742e26359c7f08d25e8737a5d9c7e5b62\",\"record\":\"step 3\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"record\":\"<tmp>/x402-terms.json\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"4e364cde1af8e7b14ba7a6b4b3801d14582036169ea2dbae2c1e9301063f94df\",\"record\":\"<tmp>/x402-payer.json\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"37cdad843baaffccfb7d117cccec2d209df5eb453bcd479f95aafb2b8b51633b\",\"record\":\"<tmp>/x402-received.json\"}],\"settlements\":[{\"agreed_status\":\"settled\",\"delivery_evidence\":[\"seller_handoff\",\"buyer_receipt\"],\"delivery_state\":\"matched\",\"payment_state\":\"agreed\",\"terms\":\"<tmp>/x402-terms.json\",\"terms_amount\":\"equal\"}]},\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"report\"}",
+      "stdout_sha256": "6cf1a8a9e119b5f2b5c4ad496f2090488659592af832d76949f57bbf789ddc8d"
+    },
+    {
+      "name": "cmd_v0_x402_terms_only_payee_stated",
+      "stdout_jcs": "{\"readings\":[{\"delivery\":\"stated by one side: the seller states it handed over this content (a claim, not proof of receipt)\",\"payment\":\"a stated claim by the payee alone, not an agreement; the absence of the payer's leg is not evidence the payer disagrees\",\"terms\":\"<tmp>/x402-terms.json\"}],\"say\":\"Only one side has reported the payment so far.\",\"settlement\":{\"conforming\":true,\"failures\":[],\"findings\":[],\"key_policy\":\"not_applied\",\"legs\":[{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"77c2cb292d0405e46aa0f2a802322af86e95ad63d0be9181c43d21dbfdad969b\",\"record\":\"step 2\"},{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"41693dd61d789272310d6ce5534ff00742e26359c7f08d25e8737a5d9c7e5b62\",\"record\":\"step 3\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"record\":\"<tmp>/x402-terms.json\"}],\"settlements\":[{\"delivery_evidence\":[\"seller_handoff\"],\"delivery_state\":\"stated\",\"payment_state\":\"payee_stated\",\"terms\":\"<tmp>/x402-terms.json\"}]},\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"report\"}",
+      "stdout_sha256": "e2074241f201722822f9448b9354ecb29410b189ae6368d290f722d29828ca9b"
+    },
+    {
+      "name": "cmd_v0_unknown_deal_refused",
+      "error_kind": "ErrInput",
+      "error": "unknown deal: deal-0000000000000000",
+      "safe_error": "unknown deal: deal-0000000000000000"
+    },
+    {
+      "name": "cmd_v0_x402_failed_vs_settled_mismatch",
+      "stdout_jcs": "{\"readings\":[{\"delivery\":\"no delivered leg\",\"payment\":\"both sides report this payment and differ\",\"terms\":\"<tmp>/x402-terms.json\"}],\"say\":\"Both sides reported the payment, but their reports don't match.\",\"settlement\":{\"conforming\":true,\"failures\":[],\"findings\":[],\"key_policy\":\"not_applied\",\"legs\":[{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"a84b1e1ceed93bf7c57556543ae6b49ffd8576a5836846e58ea5c835abbdc4ca\",\"record\":\"step 2\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"cac7281de2b0d855a8131e1780e81aa6a3885a6ef1b85199c6be0f233af00dab\",\"record\":\"<tmp>/x402-terms.json\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"4e364cde1af8e7b14ba7a6b4b3801d14582036169ea2dbae2c1e9301063f94df\",\"record\":\"<tmp>/x402-payer.json\"}],\"settlements\":[{\"delivery_state\":\"none\",\"differs\":[\"status\"],\"payment_state\":\"mismatch\",\"terms\":\"<tmp>/x402-terms.json\"}]},\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"report\"}",
+      "stdout_sha256": "1db1c8b63e99af4e261e97c629555ddbe65fb8f4ced9d1e32246bc39acb174a1"
+    },
+    {
+      "name": "cmd_v0_lightning_agreed",
+      "stdout_jcs": "{\"readings\":[{\"delivery\":\"no delivered leg\",\"payment\":\"both sides, under distinct keys, report the same payment reference, amount and status (settled), and the amount equals the terms\",\"terms\":\"<tmp>/ln-terms.json\"}],\"say\":\"Settled: both sides report the same payment.\",\"settlement\":{\"conforming\":true,\"failures\":[],\"findings\":[],\"key_policy\":\"not_applied\",\"legs\":[{\"authenticated_key\":\"c50328f40f98aee8011be62a4d49070a32cc940675a0d314a896f22bcc1a93b8\",\"capsule_id\":\"cbc6f5affb4d8cef0d3653c0c817c8168d726a74f4661167a3585b6e2c1c8a39\",\"record\":\"step 2\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"b34e9509e029f91d64508cc1a3bcae6cb88096cc487c364bd6f4237327485aba\",\"record\":\"<tmp>/ln-terms.json\"},{\"authenticated_key\":\"af21990ed6f4a9b928aae011ffbd08578e813ef22a32ce18f5236e59c12b6763\",\"capsule_id\":\"19aa7fa0d3e850d77954a06442dd28b7e4e98bfa51de41b6a1bfe90725acd358\",\"record\":\"<tmp>/ln-payer.json\"}],\"settlements\":[{\"agreed_status\":\"settled\",\"delivery_state\":\"none\",\"payment_state\":\"agreed\",\"terms\":\"<tmp>/ln-terms.json\",\"terms_amount\":\"equal\"}]},\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"report\"}",
+      "stdout_sha256": "da3571c5eff46f527c13d0791861e75d6f5396a61014ce0229c3cc0091491d1d"
+    }
+  ]
+}

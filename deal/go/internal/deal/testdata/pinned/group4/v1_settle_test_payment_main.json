@@ -1,0 +1,11 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_settle.go (main-pinned test_payment next: PR #4207)",
+  "cases": [
+    {
+      "name": "test_payment_sent_next_text",
+      "stdout_jcs": "{\"amount_minor\":4500,\"check\":\"45a70586f22452421ad0bf921b7d154a256d1523268baf0e0522cfa49ed2f2a1\",\"currency\":\"USD\",\"deal_id\":\"deal-0c2c42b72afe0d89\",\"first_act_gate\":{\"allowed\":true,\"gated\":true},\"next\":\"a test payment: call no payment tool. Run deal settle --deal deal-0c2c42b72afe0d89 --check 45a70586f22452421ad0bf921b7d154a256d1523268baf0e0522cfa49ed2f2a1 --status settled|failed --out FILE\",\"person_signature\":\"missing\",\"person_signs\":[\"97519c5650d5ec9d9f9fe0df25a098738ecc0ea018b94ad7c87f1f400e5e8f57\",\"8d07bf2ae88878a8f7f1300a447064df8c5d01301d48ed55d31574dea11a0fea\"],\"sent\":\"f115115faa232975ee8699426cd4b653aab0d84cd1e1ab110c4786b5a22baf0a\",\"spec_version\":\"capsule-cli-result/v1\",\"voice\":\"silent\"}",
+      "stdout_sha256": "4c9b4f0443ef1a30c73cedd045bc6c2fd224b075bf695263de41105b1050bbc8",
+      "send_ref": "TEST-ORD-1"
+    }
+  ]
+}

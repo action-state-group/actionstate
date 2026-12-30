@@ -1,0 +1,438 @@
+{
+  "target": "deal/go/internal/deal/deal_v1_merchant_order.go",
+  "normal_origin": [
+    {
+      "name": "mixed_case_https",
+      "value": "https://shop.example"
+    },
+    {
+      "name": "trailing_slash",
+      "value": "https://shop.example"
+    },
+    {
+      "name": "default_https_port",
+      "value": "https://shop.example"
+    },
+    {
+      "name": "default_http_port",
+      "value": "http://shop.example"
+    },
+    {
+      "name": "idna_unicode",
+      "value": "https://xn--bcher-kva.example"
+    },
+    {
+      "name": "idna_whitespace",
+      "value": "https://xn--bcher-kva.example"
+    },
+    {
+      "name": "punycode_upper",
+      "value": "https://xn--bcher-kva.example"
+    },
+    {
+      "name": "refuse_path",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://shop.example/checkout is not a checkout origin: it carries a path (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://shop.example/checkout is not a checkout origin: it carries a path (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_query",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://shop.example/?order=1 is not a checkout origin: it carries a query (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://shop.example/?order=1 is not a checkout origin: it carries a query (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_userinfo",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://user@shop.example is not a checkout origin: it carries user info (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://user@shop.example is not a checkout origin: it carries user info (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_non_default_port",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://shop.example:8443 is not a checkout origin: it names a port other than the scheme's own (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://shop.example:8443 is not a checkout origin: it names a port other than the scheme's own (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_fragment",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https://shop.example/#done is not a checkout origin: it carries a fragment (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https://shop.example/#done is not a checkout origin: it carries a fragment (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_ftp_scheme",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin ftp://shop.example is not a checkout origin: its scheme is not https or http (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin ftp://shop.example is not a checkout origin: its scheme is not https or http (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_missing_scheme",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin shop.example is not a checkout origin: its scheme is not https or http (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin shop.example is not a checkout origin: its scheme is not https or http (give the scheme and host only, such as https://shop.example)"
+    },
+    {
+      "name": "refuse_empty_host",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref-origin https:// is not a checkout origin: it names no host (give the scheme and host only, such as https://shop.example)",
+      "safe_error": "--payment-ref-origin https:// is not a checkout origin: it names no host (give the scheme and host only, such as https://shop.example)"
+    }
+  ],
+  "card_like": [
+    {
+      "name": "visa_plain",
+      "value": true
+    },
+    {
+      "name": "visa_spaced",
+      "value": true
+    },
+    {
+      "name": "visa_dashed",
+      "value": true
+    },
+    {
+      "name": "mastercard",
+      "value": true
+    },
+    {
+      "name": "amex",
+      "value": true
+    },
+    {
+      "name": "discover",
+      "value": true
+    },
+    {
+      "name": "jcb",
+      "value": true
+    },
+    {
+      "name": "diners",
+      "value": true
+    },
+    {
+      "name": "bad_luhn",
+      "value": false
+    },
+    {
+      "name": "order_id",
+      "value": false
+    },
+    {
+      "name": "ln_hash",
+      "value": false
+    },
+    {
+      "name": "non_network_luhn_valid",
+      "value": false
+    },
+    {
+      "name": "empty",
+      "value": false
+    }
+  ],
+  "refuse_card_data": [
+    {
+      "name": "visa_plain",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "visa_spaced",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "visa_dashed",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "mastercard",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "amex",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "discover",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "jcb",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "diners",
+      "error_kind": "ErrInput",
+      "error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--payment-ref looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    },
+    {
+      "name": "bad_luhn"
+    },
+    {
+      "name": "order_id"
+    },
+    {
+      "name": "ln_hash"
+    },
+    {
+      "name": "non_network_luhn_valid"
+    },
+    {
+      "name": "empty"
+    },
+    {
+      "name": "custom_flag_name_visa_dashed",
+      "error_kind": "ErrInput",
+      "error": "--other-flag looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref",
+      "safe_error": "--other-flag looks like a card number (a card network's prefix and the card checksum): no card data goes in a payment reference. Give the rail's own reference; or, when the merchant's order number is what looks like a card, record the payment with no reference: the pay check says \"payment_ref_after_payment\": true, and deal settle --status settled takes --no-payment-ref"
+    }
+  ],
+  "holds_card_data": [
+    {
+      "name": "ordinary_order",
+      "value": false
+    },
+    {
+      "name": "plain_card",
+      "value": true
+    },
+    {
+      "name": "labelled_card",
+      "value": true
+    },
+    {
+      "name": "markup_wrapped_card",
+      "value": true
+    },
+    {
+      "name": "code_word_and_number",
+      "value": true
+    }
+  ],
+  "payment_ref_values": [
+    {
+      "name": "not_json",
+      "values": null
+    },
+    {
+      "name": "no_payment_ref_preserves_big_int_and_html",
+      "values": null
+    },
+    {
+      "name": "normal_merchant_order",
+      "values": [
+        "ORD-12"
+      ]
+    },
+    {
+      "name": "changed_preserves_big_int_and_html_unescaped",
+      "values": [
+        "ORD-12"
+      ]
+    },
+    {
+      "name": "card_value_kept_origin_blanked",
+      "values": null
+    },
+    {
+      "name": "labelled_card_value_kept",
+      "values": [
+        "visa-4111-1111-1111-1111"
+      ]
+    },
+    {
+      "name": "card_in_origin_extracted",
+      "values": [
+        "ORD-12",
+        "https://4111111111111111.example"
+      ]
+    },
+    {
+      "name": "nested_array_payment_refs",
+      "values": [
+        "ACP-1",
+        "ORD-2",
+        "https://5555555555554444.example"
+      ]
+    }
+  ],
+  "scrub_payment_refs": [
+    {
+      "name": "not_json",
+      "output": "not json",
+      "sha256": "7ccfa1fbf3940e6f0c0375d87c0f9235a50514e14cb427bdfaf5077987b26ccf",
+      "unchanged": true
+    },
+    {
+      "name": "no_payment_ref_preserves_big_int_and_html",
+      "output": "{\"amount\": 12345678901234567890, \"note\": \"<b>\"}",
+      "sha256": "01f2bc2dd2d317e6df59ac2d1382dd01c992dc3bc03d681b263286f80180ba2c",
+      "unchanged": true
+    },
+    {
+      "name": "normal_merchant_order",
+      "output": "{\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}}",
+      "sha256": "9e095d54ee58a3d0652772232e2fbb92de543be116c5a129b3f641d68b7113c0",
+      "unchanged": false
+    },
+    {
+      "name": "changed_preserves_big_int_and_html_unescaped",
+      "output": "{\"amount\":12345678901234567890,\"note\":\"<b>&</b>\",\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}}",
+      "sha256": "00c2ba265d3c37de325d14642345fd3329890610b913c01bd6da6d58665f6318",
+      "unchanged": false
+    },
+    {
+      "name": "card_value_kept_origin_blanked",
+      "output": "{\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"4111 1111 1111 1111\"}}",
+      "sha256": "9d1052166e7d51da32ef3a7e70647c2ae1d329c484a567ad821b67ad7d88e1bc",
+      "unchanged": false
+    },
+    {
+      "name": "labelled_card_value_kept",
+      "output": "{\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"visa-4111-1111-1111-1111\"}}",
+      "sha256": "395db25c6e83b473f31339a5f080b92d443cb8eaded5c7613cb700a20e4ae44b",
+      "unchanged": false
+    },
+    {
+      "name": "card_in_origin_extracted",
+      "output": "{\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}}",
+      "sha256": "9e095d54ee58a3d0652772232e2fbb92de543be116c5a129b3f641d68b7113c0",
+      "unchanged": false
+    },
+    {
+      "name": "nested_array_payment_refs",
+      "output": "{\"items\":[{\"payment_ref\":{\"type\":\"acp.order_id\",\"value\":\"\"}},{\"payment_ref\":{\"origin\":\"\",\"type\":\"x-deal-v1.merchant_order\",\"value\":\"\"}},{\"other\":\"keep\"}]}",
+      "sha256": "8d930197ec338d43eb55152e51effbb3e8ae5395e19039f4ed7a8618501c2bc3",
+      "unchanged": false
+    }
+  ],
+  "v1_gate_scrubbed": [
+    {
+      "name": "counterparty_clean_order"
+    },
+    {
+      "name": "counterparty_email_order_id_allowed"
+    },
+    {
+      "name": "counterparty_held_email_in_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "counterparty_held_email_allowed_when_in_own"
+    },
+    {
+      "name": "counterparty_held_phone_in_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "counterparty_email_body_otp_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "counterparty_card_in_origin_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a card number",
+      "safe_error": "refusing to write the shared copy: the page would carry a card number"
+    },
+    {
+      "name": "counterparty_held_domain_outside_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "adjudicator_clean_order"
+    },
+    {
+      "name": "adjudicator_independent_msg_code_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "audit_clean_order"
+    },
+    {
+      "name": "audit_short_first_name_in_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a private value",
+      "safe_error": "refusing to write the shared copy: the page would carry a private value"
+    },
+    {
+      "name": "audit_labelled_card_in_ref_refused",
+      "error_kind": "ErrInput",
+      "error": "refusing to write the shared copy: the page would carry a card number",
+      "safe_error": "refusing to write the shared copy: the page would carry a card number"
+    }
+  ],
+  "v1_payment_row_notes": [
+    {
+      "name": "two_sided_no_merchant_empty",
+      "notes_jcs": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "no_layer_bound_before_paying",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\"]}",
+      "sha256": "70ec3a5398c049390331e881f3c8736e4ae74cf6c97defd94d1728bedc02b8c0"
+    },
+    {
+      "name": "no_layer_bound_before_unjoined",
+      "notes_jcs": "{\"deposit\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\"],\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"the payment's reference is the merchant's order number, in a type private to x-deal-v1 (x-deal-v1.merchant_order), which a generic verifier does not join, so the two sides' legs are not matched against each other\"]}",
+      "sha256": "72156615ca946cb8d7d76743de3eb8d338e5ecd99b1241e52973a26f8219b7de"
+    },
+    {
+      "name": "no_layer_after_payment_unjoined",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"payment reference recorded after payment: the checkout showed no reference before paying, so the merchant's order number was recorded once paid, and the payment was not bound to it beforehand\",\"the payment's reference is the merchant's order number, in a type private to x-deal-v1 (x-deal-v1.merchant_order), which a generic verifier does not join, so the two sides' legs are not matched against each other\"]}",
+      "sha256": "3cebdaf7d56db5adda1a134c19c795c28bde4073b6d8fe8d93c38c2a2f6d0b7c"
+    },
+    {
+      "name": "no_layer_no_payment_ref",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"no payment reference recorded: the merchant's order number was left out, so nothing in the record ties the payment to the order\"]}",
+      "sha256": "5b1ae6c5e0e355bff64defb7c1c43a84a073fab1cd651faea5c2e8dd0bf99938"
+    },
+    {
+      "name": "no_layer_failed_checkout_no_after_note",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\"]}",
+      "sha256": "70ec3a5398c049390331e881f3c8736e4ae74cf6c97defd94d1728bedc02b8c0"
+    },
+    {
+      "name": "seller_payee_leg_merchant_unjoined",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the payment's reference is the merchant's order number, in a type private to x-deal-v1 (x-deal-v1.merchant_order), which a generic verifier does not join, so the two sides' legs are not matched against each other\"]}",
+      "sha256": "463963f511d53c6de40144592c81a2b804d25995d7e3e6979f93f6d4dc8a2793"
+    },
+    {
+      "name": "corrupt_send_event_json",
+      "error_kind": "ErrCorrupt",
+      "error": "evidencebook: corrupt: deal deal-e99066379e7e04de's send event: invalid character 'c' looking for beginning of object key string",
+      "safe_error": "operation failed; check input, selected profile, permissions and service availability (sensitive details suppressed)"
+    },
+    {
+      "name": "missing_sends_table_degrades_cleanly",
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\"]}",
+      "sha256": "70ec3a5398c049390331e881f3c8736e4ae74cf6c97defd94d1728bedc02b8c0"
+    }
+  ]
+}
