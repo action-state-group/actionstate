@@ -364,8 +364,8 @@ func isIdentifierAt(path, s string) bool {
 // person's own known values are refused there as anywhere. Someone else's
 // number or address passes too: the reader cannot tell whose it is.
 const (
-	shopTermsMember = ".terms.conditions.refund_terms"
-	maxShopTerms    = 2000
+	shopTermsPath = "$.body.terms.conditions.refund_terms"
+	maxShopTerms  = 2000
 )
 
 // stagePersonalData refuses a raw phone number, email address or local-store
@@ -375,11 +375,11 @@ func stagePersonalData(doc any, localValues []string) error {
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
 		s := rs.s
-		shop := strings.HasSuffix(rs.path, shopTermsMember)
+		shop := rs.path == shopTermsPath
 		if shop && utf8.RuneCountInString(s) > maxShopTerms {
 			return stageErr(StagePersonalData, "refund terms longer than %d characters at %s", maxShopTerms, rs.path)
 		}
-		if scanExempt.MatchString(s) {
+		if !shop && scanExempt.MatchString(s) {
 			continue
 		}
 		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
@@ -498,7 +498,7 @@ func stageWording(doc any) error {
 	var strs []recordString
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
-		if strings.HasSuffix(rs.path, shopTermsMember) {
+		if rs.path == shopTermsPath {
 			continue
 		}
 		for _, tok := range scanWords.Split(strings.ToLower(rs.s), -1) {

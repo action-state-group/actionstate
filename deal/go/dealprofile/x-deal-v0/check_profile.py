@@ -613,16 +613,17 @@ def _is_identifier_at(path, s):
 # A shop's refund and return sentences (actionstate#4323): in this one member
 # a phone number, an email address and any word pass, within the limit; the
 # person's own known values are refused there as anywhere.
-_SHOP_TERMS = ".terms.conditions.refund_terms"
+_SHOP_TERMS = "$.body.terms.conditions.refund_terms"
 _MAX_SHOP_TERMS = 2000
 
 
 def stage_personal_data(rec, local_store_values=()):
+    local_store_values = list(local_store_values)  # read once per string below
     for path, s in _strings(rec):
-        shop = path.endswith(_SHOP_TERMS)
+        shop = path == _SHOP_TERMS
         if shop and len(s) > _MAX_SHOP_TERMS:
             raise StageError("personal_data", f"refund terms longer than {_MAX_SHOP_TERMS} characters at {path}")
-        if _EXEMPT.match(s):
+        if not shop and _EXEMPT.match(s):
             continue
         # Digits inside a sha256 digest are not a phone number: each one becomes "_".
         unhashed = _DIGEST.sub(lambda m: "_" * len(m.group()) if len(m.group()) == len("sha256:") + 64
@@ -659,7 +660,7 @@ _BANNED = {"scam", "scams", "scammer", "scammers", "scammy", "fraud", "frauds", 
 
 def stage_wording(rec):
     for path, s in _strings(rec):
-        if path.endswith(_SHOP_TERMS):
+        if path == _SHOP_TERMS:
             continue
         for tok in re.split(r"[^a-z]+", s.lower()):
             if tok in _BANNED:

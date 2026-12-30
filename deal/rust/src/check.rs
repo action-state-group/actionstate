@@ -566,7 +566,7 @@ fn is_identifier_at(path: &str, s: &str) -> bool {
 // A shop's refund and return sentences (actionstate#4323): in this one member
 // a phone number, an email address and any word pass, within the limit; the
 // person's own known values are refused there as anywhere.
-const SHOP_TERMS: &str = ".terms.conditions.refund_terms";
+const SHOP_TERMS: &str = "$.body.terms.conditions.refund_terms";
 const MAX_SHOP_TERMS: usize = 2000;
 
 fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> {
@@ -579,14 +579,14 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
         .map(|raw| fold(raw))
         .collect();
     for (path, s) in strs {
-        let shop = path.ends_with(SHOP_TERMS);
+        let shop = path == SHOP_TERMS;
         if shop && s.chars().count() > MAX_SHOP_TERMS {
             return Err(stage_err(
                 STAGE_PERSONAL_DATA,
                 format!("refund terms longer than {MAX_SHOP_TERMS} characters at {path}"),
             ));
         }
-        if p.exempt.is_match(s) {
+        if !shop && p.exempt.is_match(s) {
             continue;
         }
         let unhashed = hide_digests(p, s);
@@ -638,7 +638,7 @@ fn stage_wording(doc: &Value) -> Result<(), Error> {
     let mut strs = Vec::new();
     record_strings(doc, "$", &mut strs);
     for (path, s) in strs {
-        if path.ends_with(SHOP_TERMS) {
+        if path == SHOP_TERMS {
             continue;
         }
         let low = go_lower(s);

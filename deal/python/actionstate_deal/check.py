@@ -365,7 +365,7 @@ def _is_identifier_at(path, s):
 # A shop's refund and return sentences (actionstate#4323): in this one member
 # a phone number, an email address and any word pass, within the limit; the
 # person's own known values are refused there as anywhere.
-_SHOP_TERMS = ".terms.conditions.refund_terms"
+_SHOP_TERMS = "$.body.terms.conditions.refund_terms"
 _MAX_SHOP_TERMS = 2000
 
 
@@ -375,10 +375,10 @@ def _stage_personal_data(doc: Any, local_values: list[str]) -> None:
     strs: list[tuple[str, str]] = []
     _record_strings(doc, "$", strs)
     for path, s in strs:
-        shop = path.endswith(_SHOP_TERMS)
+        shop = path == _SHOP_TERMS
         if shop and len(s) > _MAX_SHOP_TERMS:
             raise StageError(STAGE_PERSONAL_DATA, f"refund terms longer than {_MAX_SHOP_TERMS} characters at {path}")
-        if _SCAN_EXEMPT.match(s):
+        if not shop and _SCAN_EXEMPT.match(s):
             continue
         refs, nxt = _model_ref_spans(s), 0
         phones = () if shop or _is_identifier_at(path, s) else _SCAN_PHONE.finditer(_hide_digests(s))
@@ -404,7 +404,7 @@ def _stage_wording(doc: Any) -> None:
     strs: list[tuple[str, str]] = []
     _record_strings(doc, "$", strs)
     for path, s in strs:
-        if path.endswith(_SHOP_TERMS):
+        if path == _SHOP_TERMS:
             continue
         for tok in _SCAN_WORDS.split(go_lower(s)):
             if tok in _BANNED_WORDS:
