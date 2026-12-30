@@ -994,6 +994,13 @@ address beside the token included. Any other run after an `@` is scanned as befo
 the sets above (`m@rev/f.ext,`, `m@rev/café.gguf`) included. The local-store scan reads the reference like
 any other text. The producers of both profiles apply this scan (x-deal-v1 sealing included), so a v1
 record gets the same relaxation. A producer SHOULD run the same scan against its own store before sealing.
+Two values that are a shop's own are read differently. First, `$.body.terms.conditions.refund_terms`, the shop's refund
+and return sentences: the phone, email and wording scans do not read this one member, which holds at most
+2000 characters; the local-store scan does. The checker cannot tell whose a phone number or an address there is, so
+another person's passes. Second, a shop's article number, `conditions.shop_sku` in the agreed terms, in what was asked
+for or in what was delivered: the reference producer does not scan it as a phone number when the shop's own sealed cart
+gives it for that item, and the other scans read it. A checker that holds one record alone has no such cart and refuses
+an article number shaped like a phone number.
 `python3 check_profile.py deal.json` checks a JSON array of one deal's records. `--regen` rewrites
 the fixtures deterministically.
 

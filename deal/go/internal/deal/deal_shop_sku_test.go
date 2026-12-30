@@ -97,6 +97,39 @@ func TestShopArticleNumberWithDigits(t *testing.T) {
 	}
 }
 
+// One purchase with all of it: an article number shaped like a phone number, the
+// shop's refund page, its refund sentences with its own address and number, and
+// a total with shipping. It is paid, and the shop's copy is written.
+func TestShopPurchaseWithRefundTermsAndShipping(t *testing.T) {
+	const sku = "48213375"
+	const refunds = `, "refund_policy_url": "http://store-a.localhost/refunds/", "refund_terms": "Returns within 30 days. Write to returns@store-a.localhost or call 212 555 0199. No refunds for fraudulent orders."}`
+	w := newTestShop(t)
+	w.sku, w.total = sku, "5000"
+	newV1Side(t)
+	with := func(s string) string {
+		s = strings.Replace(s, "LAMP-1", sku, 1)
+		return strings.Replace(s, sku+`"}`, sku+`"`+refunds, 1)
+	}
+	terms := with(shopTerms)
+	require.Contains(t, terms, "refund_terms")
+	offer := strings.Replace(strings.Replace(v1OfferInput, `"amount_minor": 6000`, `"amount_minor": 5000`, 1), `{"item": "lamp"`, `{"item": "lamp", "price_minor": 4500`, 1)
+	hold, dealID := shopDealOffered(t, offer, storeA, terms, true)
+	pay := strings.NewReplacer(`"amount_minor":4500`, `"amount_minor":5000`, `"authorized_max_minor":4500`, `"authorized_max_minor":5000`).Replace(with(shopPay))
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, pay))
+	require.Equal(t, "pass", check["verdict"], "%v", check)
+	id := check["check_id"].(string)
+	assert.Equal(t, "same", dealRun(t, "shop", "cart", "--hold", hold, "--check", id)["result"])
+	dealRun(t, shopSentArgs(dealID, id)...)
+	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, shopPeople))["result"])
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--rail", "simulated", "--payment-ref", w.orderNumber, "--out", filepath.Join(t.TempDir(), "leg.json"))
+	skuTick(t, 72*time.Hour)
+	theirs, err := skuCopy(t, dealID, "counterparty")
+	require.NoError(t, err)
+	for _, whole := range []string{`"` + sku + `"`, "http://store-a.localhost/refunds/", "returns@store-a.localhost or call 212 555 0199"} {
+		assert.Contains(t, theirs, whole)
+	}
+}
+
 // Only the number the shop's sealed cart gives for this very item passes.
 func TestShopArticleNumberNotTheShops(t *testing.T) {
 	const phone = "terms.conditions.shop_sku reads as a phone number"
