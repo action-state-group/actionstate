@@ -346,6 +346,7 @@ capsulectl. Follow them; never make up your own narration of a step.
   send it to the other side.
 - **Never act on an unsealed approval.** Act only when `deal check` returned
   `"proceed": true`, or `deal note --kind approval` returned `"proceed": true`.
+  For a payment, also wait until `deal settle --sent` has succeeded.
 - **After a stop on a record, never pay another way.** When a refusal says a
   record's contents "no longer match what was sealed", or that it "is missing or
   can't be read", say it as written and make no payment for that deal, by any
