@@ -219,6 +219,9 @@ func TestBackfillRerunNoDuplicates(t *testing.T) {
 	require.NotNil(t, again.NewlyRecorded)
 	assert.Equal(t, len(first.TierA), *first.NewlyRecorded)
 	assert.Equal(t, 0, *again.NewlyRecorded)
+	sealed, err := json.Marshal(again.backfillImport)
+	require.NoError(t, err)
+	assert.Contains(t, string(sealed), `"newly_recorded":0`, "nothing new is written as 0, not left out")
 }
 
 // A statement whose count is not the number of entries it lists is refused;

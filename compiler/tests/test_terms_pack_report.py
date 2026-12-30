@@ -234,6 +234,16 @@ class ThePack(unittest.TestCase):
         records = [import_row(), other_row(), import_row(newly=2)]
         self.assertEqual(evaluator.entries_covered(records), {"entries": "7", "import_passes": "2"})
 
+    def test_the_book_discloses_the_count_as_a_decimal_string(self):
+        self.assertEqual(evaluator.entries_covered([import_row(newly="4")]), {"entries": "4", "import_passes": "1"})
+
+    def test_a_pass_made_before_the_count_still_gets_its_report_without_the_total(self):
+        old = import_row()
+        del old["fields"]["statement"]["newly_recorded"]
+        v, doc = verdicts(answer(old, other_row()))
+        self.assertEqual(set(v.values()), {"met"})
+        self.assertNotIn("x-deployment", doc)
+
     def test_a_session_read_twice_covers_its_entries_once(self):
         records = [import_row(newly=4), import_row(newly=0)]
         self.assertEqual(evaluator.entries_covered(records), {"entries": "4", "import_passes": "2"})
