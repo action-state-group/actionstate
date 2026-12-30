@@ -5,6 +5,7 @@ yet; these are what a reader reads."""
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import json
 import re
@@ -77,7 +78,7 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     # Here, since check.py imports this module for the record rules.
     from .check import _no_floats, _read_text, decode as decode_record
     from .names import PROFILE
-    from .report_bundle import _checkpoint, _journal_record, _verify_bundle
+    from .report_bundle import _verify_bundle
     from .report_verify import STAGE_REPORT
     from .sent import verify_book, verify_sent
 
@@ -87,20 +88,16 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     doc = _read_text(bytes(bundle))
     if not isinstance(doc, dict):
         raise bad("not an object")
-    for name in doc:
-        if name not in _BUNDLE_MEMBERS:
-            raise bad(f"the bundle has a member {name!r}")
-    exts = doc.get("extensions")
-    exts = exts if isinstance(exts, dict) else {}
-    for name in exts:
-        if name not in (PROFILE, REPORT_EXTENSION, _PAYLOADS):
-            raise bad(f"the bundle has an extension {name!r}")
-    if PROFILE not in exts or REPORT_EXTENSION not in exts:
-        raise bad(f"the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension")
     _no_floats(doc, "$")
-    why = _shape(doc)
+    why, unknown = _shape(doc)
     if why:
         raise bad(why)
+    if unknown:
+        raise bad(_newer_copy(bytes(bundle), *unknown[0]))
+    exts = doc.get("extensions")
+    exts = exts if isinstance(exts, dict) else {}
+    if PROFILE not in exts or REPORT_EXTENSION not in exts:
+        raise bad(f"the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension")
     read = _verify_bundle(_text(exts[REPORT_EXTENSION]), _text(exts[PROFILE]), True)
     r = read.report
     book = exts[PROFILE]["book"]
@@ -108,18 +105,10 @@ def verify_dispute_copy(bundle: bytes, definition: bytes | None = None) -> Dispu
     ag = first.record.body
 
     d = book["disclosure"]
-    if not isinstance(d, dict) or set(d) != _DISCLOSURE:
-        raise bad("book.disclosure does not carry exactly its members")
     try:
-        checkpoint = _checkpoint(d["checkpoint"], ag.get("checkpoint_key", ""))
-    except (ValueError, KeyError, TypeError) as exc:
-        raise bad(f"the yes's checkpoint: {exc}") from None
-    try:
-        record, _ = _journal_record(d, checkpoint)
+        record = _open_yes(ag, d)
     except ValueError as exc:
-        raise bad(f"the yes: {exc}") from None
-    if record.block["record_type"] != TYPE_DISCLOSURE_YES:
-        raise bad(f"book.disclosure holds a {record.block['record_type']} record")
+        raise bad(str(exc)) from None
     yes = d["record"]["body"]
 
     # The file is the one the yes names. The yes's header goes with it, so it
@@ -177,14 +166,106 @@ def _text(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 
-def _shape(doc: dict) -> str | None:
-    """Refuses a container of the copy that is not its closed shape."""
+def _open_yes(agreement: dict, d: object):
+    """The recorded yes ``d``: its proof under a journal checkpoint signed by
+    the agreement's ``checkpoint_key``. Raises :class:`ValueError`."""
+    from .report_bundle import _checkpoint, _journal_record
+
+    if not isinstance(d, dict) or set(d) != _DISCLOSURE:
+        raise ValueError("book.disclosure does not carry exactly its members")
+    try:
+        checkpoint = _checkpoint(d["checkpoint"], agreement.get("checkpoint_key", ""))
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"the yes's checkpoint: {exc}") from None
+    try:
+        record, _ = _journal_record(d, checkpoint)
+    except ValueError as exc:
+        raise ValueError(f"the yes: {exc}") from None
+    if record.block["record_type"] != TYPE_DISCLOSURE_YES:
+        raise ValueError(f"book.disclosure holds a {record.block['record_type']} record")
+    return record
+
+
+def _shape(doc: dict) -> tuple[str | None, list]:
+    """Refuses a container of the copy that is not its closed shape. Fields no
+    shape names are returned instead, as ``(place, name)``, when the copy is
+    well shaped without them (Go ``disputeShape``); the one place any name is
+    read is an offer's ``conditions``, free text inside the offer's payload."""
     from .check import _go_patterns
+    from .names import PROFILE
 
     schema = _go_patterns(json.loads((_DATA / "x-deal-v1-dispute-copy.schema.json").read_bytes()))
-    for err in Draft202012Validator(schema).iter_errors(doc):
-        return f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
-    return None
+    validator = Draft202012Validator(schema)
+    doc = copy.deepcopy(doc)
+    unknown = [((), name) for name in doc if name not in _BUNDLE_MEMBERS]
+    exts = doc.get("extensions")
+    if isinstance(exts, dict):
+        unknown += [(("extensions",), name) for name in exts if name not in (PROFILE, REPORT_EXTENSION, _PAYLOADS)]
+    _drop(doc, unknown)
+    errors = list(validator.iter_errors(doc))
+    if errors:
+        err = errors[0]
+        why = f"its shape: /{'/'.join(map(str, err.absolute_path))}: {err.message[:200]}"
+        # The names every closed shape tried at a place refuses there.
+        refused: dict[tuple, set] = {}
+        rest = list(errors)
+        while rest:
+            err = rest.pop(0)
+            rest.extend(err.context or ())
+            if err.validator != "additionalProperties" or err.validator_value is not False:
+                continue
+            known, patterns = err.schema.get("properties", {}), err.schema.get("patternProperties", {})
+            names = {k for k in err.instance if k not in known and not any(re.search(p, k) for p in patterns)}
+            at = tuple(err.absolute_path)
+            refused[at] = refused[at] & names if at in refused else names
+        found = [(at, name) for at, names in refused.items() for name in names]
+        _drop(doc, found)
+        if next(validator.iter_errors(doc), None) is not None:
+            return why, []
+        unknown += found
+    return None, sorted(unknown, key=lambda f: ([str(step) for step in f[0]], f[1]))
+
+
+def _drop(doc: dict, fields: list) -> None:
+    for at, name in fields:
+        node = doc
+        for step in at:
+            node = node[step]
+        del node[name]
+
+
+def _newer_copy(bundle: bytes, at: tuple, name: str) -> str:
+    """The refusal of a copy with a field this reader does not know (Go
+    ``newerCopy``): it may need a newer reader only when the copy is the one the
+    holder's yes names."""
+    said = f"This copy has a field I don't know: {json.dumps(name, ensure_ascii=False)}."
+    try:
+        named = _named_by_yes(bundle, at)
+    except (ValueError, KeyError, TypeError, AttributeError, StageError) as exc:
+        return f"{said} It could not be checked against the holder's yes: {exc}"
+    if not named:
+        return f"{said} It is not the copy the holder's yes names."
+    return f"{said} It is the copy the holder's yes names. It may need a newer reader."
+
+
+def _named_by_yes(bundle: bytes, at: tuple) -> bool:
+    """Whether the copy is the one its recorded yes names, after checking the
+    yes and its proof; a field inside the yes's own proof, which
+    ``copy_digest`` does not cover, cannot be checked."""
+    from .check import _read_text
+    from .names import PROFILE
+    from .sent import verify_book
+
+    if len(at) >= 4 and at[1] == PROFILE and at[3] == "disclosure":
+        raise ValueError("the field is in the yes's own proof")
+    doc = _read_text(bundle)
+    book = doc["extensions"][PROFILE]["book"]
+    first = verify_book(_text(book["agreement"]))
+    d = book["disclosure"]
+    _open_yes(first.record.body, d)
+    yes = d["record"]["body"]
+    del book["disclosure"]
+    return hashlib.sha256(jcs(doc)).hexdigest() == yes["copy_digest"] and yes["agreement"]["digest"] == first.digest
 
 
 def _capsules(doc: dict) -> str | None:

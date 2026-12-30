@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://agentactioncapsule.org/profiles/x-deal-v1/dispute-copy.schema.json",
- "description": "Every container of a dispute copy, closed, so that nothing of a record the yes does not name can ride in it (PROFILE section 10, rule 12).",
+ "description": "Every container of a dispute copy, closed: a reader refuses a field it does not know. The one exception is an offer's conditions, free text under any name. What the person agrees to is what the tool showed them before their yes (PROFILE section 10).",
  "type": "object",
  "additionalProperties": false,
  "required": [

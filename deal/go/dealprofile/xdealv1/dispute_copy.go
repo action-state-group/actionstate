@@ -6,6 +6,7 @@ package xdealv1
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -14,6 +15,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -21,6 +24,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 )
 
 // TypeDisclosureYes is the journal record of the yes. It is inert for act
@@ -163,26 +167,199 @@ var disputeCopySchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
 	return c.Compile(id)
 })
 
+// unknownField is a field of the copy that no closed shape of it names.
+type unknownField struct {
+	at   []string
+	name string
+}
+
 // disputeShape refuses a container of the copy that is not its closed shape.
-func disputeShape(bundle []byte) error {
+// Fields no shape names are returned instead, when the copy is well shaped
+// without them; the one place any name is read is an offer's conditions, free
+// text that the copy carries inside the offer's payload.
+func disputeShape(bundle []byte) ([]unknownField, error) {
 	s, err := disputeCopySchema()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(bundle))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.Validate(doc); err != nil {
-		var v *jsonschema.ValidationError
-		if !errors.As(err, &v) {
-			return err
+	var unknown []unknownField
+	top, _ := doc.(map[string]any)
+	for name := range top {
+		if !slices.Contains(disputeMembers, name) {
+			unknown = append(unknown, unknownField{nil, name})
+			delete(top, name)
 		}
-		var leaves []string
-		schemaLeaves(v, &leaves)
-		return fmt.Errorf("its shape: %s", leaves[0])
 	}
-	return nil
+	exts, _ := top["extensions"].(map[string]any)
+	for name := range exts {
+		if name != Profile && name != dealprofile.ReportExtension && name != payloadsExtension {
+			unknown = append(unknown, unknownField{[]string{"extensions"}, name})
+			delete(exts, name)
+		}
+	}
+	first := s.Validate(doc)
+	if first != nil {
+		var v *jsonschema.ValidationError
+		if !errors.As(first, &v) {
+			return nil, first
+		}
+		// The names every closed shape tried at a place refuses there.
+		refused := map[string]unknownFields{}
+		unnamedFields(v, refused)
+		for _, place := range refused {
+			node := any(top)
+			for _, step := range place.at {
+				switch n := node.(type) {
+				case map[string]any:
+					node = n[step]
+				case []any:
+					i, err := strconv.Atoi(step)
+					if err != nil || i >= len(n) {
+						return nil, fmt.Errorf("its shape: no %q in an array", step)
+					}
+					node = n[i]
+				}
+			}
+			m, _ := node.(map[string]any)
+			for name := range place.names {
+				unknown = append(unknown, unknownField{place.at, name})
+				delete(m, name)
+			}
+		}
+		if s.Validate(doc) != nil {
+			var leaves []string
+			schemaLeaves(v, &leaves)
+			return nil, fmt.Errorf("its shape: %s", leaves[0])
+		}
+	}
+	slices.SortFunc(unknown, func(a, b unknownField) int {
+		return cmp.Or(slices.Compare(a.at, b.at), strings.Compare(a.name, b.name))
+	})
+	return unknown, nil
+}
+
+type unknownFields struct {
+	at    []string
+	names map[string]bool
+}
+
+// unnamedFields collects, place by place, the names every "additional
+// properties" refusal under v agrees on: a name one branch of a union reads is
+// not unknown.
+func unnamedFields(v *jsonschema.ValidationError, out map[string]unknownFields) {
+	if k, ok := v.ErrorKind.(*kind.AdditionalProperties); ok {
+		place := strings.Join(v.InstanceLocation, "\x00")
+		names := map[string]bool{}
+		for _, name := range k.Properties {
+			if seen, ok := out[place]; !ok || seen.names[name] {
+				names[name] = true
+			}
+		}
+		out[place] = unknownFields{v.InstanceLocation, names}
+	}
+	for _, c := range v.Causes {
+		unnamedFields(c, out)
+	}
+}
+
+// newerCopy refuses a copy with a field this reader does not know. It says the
+// copy may need a newer reader only when the copy is the one the holder's yes
+// names; a changed copy and one that cannot be checked say so instead.
+func newerCopy(bundle []byte, f unknownField) error {
+	said := fmt.Sprintf("This copy has a field I don't know: %q.", f.name)
+	named, err := namedByYes(bundle, f)
+	switch {
+	case err != nil:
+		return fmt.Errorf("%s It could not be checked against the holder's yes: %w", said, err)
+	case !named:
+		return fmt.Errorf("%s It is not the copy the holder's yes names.", said)
+	}
+	return fmt.Errorf("%s It is the copy the holder's yes names. It may need a newer reader.", said)
+}
+
+// namedByYes reports whether the copy is the one its recorded yes names, after
+// checking the yes and its proof; a field inside the yes's own proof, which
+// copy_digest does not cover, cannot be checked.
+func namedByYes(bundle []byte, f unknownField) (bool, error) {
+	if len(f.at) >= 4 && f.at[1] == Profile && f.at[3] == "disclosure" {
+		return false, errors.New("the field is in the yes's own proof")
+	}
+	doc, err := decodeJSON(bundle)
+	if err != nil {
+		return false, err
+	}
+	top, _ := doc.(map[string]any)
+	exts, _ := top["extensions"].(map[string]any)
+	section, _ := exts[Profile].(map[string]any)
+	book, _ := section["book"].(map[string]any)
+	if book == nil || book["disclosure"] == nil || book["agreement"] == nil {
+		return false, errors.New("it carries no yes")
+	}
+	agreement, err := json.Marshal(book["agreement"])
+	if err != nil {
+		return false, err
+	}
+	raw, err := json.Marshal(book["disclosure"])
+	if err != nil {
+		return false, err
+	}
+	var d ReportDisclosure
+	if err := strictUnmarshal(raw, &d); err != nil {
+		return false, err
+	}
+	var u unknownValues
+	first, _, yes, err := openYes(agreement, d, &u)
+	if err != nil {
+		return false, err
+	}
+	delete(book, "disclosure")
+	proposed, err := canonical.JCS(doc)
+	if err != nil {
+		return false, err
+	}
+	sum := sha256.Sum256(proposed)
+	return hex.EncodeToString(sum[:]) == yes.CopyDigest && yes.Agreement.Digest == first.Digest, nil
+}
+
+// openYes reads the recorded yes d: the agreement, then the yes's proof under
+// a journal checkpoint signed by the agreement's checkpoint_key.
+func openYes(agreement json.RawMessage, d ReportDisclosure, u *unknownValues) (BookRead, Record, *DisclosureYesBody, error) {
+	bad := func(format string, args ...any) (BookRead, Record, *DisclosureYesBody, error) {
+		return BookRead{}, Record{}, nil, stageErr(StageReport, "the dispute copy: "+format, args...)
+	}
+	first, err := VerifyBook(agreement)
+	if err != nil {
+		return BookRead{}, Record{}, nil, err
+	}
+	ag, _ := asAgree(first.Record.Body)
+	listed, err := plainCheckpoint(d.Checkpoint)
+	if err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	var cp evidencebook.Checkpoint
+	if err := strictUnmarshal(listed, &cp); err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	signed, err := evidencebook.VerifyCheckpoints([]evidencebook.Checkpoint{cp}, nil, ag.CheckpointKey)
+	if err != nil {
+		return bad("the yes's checkpoint: %v", err)
+	}
+	if _, err := verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed, u); err != nil {
+		return bad("the yes: %v", err)
+	}
+	rec, err := Decode(d.Record)
+	if err != nil {
+		return bad("the yes: %v", err)
+	}
+	yes, ok := rec.Body.(*DisclosureYesBody)
+	if !ok {
+		return bad("book.disclosure holds a %s record", rec.Block.RecordType)
+	}
+	return first, rec, yes, nil
 }
 
 // disputeMembers are the members of an Evidence Bundle a dispute copy has.
@@ -206,24 +383,18 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err != nil {
 		return bad("%v", err)
 	}
-	top, _ := doc.(map[string]any)
-	for name := range top {
-		if !slices.Contains(disputeMembers, name) {
-			return bad("the bundle has a member %q", name)
-		}
-	}
-	exts, _ := top["extensions"].(map[string]any)
-	for name := range exts {
-		if name != Profile && name != dealprofile.ReportExtension && name != payloadsExtension {
-			return bad("the bundle has an extension %q", name)
-		}
-	}
 	if err := noFloats(doc, "$"); err != nil {
 		return DisputeRead{}, err
 	}
-	if err := disputeShape(bundle); err != nil {
+	unknown, err := disputeShape(bundle)
+	if err != nil {
 		return bad("%v", err)
 	}
+	if len(unknown) > 0 {
+		return bad("%v", newerCopy(bundle, unknown[0]))
+	}
+	top, _ := doc.(map[string]any)
+	exts, _ := top["extensions"].(map[string]any)
 	var raw struct {
 		Extensions map[string]json.RawMessage `json:"extensions"`
 	}
@@ -245,37 +416,13 @@ func VerifyDisputeCopy(bundle, definition []byte) (DisputeRead, error) {
 	if err := strictUnmarshal(ext, &x); err != nil {
 		return bad("%v", err)
 	}
-	first, err := VerifyBook(x.Book.Agreement)
+	d := *x.Book.Disclosure
+	first, rec, yes, err := openYes(x.Book.Agreement, d, &u)
 	if err != nil {
 		return DisputeRead{}, err
 	}
 	ag, _ := asAgree(first.Record.Body)
 	r := read.Report
-
-	d := *x.Book.Disclosure
-	listed, err := plainCheckpoint(d.Checkpoint)
-	if err != nil {
-		return bad("the yes's checkpoint: %v", err)
-	}
-	var cp evidencebook.Checkpoint
-	if err := strictUnmarshal(listed, &cp); err != nil {
-		return bad("the yes's checkpoint: %v", err)
-	}
-	signed, err := evidencebook.VerifyCheckpoints([]evidencebook.Checkpoint{cp}, nil, ag.CheckpointKey)
-	if err != nil {
-		return bad("the yes's checkpoint: %v", err)
-	}
-	if _, err := verifyJournalRecord(d.Record, d.RecordID, d.Header, d.Capsule, d.Inclusion, signed, &u); err != nil {
-		return bad("the yes: %v", err)
-	}
-	rec, err := Decode(d.Record)
-	if err != nil {
-		return bad("the yes: %v", err)
-	}
-	yes, ok := rec.Body.(*DisclosureYesBody)
-	if !ok {
-		return bad("book.disclosure holds a %s record", rec.Block.RecordType)
-	}
 
 	// The file is the one the yes names.
 	section, _ := exts[Profile].(map[string]any)

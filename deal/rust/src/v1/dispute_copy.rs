@@ -159,19 +159,12 @@ fn sha256_hex(b: &[u8]) -> String {
 pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<DisputeRead, Error> {
     check_text(bundle)?;
     let mut doc: Value = serde_json::from_slice(bundle).map_err(bad)?;
-    let top = doc.as_object().ok_or_else(|| bad("not an object"))?;
-    if let Some(name) = top.keys().find(|n| !BUNDLE_MEMBERS.contains(&n.as_str())) {
-        return Err(bad(format!("the bundle has a member {name:?}")));
+    doc.as_object().ok_or_else(|| bad("not an object"))?;
+    no_floats(&doc, "$")?;
+    if let Some((at, name)) = shape(&doc).map_err(bad)?.first() {
+        return Err(bad(newer_copy(&doc, at, name)));
     }
-    let exts = top.get("extensions").and_then(Value::as_object);
-    let allowed = [PROFILE, REPORT_EXTENSION, PAYLOADS_EXTENSION];
-    if let Some(name) = exts
-        .into_iter()
-        .flat_map(|e| e.keys())
-        .find(|n| !allowed.contains(&n.as_str()))
-    {
-        return Err(bad(format!("the bundle has an extension {name:?}")));
-    }
+    let exts = doc.get("extensions").and_then(Value::as_object);
     let (Some(ext), Some(report)) = (
         exts.and_then(|e| e.get(PROFILE)),
         exts.and_then(|e| e.get(REPORT_EXTENSION)),
@@ -180,8 +173,6 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
             "the bundle carries no {PROFILE} or no {REPORT_EXTENSION} extension"
         )));
     };
-    no_floats(&doc, "$")?;
-    shape(&doc).map_err(bad)?;
     let ext_bytes = serde_json::to_vec(ext).map_err(bad)?;
     let report_bytes = serde_json::to_vec(report).map_err(bad)?;
     let read = verify_bundle(&report_bytes, &ext_bytes, true)?;
@@ -194,31 +185,8 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
         return Err(bad("the first record is not an agreement"));
     };
 
-    let d = object(
-        book.disclosure.as_ref().unwrap_or(&Value::Null),
-        &[
-            "checkpoint",
-            "record_id",
-            "record",
-            "header",
-            "capsule",
-            "inclusion",
-        ],
-        &[],
-        "book.disclosure",
-    )
-    .map_err(bad)?;
-    let checkpoint = words_checkpoint(&d["checkpoint"], &ag.checkpoint_key)
-        .map_err(|e| bad(format!("the yes's checkpoint: {e}")))?;
-    journal_record(d, &checkpoint).map_err(|e| bad(format!("the yes: {e}")))?;
-    let raw = serde_json::to_vec(&d["record"]).map_err(bad)?;
-    let rec = decode(&raw).map_err(|e| bad(format!("the yes: {e}")))?;
-    let Body::DisclosureYes(yes) = &rec.body else {
-        return Err(bad(format!(
-            "book.disclosure holds a {} record",
-            rec.block.record_type
-        )));
-    };
+    let d = book.disclosure.as_ref().unwrap_or(&Value::Null);
+    let (rec, yes) = open_yes(&ag.checkpoint_key, d).map_err(bad)?;
 
     // The file is the one the yes names. The yes's header goes with it, so it
     // is read first: the journal writes no subject_ref, and one that is there
@@ -293,7 +261,7 @@ pub fn verify_dispute_copy(bundle: &[u8], definition: Option<&[u8]>) -> Result<D
     capsules(&doc).map_err(bad)?;
     payloads(doc["extensions"].get(PAYLOADS_EXTENSION), &named).map_err(bad)?;
     let readiness = r.readiness.as_ref().ok_or_else(|| bad("no readiness"))?;
-    let row_set = check_readiness(readiness, yes, &first.digest, definition).map_err(bad)?;
+    let row_set = check_readiness(readiness, &yes, &first.digest, definition).map_err(bad)?;
     Ok(DisputeRead {
         yes: yes.clone(),
         at: rec.block.at.clone(),
@@ -307,8 +275,86 @@ const SCHEMA: &[u8] =
 const SCHEMA_ID: &str =
     "https://agentactioncapsule.org/profiles/x-deal-v1/dispute-copy.schema.json";
 
-/// Refuses a container of the copy that is not its closed shape.
-fn shape(doc: &Value) -> Result<(), String> {
+/// The recorded yes: its proof under a journal checkpoint signed by the
+/// agreement's `checkpoint_key`.
+fn open_yes(
+    checkpoint_key: &str,
+    d: &Value,
+) -> Result<(super::record::Record, DisclosureYesBody), String> {
+    let d = object(
+        d,
+        &[
+            "checkpoint",
+            "record_id",
+            "record",
+            "header",
+            "capsule",
+            "inclusion",
+        ],
+        &[],
+        "book.disclosure",
+    )?;
+    let checkpoint = words_checkpoint(&d["checkpoint"], checkpoint_key)
+        .map_err(|e| format!("the yes's checkpoint: {e}"))?;
+    journal_record(d, &checkpoint).map_err(|e| format!("the yes: {e}"))?;
+    let raw = serde_json::to_vec(&d["record"]).map_err(|e| e.to_string())?;
+    let rec = decode(&raw).map_err(|e| format!("the yes: {e}"))?;
+    let Body::DisclosureYes(yes) = &rec.body else {
+        return Err(format!(
+            "book.disclosure holds a {} record",
+            rec.block.record_type
+        ));
+    };
+    let yes = yes.clone();
+    Ok((rec, yes))
+}
+
+/// A field of the copy that no closed shape of it names: its place, then name.
+type Unknown = (Vec<String>, String);
+
+fn drop_field(doc: &mut Value, at: &[String], name: &str) {
+    let mut node = doc;
+    for step in at {
+        let next = match node {
+            Value::Array(a) => step.parse::<usize>().ok().and_then(|i| a.get_mut(i)),
+            other => other.get_mut(step.as_str()),
+        };
+        let Some(next) = next else { return };
+        node = next;
+    }
+    if let Some(o) = node.as_object_mut() {
+        o.remove(name);
+    }
+}
+
+/// The names every "additional properties" refusal under `e` agrees on, place
+/// by place: a name one branch of a union reads is not unknown.
+fn unnamed_fields(e: &boon::ValidationError, out: &mut BTreeMap<Vec<String>, BTreeSet<String>>) {
+    if let boon::ErrorKind::AdditionalProperties { got } = &e.kind {
+        let at: Vec<String> = e
+            .instance_location
+            .tokens
+            .iter()
+            .map(|t| match t {
+                boon::InstanceToken::Prop(p) => p.to_string(),
+                boon::InstanceToken::Item(i) => i.to_string(),
+            })
+            .collect();
+        let names: BTreeSet<String> = got.iter().map(ToString::to_string).collect();
+        out.entry(at)
+            .and_modify(|seen| seen.retain(|n| names.contains(n)))
+            .or_insert(names);
+    }
+    for cause in &e.causes {
+        unnamed_fields(cause, out);
+    }
+}
+
+/// Refuses a container of the copy that is not its closed shape. Fields no
+/// shape names are returned instead, when the copy is well shaped without them
+/// (Go `disputeShape`); the one place any name is read is an offer's
+/// `conditions`, free text inside the offer's payload.
+fn shape(doc: &Value) -> Result<Vec<Unknown>, String> {
     let mut schema: Value = serde_json::from_slice(SCHEMA).map_err(|e| e.to_string())?;
     crate::schema::re2_patterns(&mut schema)?;
     let mut schemas = Schemas::new();
@@ -319,9 +365,84 @@ fn shape(doc: &Value) -> Result<(), String> {
     let index = compiler
         .compile(SCHEMA_ID, &mut schemas)
         .map_err(|e| e.to_string())?;
-    schemas
-        .validate(doc, index)
-        .map_err(|e| format!("its shape: {e}"))
+
+    let mut doc = doc.clone();
+    let mut unknown: Vec<Unknown> = Vec::new();
+    for name in doc.as_object().into_iter().flatten().map(|(n, _)| n) {
+        if !BUNDLE_MEMBERS.contains(&name.as_str()) {
+            unknown.push((Vec::new(), name.clone()));
+        }
+    }
+    let exts = doc.get("extensions").and_then(Value::as_object);
+    for name in exts.into_iter().flat_map(|e| e.keys()) {
+        if ![PROFILE, REPORT_EXTENSION, PAYLOADS_EXTENSION].contains(&name.as_str()) {
+            unknown.push((vec!["extensions".to_string()], name.clone()));
+        }
+    }
+    for (at, name) in &unknown {
+        drop_field(&mut doc, at, name);
+    }
+
+    let mut refused = BTreeMap::new();
+    let why = match schemas.validate(&doc, index) {
+        Ok(()) => None,
+        Err(e) => {
+            unnamed_fields(&e, &mut refused);
+            Some(format!("its shape: {e}"))
+        }
+    };
+    if let Some(why) = why {
+        let mut stripped = doc.clone();
+        for (at, names) in refused {
+            for name in names {
+                drop_field(&mut stripped, &at, &name);
+                unknown.push((at.clone(), name));
+            }
+        }
+        if schemas.validate(&stripped, index).is_err() {
+            return Err(why);
+        }
+    }
+    unknown.sort();
+    Ok(unknown)
+}
+
+/// The refusal of a copy with a field this reader does not know (Go
+/// `newerCopy`): it may need a newer reader only when the copy is the one the
+/// holder's yes names.
+fn newer_copy(doc: &Value, at: &[String], name: &str) -> String {
+    let said = format!("This copy has a field I don't know: {name:?}.");
+    match named_by_yes(doc, at) {
+        Err(e) => format!("{said} It could not be checked against the holder's yes: {e}"),
+        Ok(false) => format!("{said} It is not the copy the holder's yes names."),
+        Ok(true) => {
+            format!("{said} It is the copy the holder's yes names. It may need a newer reader.")
+        }
+    }
+}
+
+/// Whether the copy is the one its recorded yes names, after checking the yes
+/// and its proof; a field inside the yes's own proof, which `copy_digest` does
+/// not cover, cannot be checked.
+fn named_by_yes(doc: &Value, at: &[String]) -> Result<bool, String> {
+    if at.len() >= 4 && at[1] == PROFILE && at[3] == "disclosure" {
+        return Err("the field is in the yes's own proof".to_string());
+    }
+    let mut doc = doc.clone();
+    let book = doc
+        .pointer_mut("/extensions/x-deal-v1/book")
+        .and_then(Value::as_object_mut)
+        .ok_or("it carries no yes")?;
+    let agreement = book.get("agreement").ok_or("it carries no yes")?;
+    let first = verify_book(&serde_json::to_vec(agreement).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    let Body::Agree(ag) = &first.record.body else {
+        return Err("the first record is not an agreement".to_string());
+    };
+    let d = book.remove("disclosure").ok_or("it carries no yes")?;
+    let (_, yes) = open_yes(&ag.checkpoint_key, &d)?;
+    let proposed = jcs(&doc).map_err(|e| e.to_string())?;
+    Ok(sha256_hex(&proposed) == yes.copy_digest && yes.agreement.digest == first.digest)
 }
 
 /// Each Capsule in records is its pair's, which the pair's verification reads.

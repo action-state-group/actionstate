@@ -444,15 +444,27 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			for _, one := range top["disclosures"].(map[string]any) {
 				one.(map[string]any)["agent_input"].(map[string]any)["payload"] = "private"
 			}
-		}, want: "its shape"},
+		}, want: `"payload". It is not the copy the holder's yes names.`},
 		{name: "a member in the yes's header", after: func(top map[string]any) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Header = []byte(strings.Replace(string(d.Header), "{", `{"note":"private",`, 1))
 			section(top)["disclosure"] = d
-		}, want: "its shape"},
+		}, want: `"note". It could not be checked against the holder's yes`},
 		{name: "a member in the verification", after: func(top map[string]any) {
 			top["verification"].(map[string]any)["note"] = "private"
-		}, want: "its shape"},
+		}, want: `"note". It is not the copy the holder's yes names.`},
+		{name: "a field this reader does not know, in the copy the yes names", edit: func(c *disputeCase) {
+			c.before = func(top map[string]any) { top["verification"].(map[string]any)["added_later"] = "x" }
+		}, want: `This copy has a field I don't know: "added_later". It is the copy the holder's yes names. It may need a newer reader.`},
+		{name: "a bundle member this reader does not know, in the copy the yes names", edit: func(c *disputeCase) {
+			c.before = func(top map[string]any) { top["added_later"] = "x" }
+		}, want: `"added_later". It is the copy the holder's yes names. It may need a newer reader.`},
+		{name: "a field this reader does not know, added after the yes", after: func(top map[string]any) {
+			top["completeness"].(map[string]any)["added_later"] = "x"
+		}, want: `This copy has a field I don't know: "added_later". It is not the copy the holder's yes names.`},
+		{name: "a field this reader does not know on a payment leg", edit: payerLeg, pays: func(m map[string]any) {
+			m["added_later"] = "x"
+		}, want: `This copy has a field I don't know: "added_later".`},
 		{name: "disclosures of another type", after: func(top map[string]any) { top["disclosures"] = []any{"x"} }, want: "its shape"},
 		{name: "a float", after: func(top map[string]any) { top["root"] = 1.5 }, want: "a float"},
 		{name: "an integral float", after: func(top map[string]any) {
@@ -490,7 +502,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 			d := section(top)["disclosure"].(ReportDisclosure)
 			d.Capsule = []byte(strings.Replace(string(d.Capsule), "{", `{"settlement":{"leg":"terms","sealer_role":"payer","version":"0"},`, 1))
 			section(top)["disclosure"] = d
-		}, want: "its shape"},
+		}, want: `"settlement". It could not be checked against the holder's yes`},
 		{name: "a Capsule of a record it does not disclose", edit: func(c *disputeCase) {
 			c.before = func(top map[string]any) {
 				records := top["records"].([]any)
@@ -504,10 +516,10 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		}, want: "its shape"},
 		{name: "a producer key", after: func(top map[string]any) {
 			top["extensions"].(map[string]any)["producer-key/v1"] = map[string]any{}
-		}, want: "extension"},
+		}, want: `"producer-key/v1". It is not the copy the holder's yes names.`},
 		{name: "another extension", after: func(top map[string]any) {
 			top["extensions"].(map[string]any)["x-notes/v0"] = map[string]any{}
-		}, want: "extension"},
+		}, want: `"x-notes/v0". It is not the copy the holder's yes names.`},
 		{name: "the yes under a journal with the mmr-profile-01 leaf"},
 		{name: "an mmr-profile-01 proof that names no leaf", edit: func(c *disputeCase) { c.leafless = true }, want: "inclusion proof"},
 		{name: "an mmr-profile-01 proof named cll-02", after: func(top map[string]any) {
