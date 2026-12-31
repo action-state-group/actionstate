@@ -57,7 +57,10 @@ var dealCountedTables = []string{"cll_entries", "cll_witnesses", "deal_steps", "
 // dealStoreChanged is what a store changed by something else says: no older
 // copy is offered, since going on from one signs a second history
 // (evidencebook#2889).
-const dealStoreChanged = "This deal store was changed outside capsulectl, and nothing can repair it yet. Keep the folder as it is, don't put an older copy back, and don't send it to anyone (it holds your signing keys). Report only this message at https://github.com/action-state-group/actionstate/issues."
+const dealStoreChanged = "This deal store was changed outside capsulectl, and nothing can repair it yet. " + keepDealFolder
+
+// keepDealFolder is what to do with a store that cannot be read as it was written.
+const keepDealFolder = "Keep the folder as it is, don't put an older copy back, and don't send it to anyone (it holds your signing keys). Report only this message at https://github.com/action-state-group/actionstate/issues."
 
 // replaceCounterTriggers writes this build's words into a store whose counter
 // triggers carry an older release's: CREATE TRIGGER IF NOT EXISTS keeps those,

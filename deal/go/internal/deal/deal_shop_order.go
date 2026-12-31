@@ -65,10 +65,12 @@ type wooDoc struct {
 		Currency string `json:"currency_code"`
 		Decimals *int   `json:"currency_minor_unit"`
 	} `json:"totals"`
-	OrderID     int64  `json:"order_id"`
-	OrderKey    string `json:"order_key"`
-	OrderNumber string `json:"order_number"`
-	Billing     struct {
+	// PaymentMethods are the ones the shop offers for this cart.
+	PaymentMethods []string `json:"payment_methods"`
+	OrderID        int64    `json:"order_id"`
+	OrderKey       string   `json:"order_key"`
+	OrderNumber    string   `json:"order_number"`
+	Billing        struct {
 		Email string `json:"email"`
 	} `json:"billing_address"`
 	Payment *struct {
@@ -86,6 +88,9 @@ type wooLine struct {
 		Price string `json:"price"`
 	} `json:"prices"`
 }
+
+// testPayment is whether the shop offers the one payment method this tool names.
+func (d *wooDoc) testPayment() bool { return slices.Contains(d.PaymentMethods, wooTestMethod) }
 
 func readWoo(a *shopAnswer) (*wooDoc, error) {
 	d := &wooDoc{}
@@ -451,8 +456,13 @@ func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 		if cart.Status != 200 {
 			return nil, shopFailed("the shop did not give its cart (HTTP %d): no order was sent", cart.Status)
 		}
-		if parts := compareShop(doc, b.want); !shopPartsSame(parts) {
+		parts := compareShop(doc, b.want)
+		if !shopPartsSame(parts) {
 			return b.result(shopNotOrdered, "", parts), nil
+		}
+		// Asked again here: the address goes out with the order.
+		if !doc.testPayment() {
+			return b.result(shopNotOrdered, "", append(parts, shopPart{Part: "payment_method", Result: "missing", Approved: wooTestMethod})), nil
 		}
 		if state.N, err = b.h.nextNumber(); err != nil {
 			return nil, err

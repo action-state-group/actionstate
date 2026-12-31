@@ -35,7 +35,7 @@ GO = os.environ.get("GOOSE_GO_CHECK")
 
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
-    """The scripted run (about six minutes: a report rests on a cadence tick, due every five)."""
+    """The scripted run (about six minutes: the cards rest on a cadence tick, due every five)."""
     out = tmp_path_factory.mktemp("goose-run")
     done = subprocess.run([sys.executable, str(HERE / "scripted_run.py"), str(out)], capture_output=True, text=True,
                           timeout=1500)

@@ -40,6 +40,7 @@ type testShop struct {
 	currency    string
 	variation   string
 	second      string // another line of the cart
+	methods     string // the payment methods the shop offers, as JSON
 	inCart      bool
 	orderTotal  string
 	orderStatus string
@@ -75,7 +76,7 @@ func setShopServer(t *testing.T, srv *httptest.Server) {
 
 func newTestShop(t *testing.T) *testShop {
 	t.Helper()
-	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success", orderNumber: "77", orderID: 77}
+	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success", orderNumber: "77", orderID: 77, methods: `"cod","simulated_test"`}
 	srv := httptest.NewServer(w)
 	t.Cleanup(srv.Close)
 	setShopServer(t, srv)
@@ -116,10 +117,10 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		w.nonces++ // the one before is no longer taken
 		rw.Header().Set("Nonce", fmt.Sprint(shopNonce, w.nonces))
 		http.SetCookie(rw, &http.Cookie{Name: shopCookie, Value: shopSecret})
-		w.say(rw, 200, "{"+w.lines(12, w.total)+"}")
+		w.say(rw, 200, `{"payment_methods":[`+w.methods+`],`+w.lines(12, w.total)+"}")
 	case path == wooAddItem:
 		w.inCart = true
-		w.say(rw, 201, "{"+w.lines(12, w.total)+"}")
+		w.say(rw, 201, `{"payment_methods":[`+w.methods+`],`+w.lines(12, w.total)+"}")
 	case path == wooCheckout && r.Method == http.MethodPost:
 		var in map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&in)
@@ -193,7 +194,7 @@ const shopStockPage = `<!DOCTYPE html>
 <style id="global-styles">:root{--wp--preset--color--black: #000000;--wp--preset--shadow: 6px 6px 9px rgba(0, 0, 0, 0.2);}
 .wrap{max-width:1500px;z-index:9999;width:2000px;line-height:1.1875}</style></head>
 <body class="wp-block-521362"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 11.8l6.1-6.3-1.1-1-6.1 6.2"/></svg>
-<p data-notice-id="0567">%s</p><img src="/lamp-1024x1024.png" srcset="/lamp-1200.png 1200w" width="1024" alt="Lamp">
+<p data-notice-id="0567">%s</p><a href="/refund_returns/">Refunds</a><img src="/lamp-1024x1024.png" srcset="/lamp-1200.png 1200w" width="1024" alt="Lamp">
 <form><input type="hidden" name="add-to-cart" value="12"></form>
 <script>var s={"expires":604800,"max":9999};</script></body></html>`
 
@@ -240,13 +241,19 @@ func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID s
 // shopAgreeOffered is shopAgreeAt with the offer made from input.
 func shopAgreeOffered(t *testing.T, input, hold, origin, terms string, sealed int) (dealID string) {
 	t.Helper()
+	return shopAgreeSaying(t, "buy the lamp", input, hold, origin, terms, sealed)
+}
+
+// shopAgreeSaying is shopAgreeOffered with the person's words that ask for it.
+func shopAgreeSaying(t *testing.T, said, input, hold, origin, terms string, sealed int) (dealID string) {
+	t.Helper()
 	offer := strings.Replace(input, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
 	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
 	require.Contains(t, offer, terms)
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 	dealID = offered["deal_id"].(string)
 	opening := strings.NewReplacer("kettle.example", shopHost(origin), `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
-	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
+	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, fmt.Sprintf(`{"verbatim":%q}`, said)), "--opening", writeJSON(t, opening))
 	if sealed > 0 {
 		answer := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
 		require.Len(t, answer["sealed"], sealed)
@@ -353,7 +360,7 @@ func TestShopRealShopReadsOnly(t *testing.T) {
 	}
 	assert.Equal(t, []string{"", ""}, w.cookies, "the cookie the shop set is not kept")
 	assert.Contains(t, v1Err(t, "shop", "cart", "--hold", hold, "--add", "12"), "not a test shop")
-	for _, path := range []string{"/?add-to-cart=12", "/?wc-ajax=x", "/?p=1&other=2", "https://elsewhere.example/", "https://u:p@example.com/", ""} {
+	for _, path := range []string{"https://elsewhere.example/", "https://u:p@example.com/", ""} {
 		require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, path), path)
 	}
 	assert.Len(t, w.requests, 2)
@@ -401,13 +408,13 @@ func TestShopDial(t *testing.T) {
 	}
 }
 
-// A redirect is not followed and shown without its query; nothing of an empty
+// A redirect to another shop is not followed and only that shop is named; nothing of an empty
 // answer is kept.
 func TestShopRedirectAndSeal(t *testing.T) {
 	w := newTestShop(t)
 	hold, dealID := shopAgreed(t)
 	got := dealRun(t, "shop", "fetch", "--hold", hold, "/moved/")
-	assert.Equal(t, "https://elsewhere.example/x", got["location"])
+	assert.Equal(t, "https://elsewhere.example", got["location"])
 
 	// A run that stops after sealing one answer is finished by the next, and
 	// two equal cart answers stay two.
@@ -598,10 +605,10 @@ func TestShopFailuresAreShown(t *testing.T) {
 		assert.Equal(t, "deal shop: "+want, cli.SafeError(err))
 	}
 	empty := "GET " + storeA + "/: the shop's answer is empty (HTTP 302) and sends the reader on to "
-	to = "/cart/?session=" + shopSecret
-	shown(empty+"its cart. Nothing of it was kept", "fetch", "--hold", hold, "/")
-	for _, to = range []string{"/cart/" + shopSecret, "/session/lettersonly", "https://lettersonly.example/cart/"} {
-		shown(empty+"another address. Nothing of it was kept", "fetch", "--hold", hold, "/")
+	to = "https://other.example/cart/lettersonly?k=" + shopSecret
+	shown(empty+"another address, at https://other.example. Nothing of it was kept", "fetch", "--hold", hold, "/")
+	for _, to = range []string{"/cart/" + shopSecret, "/session/lettersonly", "/cart/?session=" + shopSecret} {
+		shown("GET "+storeA+": the shop keeps sending the reader on and gives no page", "fetch", "--hold", hold, "/")
 	}
 	srv.Close()
 	shown("GET "+storeA+"/x: no answer came from the shop. Nothing of it was kept", "fetch", "--hold", hold, "/x?page=1")

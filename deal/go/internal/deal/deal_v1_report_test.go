@@ -71,7 +71,7 @@ func TestAV1ReportRefusals(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID), "Run `capsulectl --profile deal deal tick --unless-scheduled`, then the same command again")
+	assert.NotEmpty(t, dealRun(t, "report", "--deal", h.dealID), "with no witness and no host the report makes its checkpoint itself")
 	for flag, want := range map[string]string{"--share": "needs --out FILE or --bundle FILE, and --to",
 		"--email": "receipt email", "--from-bundle": "countersignatures", "--directory": "countersignatures"} {
 		arg := filepath.Join(t.TempDir(), "x")
@@ -130,7 +130,7 @@ func TestAV1ReportAfterADueTick(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
 	dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
-	require.Contains(t, v1Err(t, "report", "--deal", h.dealID), "deal tick --unless-scheduled")
+	require.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--read-only"), "deal tick --unless-scheduled", "read-only makes no checkpoint of its own")
 	clockAt(t, cli.Clock().Add(72*time.Hour))
 	assert.Equal(t, "ticked", dealRun(t, "tick")["state"])
 	out := dealRun(t, "report", "--deal", h.dealID)

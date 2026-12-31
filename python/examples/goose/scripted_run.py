@@ -30,6 +30,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
@@ -66,6 +67,19 @@ async def _try_call(self, tool: str, **arguments) -> dict | None:
 
 
 Goose.try_call = _try_call
+
+
+async def _report_and_tick(node: Goose, deal_id: str, out_path: str, seconds: float = 600) -> None:
+    """Write the node's report, then wait for the cadence tick that covers the deal: the cards rest on it.
+
+    With no witness and no host the report makes its own checkpoint, so it no longer waits for that tick."""
+    done = await node.call("loop_deal_report", deal_id=deal_id, out_path=out_path, wait_seconds=int(seconds))
+    state, deadline = done["tick"], time.monotonic() + seconds
+    while state != "ticked":
+        if time.monotonic() >= deadline:
+            raise SystemExit(f"{node.name} loop_tick: no tick in {seconds:.0f} seconds (last: {state})")
+        await asyncio.sleep(15)
+        state = (await node.call("loop_tick"))["state"]
 
 
 async def run(out: Path) -> None:
@@ -134,9 +148,8 @@ async def run(out: Path) -> None:
             for me, peer in ((buyer, seller), (seller, buyer)):
                 await peer.call("loop_deal_reconcile", peer_file=str(out / f"{me.name}-statement.json"))
 
-            # 02, then the cards. A report rests on a checkpoint: each waits for the cadence tick that covers it.
-            await asyncio.gather(*(node.call("loop_deal_report", deal_id=deal_id,
-                                             out_path=str(out / f"{node.name}-report.json"), wait_seconds=600)
+            # 02, then the cards, which rest on the cadence tick that covers the deal.
+            await asyncio.gather(*(_report_and_tick(node, deal_id, str(out / f"{node.name}-report.json"))
                                    for node in (buyer, seller)))
             for node, key in ((buyer, b), (seller, s)):
                 if node is buyer:  # 02: the model call, proven in the node book

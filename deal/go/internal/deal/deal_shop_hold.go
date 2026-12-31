@@ -100,6 +100,11 @@ type shopState struct {
 	// Port is where a test shop listens on this machine, once deal shop browser
 	// has started there.
 	Port int `json:"port,omitempty"`
+	// TiedAt is the deal's last step when the folder was tied to it.
+	TiedAt int64 `json:"tied_at,omitempty"`
+	// Asked are the addresses of a filed paper that the person was to be asked
+	// about, by the digest of the address.
+	Asked map[string]shopAsked `json:"asked,omitempty"`
 }
 
 type shopHold struct {
@@ -108,8 +113,8 @@ type shopHold struct {
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
-// has no query: an order's holds its access key. An answer of a page's tool
-// (Tool) has the page's full address in Page, and it is never printed.
+// has no query: an order's holds its access key. A page read and an answer of a
+// page's tool (Tool) have the full address in Page, and it is never printed.
 type shopAnswer struct {
 	N           int       `json:"n"`
 	Type        string    `json:"type"`
@@ -122,10 +127,15 @@ type shopAnswer struct {
 	SHA256      string    `json:"sha256"`
 	Tool        string    `json:"tool,omitempty"`
 	Page        string    `json:"page,omitempty"`
-	body        []byte
+	// Own says that the deal names the answer as deal shop's in its detail.
+	Own bool `json:"own,omitempty"`
+	// Found is where a page read's address was found (deal_shop_source.go).
+	Found string `json:"found,omitempty"`
+	body  []byte
 	// location is where the shop sent the reader on to, without its query. It
-	// is printed and not kept.
-	location string
+	// is printed and not kept. next is an address of this shop a page read is
+	// sent on to, and never printed: a value in its path may be a key.
+	location, next string
 }
 
 // about names the answer in the deal: its number is unique in the folder, and
@@ -140,7 +150,7 @@ func (a *shopAnswer) about() string {
 // shopAbout is about's form: the method, the path and nothing else is read from
 // it. deal note refuses an object note in this form, so one in a deal is an
 // answer deal shop kept.
-var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (?:(GET|POST) https?://[^/ ]+(/\S*), HTTP [0-9]{3}|page tool \S+ at \S+), received \S+$`)
+var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (?:(GET|POST) https?://[^/, ]+(/\S*)?, HTTP [0-9]{3}|page tool \S+ at \S+), received \S+$`)
 
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
@@ -537,11 +547,8 @@ func shopDial(ctx context.Context, origin, network, addr string) (net.Conn, erro
 	return (&net.Dialer{Timeout: 5 * time.Second, Control: publicAddressOnly}).DialContext(ctx, network, addr)
 }
 
-// shopReadNames are the query names a read may carry. WooCommerce changes a
-// cart on a GET too (add-to-cart, wc-ajax), so any other name is refused.
-var shopReadNames = []string{"p", "page_id", "product", "slug", "search", "page", "per_page"}
-
-// readAddress is an address of this shop as a read may ask for it.
+// readAddress is an address of this shop in the form it is asked for and
+// compared in: its query is sent as it was given.
 func (h *shopHold) readAddress(path string) (string, error) {
 	base, err := url.Parse(h.Origin + "/")
 	if err != nil {
@@ -551,19 +558,15 @@ func (h *shopHold) readAddress(path string) (string, error) {
 	if err != nil || path == "" {
 		return "", cli.InputError("give one address of the shop, such as /product/mug/")
 	}
+	u.Scheme, u.Host = strings.ToLower(u.Scheme), strings.ToLower(u.Host)
+	u.Host = strings.TrimSuffix(u.Host, map[string]string{"https": ":443", "http": ":80"}[u.Scheme])
 	if u.User != nil || u.Scheme != base.Scheme || u.Host != base.Host {
 		return "", cli.InputError("this folder is for one shop, " + h.Origin + ": open another folder for another shop (deal shop open)")
 	}
-	q, err := url.ParseQuery(u.RawQuery)
-	if err != nil {
-		return "", cli.InputError("the address's query cannot be read")
+	if u.Path == "" {
+		u.Path = "/"
 	}
-	for _, name := range slices.Sorted(maps.Keys(q)) {
-		if !slices.Contains(shopReadNames, name) {
-			return "", cli.InputError(fmt.Sprintf("a read does not ask for %q: such an address can change the shop's cart. A read may carry %s", name, strings.Join(shopReadNames, ", ")))
-		}
-	}
-	u.RawQuery, u.Fragment, u.RawFragment = q.Encode(), "", ""
+	u.Fragment, u.RawFragment = "", ""
 	return u.String(), nil
 }
 
@@ -572,6 +575,18 @@ func (h *shopHold) readAddress(path string) (string, error) {
 // a test shop's cart and checkout only, whoever asks. The errors name no address
 // with its query, no cookie and no key.
 func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopAnswer, error) {
+	return h.send(ctx, kind, address, body, n, "")
+}
+
+// read asks for one page, found where found says. It carries no cookie and no
+// nonce of the held cart and takes none, so whatever the address does, it does
+// not do it to that cart (actionstate#4565). An empty answer that sends the
+// reader on in this shop is returned and not kept: its number is 0.
+func (h *shopHold) read(ctx context.Context, address, found string) (*shopAnswer, error) {
+	return h.send(ctx, shopTypePage, address, nil, 0, found)
+}
+
+func (h *shopHold) send(ctx context.Context, kind, address string, body any, n int, found string) (*shopAnswer, error) {
 	if body != nil && (!h.test() || address != h.Origin+wooAddItem && address != h.Origin+wooCheckout) {
 		return nil, shopFailed("this tool changes nothing at %s: nothing was sent", h.Origin)
 	}
@@ -590,8 +605,20 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 		method, payload = http.MethodPost, bytes.NewReader(raw)
 	}
 	shown, _, _ := strings.Cut(address, "?")
+	asked, page := shown, ""
+	if found != "" {
+		page = address
+	}
+	switch found {
+	case shopFoundOn:
+		shown = h.Origin
+		asked = shown + ", where the shop sent the reader on"
+	case shopFoundAsked:
+		shown = h.Origin
+		asked = shown + ", at the address the person gave"
+	}
 	failed := func(why string) error {
-		return shopFailed("%s %s: %s. Nothing of it was kept", method, shown, why)
+		return shopFailed("%s %s: %s. Nothing of it was kept", method, asked, why)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, address, payload)
 	if err != nil {
@@ -604,7 +631,7 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Nonce", h.Nonce)
 	}
-	if h.test() {
+	if h.test() && found == "" {
 		for _, name := range slices.Sorted(maps.Keys(h.Cookies)) {
 			req.AddCookie(&http.Cookie{Name: name, Value: h.Cookies[name]})
 		}
@@ -622,10 +649,15 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	defer func() { _ = resp.Body.Close() }()
 	got, err := io.ReadAll(io.LimitReader(resp.Body, maxWrappedObject+1))
 	seams.stop("answer received")
-	location := ""
+	location, next := "", ""
 	if u, lerr := resp.Location(); lerr == nil {
-		u.RawQuery, u.ForceQuery, u.Fragment, u.User = "", false, "", nil
-		location = u.String()
+		if found != "" {
+			next, _ = h.readAddress(u.String())
+			u.Path, u.RawPath = "", ""
+		}
+		if u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") { // another shop's address in no usual form is not shown
+			location = (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}).String()
+		}
 	}
 	switch {
 	case err != nil:
@@ -635,10 +667,13 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 	case !slices.Contains([]string{"", "identity"}, strings.ToLower(resp.Header.Get("Content-Encoding"))):
 		return nil, failed("the shop's answer is compressed, which this tool did not ask for")
 	}
-	if h.test() {
+	if h.test() && found == "" {
 		if err := h.keepSession(ctx, resp); err != nil {
 			return nil, err
 		}
+	}
+	if len(got) == 0 && next != "" && resp.StatusCode/100 == 3 {
+		return &shopAnswer{next: next}, nil
 	}
 	if len(got) == 0 {
 		why := fmt.Sprintf("the shop's answer is empty (HTTP %d)", resp.StatusCode)
@@ -648,11 +683,17 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 			why += " and sends the reader on to its cart"
 		default:
 			why += " and sends the reader on to another address"
+			if found != "" {
+				why += ", at " + location
+			}
 		}
 		return nil, failed(why)
 	}
-	a := &shopAnswer{N: n, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
-		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location}
+	a := &shopAnswer{N: n, Own: true, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
+		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location, Page: page, Found: found}
+	if resp.StatusCode/100 == 3 {
+		a.next = next
+	}
 	return a, h.keep(ctx, a)
 }
 

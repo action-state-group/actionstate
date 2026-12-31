@@ -22,6 +22,12 @@ import (
 func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
+	// A witness it could be sent to: with none, the report makes it itself.
+	endpoint, _ := countingWitness(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, strings.Repeat("ab", 32)
+	require.NoError(t, cli.SaveProfile(p, true))
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))
 	check := out["check_id"].(string)

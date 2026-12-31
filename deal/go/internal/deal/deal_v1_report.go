@@ -160,7 +160,13 @@ func v1JudgedSection(c *cobra.Command, bundle []byte) (map[string]interface{}, e
 }
 
 // runV1Report is `deal report` on an x-deal-v1 deal.
-func runV1Report(c *cobra.Command) (err error) {
+func runV1Report(c *cobra.Command) error {
+	return overOwnCheckpoint(c, writeV1Report)
+}
+
+// writeV1Report is runV1Report; mayCheckpoint is whether a book past its
+// checkpoint may still get one here (overOwnCheckpoint).
+func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	if err := v1ReportFlagRefusal(c); err != nil {
 		return err
 	}
@@ -255,6 +261,11 @@ func runV1Report(c *cobra.Command) (err error) {
 	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
+		if mayCheckpoint && notCheckpointed(err) {
+			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
+				return need
+			}
+		}
 		failed := v1ReportError(dealID, p, err)
 		if notCheckpointed(err) {
 			// The generic line for an input error ("something in the request
@@ -454,6 +465,11 @@ func runV1Report(c *cobra.Command) (err error) {
 	notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun)
 	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
 		sellerRowNotes(notes)
+	}
+	if row, note, err := s.settledRowNote(ctx, d, snap); err != nil {
+		return err
+	} else if note != "" {
+		notes[row] = append(notes[row], note)
 	}
 	if len(notes) > 0 {
 		result["row_notes"] = notes

@@ -23,6 +23,12 @@ func TestOnlyAReportThatWritesNoFileIsMarkedForARerun(t *testing.T) {
 	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))["check_id"].(string)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	// With a witness the report asks first; with nobody to send to it makes the
+	// checkpoint itself (actionstate#4560).
+	alone := v1Profile(t)
+	seen := alone
+	seen.Checkpoint.Endpoint = "https://witness.example"
+	require.NoError(t, cli.SaveProfile(seen, true))
 	report := func(args ...string) (map[string]any, error) {
 		_, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "report", "--deal", h.dealID}, args...)...)
 		require.Error(t, err)
@@ -47,6 +53,7 @@ func TestOnlyAReportThatWritesNoFileIsMarkedForARerun(t *testing.T) {
 		assert.Empty(t, got["available_actions"], flag)
 		assert.NoFileExists(t, filepath.Join(dir, flag[2:]))
 	}
+	require.NoError(t, cli.SaveProfile(alone, true))
 	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 	dealRun(t, "report", "--deal", h.dealID)
 }

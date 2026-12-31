@@ -1261,6 +1261,8 @@ type dealState struct {
 	// shopSaysTest is whether the shop signed that this deal's payment is a test; set when a card
 	// is drawn, display only.
 	shopSaysTest bool
+	// shopReads is readsNotGiven of the deal's steps, set when a card is drawn.
+	shopReads int
 	// sellerTerms are the conditions of the offer the seller signed (sellerTerms); set when a card
 	// is drawn, display only.
 	sellerTerms map[string]string

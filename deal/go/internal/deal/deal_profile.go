@@ -262,7 +262,7 @@ func agentItemName(e dealEvent, name string) bool {
 		e.AgentMove.Move == moveOptions && strings.HasPrefix(name, "option_")
 }
 
-// scanPastToldPlace is scanPastOwnRefundLink, except that the place in a
+// scanPastToldPlace is scanPastOwnLinks, except that the place in a
 // check's own terms may hold an address noted as given to the counterparty
 // (actionstate#4288). A check states that place in the clear with or without
 // the disclosure note, so the note alone does not refuse it. Only that member
@@ -270,12 +270,12 @@ func agentItemName(e dealEvent, name string) bool {
 // looked for in the place, and every value in the rest of the record.
 func scanPastToldPlace(payload []byte, events []sealedEvent, ev dealEvent) error {
 	if ev.Snapshot == nil || ev.Snapshot.Terms == nil {
-		return scanPastOwnRefundLink(payload, events, ev)
+		return scanPastOwnLinks(payload, events, ev)
 	}
 	place := ev.Snapshot.Terms.Place
 	told := toldPlaces(events, place)
 	if len(told) == 0 {
-		return scanPastOwnRefundLink(payload, events, ev)
+		return scanPastOwnLinks(payload, events, ev)
 	}
 	rest, err := withPlaceBlank(payload)
 	if err != nil {
@@ -313,7 +313,7 @@ func scanPastToldPlace(payload []byte, events []sealedEvent, ev dealEvent) error
 	if err := dealprofile.CheckText(alone, dealLocalValues(others, ev)); err != nil {
 		return err
 	}
-	return scanPastOwnRefundLink(rest, events, ev)
+	return scanPastOwnLinks(rest, events, ev)
 }
 
 // holdsWords reports whether text holds value in any letter case; a value of
@@ -394,12 +394,12 @@ func withPlaceBlank(payload []byte) ([]byte, error) {
 // caller names "item" is not a slot.
 var itemSlots = []string{"terms", "delivered", "asked"}
 
-// scanPastOwnRefundLink is scanLocalValues, except that a payment check
-// repeating the refund link the deal was opened on has that link's own origin
-// read past (actionstate#4369). Every other check, the schema's included,
+// scanPastOwnLinks is scanLocalValues, except that a check repeating a link
+// the deal was opened on has the shop's own origin in it read past
+// (withoutOwnLinkOrigins). Every other check, the schema's included,
 // reads the record as it is sealed.
-func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) error {
-	cut, changed, err := withoutOwnRefundOrigin(payload, events)
+func scanPastOwnLinks(payload []byte, events []sealedEvent, ev dealEvent) error {
+	cut, changed, err := withoutOwnLinkOrigins(payload, events, ev)
 	if err != nil {
 		return err
 	}
@@ -442,12 +442,14 @@ func ownOrigin(link, domain string) string {
 	return link[:len(origin)]
 }
 
-// withoutOwnRefundOrigin is a payment check's record as its local values are
-// read: terms.conditions.refund_policy_url, when it is the very link the
-// deal's opening terms state and it is on the shop's own origin (ownOrigin), is
-// the shop's published page, so that origin, and nothing else, is cut from that
-// one member. The rest of the address is still read.
-func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool, error) {
+// withoutOwnLinkOrigins is a check's record as its local values are read: a
+// condition that is one link, the very one the deal's opening terms state in
+// the same member and on the shop's own origin (ownOrigin), is the shop's
+// published page, so that origin, and nothing else, is cut from that one member
+// (actionstate#4369, #4560). The rest of the address is still read, and a link
+// that holds a private value reaching past the origin isn't cut at all. The
+// shop's refund sentences have a rule of their own (shopRefundTerms).
+func withoutOwnLinkOrigins(payload []byte, events []sealedEvent, ev dealEvent) ([]byte, bool, error) {
 	var record map[string]interface{}
 	dec := json.NewDecoder(bytes.NewReader(payload))
 	dec.UseNumber()
@@ -457,15 +459,35 @@ func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool,
 	body, _ := record["body"].(map[string]interface{})
 	terms, _ := body["terms"].(map[string]interface{})
 	conditions, _ := terms["conditions"].(map[string]interface{})
-	link, _ := conditions[refundPolicyCondition].(string)
-	if body["action"] != "pay" || link == "" || len(events) == 0 || events[0].Event.Open == nil || events[0].Event.Open.Terms.Conditions[refundPolicyCondition] != link {
+	if action := body["action"]; action != "pay" && action != "commit" || len(events) == 0 || events[0].Event.Open == nil {
 		return payload, false, nil
 	}
-	origin := ownOrigin(link, onlyDomain(events))
-	if origin == "" {
+	domain, changed := onlyDomain(events), false
+	var private []string
+	for name, value := range conditions {
+		link, _ := value.(string)
+		if name == refundTermsCondition || link == "" || events[0].Event.Open.Terms.Conditions[name] != link || strings.ContainsFunc(link, unicode.IsSpace) {
+			continue
+		}
+		origin := ownOrigin(link, domain)
+		if origin == "" {
+			continue
+		}
+		if private == nil {
+			private = dealLocalValues(events, ev)
+		}
+		whole, own := itemFold.String(link), itemFold.String(origin)
+		if slices.ContainsFunc(private, func(v string) bool {
+			v = itemFold.String(v)
+			return strings.Contains(whole, v) && !strings.Contains(own, v)
+		}) {
+			continue
+		}
+		conditions[name], changed = link[len(origin):], true
+	}
+	if !changed {
 		return payload, false, nil
 	}
-	conditions[refundPolicyCondition] = link[len(origin):]
 	raw, err := json.Marshal(record)
 	if err != nil {
 		return nil, false, err
@@ -1779,6 +1801,19 @@ func labelRefusal(id string) error {
 	return cli.InputError(`refusing to seal: the label of option "` + printableTerm(id) + `" in --shown-options holds text a record may not carry (text kept only on this device, a phone number or an email address). If the person saw the card's own labels, leave --shown-options out. If they saw yours, show the card again with labels without that text, take a new answer, and record that one`)
 }
 
+// refusedOwnLink is the condition of a check that the privacy scan refused
+// although it is a link to the shop's own page, or "".
+func refusedOwnLink(se *dealprofile.StageError, events []sealedEvent, ev dealEvent) string {
+	if se == nil || !strings.HasPrefix(se.Detail, "raw local-store") || ev.Snapshot == nil || ev.Snapshot.Terms == nil {
+		return ""
+	}
+	name := refusedCondition(se.Detail)
+	if name == refundTermsCondition || ownOrigin(ev.Snapshot.Terms.Conditions[name], onlyDomain(events)) == "" {
+		return ""
+	}
+	return name
+}
+
 // checkSealable refuses a new step whose record payload fails the profile's
 // record-level checks (dealprofile.Check: canonicalization, the privacy and
 // wording scans, the schema). Such a step is not sealed.
@@ -1794,6 +1829,13 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 	if !errors.As(err, &se) || se.Stage != dealprofile.StageSchema {
 		if id := refusedLabel(se); id != "" {
 			return labelRefusal(id)
+		}
+		if name := refusedOwnLink(se, events, ev); name != "" {
+			cause := "holds something kept only on this device"
+			if o := events[0].Event.Open; o == nil || o.Terms.Conditions[name] != ev.Snapshot.Terms.Conditions[name] {
+				cause = "is not the one in the offer"
+			}
+			return cli.InputError("refusing to seal: the link in terms.conditions." + printableTerm(name) + " " + cause + ". Leave that condition out of this check: the deal keeps the offer as it is")
 		}
 		return shopNumberRefusal(sealError(err), se, events)
 	}

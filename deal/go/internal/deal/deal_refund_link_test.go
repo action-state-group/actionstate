@@ -19,11 +19,19 @@ const shopRefundPage = "https://kettle.example/refunds"
 // paid under a check that repeats the link or leaves it out.
 func paidRefundDeal(t *testing.T, repeat bool) (dealID string, check map[string]any) {
 	t.Helper()
+	return paidLinkDeal(t, refundPolicyCondition, repeat)
+}
+
+// paidLinkDeal is paidRefundDeal with the page stated under member.
+func paidLinkDeal(t *testing.T, member string, repeat bool) (dealID string, check map[string]any) {
+	t.Helper()
 	usePluginVerify(t)
-	id := noLayerAgreedWith(t, func(o string) string { return withRefundURL(o, shopRefundPage) })
+	id := noLayerAgreedWith(t, func(o string) string {
+		return strings.Replace(withRefundURL(o, shopRefundPage), refundPolicyCondition, member, 1)
+	})
 	conditions := ""
 	if repeat {
-		conditions = fmt.Sprintf(`,"conditions":{"refund_policy_url":%q}`, shopRefundPage)
+		conditions = fmt.Sprintf(`,"conditions":{%q:%q}`, member, shopRefundPage)
 	}
 	check = dealRun(t, "check", "--deal", id, "--input", writeJSON(t,
 		`{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"`+conditions+`},"payment_ref":"`+v1LnHash+`"}`))
@@ -61,12 +69,19 @@ func addressShown(data string) int {
 // No copy, page or History shows the address anywhere it did not before the
 // check could repeat it, and what was refused stays refused.
 func TestRepeatingTheLinkShowsItNowhereNew(t *testing.T) {
+	for _, member := range []string{refundPolicyCondition, "returns_page"} {
+		t.Run(member, func(t *testing.T) { repeatingShowsNothingNew(t, member) })
+	}
+}
+
+func repeatingShowsNothingNew(t *testing.T, member string) {
+	t.Helper()
 	type shown struct {
 		refused bool
 		count   int
 	}
 	read := func(repeat bool) map[string]shown {
-		id, _ := paidRefundDeal(t, repeat)
+		id, _ := paidLinkDeal(t, member, repeat)
 		dir := t.TempDir()
 		got := map[string]shown{}
 		record := func(name string, args []string, files ...string) {
@@ -94,8 +109,9 @@ func TestRepeatingTheLinkShowsItNowhereNew(t *testing.T) {
 	without, with := read(false), read(true)
 	assert.Equal(t, without, with)
 	assert.True(t, with["audit"].refused, "the audit copy stays refused")
-	assert.False(t, with["counterparty"].refused)
-	assert.False(t, with["counterparty page"].refused)
+	// Another page's link stops the other side's copy, repeated or not.
+	assert.Equal(t, member != refundPolicyCondition, with["counterparty"].refused)
+	assert.Equal(t, member != refundPolicyCondition, with["counterparty page"].refused)
 	assert.False(t, with["history"].refused)
 }
 
@@ -110,7 +126,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 			Terms: dealTerms{Conditions: map[string]string{refundPolicyCondition: link}}}}}}
 	}
 	own := "https://Kettle.example:443/refunds?from=kettle.example"
-	cut, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, own), opened(own))
+	cut, changed, err := withoutOwnLinkOrigins(record("pay", refundPolicyCondition, own), opened(own), dealEvent{})
 	require.NoError(t, err)
 	require.True(t, changed)
 	assert.Equal(t, 1, strings.Count(strings.ToLower(string(cut)), "kettle.example"), "the rest of the link is read: %s", cut)
@@ -120,7 +136,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 		"port":      "https://kettle.example:8443/refunds",
 		"not https": "http://kettle.example/refunds",
 	} {
-		_, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, link), opened(link))
+		_, changed, err := withoutOwnLinkOrigins(record("pay", refundPolicyCondition, link), opened(link), dealEvent{})
 		require.NoError(t, err)
 		assert.False(t, changed, name)
 	}
@@ -133,7 +149,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 		"other member":             {record("pay", "pickup_note", shopRefundPage), opened(shopRefundPage)},
 		"not a payment":            {record("cancel", refundPolicyCondition, shopRefundPage), opened(shopRefundPage)},
 	} {
-		_, changed, err := withoutOwnRefundOrigin(c.payload, c.events)
+		_, changed, err := withoutOwnLinkOrigins(c.payload, c.events, dealEvent{})
 		require.NoError(t, err)
 		assert.False(t, changed, name)
 	}
@@ -145,11 +161,11 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 func TestAPayCheckNamingATestShopsRefundPagePasses(t *testing.T) {
 	for _, tc := range []struct {
 		stated, repeated string
-		passes           bool
+		refused          string // "" where it passes
 	}{
-		{storeA + "/refunds/", storeA + "/refunds/", true},
-		{storeA + "/refunds/", storeA + "/other/", false},
-		{storeA + ":8471/refunds/", storeA + ":8471/refunds/", false},
+		{storeA + "/refunds/", storeA + "/refunds/", ""},
+		{storeA + "/refunds/", storeA + "/other/", "the link in terms.conditions.refund_policy_url is not the one in the offer. Leave that condition out"},
+		{storeA + ":8471/refunds/", storeA + ":8471/refunds/", "text kept only on this device"},
 	} {
 		t.Run(tc.repeated, func(t *testing.T) {
 			newV1Side(t)
@@ -161,12 +177,12 @@ func TestAPayCheckNamingATestShopsRefundPagePasses(t *testing.T) {
 			pay := strings.Replace(shopPay, shopTerms, with(tc.repeated), 1)
 			require.Contains(t, pay, tc.repeated)
 			out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", writeJSON(t, pay))
-			if tc.passes {
+			if tc.refused == "" {
 				require.NoError(t, err, out)
 				assert.Contains(t, out, `"verdict":"pass"`)
 				return
 			}
-			require.ErrorContains(t, err, "text kept only on this device")
+			require.ErrorContains(t, err, tc.refused)
 		})
 	}
 }
@@ -218,7 +234,7 @@ func TestOnlyAShopsOwnRefundOriginIsReadPast(t *testing.T) {
 		events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Who: dealWho{Domain: tc.domain}, Terms: terms}}}}
 		for action, past := range map[string]bool{"pay": tc.past, "share_contact": false} {
 			payload := fmt.Sprintf(`{"body":{"action":%q,"terms":{"conditions":{"refund_policy_url":%q}}}}`, action, tc.link)
-			_, cut, err := withoutOwnRefundOrigin([]byte(payload), events)
+			_, cut, err := withoutOwnLinkOrigins([]byte(payload), events, dealEvent{})
 			require.NoError(t, err)
 			assert.Equal(t, past, cut, "%s at %s, %s", tc.link, tc.domain, action)
 		}

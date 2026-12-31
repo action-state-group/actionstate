@@ -1697,6 +1697,9 @@ func dealNoteCommand() *cobra.Command {
 		}
 		path, _ := c.Flags().GetString("input")
 		settlementKind, disputeKind := "", ""
+		if wrapped != nil && slices.Contains(shopTypes, wrapped.Type) {
+			return cli.InputError("--object-type " + wrapped.Type + " is for the answers deal shop keeps itself: name this object's type in your own words")
+		}
 		// The intent note's derived move, once it is checked against the deal.
 		var journeyMove *dealIntentMove
 		switch {
@@ -1795,9 +1798,9 @@ func dealNoteCommand() *cobra.Command {
 				if ev.Evidence.About == "" {
 					ev.Evidence.About = wrappedAbout(wrapped)
 				}
-				if shopAbout.MatchString(ev.Evidence.About) {
-					return cli.InputError("these words are how deal shop names an answer it kept itself: say in about what this object is, in your own words")
-				}
+			}
+			if ev.Evidence != nil && (shopAbout.MatchString(ev.Evidence.About) || strings.HasPrefix(ev.Evidence.Detail, shopReadHow) || strings.HasPrefix(ev.Evidence.Detail, shopKeptBy)) {
+				return cli.InputError("these words are how deal shop names an answer it kept itself: say in about and detail what this evidence is, in your own words")
 			}
 		case kind == "approval":
 			check, _ := c.Flags().GetString("check")
@@ -2970,6 +2973,7 @@ func dealCheckCommand() *cobra.Command {
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
 			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
+			cardState.shopReads = readsNotGiven(events)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
 				return err

@@ -557,8 +557,9 @@ class Node:
         return {"deal_id": deal_id, "digest": done["digest"], "rows": rows}
 
     def report(self, deal_id: str, out: str, wait: float = 0) -> dict:
-        """The deal's report as an Evidence Bundle written to ``out``. A report rests on a checkpoint:
-        with ``wait`` seconds it waits for the cadence tick that covers the deal."""
+        """The deal's report as an Evidence Bundle written to ``out``. A report rests on a checkpoint,
+        which it makes itself when the node has no witness and no host; otherwise, with ``wait`` seconds, it waits
+        for the cadence tick that covers the deal."""
         deadline = time.monotonic() + wait
         while True:
             ticked = self.tick()
