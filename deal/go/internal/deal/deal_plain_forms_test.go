@@ -3,6 +3,7 @@ package deal
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -52,8 +53,9 @@ func TestAPausedCheckShowsItsChoicesAndTheCommandThatAnswers(t *testing.T) {
 		"options":[{"id":"hold","label":"Hold"},{"id":"proceed","label":"Pay $9.54 anyway"}],"rules_now":{"say":"Newer rules are ready."}}`), run)
 	holds(t, got, "PAUSED FOR YOU", "Newer rules are ready.", "It stays current for 15 minutes. Deal d, check c.", "Hold:", "Pay $9.54 anyway:")
 	for _, choice := range []string{"hold", "proceed"} {
-		assert.Contains(t, wrapPlain(got), "\n    "+run+` note --deal d --kind approval --check c --choice `+choice+` --said "YOUR WORDS"`+"\n", "the command is left whole")
+		assert.Contains(t, wrapPlain(got), "\n    "+run+` note --deal d --kind approval --check c --shown-card card.txt --said "YOUR WORDS" --choice `+choice+"\n", "the command is left whole")
 	}
+	assert.Contains(t, wrapPlain(got), "\ncat > card.txt <<'END_c'\nPAUSED FOR YOU\nPay $9.54?\nEND_c\n", "the card is saved byte for byte")
 }
 
 func TestADeniedCheckSaysWhatToDoNext(t *testing.T) {
@@ -77,7 +79,7 @@ func TestAReportSaysWhatHappenedWhatIsShownAndWhatToRunNext(t *testing.T) {
 	v1 := plainReport([]byte(`{"asked":"lamp","deal_id":"d","confirmation":{"lines":["No confirmation email is recorded."]},
 		"countersign":{"finding":"not_countersigned"},"settled_note":"Not signed by you.","reader_notice":"Old readers refuse it.",
 		"report":{"settled":false,"rows":[{"id":"paid_as_agreed","status":"not_due","owed_by":"buyer","due":"2026-11-01T23:59:59Z","owed":{"amount_minor":6000,"currency":"USD"}}]}}`), run)
-	holds(t, v1, "You asked for: lamp", "paid as agreed: not due, buyer owes $60.00, due 2026-11-01", "Not settled yet.", "Not signed by you.",
+	holds(t, v1, "You asked for: lamp", "paid as agreed: not due. Agreed: buyer pays $60.00 by 2026-11-01", "Not settled yet.", "Not signed by you.",
 		"No confirmation email is recorded.", "Old readers refuse it.", "Not countersigned: no other party has signed this record.", "records on this computer")
 	assert.Less(t, len(strings.Split(wrapPlain(v1), "\n")), 25)
 }
@@ -96,7 +98,7 @@ func TestAWrittenReportKeepsItsWarningsOnce(t *testing.T) {
 func TestAnOffersPlainForm(t *testing.T) {
 	assert.Equal(t, "The offer is written to o.json. It has not been sent. Send it to the other side. With capsulectl they open it with `capsulectl deal receive FILE`.",
 		plainOffer([]byte(`{"offer":"d","file":"o.json"}`), run))
-	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own. Agree to it yourself with `capsulectl deal agree` once your admission decision and intent are sealed.",
+	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own. Once your admission decision and intent are sealed, agree to it yourself:\n    "+run+" agree d",
 		plainOffer([]byte(`{"offer":"d","file":"o.json","note":"this offer names no key"}`), run))
 }
 
@@ -114,7 +116,30 @@ func TestInitsPlainFormSaysWhereTheStoreIsAndWhatIsNext(t *testing.T) {
 	holds(t, with, "Your deal profile deal is set up.", "Its records are kept in /s/db", "Sellers can tell.", "Note: g", "a -> b", "Keys are copied.",
 		"The witness sees: hashes only", "Next: set up a schedule", "--wait-up-to 5m")
 	without := plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","witness":"not_configured"}`), run)
-	holds(t, without, "Next: your agent starts a deal with `"+run+" offer`.")
+	holds(t, without, "Next: ask your agent to start a deal.")
+}
+
+// A warning or note is shown though no line of the forms names it.
+func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
+	result := `"asked":"a lamp please","deal_id":"d","asked_by":"seller","demo":true,
+		"paid_account_notes":["Paid to a different account than agreed."],"admitted_note":"Paid without a passing check.",
+		"rules_approval_note":"Your approval is recorded in chat only.","terms_pack_note":"Disputes close in two days.",
+		"row_notes":["This row was not recomputed here."],"scope":"Only what this agent did itself.",
+		"grade":{"countersign":{"text":"Signature not checked: no directory configured."}},
+		"report":{"rows":[{"id":"paid_as_agreed","status":"agreed","value":"met","ruling":{"note":"Adjudicator and seller share an operator."}}]}`
+	for name, form := range map[string]string{
+		"summary": plainReport([]byte("{"+result+"}"), run),
+		"written": plainReport([]byte("{"+result+`,"file":"r.html"}`), run),
+	} {
+		t.Run(name, func(t *testing.T) {
+			holds(t, form, "Paid to a different account than agreed.", "Paid without a passing check.", "Your approval is recorded in chat only.",
+				"Disputes close in two days.", "This row was not recomputed here.", "Only what this agent did itself.",
+				"Signature not checked: no directory configured.", "share an operator.")
+		})
+	}
+	holds(t, plainReport([]byte("{"+result+"}"), run), "The seller asked for: a lamp please", "This is a demo.", "paid as agreed: agreed, met")
+	holds(t, plainCheck([]byte(`{"verdict":"pass","deal_id":"d","check_id":"c","remote":"unavailable"}`), run), "The remote check did not answer.")
+	holds(t, plainReport([]byte(`{"email":{"eml":"report.eml"}}`), run), "Your report is written: report.eml.")
 }
 
 // Over real results: what the JSON warns of, refuses for or offers next is on
@@ -145,14 +170,32 @@ func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
 	require.NotEmpty(t, options)
 	for _, o := range options {
 		o := o.(map[string]any)
-		holds(t, screen, o["label"].(string)+":", "--check "+paused["check_id"].(string)+" --choice "+o["id"].(string))
+		holds(t, screen, o["label"].(string)+":", "--check "+paused["check_id"].(string)+" --shown-card card.txt", "--choice "+o["id"].(string))
 	}
 	report := dealRun(t, "report", "--deal", id)
 	summary := plainReport(bytesOf(report), run)
 	require.NotEmpty(t, textsOf(report["anomalies"]))
 	holds(t, summary, textsOf(report["anomalies"])...)
 	holds(t, summary, report["asked"].(string), report["countersign"].(map[string]any)["text"].(string))
-	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", paused["check_id"].(string), "--choice", "hold", "--said", "no, hold it")
+	typed := stickerDeal(t, "card", true)
+	asked := dealRun(t, "check", "--deal", typed, "--input", writeJSON(t, payCheck("card", 954, 954)))
+	require.Equal(t, "pause", asked["verdict"])
+	// What the form is given: cli.PlainForm indents a text's own new lines.
+	indented := maps.Clone(asked)
+	for _, key := range []string{"say", "card"} {
+		if text, ok := asked[key].(string); ok {
+			indented[key] = strings.ReplaceAll(text, "\n", "\n    ")
+		}
+	}
+	printed := wrapPlain(plainCheck(bytesOf(indented), run))
+	end := "END_" + asked["check_id"].(string)
+	_, saved, ok := strings.Cut(printed, "cat > card.txt <<'"+end+"'\n")
+	require.True(t, ok, printed)
+	saved, _, ok = strings.Cut(saved, "\n"+end+"\n")
+	require.True(t, ok, printed)
+	card := filepath.Join(t.TempDir(), "card.txt")
+	require.NoError(t, os.WriteFile(card, []byte(saved+"\n"), 0o600))
+	dealRun(t, "note", "--deal", typed, "--kind", "approval", "--check", asked["check_id"].(string), "--choice", "hold", "--said", "no, hold it", "--shown-card", card)
 
 	h := agreedBoth(t, oneForum)
 	h.buyer.act(t)

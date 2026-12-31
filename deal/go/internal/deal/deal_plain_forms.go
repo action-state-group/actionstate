@@ -50,10 +50,22 @@ const plainWidth = 60
 // type is left whole.
 func wrapPlain(text string) string {
 	lines := strings.Split(text, "\n")
+	until := ""
 	for i, line := range lines {
+		// A card being saved to a file stays byte for byte.
+		if until != "" {
+			if line == until {
+				until = ""
+			}
+			continue
+		}
+		if _, end, ok := strings.Cut(line, "cat > card.txt <<'"); ok {
+			until = strings.TrimSuffix(end, "'")
+			continue
+		}
 		rest := strings.TrimLeft(line, " ")
 		indent := line[:len(line)-len(rest)]
-		if strings.HasPrefix(rest, "capsulectl ") {
+		if strings.HasPrefix(rest, "capsulectl ") || utf8.RuneCountInString(line) <= plainWidth {
 			continue
 		}
 		var out []string
@@ -109,16 +121,16 @@ func plainInit(result []byte, run string) string {
 	if profile == "" || say == "" {
 		return ""
 	}
-	next := "Next: your agent starts a deal with `" + run + " offer`."
+	next := "Next: ask your agent to start a deal."
 	if f.text("witness") == "scheduled" {
-		next = "Next: set up a schedule on this computer that runs `capsulectl --profile " + profile +
-			" cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness."
+		next = "Next: set up a schedule on this computer that runs this every 5 minutes. It gets your records a time from the witness.\n" +
+			"    capsulectl --profile " + profile + " cll checkpoint cadence --wait-up-to 5m"
 	}
 	var kept []string
 	_ = json.Unmarshal(f["kept_keys"], &kept)
 	return plainLines("Your deal profile "+profile+" is set up.", prefixed("Its records are kept in ", f.text("store")),
 		say, prefixed("Note: ", inPlainWords(f.text("guarantee"))), strings.Join(kept, "\n"), f.text("kept_keys_note"),
-		prefixed("The witness sees: ", f.text("witness_sees")), next)
+		f.text("seller_keys"), prefixed("The witness sees: ", f.text("witness_sees")), next)
 }
 
 // inPlainWords says the seal's limit, init's and a report's, without its
@@ -130,21 +142,6 @@ func inPlainWords(text string) string {
 		"tamper-evident against ourselves and the agent, not non-repudiation.",
 		"these records show whether anyone changed them later. They do not prove to someone else that you made them.",
 	).Replace(text)
-}
-
-// A passing check and a report carry far more than their sentences say
-// (nested limits, and more as fields are added), so whatever the sentences do
-// not say is listed after them: every field, nothing picked.
-func withListing(f plainFields, said []string, known ...string) string {
-	extra := slices.ContainsFunc(slices.Collect(maps.Keys(f)), func(k string) bool {
-		return !slices.Contains(known, k)
-	})
-	if extra {
-		var b strings.Builder
-		listFields(&b, "", f)
-		said = append(said, "", "Everything the result says:", strings.TrimRight(b.String(), "\n"))
-	}
-	return strings.Join(said, "\n")
 }
 
 // listFields writes every field as indented "name: value" lines.
@@ -220,6 +217,9 @@ func plainCheck(result []byte, run string) string {
 	said = append(said, texts(f["differences"], "text", card)...)
 	said = append(said, named("Your agent chose this, not you", f["picked_by_agent"])...)
 	said = append(said, named("No record that you named", f["picked_unattributed"])...)
+	if f.text("remote") == "unavailable" {
+		said = append(said, "The remote check did not answer. Only the checks on this computer ran.")
+	}
 	var unverified []string
 	if json.Unmarshal(f["unverified"], &unverified) == nil && len(unverified) > 0 {
 		said = append(said, "Not compared: "+strings.Join(unverified, "; "))
@@ -238,23 +238,71 @@ func plainCheck(result []byte, run string) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
+	said = append(said, otherSentences(f, said, "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
 	said = append(said, valid+"Deal "+deal+", check "+check+".")
 	switch verdict {
 	case "pause":
-		said = append(said, "Nothing happens until you answer. Record your answer with your own words:")
-		var options []struct{ ID, Label string }
-		_ = json.Unmarshal(f["options"], &options)
-		for _, o := range options {
-			said = append(said, "  "+o.Label+":", "    "+run+" note --deal "+deal+" --kind approval --check "+check+" --choice "+o.ID+` --said "YOUR WORDS"`)
-		}
-		if len(options) == 0 {
-			said = append(said, "  "+run+" note --deal "+deal+" --kind approval --check "+check+` --choice YOUR_CHOICE --said "YOUR WORDS"`)
-		}
-		said = append(said, "If the check is older than that, run the check again.")
+		said = append(said, answering(f, card, run, deal, check)...)
 	case "deny":
 		said = append(said, "Next: do not do this. If your rule is wrong, change your rules and run the check again.")
 	}
 	return plainLines(append(said, restLine)...)
+}
+
+// answering is how a person records an answer to a paused check. The answer is
+// bound to the card it was given on, so the card is saved first, between lines
+// no other party's text can write: they carry the check's own id.
+func answering(f plainFields, card, run, deal, check string) []string {
+	end := "END_" + check
+	// cli.PlainForm indents a text's own new lines.
+	said := []string{"Nothing happens until you answer. First save the card you are answering:",
+		"cat > card.txt <<'" + end + "'", strings.ReplaceAll(card, "\n    ", "\n"), end,
+		"Then record your answer with your own words:"}
+	command := run + " note --deal " + deal + " --kind approval --check " + check + " --shown-card card.txt --said \"YOUR WORDS\" --choice "
+	var options []struct{ ID, Label string }
+	_ = json.Unmarshal(f["options"], &options)
+	for _, o := range options {
+		said = append(said, "  "+o.Label+":", "    "+command+o.ID)
+	}
+	if len(options) == 0 {
+		said = append(said, "    "+command+"YOUR_CHOICE")
+	}
+	return append(said, "If the check is older than that, run the check again.")
+}
+
+// otherSentences is every sentence of the result that said does not hold yet,
+// outside the fields skipped: a warning or note added to a result is shown
+// without being named here. A sentence is four words or more.
+func otherSentences(f plainFields, said []string, skip ...string) []string {
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	held := flat(strings.Join(said, " "))
+	var out []string
+	var walk func(v json.RawMessage)
+	walk = func(v json.RawMessage) {
+		var text string
+		var items []json.RawMessage
+		switch {
+		case len(v) > 0 && v[0] == '{':
+			fields := fieldsOf(v)
+			for _, k := range slices.Sorted(maps.Keys(fields)) {
+				if !slices.Contains(skip, k) {
+					walk(fields[k])
+				}
+			}
+		case json.Unmarshal(v, &items) == nil:
+			for _, item := range items {
+				walk(item)
+			}
+		case json.Unmarshal(v, &text) == nil && len(strings.Fields(text)) >= 4:
+			if line := flat(text); !strings.Contains(held, line) {
+				held += " " + line
+				out = append(out, inPlainWords(line))
+			}
+		}
+	}
+	b, _ := json.Marshal(f)
+	walk(b)
+	return out
 }
 
 // texts is the key member of each item of a list, less what said holds.
@@ -301,6 +349,9 @@ func plainReport(result []byte, run string) string {
 		}
 	}
 	share := f.object("share")
+	if file == "" {
+		file = f.object("email").text("eml")
+	}
 	audience := f.text("audience")
 	if audience == "" {
 		audience = share.text("audience")
@@ -331,17 +382,21 @@ func plainReport(result []byte, run string) string {
 		said = []string{"A copy for " + name + " is written: " + file + ". It has not been sent. Look at it, then send it yourself."}
 	}
 	if file != "" {
-		// The older readers' notice is already on the screen, from stderr.
 		// "View details" is a button's label, not words for a terminal.
 		said = append(said, strings.ReplaceAll(f.text("say"), "\nView details", ""), share.text("item_name_notice"))
-		said = append(said, texts(f["anomalies"], "text", "")...)
-		said = append(said, listed("Held orders", f["held_orders"]))
 		if tracking := share["tracking_numbers_included"]; string(tracking) == "true" {
 			said = append(said, "This copy includes tracking numbers.")
 		}
+		said = append(said, listed("Held orders", f["held_orders"]))
+		// The older readers' notice is already on the screen, from stderr.
+		said = append(said, otherSentences(f, said, append(reportSkipped, "say", "share", "reader_notice", "held_orders")...)...)
 	}
 	return plainLines(append(said, restLine)...)
 }
+
+// reportSkipped are the report's fields a summary does not read sentences from:
+// names and paths, labels, and what may be added to a receipt later.
+var reportSkipped = []string{"trail", "instructions", "produced_by", "asked", "file", "html", "bundle", "attach", "email", "journey", "may_change", "pack"}
 
 // reportSummary is what a report without a file says: what happened, what is
 // shown and what is not, and what to run next. It is nil for a result that is
@@ -354,7 +409,14 @@ func reportSummary(f plainFields, run string) []string {
 		}
 		return nil
 	}
-	said := []string{"You asked for: " + asked}
+	by := "You asked for: "
+	if who := f.text("asked_by"); who != "" && who != "buyer" {
+		by = "The " + who + " asked for: "
+	}
+	said := []string{by + asked}
+	if string(f["demo"]) == "true" {
+		said = append(said, "This is a demo.")
+	}
 	said = append(said, texts(f["did"], "text", "")...)
 	for _, problem := range texts(f["anomalies"], "text", "") {
 		said = append(said, "Problem: "+problem)
@@ -364,15 +426,18 @@ func reportSummary(f plainFields, run string) []string {
 	_ = json.Unmarshal(report["rows"], &rows)
 	for _, row := range rows {
 		line := strings.ReplaceAll(row.text("id"), "_", " ") + ": " + strings.ReplaceAll(row.text("status"), "_", " ")
+		if value := row.text("value"); value != "" {
+			line += ", " + strings.ReplaceAll(value, "_", " ")
+		}
 		owed := row.object("owed")
 		var minor int64
 		if json.Unmarshal(owed["amount_minor"], &minor) == nil && owed.text("currency") != "" {
-			line += ", " + row.text("owed_by") + " owes " + formatMoney(minor, owed.text("currency"))
+			line += ". Agreed: " + row.text("owed_by") + " pays " + formatMoney(minor, owed.text("currency"))
 		}
 		if due, err := time.Parse(time.RFC3339, row.text("due")); err == nil {
-			line += ", due " + due.UTC().Format("2006-01-02")
+			line += " by " + due.UTC().Format("2006-01-02")
 		}
-		said = append(said, line, listed("Ruling", row["ruling"]), listed("Later disputes and statements", row.object("late")["disputes"]), listed("Later statements", row.object("late")["statements"]))
+		said = append(said, line, listed("Ruling", row["ruling"]), listed("Later disputes", row.object("late")["disputes"]), listed("Later statements", row.object("late")["statements"]))
 	}
 	switch string(report["settled"]) {
 	case "true":
@@ -380,29 +445,16 @@ func reportSummary(f plainFields, run string) []string {
 	case "false":
 		said = append(said, "Not settled yet.")
 	}
-	said = append(said, f.text("settled_note"), f.text("say"), f.text("reader_notice"))
-	var confirmation []string
-	_ = json.Unmarshal(f.object("confirmation")["lines"], &confirmation)
-	said = append(said, confirmation...)
 	said = append(said, listed("Held orders", f["held_orders"]), listed("Open cancel-by and due dates", f["deadlines"]), listed("Cancellations", f["cancellations"]))
-	said = append(said, inPlainWords(f.object("assurance").text("text")))
-	countersign := f.object("countersign")
-	switch {
-	case countersign.text("text") != "":
-		said = append(said, countersign.text("text"))
-	case countersign.text("finding") == "not_countersigned":
+	if f.object("countersign").text("finding") == "not_countersigned" && f.object("countersign").text("text") == "" {
 		said = append(said, "Not countersigned: no other party has signed this record.")
-	default:
-		said = append(said, listed("Countersignature", f["countersign"]))
 	}
-	said = append(said, listed("Countersignature not checked", countersign["unchecked_reason"]))
-	said = append(said, f.object("lifecycle").object("open").text("text"))
-	said = append(said, "This is read from the records on this computer.",
+	said = append(said, otherSentences(f, said, append(reportSkipped, "anomalies", "did", "held_orders", "deadlines", "cancellations", "ruling", "late")...)...)
+	return append(said, "This is read from the records on this computer.",
 		"Next: write the page to read it:", "    "+run+" report --deal "+deal+" --html report.html")
-	return said
 }
 
-func plainOffer(result []byte, _ string) string {
+func plainOffer(result []byte, run string) string {
 	f := fieldsOf(result)
 	file := f.text("file")
 	if f.text("offer") == "" || file == "" {
@@ -411,7 +463,7 @@ func plainOffer(result []byte, _ string) string {
 	// A note is set only for an offer that names no key.
 	if f.text("note") != "" {
 		return "The offer is written to " + file + ". It stays with you: the other side keeps no signed records of its own. " +
-			"Agree to it yourself with `capsulectl deal agree` once your admission decision and intent are sealed."
+			"Once your admission decision and intent are sealed, agree to it yourself:\n    capsulectl" + strings.TrimPrefix(run, "capsulectl") + " agree " + f.text("offer")
 	}
 	return "The offer is written to " + file + ". It has not been sent. Send it to the other side. With capsulectl they open it with `capsulectl deal receive FILE`."
 }
