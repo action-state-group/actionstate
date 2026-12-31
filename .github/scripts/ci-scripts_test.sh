@@ -359,7 +359,7 @@ cp "$wc/terms.json" "$wc/repo/terms.json" && wc_git add . && wc_git commit -qm c
 wc_case "pre-push word check: a list file inside the repository is refused" 1 'outside the repository' \
   LEAK_LINT_TERMS_FILE="$wc/repo/terms.json"
 rm -rf "$wc"
-check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: base=$(git merge-base HEAD origin/main); st=0; python3 scripts/antislop.py check --base "$base" || st=1; bash scripts/check-moved-paths.sh || st=1; bash scripts/check-module-paths.sh || st=1; exit $st' judge/go/x.go
+check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: st=0; base=$(git merge-base HEAD origin/main) || st=1; python3 scripts/antislop.py check --base "$base" || st=1; bash scripts/check-moved-paths.sh || st=1; bash scripts/check-module-paths.sh || st=1; exit $st' judge/go/x.go
 check_plan "pre-push: a deal package file runs port parity (actionstate#4505)" 'port parity: cd test/interop && go test -count=1 ./port-parity' deal/go/dealprofile/xdealv1/check.go
 check_plan "pre-push: the parity table runs port parity (actionstate#4505)" 'port parity: ' docs/PORT-PARITY.tsv
 # Its own files changed, so it runs ahead of the other first-group steps (actionstate#4505).
@@ -1603,9 +1603,22 @@ else
   printf 'FAIL queued: an added test moved a slow one: %s / %s\n' "$(dealt b1)" "$(dealt b2)"
   fails=$((fails + 1))
 fi
+# The ordinary tests start after the slots the listed ones took, so one listed test leaves no shard empty.
+printf 'TestA1\n' > "$qmod/rec-slow.txt"
+slow_run d 1
+slow_run d 2
+if grep -qx 'a TestA1' "$qmod/rec-slowd1" && grep -qx 'a TestA3' "$qmod/rec-slowd2"; then
+  printf 'ok   queued: the other tests are dealt from the slot after the slow ones\n'
+else
+  printf 'FAIL queued: one slow test, shards ran:\n%s\n---\n%s\n' "$(cat "$qmod/rec-slowd1")" "$(cat "$qmod/rec-slowd2")"
+  fails=$((fails + 1))
+fi
 chmod 000 "$qmod/rec-slow.txt"
-queued_run "queued: an unreadable slow list fails the pass" 1 "$qmod/rec-slowc" CAPSULE_TEST_JOBS=2 \
-  CAPSULE_TEST_SHARD=1/2 CAPSULE_TEST_SLOW="$qmod/rec-slow.txt" && printf 'ok   queued: an unreadable slow list fails the pass\n'
+# Root reads it whatever its mode.
+if [[ ! -r "$qmod/rec-slow.txt" ]]; then
+  queued_run "queued: an unreadable slow list fails the pass" 1 "$qmod/rec-slowc" CAPSULE_TEST_JOBS=2 \
+    CAPSULE_TEST_SHARD=1/2 CAPSULE_TEST_SLOW="$qmod/rec-slow.txt" && printf 'ok   queued: an unreadable slow list fails the pass\n'
+fi
 chmod 644 "$qmod/rec-slow.txt"
 before=$(cd "$qmod" && find . -path ./rec\* -prune -o -print | sort)
 queued_run "queued: a lone command package" 0 "$qmod/rec5" CAPSULE_TEST_JOBS=1 CAPSULE_TEST_PKGS=./cmdx || true

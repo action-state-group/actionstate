@@ -454,7 +454,7 @@ fi
 # merge base: against a main that has moved, main's own findings would show as new. Its first run builds the linter.
 # The job's two path checks (about a second) run in the same step.
 if touches '\.go$|(^|/)go\.(mod|sum)$|^scripts/antislop(\.py|-baseline\.json)$|^\.(golangci-antislop|custom-gcl)\.yml$'; then
-  step "antislop" "base=\$(git merge-base HEAD origin/main); st=0; python3 scripts/antislop.py check --base \"\$base\" || st=1; bash scripts/check-moved-paths.sh || st=1; bash scripts/check-module-paths.sh || st=1; exit \$st"
+  step "antislop" "st=0; base=\$(git merge-base HEAD origin/main) || st=1; python3 scripts/antislop.py check --base \"\$base\" || st=1; bash scripts/check-moved-paths.sh || st=1; bash scripts/check-module-paths.sh || st=1; exit \$st"
 fi
 touches '^changelog\.d/' && step "changelog fragments" "python3 .github/changelog_fragments.py check"
 
@@ -490,12 +490,15 @@ fast() {
 fast_own=() fast_other=() slow_own=() slow_other=()
 for ((i = 0; i < ${#names[@]}; i++)); do
   own=$(area "${names[i]}")
-  group=slow
-  if fast "${names[i]}"; then group=fast; fi
-  if [[ -n "$own" ]] && touches "$own"; then group+=_own; else group+=_other; fi
-  declare -n into=$group
-  into+=("$i")
-  unset -n into
+  first=0 mine=0
+  if fast "${names[i]}"; then first=1; fi
+  if [[ -n "$own" ]] && touches "$own"; then mine=1; fi
+  case $first$mine in
+    11) fast_own+=("$i") ;;
+    10) fast_other+=("$i") ;;
+    01) slow_own+=("$i") ;;
+    00) slow_other+=("$i") ;;
+  esac
 done
 nfast=$((${#fast_own[@]} + ${#fast_other[@]}))
 ordered_names=() ordered_cmds=()

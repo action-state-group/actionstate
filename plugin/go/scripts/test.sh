@@ -91,7 +91,7 @@ if ((shard_count > 1)); then
       END { if (got < 0) exit 1
             for (j = 1; j <= k; j++) if (listed[j] in here) { r = d++ % (2 * n); to[listed[j]] = (r < n ? r : 2 * n - 1 - r) }
             for (t = 1; t <= NR; t++)
-              if ((name[t] in to ? to[name[t]] : m++ % n) == i - 1) print name[t] }')
+              if ((name[t] in to ? to[name[t]] : (d + m++) % n) == i - 1) print name[t] }')
   if [[ -z "$names" ]]; then
     printf 'Shard %s has no tests.\n' "$shard" >&2
     exit 1
