@@ -540,6 +540,11 @@ func TestShopAnswerWordsReserved(t *testing.T) {
 		assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, string(about)),
 			"--object", writeJSON(t, `{"order_id":739142}`), "--object-type", kind, "--octets", wrappedAsTransmitted), why)
 	}
+	for _, kind := range shopTypes {
+		for _, object := range [][]string{{"--object", writeJSON(t, `{}`)}, {"--object-digest", strings.Repeat("ab", 32)}} {
+			assert.Contains(t, v1Err(t, append([]string{"note", "--deal", dealID, "--kind", "evidence", "--object-type", kind, "--octets", wrappedAsTransmitted}, object...)...), "for the answers deal shop keeps itself")
+		}
+	}
 }
 
 // Of a held web page the share gate reads what a person sees or a form or a

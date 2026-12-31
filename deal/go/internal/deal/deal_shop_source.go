@@ -47,13 +47,26 @@ const (
 // of them, so an object of one is an answer and no paper someone sent.
 var shopTypes = []string{shopTypePage, shopTypeCart, shopTypeOrder, shopTypePageTool}
 
-const shopReadHow = "read without the cart's cookies, "
+const (
+	shopReadHow = "read without the cart's cookies, "
+	shopKeptBy  = "kept by deal shop, "
+)
+
+// shopKeptDetail is whether a step's detail, which its record commits to, is
+// one deal shop alone writes. An answer sealed before there was one is read as
+// any other filed object: a hit there only asks a question.
+func shopKeptDetail(detail string) bool {
+	return strings.HasPrefix(detail, shopReadHow) || strings.HasPrefix(detail, shopKeptBy)
+}
 
 // source is how a page was read and where its address was found, the detail of
 // the answer's step: the sealed record commits to it, with the answer's number
 // and the type its links are read by. The digest is of the full address, whose query stands nowhere in the record.
 func (a *shopAnswer) source() string {
-	if a.Found == "" { // no page read, or kept before this was recorded
+	switch {
+	case a.Found == "" && a.Own:
+		return fmt.Sprintf("%sanswer %d", shopKeptBy, a.N)
+	case a.Found == "": // kept before this was recorded
 		return ""
 	}
 	return fmt.Sprintf("%s%s, sha256:%s, answer %d as %s", shopReadHow, a.Found, digestBytesHex([]byte(a.Page)), a.N, cli.FirstNonEmpty(a.media(), "no type"))
@@ -410,7 +423,7 @@ func paperHolds(e dealEvent, address string) bool {
 	}
 	f := e.Evidence
 	return f != nil && (f.Email != nil && slices.ContainsFunc(mailTexts(f.Email.Raw), in) ||
-		f.Wrapped != nil && !(shopAbout.MatchString(f.About) && slices.Contains(shopTypes, f.Wrapped.Type)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
+		f.Wrapped != nil && !(shopKeptDetail(f.Detail) && slices.Contains(shopTypes, f.Wrapped.Type)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
 }
 
 // looseAddress is one form for the ways to write an address that ask a shop

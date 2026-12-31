@@ -410,7 +410,7 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		"altered page address": {func(a *shopAnswer) { a.Page = storeA + "/account/" }, "/account/see?article=42"},
 		"called a cart":        {func(a *shopAnswer) { a.Type = shopTypeCart }, itemPage},
 		"altered type":         {func(a *shopAnswer) { a.ContentType = "text/html" }, "/hidden"},
-		"source taken off":     {func(a *shopAnswer) { a.Found, a.Page = "", "" }, itemPage},
+		"source taken off":     {func(a *shopAnswer) { a.Found, a.Page, a.Own = "", "", false }, itemPage},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newLinkShop(t)
@@ -440,12 +440,13 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		mailed := dealEvent{Kind: "evidence", Message: &dealMessage{From: "counterparty", Text: "hello"},
 			Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte(plainMail + storeA + cancelLink)}}}
 		assert.True(t, paperHolds(mailed, storeA+cancelLink))
-		held := func(kind string) dealEvent {
-			return dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "answer 1: GET " + storeA + "/, HTTP 200, received 2026-12-31T09:00:00Z",
+		held := func(kind, detail string) dealEvent {
+			return dealEvent{Kind: "evidence", Evidence: &dealEvidence{Detail: detail, About: "answer 1: GET " + storeA + "/, HTTP 200, received 2026-12-31T09:00:00Z",
 				Wrapped: &dealWrapped{Type: kind, Object: []byte(storeA + cancelLink)}}}
 		}
-		assert.True(t, paperHolds(held("shop.invoice"), storeA+cancelLink))
-		assert.False(t, paperHolds(held(shopTypeCart), storeA+cancelLink))
+		assert.True(t, paperHolds(held("shop.invoice", shopKeptBy+"answer 1"), storeA+cancelLink))
+		assert.True(t, paperHolds(held(shopTypeCart, ""), storeA+cancelLink), "an object an earlier version let in by hand")
+		assert.False(t, paperHolds(held(shopTypeCart, shopKeptBy+"answer 1"), storeA+cancelLink))
 	})
 	t.Run("words in another step", func(t *testing.T) {
 		h := &shopHold{shopState: shopState{Origin: storeA}}
@@ -484,7 +485,7 @@ func TestTheSourceIsSettledOnce(t *testing.T) {
 		require.NoError(t, err)
 		a, err := h.readAnswer(2)
 		require.NoError(t, err)
-		a.Found, a.Page = "", ""
+		a.Found, a.Page, a.Own = "", "", false
 		require.NoError(t, h.keep(testContext(t), a))
 		old = a.about()
 	})

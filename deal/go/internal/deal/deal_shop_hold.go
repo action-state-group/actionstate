@@ -127,6 +127,8 @@ type shopAnswer struct {
 	SHA256      string    `json:"sha256"`
 	Tool        string    `json:"tool,omitempty"`
 	Page        string    `json:"page,omitempty"`
+	// Own says that the deal names the answer as deal shop's in its detail.
+	Own bool `json:"own,omitempty"`
 	// Found is where a page read's address was found (deal_shop_source.go).
 	Found string `json:"found,omitempty"`
 	body  []byte
@@ -687,7 +689,7 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 		}
 		return nil, failed(why)
 	}
-	a := &shopAnswer{N: n, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
+	a := &shopAnswer{N: n, Own: true, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
 		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location, Page: page, Found: found}
 	if resp.StatusCode/100 == 3 {
 		a.next = next
