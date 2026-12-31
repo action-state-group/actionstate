@@ -1,0 +1,1 @@
+- Some rarely used `deal` flags now say on stderr that a later release removes them, and what to use instead; they still work (#4508).

@@ -20,7 +20,7 @@ var DealMetadata = cli.PluginMetadata{Name: Name, Vendor: Vendor, Subcommands: [
 
 // DealCommands are capsulectl-deal's own commands: `capsulectl deal ...`.
 func DealCommands() []*cobra.Command {
-	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands())))).Commands()
+	return announceRemovals(quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands()))))).Commands()
 }
 
 // quoteCommandsInUsage writes a command a flag's help quotes in backticks with
@@ -42,7 +42,7 @@ func quoteCommandsInUsage(c *cobra.Command) *cobra.Command {
 // DealGroup is the deal commands under one `deal` command, as the core tree
 // holds a plugin's: what tests run `deal ...` against.
 func DealGroup() *cobra.Command {
-	return quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands()))))
+	return announceRemovals(quoteCommandsInUsage(setHelpGroups(withCheckAdapter(withSample(dealCommands())))))
 }
 
 // dealCommands' own request, respond and compose: a deal profile's copies.
