@@ -499,7 +499,7 @@ for u in Darwin/arm64:mac-arm64 Darwin/x86_64:mac-x64; do
   for v in 154.0.1.1 155.0.8059.39; do
     d="$fc/cache/chrome/$v-$plat/chrome-$plat/Google Chrome for Testing.app/Contents/MacOS"
     mkdir -p "$d"
-    printf '#!/bin/sh\n' > "$d/Google Chrome for Testing"
+    printf '#!/bin/sh\necho "Google Chrome for Testing %s "\n' "$v" > "$d/Google Chrome for Testing"
     chmod +x "$d/Google Chrome for Testing"
   done
 done
@@ -511,10 +511,38 @@ mkdir -p "$d"
 : > "$d/Google Chrome for Testing"
 find_chrome() { env -u CAPSULECTL_CHROME PATH="$fc/bin:$PATH" EB_CI_CACHE="$fc/cache" "$@" bash "$here/../../scripts/find-chrome.sh" 2> "$fc/err"; }
 got=$(find_chrome FAKE_ARCH=arm64)
+chmod +x "$d/Google Chrome for Testing"
+gote=$(find_chrome FAKE_ARCH=arm64)
+printf '#!/bin/sh\n' > "$d/Google Chrome for Testing"
+gotb=$(find_chrome FAKE_ARCH=arm64)
+# A version folder of its own: macOS may refuse to put anything where a program in an .app has run.
+dd="$fc/cache/chrome/198.0.0.0-mac-arm64/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
+mkdir -p "$dd/Google Chrome for Testing/x"
+rm -f "$d/Google Chrome for Testing"
+gotd=$(find_chrome FAKE_ARCH=arm64)
+rm -rf "$fc/cache/chrome/198.0.0.0-mac-arm64"
 rm -rf "$fc/cache/chrome/199.0.0.0-mac-arm64"
+# A version folder holding a newline: what its path would be split into is not run. The first half is an
+# executable that leaves a mark.
+nl="$fc/cache/chrome/999"$'\n'"0-mac-arm64"
+mkdir -p "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS"
+printf '#!/bin/sh\n' > "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+chmod +x "$nl/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+printf '#!/bin/sh\n: > "%s"\necho " 999 "\n' "$fc/ran" > "$fc/cache/chrome/999"
+chmod +x "$fc/cache/chrome/999"
+gotn=$(find_chrome FAKE_ARCH=arm64)
+rm -rf "$nl" "$fc/cache/chrome/999"
 got2=$(find_chrome FAKE_ARCH=arm64)
 if [[ "$got" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that is not executable is skipped\n'; else
   printf 'FAIL find-chrome: a non-executable build hid the good one: %s vs %s\n' "$got" "$got2"; fails=$((fails + 1)); fi
+if [[ "$gote" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose program is empty is skipped\n'; else
+  printf 'FAIL find-chrome: an empty program hid the good one: %s vs %s\n' "$gote" "$got2"; fails=$((fails + 1)); fi
+if [[ "$gotb" == "$got2" ]]; then printf 'ok   find-chrome: a newer build that prints no version is skipped\n'; else
+  printf 'FAIL find-chrome: a broken program hid the good one: %s vs %s\n' "$gotb" "$got2"; fails=$((fails + 1)); fi
+if [[ "$gotn" == "$got2" && ! -e "$fc/ran" ]]; then printf 'ok   find-chrome: a build whose path holds a newline is skipped\n'; else
+  printf 'FAIL find-chrome: a newline path gave %s\n' "$gotn"; fails=$((fails + 1)); fi
+if [[ "$gotd" == "$got2" ]]; then printf 'ok   find-chrome: a newer build whose program is a directory is skipped\n'; else
+  printf 'FAIL find-chrome: a directory hid the good one: %s vs %s\n' "$gotd" "$got2"; fails=$((fails + 1)); fi
 if [[ "$got" == "$fc/cache/chrome/155.0.8059.39-mac-arm64/"* ]]; then printf 'ok   find-chrome: the newest cached build for this platform\n'; else
   printf 'FAIL find-chrome: arm64 picked %s\n' "$got"; fails=$((fails + 1)); fi
 got=$(find_chrome FAKE_ARCH=x86_64)
@@ -2038,6 +2066,47 @@ if [[ "$(uname -s)" == Darwin ]]; then
     fails=$((fails + 1))
   fi
 fi
+# chrome.sh replaces a cached program that prints no version, an empty file say,
+# and refuses a download that prints none. No network and no Mac needed: uname, curl and ditto are fakes.
+{
+  cp=mac-arm64
+  app="chrome-$cp/Google Chrome for Testing.app/Contents/MacOS"
+  mkdir -p "$cl/fake" "$cl/emptied/chrome/1.2.3.4-$cp/$app"
+  printf '#!/bin/sh\nif [ "$1" = -s ]; then echo Darwin; else echo arm64; fi\n' > "$cl/fake/uname"
+  printf '#!/bin/sh\necho curl >> "$FAKE_LOG"\n' > "$cl/fake/curl"
+  cat > "$cl/fake/ditto" <<'FAKE'
+#!/bin/sh
+for to; do :; done
+mkdir -p "$to/$FAKE_APP"
+printf '%s' "$FAKE_PROGRAM" > "$to/$FAKE_APP/Google Chrome for Testing"
+chmod +x "$to/$FAKE_APP/Google Chrome for Testing"
+FAKE
+  chmod +x "$cl/fake/uname" "$cl/fake/curl" "$cl/fake/ditto"
+  prog="$cl/emptied/chrome/1.2.3.4-$cp/$app/Google Chrome for Testing"
+  : > "$prog"
+  chmod +x "$prog"
+  good=$'#!/bin/sh\necho "Google Chrome for Testing 1.2.3.4 "\n'
+  : > "$cl/curl.log"
+  chrome_sh() { env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" "$@" bash "$here/../act/chrome.sh" 1.2.3.4 2> /dev/null; }
+  check "chrome.sh: a download that prints no version is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="" bash "$here/../act/chrome.sh" 1.2.3.4
+  check "chrome.sh: ... and the cached copy is left as it was" test -f "$prog" -a ! -s "$prog"
+  bad=$'#!/bin/sh\necho "Google Chrome for Testing 1.2.3.4 "\nexit 1\n'
+  check "chrome.sh: a download that names the version but fails is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="$bad" bash "$here/../act/chrome.sh" 1.2.3.4
+  other=$'#!/bin/sh\necho "Google Chrome for Testing 1.2.3.40 "\n'
+  check "chrome.sh: a download of another version is refused" bash -c '! "$@"' _ env PATH="$cl/fake:$PATH" EB_CI_CACHE="$cl/emptied" FAKE_LOG="$cl/curl.log" FAKE_APP="$app" FAKE_PROGRAM="$other" bash "$here/../act/chrome.sh" 1.2.3.4
+  rm -f "$prog"
+  printf '%s' "$other" > "$prog"
+  chmod +x "$prog"
+  got=$(chrome_sh FAKE_PROGRAM="$good")
+  check "chrome.sh: a cached program of another version is replaced" grep -qF "1.2.3.4 " "$prog"
+  chrome_sh FAKE_PROGRAM="$good" > /dev/null
+  check "chrome.sh: a good one is not fetched again" test "$(grep -c curl "$cl/curl.log")" = 4
+  rm -f "$prog"
+  : > "$prog"
+  chmod +x "$prog"
+  chrome_sh FAKE_PROGRAM="$good" > /dev/null
+  check "chrome.sh: an empty cached program is replaced" test -s "$prog"
+}
 if (cd "$cl/repo" && bash scripts/ci-local.sh --list) > "$cl/out" 2>&1; then
   check "ci-local --list: names what does not run here" grep -q 'runner always.yml/win (windows-latest)' "$cl/out"
   check "ci-local --list: leak-lint.yml (it needs the term list) is not handed to act" bash -c '! grep -q "^workflows:.*leak-lint" "$1"' _ "$cl/out"

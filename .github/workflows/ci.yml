@@ -61,12 +61,10 @@ jobs:
             printf 'root=true\nhelpers=true\nrace=./...\ngoose=true\naac=true\nln_pay=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # -z: git would otherwise quote a non-ASCII path, and no pattern would
-          # match it. The matchers read one path per line.
-          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
-          newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
-          if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
-          LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+          # -z: git would otherwise quote a non-ASCII path, and no pattern would match it.
+          # Modified text that no job here reads is left out (.github/scripts/text-only.sh).
+          git diff --no-renames --name-status -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+          bash .github/scripts/text-only.sh ci < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
           # grep exits 0 on a match, 1 on none and 2 on an error, which fails the job.
           matched() { local st=0; grep "$@" "$RUNNER_TEMP/changed.txt" > /dev/null || st=$?; ((st < 2)) || exit 1; ((st == 0)); }
           root=false
@@ -141,6 +139,8 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/.github/scripts/viewer-goproxy.sh"
       - name: Tests
         run: bash .github/scripts/ci-scripts_test.sh
+      - name: The text-only filter
+        run: bash .github/scripts/text-only_test.sh
       - name: The GOPROXY script on a made-up repository
         run: bash .github/scripts/viewer-goproxy_test.sh
 

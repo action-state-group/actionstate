@@ -132,7 +132,11 @@ bin=$(cut -f2 <<<"$line") pdir=$(cut -f3 <<<"$line")
 re="^($(cut -f2 "$batch" | paste -sd '|' -))\$"
 # internal/deal's test files go to EB_TEST_TMPDIR (a RAM disk, actionstate#4365); other packages and the build stay
 # on disk.
-[[ -z "${EB_TEST_TMPDIR:-}" || "$pdir" != */deal/go/internal/deal ]] || export TMPDIR=$EB_TEST_TMPDIR
+# The programs its tests install are kept there once and hard-linked into each process's folder.
+if [[ -n "${EB_TEST_TMPDIR:-}" && "$pdir" == */deal/go/internal/deal ]]; then
+  export TMPDIR=$EB_TEST_TMPDIR CAPSULE_TEST_BIN_LINKS=$EB_TEST_TMPDIR/testbin
+  mkdir -p "$CAPSULE_TEST_BIN_LINKS"
+fi
 name=${batch##*/} name=${name%.list}
 s=$SECONDS st=ok
 (cd "$pdir" && "$bin" -test.paniconexit0 -test.v -test.count=1 -test.timeout="$timeout" -test.run "$re") >"$dir/$name.log" 2>&1 || st=FAIL

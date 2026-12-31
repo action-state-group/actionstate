@@ -16,8 +16,10 @@ esac
 cache="${EB_CI_CACHE:-$HOME/Library/Caches/evidencebook-ci}/chrome"
 dir="$cache/$version-$plat"
 bin="$dir/chrome-$plat/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
-works() { "$bin" --version > /dev/null 2>&1; }
-if ! works; then
+# works PROGRAM: --version succeeds and names the asked version. The exit status
+# alone says nothing: bash runs an empty executable file as an empty script.
+works() { local out; out=$("$1" --version 2> /dev/null) && [[ " $out " == *" $version "* ]]; }
+if ! works "$bin"; then
   mkdir -p "$cache"
   lock="$dir.lock"
   owned=0
@@ -30,11 +32,11 @@ if ! works; then
   stage=""
   trap 'rm -rf "$stage"; rmdir "$lock"' EXIT
   stage=$(mktemp -d "$cache/.stage-XXXXXX")
-  if ! works; then
+  if ! works "$bin"; then
     curl -fsSL -o "$stage/chrome.zip" "https://storage.googleapis.com/chrome-for-testing-public/$version/$plat/chrome-$plat.zip"
     mkdir "$stage/unpacked"
     ditto -x -k "$stage/chrome.zip" "$stage/unpacked"
-    "$stage/unpacked/chrome-$plat/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" --version > /dev/null
+    works "$stage/unpacked/${bin#"$dir/"}" || { echo "chrome.sh: the downloaded Chrome $version does not run" >&2; exit 1; }
     rm -rf "$dir"
     mv "$stage/unpacked" "$dir"
   fi

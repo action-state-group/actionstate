@@ -27,7 +27,7 @@ name: capsulectl
 on:
   push:
     branches: [main]
-    paths: ["plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "packs/catalog.json", "packs/*/compiled/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", ".github/scripts/viewer-goproxy.sh", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh", "testdata/adapters-x402/**", "testdata/admission-baseline/**", "testdata/deal-account-form.json", "testdata/dispute-readiness/**", "testdata/personal-data/**", "testdata/row-status/**", "testdata/standard-history-card/**", "testdata/standard-history-reader/**"]
+    paths: ["plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "judge/go/**", "skills/deal/**", "packs/catalog.json", "packs/*/compiled/**", "testdata/card-registration-v0/**", "testdata/live16-ask/**", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "testdata/admission-node-baseline/**", "testdata/evidence-request/**", "testdata/mesh-history/**", "testdata/history-card-2/**", "testdata/card-registration/**", "testdata/standard-history-v0/**", "testdata/staple/**", "testdata/time-marker/**", ".github/workflows/capsulectl.yml", ".github/workflows/release.yml", "release-set.pin", "release-set-pins.json", "release-set/schema.json", "scripts/release_set_drift.py", ".github/scripts/viewer-goproxy.sh", "scripts/check-release-set.sh", ".github/scripts/race-packages.sh", ".github/scripts/go-test-queue.sh", ".github/scripts/paths-changed.sh", ".github/scripts/text-only.sh", "testdata/adapters-x402/**", "testdata/admission-baseline/**", "testdata/deal-account-form.json", "testdata/dispute-readiness/**", "testdata/personal-data/**", "testdata/row-status/**", "testdata/standard-history-card/**", "testdata/standard-history-reader/**"]
   # Every pull request, so `capsulectl result` can be a required check; the plan
   # job skips the rest when the pull request touches none of the push paths.
   pull_request:
@@ -220,12 +220,10 @@ jobs:
           rest='./internal/... ./cmd/... ./scripts/...'
           others=$(jq -cn --arg r "$rest" '[{module:"plugin/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"internal/plugin",pass:"all",shard:"1/1",pkgs:"./..."},{module:"judge/go",pass:"all",shard:"1/1",pkgs:"./..."},{module:"report/go",pass:"all",shard:"1/1",pkgs:$r}]')
           if [[ "$EVENT" == pull_request ]]; then
-            # -z: git would otherwise quote a non-ASCII path, and no pattern would
-            # match it. The matchers read one path per line.
-            git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
-            newlines=$(set -o pipefail; LC_ALL=C tr -cd '\n' < "$RUNNER_TEMP/changed.z" | wc -c)
-            if ((newlines != 0)); then echo "a changed path holds a newline; rename it" >&2; exit 1; fi
-            LC_ALL=C tr '\0' '\n' < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
+            # -z: git would otherwise quote a non-ASCII path, and no pattern would match it.
+            # Modified text that no job here reads is left out (.github/scripts/text-only.sh).
+            git diff --no-renames --name-status -z HEAD^1 HEAD > "$RUNNER_TEMP/changed.z"
+            bash .github/scripts/text-only.sh unread < "$RUNNER_TEMP/changed.z" > "$RUNNER_TEMP/changed.txt"
             # Checked assignments: a script error fails the plan, never skips the jobs.
             run=$(bash .github/scripts/paths-changed.sh .github/workflows/capsulectl.yml < "$RUNNER_TEMP/changed.txt")
             [[ "$run" == true || "$run" == false ]]
@@ -245,7 +243,7 @@ jobs:
             # a pin bump alone changes what internal/deal builds against, and
             # a bump merged unraced turned main red (evidencebook#1614).
             touched=$(RACE_PACKAGES_TOUCHED=1 bash .github/scripts/race-packages.sh deal-go < "$RUNNER_TEMP/changed.txt")
-            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed)\.sh|plugin/go/scripts/test\.sh|deal/go/go\.(mod|sum))$'
+            machinery='^(\.github/workflows/capsulectl\.yml|\.github/scripts/(go-test-queue|race-packages|paths-changed|text-only)\.sh|plugin/go/scripts/test\.sh|deal/go/go\.(mod|sum))$'
             deal='[]'
             if grep -qx ./internal/deal <<<"$touched" || grep -qE "$machinery" "$RUNNER_TEMP/changed.txt"; then
               deal=$(jq -cn '[range(1;9) | {module:"deal/go",pass:"race",shard:"\(.)/8",pkgs:"./internal/deal"}]')
