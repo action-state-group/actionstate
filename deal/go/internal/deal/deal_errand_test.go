@@ -209,3 +209,29 @@ func TestAMailSignedByAnotherDomainChecksNoSenderAndStaysAtHome(t *testing.T) {
 	assert.NotContains(t, file, "cerulean")
 	assert.NotContains(t, file, base64.StdEncoding.EncodeToString(der))
 }
+
+func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *testing.T) {
+	approvedRetail(t)
+	id := dealRun(t, "note", "--from", "person", "--words", "a desk lamp")["deal_id"].(string)
+	stated := writeJSON(t, `{"item": "desk lamp", "price_minor": 6000, "currency": "USD", "paid_by": "card"}`)
+	got := dealRun(t, "note", "--from", "shop", "--input", stated, "--deal", id)
+	dealID := got["offer_deal_id"].(string)
+	require.Regexp(t, dealIDPattern, dealID)
+	assert.NotContains(t, got, "held")
+	deals, _ := v1List(t)
+	assert.Equal(t, "offered", deals[dealID]["state"], "no paper makes an agreement, a payment or a delivery")
+
+	again := dealRun(t, "note", "--from", "shop", "--input", stated, "--deal", id)
+	assert.Equal(t, dealID, again["offer_deal_id"])
+	assert.Contains(t, again["held"], "already has an offer")
+}
+
+func TestAStatedOfferIsHeldWithoutApprovedRules(t *testing.T) {
+	newV1Side(t)
+	id := dealRun(t, "note", "--from", "person", "--words", "a desk lamp")["deal_id"].(string)
+	got := dealRun(t, "note", "--from", "shop", "--input", writeJSON(t, `{"item": "desk lamp", "price_minor": 6000, "currency": "USD"}`), "--deal", id)
+	assert.NotContains(t, got, "offer_deal_id")
+	assert.Contains(t, got["held"], "approved no rules")
+	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", writeJSON(t, `{"item": "desk lamp"}`), "--deal", id), "item, price_minor and currency")
+	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", writeJSON(t, `{}`)), "no errand is named")
+}

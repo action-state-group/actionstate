@@ -7,8 +7,10 @@ package deal
 // is not a deal, and no command that takes a deal id takes it.
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -61,20 +63,23 @@ type errandFiled struct {
 type errandAnswer struct {
 	dealListing
 	Filed *errandFiled `json:"filed,omitempty"`
+	// Deal is the offer the program wrote from what the shop stated, and
+	// Held why it wrote none.
+	Deal string `json:"offer_deal_id,omitempty"`
+	Held string `json:"held,omitempty"`
 }
-
 
 // noteErrand is `deal note --from`: it begins an errand, or adds to the one
 // --deal names.
 func noteErrand(c *cobra.Command) (err error) {
 	var other []string
 	c.Flags().Visit(func(f *pflag.Flag) {
-		if c.LocalNonPersistentFlags().Lookup(f.Name) != nil && !slices.Contains([]string{"from", "words", "deal", "email", "key-record", "dmarc-record"}, f.Name) {
+		if c.LocalNonPersistentFlags().Lookup(f.Name) != nil && !slices.Contains([]string{"from", "words", "input", "deal", "email", "key-record", "dmarc-record"}, f.Name) {
 			other = append(other, "--"+f.Name)
 		}
 	})
 	if len(other) > 0 {
-		return cli.InputError("--from goes with --words or --email, and --deal, not " + strings.Join(other, ", "))
+		return cli.InputError("--from goes with --words, --input or --email, and --deal, not " + strings.Join(other, ", "))
 	}
 	from, _ := c.Flags().GetString("from")
 	words, _ := c.Flags().GetString("words")
@@ -82,6 +87,25 @@ func noteErrand(c *cobra.Command) (err error) {
 	keyPath, _ := c.Flags().GetString("key-record")
 	dmarcPath, _ := c.Flags().GetString("dmarc-record")
 	said := strings.TrimSpace(words)
+	inputPath, _ := c.Flags().GetString("input")
+	var stated *statedOffer
+	if inputPath != "" {
+		if from != "shop" || words != "" || emailPath != "" || keyPath != "" || dmarcPath != "" {
+			return cli.InputError("--input is what the shop stated, alone: it goes with --from shop and --deal")
+		}
+		if id, _ := c.Flags().GetString("deal"); id == "" {
+			return cli.InputError("--input records the shop's offer for an errand, and no errand is named")
+		}
+		raw, err := cli.ReadInput(inputPath)
+		if err != nil {
+			return err
+		}
+		if stated, err = readStatedOffer(raw); err != nil {
+			return err
+		}
+		words = string(raw)
+		said = words
+	}
 	switch {
 	case from != "person" && from != "shop":
 		return cli.InputError("--from must be person or shop")
@@ -195,7 +219,13 @@ func noteErrand(c *cobra.Command) (err error) {
 	if i < 0 || len(steps) != 1 {
 		return cli.ErrConflict
 	}
-	return json.NewEncoder(c.OutOrStdout()).Encode(errandAnswer{listings[i], filed})
+	answer := errandAnswer{dealListing: listings[i], Filed: filed}
+	if stated != nil {
+		if answer.Deal, answer.Held, err = s.offerFromStatement(c, id, stated); err != nil {
+			return err
+		}
+	}
+	return json.NewEncoder(c.OutOrStdout()).Encode(answer)
 }
 
 // errandListings are the store's errands, oldest first; with in, those with
@@ -278,4 +308,139 @@ func filePaper(errands []dealListing, ev *dealEvidence) *errandFiled {
 		}
 	}
 	return out
+}
+
+// statedOffer is what a shop stated of its offer, as the assistant read it
+// there: nothing in it is worked out. pay_by is a date the shop gave.
+type statedOffer struct {
+	Item       string `json:"item"`
+	PriceMinor int64  `json:"price_minor"`
+	Currency   string `json:"currency"`
+	Quantity   *int64 `json:"quantity,omitempty"`
+	PaidBy     string `json:"paid_by,omitempty"`
+	PayBy      string `json:"pay_by,omitempty"`
+}
+
+func readStatedOffer(raw []byte) (*statedOffer, error) {
+	var o statedOffer
+	if err := cli.DecodeJSONAs("--input", raw, &o); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(o.Item) == "" || o.PriceMinor <= 0 || o.Currency == "" {
+		return nil, cli.InputError("an offer the shop stated has its item, price_minor and currency")
+	}
+	if o.PayBy != "" {
+		if _, err := time.Parse(time.RFC3339, o.PayBy); err != nil {
+			return nil, cli.InputError("pay_by is a time with its offset (2026-10-01T00:00:00Z)")
+		}
+	}
+	return &o, nil
+}
+
+const (
+	agreeWithin   = 24 * time.Hour
+	disputeWindow = 72 * time.Hour
+)
+
+// offerFromStatement writes the offer a shop with no records stated, as the
+// buyer's record to no key, under the rules the person approved. It seals no
+// agreement: that takes the person's yes. It returns the errand's deal, or why
+// there is none yet.
+func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *statedOffer) (dealID, held string, err error) {
+	ctx := c.Context()
+	if _, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS deal_errand_deals (errand_id TEXT PRIMARY KEY, deal_id TEXT NOT NULL)`); err != nil {
+		return "", "", err
+	}
+	err = s.db.QueryRowContext(ctx, `SELECT deal_id FROM deal_errand_deals WHERE errand_id=?`, errand).Scan(&dealID)
+	if err == nil {
+		return dealID, "this errand already has an offer; the shop's new statement is kept beside it", nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", "", err
+	}
+	if on, err := s.sellersOn(); err != nil || on {
+		return "", "this profile keeps a store for each seller, and an errand does not choose one yet", err
+	}
+	digest, held, err := s.approvedRules(ctx, o.PaidBy)
+	if err != nil || held != "" {
+		return "", held, err
+	}
+	now := cli.Clock().UTC().Truncate(time.Second)
+	agreeBy := now.Add(agreeWithin)
+	due := agreeBy
+	if o.PayBy != "" {
+		if due, err = time.Parse(time.RFC3339, o.PayBy); err != nil {
+			return "", "", err
+		}
+		agreeBy = due
+	}
+	amount := o.PriceMinor
+	if o.Quantity != nil {
+		amount *= *o.Quantity
+	}
+	body, err := json.Marshal(map[string]any{
+		"role": "buyer", "to": nil,
+		"terms":       map[string]any{"item": o.Item, "price_minor": o.PriceMinor, "currency": o.Currency, "quantity": o.Quantity},
+		"pack_digest": digest,
+		"agree_by":    agreeBy.Format(time.RFC3339),
+		"terms_rows": map[string]any{"named": map[string]any{}, "rows": []any{map[string]any{
+			"id": "paid_as_agreed", "owed_by": "buyer", "recomputed": true,
+			"owed": map[string]any{"amount_minor": amount, "currency": o.Currency},
+			"due":  map[string]any{"at": due.Format(time.RFC3339)}, "window_end": map[string]any{"at": due.Add(disputeWindow).Format(time.RFC3339)},
+		}}},
+		"adjudicator": nil, "forums": []string{}, "witnesses": []any{},
+	})
+	if err != nil {
+		return "", "", err
+	}
+	if o.Quantity == nil {
+		body = bytes.Replace(body, []byte(`,"quantity":null`), nil, 1)
+	}
+	var propose xdealv1.ProposeBody
+	if err = cli.DecodeJSONAs("the offer", body, &propose); err != nil {
+		return "", "", err
+	}
+	if err = s.ensureV1Tables(ctx); err != nil {
+		return "", "", err
+	}
+	if err = s.counterWithinLimit(ctx, &propose); err != nil {
+		return "", "", sayRulesRefusal(c, s.p, err)
+	}
+	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand)))
+	if err != nil {
+		return "", "", libErr(err)
+	}
+	_, err = s.db.ExecContext(ctx, `INSERT INTO deal_errand_deals (errand_id, deal_id) VALUES (?, ?)`, errand, sent.DealID)
+	return sent.DealID, "", err
+}
+
+// approvedRules is the digest of the rules pack this order is under, as
+// `deal pack status` reads it, or why there is none to write an offer under.
+func (s *dealSession) approvedRules(ctx context.Context, paidBy string) (digest, held string, err error) {
+	checker, err := s.packChecker(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	entries, err := s.packEntries(ctx, checker)
+	if err != nil {
+		return "", "", err
+	}
+	names := []string{"retail"}
+	if normRail(paidBy) == "invoice" {
+		names = []string{"business", "retail"}
+	}
+	for _, name := range names {
+		pack, err := retailPackOf(embeddedPacks[name])
+		if err != nil {
+			return "", "", err
+		}
+		standing, err := s.packStanding(ctx, checker, entries, pack)
+		if err != nil {
+			return "", "", err
+		}
+		if standing.approval != "" && standing.fault == "" {
+			return pack.Digest, "", nil
+		}
+	}
+	return "", "the person has approved no rules that an order paid this way can be offered under", nil
 }
