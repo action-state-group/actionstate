@@ -4332,6 +4332,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     throw new Error("a source with no kind");
   }
   // The closed list of formatters a value node's text comes from; each is unit-tested (ts/test).
+  function cutNumbers(text, least) {
+    var found = new RegExp("\\b[A-Z]{2}\\d{2}(?:[ .-]?[A-Z0-9]{4}){2,}(?:[ .-]?[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
+    return text.split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
+      return i % 2 ? part : part.replace(found, function (number) { return "ending " + number.replace(/[^0-9A-Za-z]/g, "").slice(-4); });
+    }).join("");
+  }
   var FORMATS = {
     // A digest's first eight characters and an ellipsis (v15's "210dc132…"); the node's title carries the whole value.
     head: function (v) { var s = String(v); return s.length > 8 ? s.slice(0, 8) + "\u2026" : s; },
@@ -4339,24 +4345,16 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     text: function (v) { return String(v); },
     // As recorded, with surrounding white space left out.
     trim: function (v) { return String(v).trim(); },
-    // A bank account by its last four characters only (actionstate#4506): as recorded ("ending 5432", which may carry a
-    // keyed digest after it), else from the number itself. The number is never drawn whole.
+    // Account numbers by their last four only (actionstate#4506). Only the number itself is rewritten, never the words
+    // round it. account_ending, for a term its name says holds an account: the profile's "ending 5432 ..." form as far as
+    // its four characters, else every IBAN and number of six or more digits. no_account, for any other free text: every
+    // IBAN and number of nine or more. Digits may be grouped by spaces, dots, hyphens or slashes; a date written
+    // year-month-day is not a number.
     account_ending: function (v) {
-      var s = String(v), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
-      // A value with no number in it (an account holder's name) is no account number.
-      if (m === null && !/\d(?:[ -]?\d){3}/.test(s)) return s.trim();
-      return "ending " + (m !== null ? m[1] : s.replace(/[^0-9A-Za-z]/g, "").slice(-4));
+      var s = String(v).trim(), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
+      return m !== null ? "ending " + m[1] : cutNumbers(s, 6);
     },
-    // Free text with any account-shaped number inside it cut to its last four (actionstate#4506): an IBAN, or nine or
-    // more digits written together or in groups. A date written year-month-day is not one.
-    no_account: function (v) {
-      return String(v).trim().split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
-        if (i % 2) return part;
-        return part.replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,}(?:[ -]?[A-Z0-9]{1,3})?\b|\d(?:[ -]?\d){8,}/g, function (found) {
-          return "ending " + found.replace(/[^0-9A-Za-z]/g, "").slice(-4);
-        });
-      }).join("");
-    },
+    no_account: function (v) { return cutNumbers(String(v).trim(), 9); },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
     // A record id, digest or key as its short form ("record.short").
@@ -10543,7 +10541,6 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     offerTerms: offerTerms,
     // The buyer's request and its limit (actionstate#4506), unit-tested in js-tests.
     requestOf: requestOf,
-    recordDigest: recordDigest,
     // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
     // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
     reportOf: function (capsuleId, raw) { return report(capsuleId, raw); },
@@ -10620,7 +10617,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "61d8c5a130a9b10fa5c53f8bcd3554b758ecb9fa3fa1af2f8800587bfbc58e30",
+      "script_sha256": "67cb431b9c0292bc90205eaabac2dad2027220a2e525e82aa59b471994fe2747",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10667,7 +10664,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "31c666c8a94270684ee576d53b38845c6ed7134ad1af7210b164da516e5f8f7a",
+      "script_sha256": "d6f35668e14485702c1303fd7e00bf8dfd00246e4201268e33f60fea8c4a11e6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10713,7 +10710,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ce4d6a10d253355f37760213dc4c1cc30e9467bcc2dd6c0ac6907470255f05f3",
+      "script_sha256": "1be5f12e62c1fc422f287f4ad29dc817fbdacda0de73587302eaec0e97d91bbd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10761,7 +10758,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b50dbc0a3c261e70ff0619d10fe2bd23ec2456e44b08d6504d836da48042b8c6",
+      "script_sha256": "a669362255ceeefed5704780ea1f064c1794214943bf71b1b1e8168aaec6f8b1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10803,7 +10800,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3f64eab6eecefa7dafa32d1eb0c5fe99b6a01911186637845f79454986bfd197",
+      "script_sha256": "6eda991f354e5e18f8c7134fd29578a18a651399844e81f3176815d18ef135cd",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

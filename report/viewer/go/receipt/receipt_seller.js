@@ -4328,6 +4328,12 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     throw new Error("a source with no kind");
   }
   // The closed list of formatters a value node's text comes from; each is unit-tested (ts/test).
+  function cutNumbers(text, least) {
+    var found = new RegExp("\\b[A-Z]{2}\\d{2}(?:[ .-]?[A-Z0-9]{4}){2,}(?:[ .-]?[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
+    return text.split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
+      return i % 2 ? part : part.replace(found, function (number) { return "ending " + number.replace(/[^0-9A-Za-z]/g, "").slice(-4); });
+    }).join("");
+  }
   var FORMATS = {
     // A digest's first eight characters and an ellipsis (v15's "210dc132…"); the node's title carries the whole value.
     head: function (v) { var s = String(v); return s.length > 8 ? s.slice(0, 8) + "\u2026" : s; },
@@ -4335,24 +4341,16 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     text: function (v) { return String(v); },
     // As recorded, with surrounding white space left out.
     trim: function (v) { return String(v).trim(); },
-    // A bank account by its last four characters only (actionstate#4506): as recorded ("ending 5432", which may carry a
-    // keyed digest after it), else from the number itself. The number is never drawn whole.
+    // Account numbers by their last four only (actionstate#4506). Only the number itself is rewritten, never the words
+    // round it. account_ending, for a term its name says holds an account: the profile's "ending 5432 ..." form as far as
+    // its four characters, else every IBAN and number of six or more digits. no_account, for any other free text: every
+    // IBAN and number of nine or more. Digits may be grouped by spaces, dots, hyphens or slashes; a date written
+    // year-month-day is not a number.
     account_ending: function (v) {
-      var s = String(v), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
-      // A value with no number in it (an account holder's name) is no account number.
-      if (m === null && !/\d(?:[ -]?\d){3}/.test(s)) return s.trim();
-      return "ending " + (m !== null ? m[1] : s.replace(/[^0-9A-Za-z]/g, "").slice(-4));
+      var s = String(v).trim(), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
+      return m !== null ? "ending " + m[1] : cutNumbers(s, 6);
     },
-    // Free text with any account-shaped number inside it cut to its last four (actionstate#4506): an IBAN, or nine or
-    // more digits written together or in groups. A date written year-month-day is not one.
-    no_account: function (v) {
-      return String(v).trim().split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
-        if (i % 2) return part;
-        return part.replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,}(?:[ -]?[A-Z0-9]{1,3})?\b|\d(?:[ -]?\d){8,}/g, function (found) {
-          return "ending " + found.replace(/[^0-9A-Za-z]/g, "").slice(-4);
-        });
-      }).join("");
-    },
+    no_account: function (v) { return cutNumbers(String(v).trim(), 9); },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
     // A record id, digest or key as its short form ("record.short").
@@ -10539,7 +10537,6 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     offerTerms: offerTerms,
     // The buyer's request and its limit (actionstate#4506), unit-tested in js-tests.
     requestOf: requestOf,
-    recordDigest: recordDigest,
     // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
     // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
     reportOf: function (capsuleId, raw) { return report(capsuleId, raw); },
