@@ -28,7 +28,7 @@ func TestSkillLeadsToTheShopPage(t *testing.T) {
 	require.Positive(t, stop, "a cart the tool cannot compare stops the purchase")
 	assert.Less(t, stop, offer)
 
-	for _, rule := range []string{"the step could not be recorded.", "every other command that exits non-zero holds, as above"} {
+	for _, rule := range []string{"the step could not be recorded.", "every other command that exits non-zero hold, as above"} {
 		_, after, ok := strings.Cut(skill, rule)
 		require.True(t, ok, rule)
 		assert.Contains(t, after[:120], "`deal shop` output with a `result`", rule)
