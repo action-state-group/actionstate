@@ -75,6 +75,7 @@
     "card.account.none.check": "I could not compare the bank account: this payment names none. Agreed for this order: ending {was}.",
     "card.account.open.head": "The bank account is not the one on this order.",
     "card.account.open.head.unknown": "I cannot tell whether this is the bank account on this order.",
+    "card.account.open.left_open": "You left that account open.",
     "card.account.open.none": "I could not compare the bank account: this payment names none. On this order: ending {was}. You haven't confirmed that account. Before you pay, check that the money goes to it.",
     "card.account.open.none.check": "I could not compare the bank account: this payment names none. On this order: ending {was}. You haven't confirmed that account.",
     "card.account.open.none.check.seller": "I could not compare the bank account: this payment names none. On the seller's confirmation: ending {was}. You haven't confirmed that account.",

@@ -215,8 +215,10 @@ func plainCheck(result []byte, run string) string {
 		return ""
 	}
 	card := f.text("say")
-	if card == "" {
-		card = f.text("card")
+	if exact := f.text("card"); card == "" || verdict == "pause" && exact != "" {
+		// An answer is bound to the card alone: a notice said after it is
+		// shown on its own (otherSentences).
+		card = exact
 	}
 	demo := ""
 	if string(f["demo"]) == "true" {

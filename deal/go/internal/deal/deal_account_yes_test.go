@@ -121,8 +121,6 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 			_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, answer...)...)
 			require.ErrorIs(t, err, cli.ErrInput)
 			assert.ErrorContains(t, err, "left this bank account open")
-			_, err = invoke(t, "", "--profile", "deal", "deal", "settle", "--deal", dealID, "--sent", "--check", first["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example")
-			require.Error(t, err, "no yes, no payment")
 			require.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 			again := dealCheckOf(t, dealID, invoicePay(paid))
 			assert.NotContains(t, pausedOn(again), agreedAccountField)
@@ -130,6 +128,42 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 			assert.NotContains(t, again, "account_still_open")
 		})
 	}
+}
+
+// yesNeedsConfirming records a yes to a payment check: refused without
+// --confirms bank_account, taken with it.
+func yesNeedsConfirming(t *testing.T, dealID string, check map[string]any) {
+	t.Helper()
+	answer := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+		"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
+	assert.Contains(t, v1Err(t, answer...), "left this bank account open")
+	assert.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
+}
+
+// A card that takes no yes gives no command for one.
+func TestARefusedPaymentGivesNoCommandForAYes(t *testing.T) {
+	price, limit := int64(6000), int64(7000)
+	terms := dealTerms{Item: "lamp", PriceMinor: &price, Currency: "USD", Conditions: map[string]string{bankAccountCondition: "ending 3000"}}
+	state := dealState{open: dealOpen{Type: "purchase"}, intent: dealIntent{MaxTotalMinor: &limit, Asked: dealTerms{Item: "lamp"}}, agreed: terms, terms: terms, accountOpen: true}
+	snap := dealSnapshot{Action: "pay", Terms: &terms}
+	result := evaluateDeal(state, snap)
+	result.Card = "Account ending 3000 is still open: it is from this order, and you haven't confirmed it."
+	result.Options = []dealOption{{ID: "hold"}, {ID: "proceed"}}
+	assert.NotEmpty(t, state.openAccountAsked(snap, result))
+	result.Options = []dealOption{{ID: "hold"}}
+	assert.Empty(t, state.openAccountAsked(snap, result))
+}
+
+// The payment itself waits for that yes, and goes with it.
+func TestAPaymentToAnAccountLeftOpenIsSentOnlyOnTheYes(t *testing.T) {
+	const ending = termOnly + `,"bank_account":"ending 3000"`
+	dealID := pausedOrderTo(t, ending, false, true)
+	dealRun(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	check := dealCheckOf(t, dealID, invoicePay(ending))
+	send := []string{"settle", "--deal", dealID, "--sent", "--check", check["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example"}
+	assert.Contains(t, v1Err(t, send...), "its verdict has no sealed approval")
+	yesNeedsConfirming(t, dealID, check)
+	dealRun(t, send...)
 }
 
 // An account left open stays in the order: a payment that leaves it out is sent
@@ -156,14 +190,21 @@ func TestAChangedAccountIsNotComparedWithAnAgreedOneWhereNoneWas(t *testing.T) {
 			moved := dealCheckOf(t, dealID, invoicePay(withOther+express))
 			card := moved["card"].(string)
 			require.Equal(t, "pause", moved["verdict"])
-			assert.Contains(t, card, c.says)
+			assert.Contains(t, card, c.says+"\nYou left that account open.")
+			assert.Contains(t, moved["account_still_open"], "(ending 3000) open, and this payment goes to a different one (ending 2051)")
 			assert.NotContains(t, card, "Agreed")
 			assert.NotContains(t, card, "replaces the agreed")
+			yesNeedsConfirming(t, dealID, moved)
+
+			dealID = pausedOrder(t, c.signed, true)
 
 			none := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":""`+express))
 			assert.Contains(t, none["card"], "ending 3000. You haven't confirmed that account.")
+			assert.Contains(t, none["card"], "You left that account open.")
+			assert.Contains(t, none["account_still_open"], "(ending 3000) open, and this card asks about it.")
 			assert.NotContains(t, none["card"], "Agreed")
 			assert.NotContains(t, none["card"], "agreed account")
+			yesNeedsConfirming(t, dealID, none)
 		})
 	}
 }

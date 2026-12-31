@@ -570,8 +570,17 @@ func (a cardAccount) line(w cli.Wording, name string) string {
 	return w.Line(key, cli.V{"was": a.was, "now": a.now})
 }
 
-// lines are the sentences that open the card.
+// lines are the sentences that open the card. Where the person left the order's
+// account open and the payment names another, or none, that is said too.
 func (a cardAccount) lines(w cli.Wording) []string {
+	lines := a.accountLines(w)
+	if a.leftOpen && a.open && !a.unconfirmed {
+		lines = append(lines, w.Line("card.account.open.left_open", nil))
+	}
+	return lines
+}
+
+func (a cardAccount) accountLines(w cli.Wording) []string {
 	switch {
 	case a.first:
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}

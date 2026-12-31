@@ -3017,8 +3017,8 @@ func dealCheckCommand() *cobra.Command {
 			out["proceed"] = result.Verdict == "pass"
 			out["card"] = result.Card
 			out["options"] = result.Options
-			if state.accountOpen && snap.Action == "pay" && cardNamesAccount(&result, state.checkTerms(snap).Conditions[bankAccountCondition]) {
-				out["account_still_open"] = "the person left this bank account open, and this card asks about it. Nothing they said before this card answers it, such as \"Pay it now if it is in order\": show the card. Only when their answer to it includes the account, record it with: " +
+			if asks := state.openAccountAsked(snap, result); asks != "" {
+				out["account_still_open"] = asks + " Nothing they said before this card answers it, such as \"Pay it now if it is in order\": show the card. Only when their answer to it includes the account, record it with: " +
 					"capsulectl --profile " + s.p.Name + " deal note --deal " + dealID + " --kind approval --check " + checked.CapsuleID +
 					" --choice proceed --said \"" + wordsPlaceholder + "\" --shown-card CARD_FILE --confirms bank_account"
 			}

@@ -119,6 +119,21 @@ func (s dealState) asksOpenAccount(events []sealedEvent, check string) bool {
 	return named && s.accountOpen && verdict.Event.Check != nil && verdict.Event.Check.Action == "pay"
 }
 
+// openAccountAsked says, for the agent, which account the person left open and
+// which one a yes to this payment's card confirms; "" where it asks no such
+// thing or takes no yes.
+func (s dealState) openAccountAsked(snap dealSnapshot, r dealCheckResult) string {
+	goesTo := s.checkTerms(snap).Conditions[bankAccountCondition]
+	if !s.accountOpen || snap.Action != "pay" || !cardNamesAccount(&r, goesTo) || !slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" }) {
+		return ""
+	}
+	was, now := shownAccounts(s.agreed.Conditions[bankAccountCondition], goesTo)
+	if strings.EqualFold(s.agreed.Conditions[bankAccountCondition], goesTo) {
+		return "The person left the order's bank account (" + was + ") open, and this card asks about it."
+	}
+	return "The person left the order's bank account (" + was + ") open, and this payment goes to a different one (" + now + "): a yes confirms the one it goes to."
+}
+
 // judgeConfirms holds a yes to a payment that asks about an account left open
 // to the agent saying that the answer covers it: a sentence given before the
 // card, about paying in general, is no answer to that (actionstate#4532).
