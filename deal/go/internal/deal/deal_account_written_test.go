@@ -43,6 +43,8 @@ func TestAnAccountWrittenInWordsIsKnownToTheScan(t *testing.T) {
 // offer's account had a rule: the signed offer still states the text, so the
 // next step is held to it.
 func TestADealWithSuchAnOfferIsHeldToItsAccounts(t *testing.T) {
+	refuseNamedOfferAccounts = false // no offer written now says this (actionstate#4513)
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
 	for _, offered := range []string{", 12345678", "12345678 or 87654321", "12345678, invoice 2026"} {
 		h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+offered+`"}`))
 		check := func(memo string) string {
@@ -79,6 +81,8 @@ func TestAnAccountIsFoundBesideAnyOtherNumber(t *testing.T) {
 // states alone is not.
 func TestAnOrderNumberBesideTheAccountIsTheReference(t *testing.T) {
 	const account, order = "12345678", "PO-2026-0017"
+	refuseNamedOfferAccounts = false // the other side's offer, or an earlier one (actionstate#4513)
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
 	pay := func(t *testing.T, ref string) string {
 		return writeJSON(t, `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD","conditions":{"bank_account":"`+account+`"}},"recourse":{"rail":"bank","refundable":false},"payment_ref":"`+ref+`"}`)
 	}
