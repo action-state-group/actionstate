@@ -178,12 +178,16 @@ func replacementRead(first BookRead, ag AgreeBody, x ReportReplacementBook) (Rep
 		if seen := b.Record.Block.Seen.V; a.Side == SideOfferer && (seen == nil || *seen != accepted) {
 			return no("%s: the offerer's agreement names the acceptor's agreement it holds in seen", b.RecordID)
 		}
-		signer := sent.KeyID
+		signer, peer := sent.KeyID, to
 		if a.Side == SideAcceptor {
-			signer = to
+			signer, peer = to, sent.KeyID
 		}
 		if b.KeyID != signer {
 			return no("%s is not signed by the %s's party of this deal", b.RecordID, a.Side)
+		}
+		// And it is an agreement with the other side only when it names them.
+		if !namesCounterparty(a, peer) {
+			return no("%s does not name the other side's key in counterparty_key", b.RecordID)
 		}
 		sides[a.Side] = true
 		m.Agreements = append(m.Agreements, b.RecordID)

@@ -256,6 +256,21 @@ fn replacement_read(
                 b.record_id
             )));
         }
+        // And it is an agreement with the other side only when it names them.
+        let peer = if side == SIDE_ACCEPTOR {
+            sent.key_id.as_str()
+        } else {
+            to
+        };
+        if !b.record.agree().is_some_and(|a| {
+            a.counterparty_layer == Some(true)
+                && a.counterparty_key.value().map(String::as_str) == Some(peer)
+        }) {
+            return Err(no(format!(
+                "{} does not name the other side's key in counterparty_key",
+                b.record_id
+            )));
+        }
         sides.insert(side.to_string());
         m.agreements.push(b.record_id.clone());
         let at = &b.record.block.at;
