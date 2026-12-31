@@ -597,11 +597,11 @@ type shopOutcome struct {
 
 func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 	settle := "deal settle --deal " + b.h.Deal + " --check " + b.check + " --status "
-	word := ""
+	word, once := "", ""
 	if b.h.orderOf(b.check) == orderUnknown { // as in a folder that had a browser
-		word = "--no-order \"THEIR WORDS\" (once they have looked at the shop and say it has no order) "
+		word, once = "--no-order \"THEIR WORDS\" ", " once they have looked at the shop and say it has no order"
 	}
-	failed := settle + "failed " + word + "--rail simulated --out FILE, then run deal check for a new approval"
+	failed := settle + "failed " + word + "--rail simulated --out FILE" + once + ", then run deal check for a new approval"
 	ref := "--payment-ref " + number
 	if xdealv1.CardLike(number) {
 		ref = "--no-payment-ref"

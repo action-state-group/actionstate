@@ -632,7 +632,7 @@ func TestShopFailedAfterABrowser(t *testing.T) {
 			})
 			got := ordered(t, hold, check)
 			require.Contains(t, []any{shopRefused, shopNotOrdered}, got["result"], "%v", got)
-			assert.Contains(t, got["next"], "--status failed --no-order")
+			assert.Contains(t, got["next"], `--status failed --no-order "THEIR WORDS" --rail simulated --out FILE once they have looked`)
 			failed := []string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
 			assert.Contains(t, v1Err(t, failed...), "it is not known whether")
 			dealRun(t, append(failed, "--no-order", "the shop has none")...)
