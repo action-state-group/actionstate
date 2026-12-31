@@ -242,6 +242,11 @@ func dealOfferCommand() *cobra.Command {
 				if err := keep(); err != nil {
 					return err
 				}
+				if sealed, ok := c.Context().Value(offerSealedKey{}).(func(string, string) error); ok {
+					if err := sealed(sent.DealID, sent.Digest); err != nil {
+						return err
+					}
+				}
 				// Kept before the file is written: an offer that leaves this
 				// device has its reference.
 				if itemRef != "" {

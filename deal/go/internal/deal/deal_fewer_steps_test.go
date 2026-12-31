@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -78,6 +80,15 @@ func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
 	// Another order, or another request, is not taken for this one.
 	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(3000)), "--out", out, "--intent", writeJSON(t, request), "--opening", opening), "another --out")
 	assert.Contains(t, v1Err(t, call(`{"verbatim":"two lamps"}`)...), "another --out")
+	assert.Contains(t, v1Err(t, append(call(request), "--forum", "https://forum.example")...), "another --out")
+	// A run that stopped with the request sealed and not yet marked goes on.
+	var marker joinedOffer
+	raw, err := os.ReadFile(out + ".deal")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &marker))
+	marker.Requested, marker.Answer = false, nil
+	require.NoError(t, keepJoined(out+".deal", marker))
+	assert.Equal(t, marker.DealID, dealRun(t, call(request)...)["deal_id"])
 }
 
 // A written report makes the checkpoint it needs: nothing else is run.

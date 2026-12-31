@@ -175,6 +175,9 @@ type dealSession struct {
 // HoldsPluginStore is the session's proof, to cli.OpenOwnedTarget, that it
 // holds the deal store's writer lock: from openDealSession until close. A
 // read session holds only the shared lock, and is no writer.
+// errDealAlreadyOpen refuses an opening for a deal that has its intent.
+var errDealAlreadyOpen = cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open")
+
 func (s *dealSession) HoldsPluginStore() bool { return s.shelf != nil && !s.shared && !s.closed }
 
 // PluginStoreOwner names the plugin to the core's owner check.
@@ -1187,7 +1190,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 			}
 			events, opened, verr := s.useV1Note(ctx, dealID, kind, raw, opening)
 			if verr == nil && !opened && opening != nil {
-				return cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open")
+				return errDealAlreadyOpen
 			}
 			if verr != nil {
 				return verr
