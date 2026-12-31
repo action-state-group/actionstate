@@ -37,7 +37,7 @@ func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 	assert.Nil(t, dealRun(t, "settlement", "--deal", h.dealID)["payments_sent"])
 }
 
-// "Recorded as sent" needs a step that reads and, once closed, its result's
+// "Recorded as sent" needs a send whose step reads, or a settled result's
 // record: anything else is a send that was started (actionstate#4564).
 func TestASendThatCannotBeShownIsNotSaidAsSent(t *testing.T) {
 	for name, damage := range map[string]string{
@@ -60,4 +60,21 @@ func TestASendThatCannotBeShownIsNotSaidAsSent(t *testing.T) {
 			})
 		})
 	}
+}
+
+// A settled record shows the send even where the step no longer reads.
+func TestASettledPaymentWithAnUnreadableStepIsStillSaidAsSent(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	h.buyer.act(t)
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_events SET local='null' WHERE deal_id=? AND n=(SELECT event_n FROM deal_v1_sends WHERE deal_id=deal_v1_events.deal_id)`, h.dealID)
+		require.NoError(t, err)
+		said, err := s.paymentsSent(t.Context(), h.dealID, false)
+		require.NoError(t, err)
+		require.Len(t, said, 1)
+		assert.Contains(t, said[0], "is recorded as sent")
+		assert.NotContains(t, said[0], "isn't known")
+	})
 }
