@@ -451,6 +451,7 @@ func (s *dealState) startLeg(who dealWho, item string, price *int64) {
 	s.terms = s.agreed
 	s.recourse, s.agreedRecourse = dealRecourse{}, dealRecourse{}
 	s.claims, s.messages = nil, nil
+	s.orderAccount, s.accountYes, s.accountsAsked = "", "", nil
 	s.route, s.routeSet, s.routeCouldnt = who, true, false
 	s.chose, s.legStarted = "", true
 }

@@ -72,6 +72,9 @@ func orderTermLines(w cli.Wording, state dealState, snap dealSnapshot, events []
 	for i := range lines {
 		lines[i] += "."
 	}
+	if state.shopSaysTest {
+		lines = append(lines, capitalized(w.Line("card.facts.test_payment", nil))+".")
+	}
 	links := slices.DeleteFunc(slices.Clone(r.Picked), func(a dealcheck.MaterialityAttribute) bool { return a.Field != fieldRefundPolicy })
 	notes := pickNoteList(w, r, links, shopDomain(state, snap), false)
 	if len(notes) == 0 && len(links) > 0 {

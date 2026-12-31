@@ -15,6 +15,7 @@ import (
 	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacsettlement "github.com/action-state-group/agent-action-capsule/go/settlement"
@@ -591,7 +592,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	case !paid.asked:
 	case paid.kind == paidNotSaid:
 		return cli.InputError("This payment's check named no bank account. Which account will you pay? Give it with --paid-account; only its ending is kept.")
-	case paid.kind == paidEndingOnly && paid.firstYes:
+	case paid.kind == paidEndingOnly && paid.endingYes:
 		return cli.InputError("The person's yes covered only the ending of this account. Run deal check again with the full account number, so that they confirm it. Nothing was recorded as sent.")
 	case paid.kind == paidOther || paid.kind == paidSameEnding:
 		return cli.InputError("That is not the agreed account. The person's yes covered the agreed account only. Nothing was recorded as sent.")
@@ -940,9 +941,8 @@ type paidAccount struct {
 	asked          bool
 	kind           paidKind
 	ending, agreed string
-	// firstYes: only the ending was agreed, and the yes to this payment is the
-	// first that covered it.
-	firstYes bool
+	// endingYes: the person's yes covered only the ending.
+	endingYes bool
 	// unreadable: a value was given at settlement that is no account.
 	unreadable bool
 }
@@ -965,7 +965,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	if err != nil {
 		return out, err
 	}
-	state.holdOrderAccount()
+	state.holdAccountAsIn(*events[i].Event.Snapshot)
 	if !accountNotCompared(state, *events[i].Event.Snapshot) {
 		if in.paidAccount != "" {
 			return out, cli.InputError("--paid-account goes only with a payment whose check named no bank account")
@@ -1016,9 +1016,13 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		out.kind = paidSameEnding
 	default:
 		out.kind = paidEndingOnly
-		// The yes to this payment was the first for the account, and saw only
-		// its ending (actionstate#4532).
-		out.firstYes = slices.ContainsFunc(events, func(se sealedEvent) bool {
+		// Every yes so far, this payment's included, saw only the ending
+		// (actionstate#4532). A pinned predicate decides for itself.
+		predicate, err := dealcheck.PinnedMateriality(s.p)
+		if err != nil {
+			return out, err
+		}
+		out.endingYes = predicate == nil && accountEnding.MatchString(state.accountYes) || slices.ContainsFunc(events, func(se sealedEvent) bool {
 			ck := se.Event.Check
 			return ck != nil && ck.Snapshot == events[i].CapsuleID && pickPausedOn(*ck, agreedAccountField)
 		})

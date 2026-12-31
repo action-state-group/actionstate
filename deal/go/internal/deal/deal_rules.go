@@ -1328,6 +1328,8 @@ type dealState struct {
 	// orderAccount is the account of an order whose check passed, and accountYes
 	// the account the person's last yes about one covered (deal_account_yes.go).
 	orderAccount, accountYes string
+	// accountsAsked is, by check, the account the check asked about.
+	accountsAsked map[string]string
 	// historySince is the cutoff of the history the rules checker was
 	// given on this check; zero when no checker ran.
 	historySince time.Time
@@ -1348,7 +1350,6 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
 	// under: an approval adopts by its own check's rule.
 	var lastRuleInputs string
-	accountsAsked := map[string]string{} // by check, for the yes to it
 	for i, se := range events[1:] {
 		e := se.Event
 		// A yes the person later answered no to adopts nothing
@@ -1405,7 +1406,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
-			s.noteAccount(se, lastSnapshot, accountsAsked)
+			s.noteAccount(se, lastSnapshot)
 			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
 				s.switchedCheck = se.CapsuleID
 			}
@@ -1438,7 +1439,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
-			if account, ok := accountsAsked[e.Approval.Check]; ok && e.Approval.Proceed && e.Approval.Reason == "" {
+			if account, ok := s.accountsAsked[e.Approval.Check]; ok && e.Approval.Proceed && e.Approval.Reason == "" {
 				s.accountYes = account
 			}
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {

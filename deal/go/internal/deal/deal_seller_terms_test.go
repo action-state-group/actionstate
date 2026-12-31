@@ -230,6 +230,14 @@ func orderCheck(t *testing.T, dealID, conditions string, price int) map[string]a
 		fmt.Sprintf(`{"action":"commit","terms":{"item":"lamp","price_minor":%d,"currency":"USD","conditions":{%s}}}`, price, conditions)))
 }
 
+// A shop's word that the payment is a test is said on a passing order too.
+func TestAPassingOrderSaysTheShopsTestMark(t *testing.T) {
+	conditions := orderTerms + `,"test_payment":"yes"`
+	out := orderCheck(t, orderOf(t, true, conditions, orderIntent, byInvoice), conditions, 6000)
+	require.Equal(t, "pass", out["verdict"], "%v", out["card"])
+	assert.Contains(t, out["say"], "The shop says this is a test payment: no real money moves.")
+}
+
 // An order that fits the task and the limit is not held over the terms the
 // seller sets: they are listed, as the seller's where it signed them and
 // naming no source otherwise (actionstate#4532).

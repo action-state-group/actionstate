@@ -84,7 +84,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if err := s.fingerprintState(ctx, dealID, base, &state); err != nil {
 		return err
 	}
-	state.asChecked(orig)
+	state.asChecked(orig, snap)
 	// A yes given while the payment named no account covers the agreed one
 	// only: once a later record states another, the check runs again
 	// (actionstate#4287).

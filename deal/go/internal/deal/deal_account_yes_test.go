@@ -90,6 +90,16 @@ func TestAYesToAnEndingDoesNotCoverAFullNumber(t *testing.T) {
 	_, err := invoke(t, "", "--profile", "deal", "deal", "settle", "--deal", dealID, "--sent", "--check", id, "--payment-ref-type", merchantOrderType,
 		"--payment-ref-origin", "https://kettle.example", "--paid-account", "DE89370400440532013000")
 	assert.ErrorContains(t, err, "covered only the ending")
+
+	// Nor on a later payment, whose own question was another.
+	dealID = invoiceOrder(t, ending, ending)
+	approved(t, dealID, dealCheckOf(t, dealID, invoicePay(ending)))
+	second := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":""`))
+	require.NotContains(t, pausedOn(second), agreedAccountField)
+	id = approved(t, dealID, second)
+	_, err = invoke(t, "", "--profile", "deal", "deal", "settle", "--deal", dealID, "--sent", "--check", id, "--payment-ref-type", merchantOrderType,
+		"--payment-ref-origin", "https://kettle.example", "--paid-account", "DE89370400440532013000")
+	assert.ErrorContains(t, err, "covered only the ending")
 }
 
 // A payment check that passed before an unconfirmed account was asked about is
@@ -101,14 +111,66 @@ func TestAPassingCheckSealedBeforeTheAccountRuleStillHolds(t *testing.T) {
 	state := dealState{open: dealOpen{Type: "purchase"}, intent: dealIntent{MaxTotalMinor: &limit, Asked: dealTerms{Item: "lamp"}}, agreed: terms, terms: terms}
 	snap := dealSnapshot{Action: "pay", Terms: &terms}
 	require.True(t, pickPausedOn(evaluateDeal(state, snap), agreedAccountField), "a new check asks")
-	state.asChecked(&dealCheckResult{Verdict: "pass"})
+	state.asChecked(&dealCheckResult{Verdict: "pass"}, snap)
 	assert.False(t, pickPausedOn(evaluateDeal(state, snap), agreedAccountField))
+}
+
+// checkEvent is a sealed check of snap, asking about the account or not.
+func checkEvent(id string, asks bool) sealedEvent {
+	ck := &dealCheckResult{Verdict: "pass"}
+	if asks {
+		ck.Verdict, ck.Differences = "pause", []dealDifference{{Rule: ruleUnattributedPick, Field: agreedAccountField}}
+	}
+	return sealedEvent{CapsuleID: id, Event: dealEvent{Kind: "check", Check: ck}}
+}
+
+func withAccount(account string) dealTerms {
+	return dealTerms{Conditions: map[string]string{bankAccountCondition: account}}
+}
+
+// An old payment check compared with no account keeps that, though the order
+// named one.
+func TestAnOldCheckIsNotHeldToTheOrdersAccount(t *testing.T) {
+	none := withAccount("")
+	old := dealSnapshot{Action: "pay", Terms: &none}
+	state := dealState{orderAccount: "ending 3000"}
+	state.asChecked(&dealCheckResult{Verdict: "pass"}, old)
+	assert.Empty(t, state.agreed.Conditions[bankAccountCondition])
+
+	old.ComparedAccounts = &comparedAccounts{Agreed: "ending 3000"}
+	state.asChecked(&dealCheckResult{Verdict: "pass"}, old)
+	assert.Equal(t, "ending 3000", state.agreed.Conditions[bankAccountCondition], "a check that held it still does")
+}
+
+// A yes to a payment that names no account covers the agreed one, not another
+// the deal's working terms still hold.
+func TestAYesToNoAccountCoversTheAgreedOne(t *testing.T) {
+	none := withAccount("")
+	state := dealState{agreed: withAccount("ending 3000"), terms: withAccount("ending 2051")}
+	state.noteAccount(checkEvent("c1", true), &dealSnapshot{Action: "pay", Terms: &none})
+	assert.Equal(t, "ending 3000", state.accountsAsked["c1"])
+}
+
+// Another merchant starts with no account of the last one's.
+func TestAnotherMerchantTakesNoAccountAlong(t *testing.T) {
+	named := withAccount("ending 3000")
+	state := dealState{accountYes: "ending 3000"}
+	state.noteAccount(checkEvent("c1", false), &dealSnapshot{Action: "commit", Terms: &named})
+	state.noteAccount(checkEvent("c2", true), &dealSnapshot{Action: "pay", Terms: &named})
+	require.Equal(t, "ending 3000", state.orderAccount)
+	state.startLeg(dealWho{Name: "Other"}, "lamp", nil)
+	state.holdOrderAccount()
+	assert.Empty(t, state.agreed.Conditions[bankAccountCondition])
+	assert.Empty(t, state.accountYes)
+	assert.Empty(t, state.accountsAsked)
 }
 
 // Which payment terms leave the payment for later.
 func TestPaidLater(t *testing.T) {
 	for term, later := range map[string]bool{
 		"30 days from invoice date": true, "net 30": true, "2 weeks after delivery": true, "14 days": true,
+		"Net 30 days": true, "due within 10 days of delivery": true, "30 days net": true, "30 days after receipt of invoice": true, "NET-45": true,
+		"net 0": false, "0 days": false, "30": false, "payment due immediately, balance in 30 days": false, "10 days before delivery": false,
 		"": false, "prepaid": false, "payment in advance": false, "50% now, 50% in 30 days": false, "30 days before delivery": false,
 		"deposit with the order, rest net 30": false, "due on receipt": false,
 	} {
