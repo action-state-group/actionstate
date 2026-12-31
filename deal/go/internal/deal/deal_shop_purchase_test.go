@@ -655,6 +655,22 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 			"Your records of an earlier deal ("+earlier+") cannot be read, so I stopped this order and paid nothing")
 		assert.Empty(t, admissionEvents(t, dealID))
 	})
+	t.Run("a received offer", func(t *testing.T) { // the reading looks it up before anything else
+		h, _ := adjudicatedDeal(t)
+		h.seller.act(t)
+		_, err := countOf(t, h.dealID)
+		require.NoError(t, err)
+		db := openWritableDB(t)
+		var digest string
+		var raw []byte
+		require.NoError(t, db.QueryRow(`SELECT digest, record FROM shelf_received WHERE deal_id = ? AND log_id LIKE 'x-deal-v1/sent/%'`, h.dealID).Scan(&digest, &raw))
+		changed := strings.Replace(string(raw), h.dealID, h.dealID[:len(h.dealID)-1]+"x", 1)
+		require.NotEqual(t, string(raw), changed)
+		_, err = db.Exec(`UPDATE shelf_received SET record = ? WHERE digest = ?`, []byte(changed), digest)
+		require.NoError(t, err)
+		_, err = countOf(t, h.dealID)
+		require.ErrorIs(t, err, xdealv1.ErrReceivedChanged)
+	})
 	t.Run("a received record", func(t *testing.T) {
 		h, adj := adjudicatedDeal(t)
 		h.buyer.act(t)

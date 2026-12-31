@@ -1009,10 +1009,20 @@ func (p *StatusProvider) snapshot(ctx context.Context, logID string, c ReportCop
 	if len(first) != 1 {
 		return ReportSnapshot{}, notV1
 	}
-	if rec, kind, err := v1Payload(ctx, book, first[0]); err != nil {
+	rec, kind, err := v1Payload(ctx, book, first[0])
+	if err != nil {
 		return ReportSnapshot{}, err
 	} else if a, ok := asAgree(rec.Body); kind != payloadV1 || !ok || a.Kind != KindAgreement {
 		return ReportSnapshot{}, notV1
+	}
+	if !atCheckpoint { // first, since what follows passes over a record that doesn't check
+		held, err := p.Shelf.HeldByDeal(ctx, rec.Block.DealID)
+		if err != nil {
+			return ReportSnapshot{}, err
+		}
+		if err := asReceived(held); err != nil {
+			return ReportSnapshot{}, err
+		}
 	}
 	journal, err := p.Shelf.ExistingJournalView(ctx)
 	if err != nil {
@@ -1155,11 +1165,6 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 	held, err := p.Shelf.HeldByDeal(ctx, b.Own[0].Record.Block.DealID)
 	if err != nil {
 		return ReportBooks{}, nil, false, err
-	}
-	if !atCheckpoint {
-		if err := asReceived(held); err != nil {
-			return ReportBooks{}, nil, false, err
-		}
 	}
 	if ag, ok := asAgree(b.Own[0].Record.Body); ok {
 		var signers []string
