@@ -22,9 +22,6 @@ from typing import Callable
 import ard
 import r1
 
-#: The registry's media type for a referral or itself (ARD §5.3.2's example).
-REGISTRY_TYPE = "application/ai-registry+json"
-
 
 def _handler(get: Callable[[str], bytes | None], post: Callable[[str, bytes], bytes | None] | None = None):
     class Handler(BaseHTTPRequestHandler):

@@ -1,1 +1,2 @@
 - The buy-and-sell demo no longer has the optional experimental wake (`ARD_EVENTS_WAKE`), the adjudicator's "case as a page" request, or the `ARD_HF_SEARCH` listing.
+- The buy-and-sell demo: unused functions, constants and imports are removed.

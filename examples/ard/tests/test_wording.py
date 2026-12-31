@@ -12,7 +12,6 @@ import pytest
 import buyer
 import flow
 import screens
-import wire
 import wording
 
 ARD = Path(__file__).resolve().parents[1]

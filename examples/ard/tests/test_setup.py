@@ -1127,10 +1127,6 @@ def _resolved(mac) -> dict[str, str]:
     return dict(line.split(": ") for line in (mac.demo / "resolved.txt").read_text().splitlines())
 
 
-def _go_main(mac) -> None:
-    mac.stubs.joinpath("core-body").write_text(_core("@V@", "@C@"))
-
-
 def _set_core_main(mac, sha: str) -> None:
     """capsule-evidence's main, which git ls-remote names and the core is built at (it is not cloned)."""
     (mac.stubs / "mains").mkdir(exist_ok=True)

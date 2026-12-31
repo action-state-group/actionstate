@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 import zoneinfo
 from datetime import datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import feeds
@@ -188,10 +187,6 @@ def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, 
     beside = ((fee_msat,) if fee_msat is not None else ()) + limit_figures(limits)
     invoice = amounts(invoice_msat, *beside)[0] if beside else msat(invoice_msat)
     return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat, limit_figures(limits))}"
-
-
-def plural(n: int, one: str, many: str = "") -> str:
-    return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
 def stop(name: str) -> str:

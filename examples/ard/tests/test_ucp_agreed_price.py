@@ -13,7 +13,7 @@ import pytest
 import threading
 
 from ucp import ap2, catalog, checkout, profile, shopper
-from test_ucp_checkout import CARD, COMMITMENT, ME, META, OTHER, PAY, TERMS, _complete, _direct, _offer, _on, _profile, _read
+from test_ucp_checkout import CARD, COMMITMENT, ME, META, OTHER, TERMS, _direct, _offer, _on, _profile, _read
 
 DEAL = "deal-0123456789abcdef"
 AGREED = 20000  # a counter-offer on the list price of 24000

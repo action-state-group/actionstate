@@ -5,11 +5,9 @@ from __future__ import annotations
 
 import http.server
 import os
-import shutil
 import socket
 import ssl
 import struct
-import subprocess
 import tempfile
 import threading
 import time

@@ -3,7 +3,6 @@
 buyer's answer is checked, nothing about a wallet is read here. No wallet and no money."""
 from __future__ import annotations
 
-import json
 import stat
 import sys
 from pathlib import Path

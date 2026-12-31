@@ -28,7 +28,6 @@ import screens
 import wire
 from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, SHIPS_B_PRODUCT, catalog_b, label
 
-_paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
 import goose_node as gn  # noqa: E402
 

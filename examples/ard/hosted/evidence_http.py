@@ -52,7 +52,6 @@ MEDIA = "application/json"
 DRAFT = "draft-mih-agent-evidence-request-04"
 #: The subject forms answered over HTTP: the standard History card. An adjudicator's copy of a deal stays on the wire (its answer is no
 #: signed envelope the draft's HTTP API can carry), and is refused ``derivation_unsupported`` here.
-ADJUDICATOR_COPY = "deal_adjudicator_copy/1"
 SUBJECT_FORMS = ["full_history"]  #: the manifest's list; any other subject is refused ``no_such_subject``
 STATE_DIR = "http-ask"
 

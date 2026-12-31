@@ -3,7 +3,6 @@
 profile from the address the last session named, and it refuses another deal's record or a missing step."""
 from __future__ import annotations
 
-import json
 import re
 
 import pytest

@@ -23,7 +23,6 @@ import wire
 pytestmark = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
 
 THREAD = "deal-" + "ab" * 8
-STRANGER = {"name": "becket-2"}
 
 
 @pytest.fixture

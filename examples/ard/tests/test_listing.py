@@ -4,7 +4,6 @@ the seller's own /.well-known/ard.json; the offer reads as the seller's unsigned
 no binary, and no network during the listing."""
 from __future__ import annotations
 
-import threading
 
 import pytest
 

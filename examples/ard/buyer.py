@@ -1104,6 +1104,3 @@ def sellers_due(me: str, sellers: list[str], polled_at: dict[str, float], now: f
         due.append(s)
     return due
 
-
-def sellers_label(key: str, commitments: dict[str, dict]) -> str:
-    return next((SELLERS[n]["label"] for n, c in commitments.items() if c.get("key_id") == key), key[:8] + "…")
