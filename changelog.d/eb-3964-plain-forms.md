@@ -1,0 +1,1 @@
+- At a terminal, `capsulectl deal init`, a passing `deal check`, `deal report`, `deal offer` and `deal doctor` answer in short plain words that keep every warning and what to do next, such as the commands that answer a paused check; captured output is unchanged (actionstate#3964).
