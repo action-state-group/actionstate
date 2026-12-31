@@ -1,0 +1,266 @@
+{
+  "cases": [
+    {
+      "name": "before window_end",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "at": "2026-12-05T00:00:00Z"
+            },
+            "recomputed": true
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-04T23:59:59Z",
+      "check": "",
+      "status": "no_statement"
+    },
+    {
+      "name": "at window_end",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "at": "2026-12-05T00:00:00Z"
+            },
+            "recomputed": true
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "check": "",
+      "status": "no_statement"
+    },
+    {
+      "name": "after window_end",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "at": "2026-12-05T00:00:00Z"
+            },
+            "recomputed": true
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-05T00:00:01Z",
+      "check": "fail",
+      "status": "in_disagreement"
+    },
+    {
+      "name": "unset, just before latest",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "after": "delivered",
+              "seconds": 2592000
+            },
+            "recomputed": true
+          },
+          "named": {
+            "delivered": {
+              "time": null,
+              "latest": "2026-12-10T00:00:00Z"
+            }
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-09T23:59:59Z",
+      "check": "",
+      "status": "not_due"
+    },
+    {
+      "name": "unset, at latest",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "after": "delivered",
+              "seconds": 2592000
+            },
+            "recomputed": true
+          },
+          "named": {
+            "delivered": {
+              "time": null,
+              "latest": "2026-12-10T00:00:00Z"
+            }
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-10T00:00:00Z",
+      "check": "",
+      "status": "not_due"
+    },
+    {
+      "name": "unset, just after latest",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "after": "delivered",
+              "seconds": 2592000
+            },
+            "recomputed": true
+          },
+          "named": {
+            "delivered": {
+              "time": null,
+              "latest": "2026-12-10T00:00:00Z"
+            }
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending_window"
+      },
+      "at": "2026-12-10T00:00:01Z",
+      "check": "fail",
+      "status": "not_reached"
+    },
+    {
+      "name": "a wrong amount fails at once",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "at": "2026-12-05T00:00:00Z"
+            },
+            "recomputed": true
+          },
+          "check": "fail"
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "amount"
+      },
+      "at": "2026-12-02T00:00:00Z",
+      "check": "fail",
+      "status": "in_disagreement"
+    },
+    {
+      "name": "a plain pending never fails",
+      "row": {
+        "id": "paid_as_agreed",
+        "input": {
+          "parties": [
+            "buyer",
+            "seller"
+          ],
+          "row": {
+            "id": "paid_as_agreed",
+            "owed_by": "buyer",
+            "due": {
+              "at": "2026-12-01T00:00:00Z"
+            },
+            "window_end": {
+              "at": "2026-12-05T00:00:00Z"
+            },
+            "recomputed": true
+          }
+        },
+        "statement_named_by_other": [],
+        "ruling_against": null,
+        "remedy_made": null,
+        "check_reason": "pending"
+      },
+      "at": "2027-06-01T00:00:00Z",
+      "check": "",
+      "status": "no_statement"
+    }
+  ]
+}

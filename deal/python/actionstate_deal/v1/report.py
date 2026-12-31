@@ -21,11 +21,12 @@ from ..report import normalize_referee
 from .check import digest, utc_second
 from . import golenient
 from .gotypes import NIL_RAW
+from .payment import PAYMENT_FAIL, REASON_PENDING_WINDOW
 from .names import LEG_PAYER, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, TYPE_SETTLE, VALUE_NOT_MET
 from .sent import unchecked_rows
 from .start import STATE_STARTED, FirstAct, StartInput, start
 from .status import (
-    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _first_remedy, _other, _row_inputs, _Sources, build_status,
+    StatusError, _books_of, _decode, TimedRecord, _Books, _compute, _pending_window_closed, _first_remedy, _other, _row_inputs, _Sources, build_status,
     resolve_time,
 )
 
@@ -169,6 +170,10 @@ def build_report_rows(books: dict, copy: dict) -> tuple[dict, list[dict]]:
     if rbooks.get("Refused"):
         r["rests_on"]["counterparty_refused"] = rbooks["Refused"]
     legs = _payment_legs(rb)
+    for agreed, inp in zip(sb.offer.body["terms_rows"]["rows"] or [], ins):
+        waits = (sb.payments.get(agreed["id"]) or {}).get("reason") == REASON_PENDING_WINDOW
+        if waits and not inp.get("check") and _pending_window_closed(inp, _compute(inp).window_end, as_of):
+            inp["check"] = PAYMENT_FAIL
     rows = [_report_row(rb, agreed, inp, src, legs.get(agreed["id"], []), as_of)
             for agreed, inp, src in zip(sb.offer.body["terms_rows"]["rows"] or [], ins, srcs)]
     r["settled"] = settled(r["start"], rows)

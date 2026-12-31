@@ -950,6 +950,17 @@ func disputesOf(books map[byte][]StatusRecord, bookOfRole map[string]byte, row s
 	return out
 }
 
+// pendingWindowClosed reports whether a payee record still pending fails the
+// payment check at at (actionstate#713): at is after window_end, end. Unset,
+// the check waits until the latest date of the named record window_end hangs
+// on, after which the window can no longer be set.
+func pendingWindowClosed(end, latest, at string) bool {
+	if end == "" {
+		end = latest
+	}
+	return end != "" && at > end
+}
+
 // ResolveRow is a status row's input as a reader computes it at at, once
 // each {"stamp": n} it can resolve has a time (stamps; an unresolved one
 // stays untimed): every time resolved, and each dispute's seen_in_time
@@ -981,7 +992,8 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, m := range in.Remedies {
 		out.Remedies = append(out.Remedies, rowstatus.Remedy{Time: r(m.Time)})
 	}
-	if len(in.Disputes) == 0 {
+	waits := row.CheckReason == ReasonPendingWindow && out.Check == ""
+	if len(in.Disputes) == 0 && !waits {
 		return out, nil
 	}
 	plain := out
@@ -991,6 +1003,12 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 		return rowstatus.Input{}, err
 	}
 	end := res.WindowEnd
+	if waits && pendingWindowClosed(end, in.Named[row.Input.Row.WindowEnd.After].Latest, at) {
+		out.Check = PaymentFail
+	}
+	if len(in.Disputes) == 0 {
+		return out, nil
+	}
 	for _, d := range in.Disputes {
 		seen := d.SeenInTime
 		if end != "" {

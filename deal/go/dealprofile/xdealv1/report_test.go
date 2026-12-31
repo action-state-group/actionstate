@@ -521,6 +521,19 @@ func TestReportVectors(t *testing.T) {
 	notRun := payeeLegUnstated(t, heldAt(b, "2026-11-09T12:00:00Z"))
 	notRun.Payments = paymentsOver(t, notRun, "", ReasonSeveralPayments)
 	add("appendix-a-payment-not-run", reportBooks(t, notRun), keepCopy("2026-11-09T12:00:00Z"))
+	// The payee's record still pending (actionstate#713): the report applies the
+	// window at its as_of, not run before window_end and failed after it.
+	for _, w := range [][2]string{{"open", "2026-11-04T12:00:00Z"}, {"closed", "2026-11-09T12:00:00Z"}} {
+		name, as := w[0], w[1]
+		waiting := heldAt(b, as)
+		waiting.Payments = paymentsOver(t, waiting, "", ReasonPendingWindow, waiting.Own[1], waiting.Counterpart[1])
+		add("appendix-a-payment-pending-window-"+name, reportBooks(t, waiting), keepCopy(as))
+		want := CheckNotRun
+		if name == "closed" {
+			want = CheckFailed
+		}
+		assert.Equal(t, want, rowByID(t, cases[len(cases)-1].Report, "paid_as_agreed").Check, name)
+	}
 
 	// A provisional ruling shows on the receipt with its digest, final false
 	// (evidencebook#2550): Appendix A's first ruling, not final, held alone

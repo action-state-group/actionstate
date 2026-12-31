@@ -48,6 +48,10 @@ pub const REASON_MISMATCH: &str = "mismatch";
 pub const REASON_STATUS: &str = "status";
 /// Agreed, with an amount other than the terms.
 pub const REASON_AMOUNT: &str = "amount";
+/// The two legs differ in status alone, the payee's pending and the payer's
+/// settled: not run until the row's window_end has passed, and a failure after
+/// it (actionstate#713). Read here; no payment check of this version gives it.
+pub const REASON_PENDING_WINDOW: &str = "pending_window";
 
 fn bad(m: impl Into<String>) -> Error {
     stage_err(STAGE_PAYMENT, m.into())

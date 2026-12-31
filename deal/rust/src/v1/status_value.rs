@@ -5,6 +5,7 @@
 //! (`status_value.go`, `status_select.go`). It holds inputs, never a
 //! computed status, and no shared identifier.
 
+use super::payment::{PAYMENT_FAIL, REASON_PENDING_WINDOW};
 use std::collections::BTreeMap;
 
 use serde::de::Error as _;
@@ -1102,6 +1103,19 @@ pub(crate) fn resolve_time(t: &StatusTime, stamps: &BTreeMap<u64, String>) -> Op
     }
 }
 
+/// Whether a payee record still pending fails the payment check at `at`
+/// (actionstate#713): at is after window_end, `end`. Unset, the check waits
+/// until the latest date of the named record window_end hangs on, after which
+/// the window can no longer be set.
+pub(super) fn pending_window_closed(end: &str, latest: Option<&str>, at: &str) -> bool {
+    let deadline = if end.is_empty() {
+        latest.unwrap_or("")
+    } else {
+        end
+    };
+    !deadline.is_empty() && at > deadline
+}
+
 /// A status row's input as a reader computes it at `at`, each stamp it can
 /// resolve given its time, and each dispute's seen_in_time recomputed from
 /// those times (Go `ResolveRow`).
@@ -1161,7 +1175,8 @@ pub fn resolve_row(
     for m in &input.remedies {
         out.remedies.push(row_status::Remedy { time: r(&m.time) });
     }
-    if input.disputes.is_empty() {
+    let waits = row.check_reason == REASON_PENDING_WINDOW && out.check.is_empty();
+    if input.disputes.is_empty() && !waits {
         return Ok(out);
     }
     let mut plain = out.clone();
@@ -1170,6 +1185,19 @@ pub fn resolve_row(
     plain.remedies.clear();
     let res = row_status::compute(&plain).map_err(|e| Error::Invalid(e.to_string()))?;
     let end = res.window_end;
+    if waits
+        && pending_window_closed(
+            &end,
+            input
+                .named
+                .as_ref()
+                .and_then(|m| m.get(&input.row.window_end.after))
+                .map(|n| n.latest.as_str()),
+            at,
+        )
+    {
+        out.check = PAYMENT_FAIL.into();
+    }
     for d in &input.disputes {
         let mut seen = d.seen_in_time;
         if !end.is_empty() {

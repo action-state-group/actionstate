@@ -86,8 +86,8 @@ pub use names::*;
 pub use outside_word::{OutsideTie, OutsideWordBody};
 pub use payment::{
     payment_check, PaymentInput, PAYMENT_FAIL, PAYMENT_PASS, REASON_AMOUNT, REASON_MISMATCH,
-    REASON_NOT_AGREED, REASON_PENDING, REASON_SEVERAL_PAYMENTS, REASON_STATUS, REASON_UNJOINED,
-    STAGE_PAYMENT,
+    REASON_NOT_AGREED, REASON_PENDING, REASON_PENDING_WINDOW, REASON_SEVERAL_PAYMENTS,
+    REASON_STATUS, REASON_UNJOINED, STAGE_PAYMENT,
 };
 pub use record::{decode, Body, Record};
 pub use report::{

@@ -47,6 +47,8 @@ type Send struct {
 	Notice json.RawMessage
 	// judged is checked as the send is stored (stillAlone); nil for a payment.
 	judged *judged
+	// refundsSeen is checked as the send is stored (payerLeg.refundsSeen).
+	refundsSeen *int
 }
 
 // SendOf is the deal's send on check; nil when there is none.
@@ -112,17 +114,22 @@ type payerLeg struct {
 	currency string
 	termsRef string
 	// AmountNotChecked is set when the check is a cancel that states a fee
-	// and no amount: the refund's amount is not held to it (evidencebook#743).
+	// and no accepted cancel request says the buyer cancelled: the refund's
+	// amount is not held to it (actionstate#743).
 	amountNotChecked bool
+	// refundsSeen is, for a refund sent less a fee, how many refunds the
+	// deal had sent when the cancel request was found unused.
+	refundsSeen *int
 }
 
 // RefundFeeNotChecked is why a refund's amount was not checked: the cancel
-// check states a cancellation fee, and the record does not say who bears
-// it, so the refund owed is not known (evidencebook#743).
-const RefundFeeNotChecked = "the cancel check states a cancellation fee and the record does not say who bears it, so this refund's amount (the full cancelled amount its send recorded) is not checked (evidencebook#743)"
+// check states a cancellation fee, and no accepted cancel request says the
+// buyer cancelled, so the refund owed is not known (actionstate#743).
+const RefundFeeNotChecked = "the cancel check states a cancellation fee and no accepted cancel request says the buyer cancelled, so this refund's amount (the full cancelled amount its send recorded) is not checked (evidencebook#743)"
 
 // refundFeeGuard refuses a new refund send on a cancel check that states a
-// fee (evidencebook#743); a test turns it off to reach a send made before.
+// fee with no accepted cancel request (actionstate#743); a test turns it off
+// to reach a send made before.
 var refundFeeGuard = true
 
 func (s *Store) loadPayerLeg(ctx context.Context, dealID, check, row, reverses string, stmts []xdealv1.StatementItem, marks []string, remedyRow string, sending bool) (*payerLeg, error) {
@@ -174,17 +181,23 @@ func (s *Store) loadPayerLeg(ctx context.Context, dealID, check, row, reverses s
 		return nil, coded(CodeCheckAction, "", "a refund rests on a cancel check, and check "+check+" is a "+cb.Action+" check", "refund", check, cb.Action)
 	}
 	// A seller's cancel check records the refund as cancelled_amount_minor.
-	// With a cancellation fee beside it, the record does not say who bears
-	// the fee, so the refund owed is not known and no amount is picked.
-	if cb.AmountMinor == nil && cb.Action == "cancel" && cb.CancelledAmountMinor != nil && cb.FeeMinor != nil && *cb.FeeMinor != 0 {
-		if sending && refundFeeGuard {
-			return nil, fieldError("check", " "+check+" is a cancel that states a cancellation fee, and the record does not say who bears it, so the refund owed is not known and no refund is sent for it (evidencebook#743)")
-		}
-		p.amountNotChecked = !sending
-	}
 	amount := cb.AmountMinor
 	if amount == nil && cb.Action == "cancel" && cb.CancelledAmountMinor != nil {
 		amount = cb.CancelledAmountMinor
+	}
+	if reverses != "" {
+		if full, net, fee := feeRefund(cb); fee {
+			if sending {
+				n := 0
+				if err := s.cfg.DB.QueryRowContext(ctx, countRefundSends, dealID).Scan(&n); err != nil {
+					return nil, err
+				}
+				p.refundsSeen = &n
+			}
+			if amount, p.amountNotChecked, err = s.refundWithFee(ctx, a, check, full, net, sending); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if amount == nil {
 		return nil, fieldError("check", " "+check+" records no amount: a payment rests on a check of its amount")
@@ -444,7 +457,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			}
 		}
 	}
-	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding, Notice: notice, judged: judgedRefunds(p.a.book, in.Reverses)},
+	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding, Notice: notice, refundsSeen: p.refundsSeen, judged: judgedRefunds(p.a.book, in.Reverses)},
 		func(f StepFacts) (json.RawMessage, string, error) {
 			if in.Step == nil {
 				return nil, "", nil
@@ -456,6 +469,9 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	}
 	return PaymentSent{Evidence: evidence, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, Gate: gate, Authorization: auth, Test: rail == xdealv1.RailSimulated}, nil
 }
+
+// countRefundSends counts the refunds a deal has sent.
+const countRefundSends = `SELECT COUNT(*) FROM deal_v1_sends WHERE deal_id=? AND reverses<>''`
 
 // afterSendStoredHook lets a test stop a run as a dying process would,
 // after a send is stored and before its evidence is appended.
@@ -541,6 +557,17 @@ func (s *Store) storeSend(ctx context.Context, dealID string, producer any, v Se
 	if v.judged != nil {
 		if err := v.judged.stillAlone(ctx, tx, dealID, v.Check); err != nil {
 			return "", errors.Join(err, tx.Rollback())
+		}
+	}
+	// Another refund stored since this one's cancel request was found unused
+	// may have used it: counted again where no other send can come between.
+	if v.refundsSeen != nil {
+		now := 0
+		if err := tx.QueryRowContext(ctx, countRefundSends, dealID).Scan(&now); err != nil {
+			return "", errors.Join(err, tx.Rollback())
+		}
+		if now != *v.refundsSeen+1 {
+			return "", errors.Join(fieldError("check", " "+v.Check+": another refund was sent while this one was being judged, and it may have used the buyer's cancel request, so this one was not sent"), tx.Rollback())
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -692,7 +719,9 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	}
 	rawRef := in.PaymentRef
 	if in.LegRef != nil {
-		if rawRef, err = in.LegRef(p.cb, send); err != nil {
+		// A copy: what was checked above is what is sealed below.
+		seen := *send
+		if rawRef, err = in.LegRef(p.cb, &seen); err != nil {
 			return Acted{}, err
 		}
 	}
