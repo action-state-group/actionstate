@@ -549,11 +549,11 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{first: true, now: now}, now != ""
 	}
-	if agreed != "" && strings.EqualFold(agreed, named) && pickPausedOn(r, agreedAccountField) {
+	if agreed != "" && sameAccountText(agreed, named) && pickPausedOn(r, agreedAccountField) {
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{unconfirmed: true, now: now}, now != ""
 	}
-	if agreed == "" || named == "" || strings.EqualFold(agreed, named) {
+	if agreed == "" || named == "" || sameAccountText(agreed, named) {
 		return cardAccount{}, false
 	}
 	change, was, now := compareAccounts(agreed, named)

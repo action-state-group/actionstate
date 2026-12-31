@@ -1711,6 +1711,9 @@ type termField struct{ key, label, a, b string }
 func termFieldDiffs(ref, got dealTerms) []termField {
 	var out []termField
 	add := func(key, label, a, b string) {
+		if key == "conditions."+bankAccountCondition {
+			a, b = accountText(a), accountText(b)
+		}
 		if a != "" && b != "" && !strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) && !(key == "place" && samePlace(a, b)) {
 			out = append(out, termField{key, label, a, b})
 		}
@@ -1894,7 +1897,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The working terms count too: a change noted since the agreement moves
 	// the account of a payment that states none.
 	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo)
+	r.otherAccount = agreedTo != "" && goesTo != "" && !sameAccountText(agreedTo, goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)

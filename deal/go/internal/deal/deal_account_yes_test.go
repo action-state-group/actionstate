@@ -120,7 +120,7 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 				"--said", "Pay it now if it is in order", "--shown-card", shownCardFile(t, first["card"].(string))}
 			_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, answer...)...)
 			require.ErrorIs(t, err, cli.ErrInput)
-			assert.ErrorContains(t, err, "left this bank account open")
+			assert.ErrorContains(t, err, "The person left the order's bank account (")
 			require.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 			again := dealCheckOf(t, dealID, invoicePay(paid))
 			assert.NotContains(t, pausedOn(again), agreedAccountField)
@@ -136,7 +136,7 @@ func yesNeedsConfirming(t *testing.T, dealID string, check map[string]any) {
 	t.Helper()
 	answer := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
 		"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
-	assert.Contains(t, v1Err(t, answer...), "left this bank account open")
+	assert.Contains(t, v1Err(t, answer...), "The person left the order's bank account (")
 	assert.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 }
 
@@ -209,6 +209,40 @@ func TestTheCardAsksWhereOnlyTheEndingsCompare(t *testing.T) {
 	check := dealCheckOf(t, dealID, invoicePay(ending+`,"delivery":"express"`))
 	assert.NotContains(t, check["card"], "I cannot tell")
 	assert.NotContains(t, check, "account_still_open")
+}
+
+// Spaces around an account, or between its words, change nothing: it is asked
+// about while open, and is neither a change nor a full number.
+func TestSpacesDoNotMakeAnotherAccount(t *testing.T) {
+	const express = `,"delivery":"express"`
+	with := func(account string) string { return termOnly + `,"bank_account":"` + account + `"` }
+	for _, c := range [][2]string{{"ending 3000", " ending 3000"}, {"ending 3000", "ending  3000 "}, {" ending 3000 ", "ending 3000"}} {
+		for _, open := range []bool{true, false} {
+			dealID := pausedOrderTo(t, with(c[0]), false, open)
+			check := dealCheckOf(t, dealID, invoicePay(with(c[1])+express))
+			assert.NotContains(t, fmt.Sprint(check["card"]), "full number", "%q", c)
+			assert.NotContains(t, fmt.Sprint(check["differences"]), "changed since", "%q", c)
+			if open {
+				assert.Contains(t, check["card"], stillOpen, "%q", c)
+				yesNeedsConfirming(t, dealID, check)
+			} else {
+				assert.NotContains(t, check, "account_still_open", "%q", c)
+				assert.NotContains(t, pausedOn(check), agreedAccountField, "%q", c)
+			}
+		}
+	}
+}
+
+// The refusal says which account was left open and which one is asked about,
+// and neither in full.
+func TestTheRefusalNamesBothAccounts(t *testing.T) {
+	dealID := pausedOrder(t, false, true)
+	check := dealCheckOf(t, dealID, invoicePay(withOther+`,"delivery":"express"`))
+	refusal := v1Err(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+		"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string)))
+	assert.Contains(t, refusal, "ending 3000) open, and this payment goes to a different one (ending 2051)")
+	assert.NotContains(t, refusal, "DE89")
+	assert.NotContains(t, refusal, "sha256")
 }
 
 // The payment itself waits for that yes, and goes with it.

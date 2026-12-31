@@ -111,12 +111,19 @@ func judgeLeftOpen(events []sealedEvent, a *dealApproval) error {
 	return nil
 }
 
-// asksOpenAccount is whether the check is a payment whose card asks about an
-// account the person left open.
-func (s dealState) asksOpenAccount(events []sealedEvent, check string) bool {
-	_, named := s.accountsAsked[check]
+// asksOpenAccount says which open account the card of a payment check asks
+// about, "" where it asks about none. The accounts are read as the check
+// compared them, so no number stands in full.
+func (s dealState) asksOpenAccount(events []sealedEvent, check string) string {
+	goesTo, named := s.accountsAsked[check]
 	verdict, _, _ := checkedCard(events, check)
-	return named && s.accountOpen && verdict.Event.Check != nil && verdict.Event.Check.Action == "pay"
+	if !named || !s.accountOpen || verdict.Event.Check == nil || verdict.Event.Check.Action != "pay" {
+		return ""
+	}
+	if i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.CapsuleID == verdict.Event.Check.Snapshot }); i >= 0 && events[i].Event.Snapshot != nil {
+		events[i].Event.Snapshot.ComparedAccounts.applyTo(&s)
+	}
+	return s.openAccountWords(goesTo)
 }
 
 // openAccountAsked says, for the agent, which account the person left open and
@@ -127,8 +134,13 @@ func (s dealState) openAccountAsked(snap dealSnapshot, r dealCheckResult) string
 	if !s.accountOpen || snap.Action != "pay" || !cardNamesAccount(&r, goesTo) || !slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" }) {
 		return ""
 	}
+	return s.openAccountWords(goesTo)
+}
+
+// openAccountWords sets the account left open beside the one a payment goes to.
+func (s dealState) openAccountWords(goesTo string) string {
 	was, now := shownAccounts(s.agreed.Conditions[bankAccountCondition], goesTo)
-	if strings.EqualFold(s.agreed.Conditions[bankAccountCondition], goesTo) {
+	if sameAccountText(s.agreed.Conditions[bankAccountCondition], goesTo) {
 		return "The person left the order's bank account (" + was + ") open, and this card asks about it."
 	}
 	if change, _, _ := compareAccounts(s.agreed.Conditions[bankAccountCondition], goesTo); change != accountOtherEnding && change != accountSameEnding {
@@ -157,8 +169,8 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 	if _, named := state.accountsAsked[a.Check]; len(confirms) > 0 && !named {
 		return cli.InputError("--confirms bank_account: this check's card names no bank account to confirm")
 	}
-	if len(confirms) == 0 && state.asksOpenAccount(events, a.Check) {
-		return cli.InputError("the person left this bank account open, and the card asks about it: a general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
+	if asks := state.asksOpenAccount(events, a.Check); len(confirms) == 0 && asks != "" {
+		return cli.InputError(asks + " A general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
 			"Show the card and ask. Only when their answer to it includes the account, record it with --confirms bank_account. Nothing was recorded")
 	}
 	return nil
@@ -168,7 +180,7 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 // said yes to it, or named it when they asked and have not left it open since.
 func (s dealState) accountByPerson() bool {
 	agreed := s.agreed.Conditions[bankAccountCondition]
-	return s.accountConfirmed(agreed) || !s.accountOpen && strings.EqualFold(agreed, s.intent.Asked.Conditions[bankAccountCondition])
+	return s.accountConfirmed(agreed) || !s.accountOpen && sameAccountText(agreed, s.intent.Asked.Conditions[bankAccountCondition])
 }
 
 // holdOrderAccount makes the account of an order that passed the agreed one,
@@ -188,7 +200,7 @@ func (s *dealState) holdOrderAccount() {
 // accountConfirmed is whether a yes of the person's covered this account. A
 // yes to an ending covers that ending, never a full number given later.
 func (s dealState) accountConfirmed(account string) bool {
-	return s.accountYes != "" && strings.EqualFold(s.accountYes, account)
+	return s.accountYes != "" && sameAccountText(s.accountYes, account)
 }
 
 // holdAccountAsIn holds the order's account only where the check of snap did:
