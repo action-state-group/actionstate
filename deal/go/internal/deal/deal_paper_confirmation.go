@@ -1,12 +1,16 @@
 package deal
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
 )
 
 // A paper the agent files itself passes without a question (actionstate#4515)
@@ -31,7 +35,7 @@ const (
 	termsUnchanged    = "nothing changes"
 	termsChanged      = "changes something"
 	termsNotSure      = "not sure"
-	readingShape      = `{"account":"…","total":"…","currency":"…","quantity":"…","delivery_date":"…","terms":"…","words":"…"}`
+	readingShape      = `{"account":"…","total":"…","currency":"…","quantity":"…","delivery_date":"…","terms":"…","words":"…","line":"…"}`
 	readingFieldWords = `"as agreed", "differs" or "not in this paper"`
 	readingTermsWords = `"nothing changes", "changes something" or "not sure"`
 )
@@ -46,6 +50,8 @@ type noteReading struct {
 	DeliveryDate string `json:"delivery_date"`
 	Terms        string `json:"terms"`
 	Words        string `json:"words"`
+	// Line is the mail's own words the reader is not sure of.
+	Line string `json:"line,omitempty"`
 }
 
 // parseNoteReading reads the --read-as value; empty is no reading.
@@ -76,12 +82,138 @@ var confirmedNext = []string{"run the check before the step, as always"}
 
 var readingNext = []string{
 	"read the mail and its pictures, then note the same mail again with --read-as " + readingShape,
-	"each field is " + readingFieldWords + "; terms is " + readingTermsWords + "; until then the next payment asks the person",
+	"each field is " + readingFieldWords + "; terms is " + readingTermsWords + "; with not sure, line is the sentence of the mail you are not sure of, word for word, and it is left out when that sentence is only in a picture",
+	"until then the next payment asks the person",
 }
 
 // pictureLine names what was and was not loaded.
 func pictureLine(text paperText) string {
 	return fmt.Sprintf("pictures: %d inside the mail, %d elsewhere and not loaded", text.pictures, text.unloaded)
+}
+
+// unsureOnly reports a reading that finds nothing differing and is not sure of
+// the terms.
+func (r noteReading) unsureOnly() bool {
+	return r.Terms == termsNotSure && !slices.Contains([]string{r.Account, r.Total, r.Currency, r.Quantity, r.DeliveryDate}, readDiffers)
+}
+
+// sentenceEnd ends a sentence; blankLine ends a paragraph.
+var (
+	sentenceEnd = regexp.MustCompile(`[.!?] `)
+	blankLine   = regexp.MustCompile(`\n[^\S\n]*\n`)
+)
+
+// sentences are the text's sentences, each with its line breaks and spaces
+// evened out, an account in it by its last four only.
+func sentences(text string) (out []string) {
+	for _, paragraph := range blankLine.Split(text, -1) {
+		rest := strings.Join(strings.Fields(paragraph), " ")
+		for rest != "" {
+			end := len(rest)
+			if at := sentenceEnd.FindStringIndex(rest); at != nil {
+				end = at[0] + 1
+			}
+			out = append(out, maskAccounts(rest[:end]))
+			rest = strings.TrimSpace(rest[end:])
+		}
+	}
+	return out
+}
+
+// quotedSentences are the whole sentences of the text that the quoted line
+// stands in, none where it is not in the text: a word changed anywhere in one
+// makes it another sentence.
+func quotedSentences(text, line string) (out []string) {
+	all := sentences(text)
+	joined := strings.Join(all, " ")
+	quote := maskAccounts(strings.Join(strings.Fields(line), " "))
+	if quote == "" {
+		return nil
+	}
+	from := 0
+	for _, s := range all {
+		to := from + len(s)
+		for at := strings.Index(joined, quote); at >= 0; {
+			if at < to && at+len(quote) > from {
+				out = append(out, s)
+				break
+			}
+			next := strings.Index(joined[at+1:], quote)
+			if next < 0 {
+				break
+			}
+			at += 1 + next
+		}
+		from = to + 1
+	}
+	return out
+}
+
+// saidYes is one sentence the person was shown from a paper of this sender and
+// said yes to.
+type saidYes struct{ Sender, Line, Paper string }
+
+// excusedBy says why the quoted sentences need no answer, "" where they do:
+// each is in the signed offer of this deal, or the person said yes to it on an
+// earlier mail of the same verified sender.
+func (s *dealSession) excusedBy(ctx context.Context, c *cobra.Command, dealID, sender string, quoted []string) (string, error) {
+	if len(quoted) == 0 {
+		return "", nil
+	}
+	known := map[string]string{}
+	if _, _, _, offer := s.offerAgreedTo(ctx, dealID); offer != nil {
+		raw, err := json.Marshal(offer)
+		if err != nil {
+			return "", err
+		}
+		for _, text := range stringsIn(raw) {
+			for _, line := range sentences(text) {
+				known[line] = "it is in the signed offer of this deal"
+			}
+		}
+	}
+	if slices.ContainsFunc(quoted, func(q string) bool { return known[q] == "" }) {
+		p, err := cli.Selected(c)
+		if err != nil {
+			return "", err
+		}
+		deals, _, err := s.askDeals(ctx, p)
+		s.askOnly = false
+		if err != nil {
+			return "", err
+		}
+		for _, d := range deals {
+			for _, y := range d.state.saidYes {
+				if y.Sender == sender && known[y.Line] == "" {
+					known[y.Line] = "you said yes to it on the paper " + y.Paper + " of deal " + d.DealID
+				}
+			}
+		}
+	}
+	var why []string
+	for _, q := range quoted {
+		if known[q] == "" {
+			return "", nil
+		}
+		if !slices.Contains(why, known[q]) {
+			why = append(why, known[q])
+		}
+	}
+	return strings.Join(why, "; "), nil
+}
+
+// stringsIn are the strings of a JSON value.
+func stringsIn(raw []byte) (out []string) {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	for {
+		token, err := d.Token()
+		if err != nil {
+			return out
+		}
+		if text, ok := token.(string); ok {
+			out = append(out, text)
+		}
+	}
 }
 
 // confirmationHolds reports that the program itself knows no reason to ask

@@ -32,7 +32,7 @@ func TestALargerAmountBesideTheTotalIsSeen(t *testing.T) {
 
 // A paper record changed beside its step is told apart.
 func TestAPaperRecordIsAsItsStepSays(t *testing.T) {
-	arrived := &dealEvidence{Detail: paperArrived, Paper: &dealPaper{Answer: paperArrived, Open: []string{"bank_account", "amount"}}}
+	arrived := &dealEvidence{About: "paper ", Detail: paperArrived, Paper: &dealPaper{Answer: paperArrived, Open: []string{"bank_account", "amount"}}}
 	assert.True(t, paperSealedAs(arrived))
 	arrived.Paper.Open = nil
 	assert.False(t, paperSealedAs(arrived))

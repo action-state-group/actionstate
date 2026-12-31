@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -279,6 +280,12 @@ func TestANotedMailWaitsForTheReading(t *testing.T) {
 				if read != "" {
 					args = append(args, "--read-as", read)
 				}
+				if read == "" {
+					out, _ := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+					var res map[string]any
+					require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&res), out)
+					return res["paper"].(map[string]any)
+				}
 				return dealRun(t, args...)["paper"].(map[string]any)
 			}
 			got := note(first)
@@ -316,6 +323,11 @@ func TestAYesCoversOnlyThePapersItsCardNamed(t *testing.T) {
 		args := []string{"note", "--deal", dealID, "--kind", "evidence", "--email", file}
 		for _, r := range read {
 			args = append(args, "--read-as", r)
+		}
+		// A first filing without a reading is refused; the mail is filed.
+		if len(read) == 0 {
+			_, _ = invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+			return
 		}
 		dealRun(t, args...)
 	}

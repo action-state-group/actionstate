@@ -1279,7 +1279,10 @@ type dealState struct {
 	acceptedFrom string
 	// paperOpen are the papers whose answer the person has not said yes
 	// past; paperAsked, per check that named them, the steps it named.
-	paperOpen  []dealPaper
+	paperOpen []dealPaper
+	// saidYes are the sentences of papers the person was shown and said yes
+	// to.
+	saidYes    []saidYes
 	paperAsked map[string][]string
 	who        dealWho
 	whoSource  map[string]string
@@ -1402,7 +1405,11 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// An answer on the account or the amount stays open until the
 			// person says yes on a card that named it: no later paper or
 			// reading closes it (actionstate#4515).
-			if p := e.Evidence.Paper; p != nil {
+			p := e.Evidence.Paper
+			if p == nil && e.Evidence.Source == paperSource {
+				s.paperOpen = append(s.paperOpen, dealPaper{Name: e.Evidence.About, Digest: "sha256:" + strings.Repeat("0", 64), AboutTo: "recorded", Answer: paperNotCompared, Open: []string{"bank_account", "amount"}, step: se.CapsuleID})
+			}
+			if p != nil {
 				// A record changed beside its step settles nothing.
 				if !paperSealedAs(e.Evidence) {
 					changed := *p
@@ -1492,6 +1499,13 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			}
 		case "approval":
 			if asked := s.paperAsked[e.Approval.Check]; len(asked) > 0 && e.Approval.Proceed && e.Approval.Reason == "" {
+				for _, o := range s.paperOpen {
+					if slices.Contains(asked, o.step) && o.Sender != "" && o.ReadAs != nil {
+						for _, line := range sentences(o.ReadAs.Line) {
+							s.saidYes = append(s.saidYes, saidYes{Sender: o.Sender, Line: line, Paper: o.Name})
+						}
+					}
+				}
 				s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool { return slices.Contains(asked, o.step) })
 				s.paperAsked = nil
 			}
@@ -1984,7 +1998,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			}
 			for _, field := range p.Open {
 				add("asked", rulePaperDiffers, field, "The paper "+p.Name+" does not show the "+strings.ReplaceAll(field, "_", " ")+" you agreed")
-				r.Differences[len(r.Differences)-1].Seen = []string{p.Name}
+				// The card shows the line the person says yes to.
+				seen := p.Name
+				if p.ReadAs != nil && p.ReadAs.Line != "" {
+					seen += ", which says “" + p.ReadAs.Line + "”,"
+				}
+				r.Differences[len(r.Differences)-1].Seen = []string{seen}
 			}
 		}
 	}

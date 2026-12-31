@@ -73,6 +73,7 @@ func joinOffer(cmd *cobra.Command) {
 			Offer  string `json:"offer"`
 			File   string `json:"file"`
 			Note   string `json:"note"`
+			Unread string `json:"statement_note"`
 		}
 		if err := json.Unmarshal(written.Bytes(), &offer); err != nil {
 			return err
@@ -104,7 +105,7 @@ func joinOffer(cmd *cobra.Command) {
 		stopped := func(step string, err error) error {
 			return fmt.Errorf("%w The offer of deal %s is written; %s is not recorded. Fix this and go on with: `%s`.", err, offer.DealID, step, strings.Join(left, "`, then `"))
 		}
-		result := joinedResult{DealID: offer.DealID, Offer: offer.Offer, File: offer.File, Note: offer.Note}
+		result := joinedResult{DealID: offer.DealID, Offer: offer.Offer, File: offer.File, Note: offer.Note, StatementNote: offer.Unread}
 		recorded := []string{"offer"}
 		if _, err := runBeside(c, "note", nil, map[string]string{"deal": offer.DealID, "kind": "intent", "input": intent, "opening": opening}); err != nil {
 			return stopped("the request", err)
@@ -124,6 +125,7 @@ func joinOffer(cmd *cobra.Command) {
 						return stopped("the agreement", err)
 					}
 					recorded, result.Agreement = append(recorded, "agreement"), agreed.raw
+					result.Note = "this offer names no key, so there is nothing to send: it is agreed and stays with you"
 				} else {
 					result.Next = "send " + offer.File + " to the other side; agree once their agreement arrives (`deal receive`, then `deal agree`)"
 				}
@@ -145,6 +147,8 @@ type joinedResult struct {
 	Next      string          `json:"next,omitempty"`
 	// Note is the offer's own: set when it names no key, so is not sent.
 	Note string `json:"note,omitempty"`
+	// StatementNote is the offer's warning about a payment it does not read.
+	StatementNote string `json:"statement_note,omitempty"`
 }
 
 // besideAnswer is what a command run beside another printed, and its verdict

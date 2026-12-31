@@ -2436,7 +2436,13 @@ func dealNoteCommand() *cobra.Command {
 			if _, spoken := out["voice"]; !spoken {
 				cli.Narrate(out, cli.Narration{Voice: cli.VoiceSilent})
 			}
-			return cli.Output(c, out)
+			if err := cli.Output(c, out); err != nil {
+				return err
+			}
+			if mail != nil && mail.unread {
+				return cli.InputError("the mail is recorded, and your reading of it is missing: file the same mail again with --read-as " + readingShape + "." + correctableInput)
+			}
+			return nil
 		})
 	}}
 	cmd.Flags().String("deal", "", dealFlagHelp)

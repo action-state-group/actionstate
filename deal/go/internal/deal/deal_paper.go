@@ -104,6 +104,8 @@ type dealPaper struct {
 	// ReadAs is the agent's reading of a noted mail.
 	ReadAs *noteReading `json:"read_as,omitempty"`
 	Bytes  []byte       `json:"bytes,omitempty"`
+	// Sender is the verified address of a mail with a line not sure of.
+	Sender string `json:"sender,omitempty"`
 	// step is the sealed step that holds an open record.
 	step string
 }
@@ -124,8 +126,11 @@ type paperAnswer struct {
 	// amountUnsure is that the paper states an amount that could not be told
 	// apart from the agreed total: the mail is asked about.
 	amountUnsure bool
-	Recorded     bool   `json:"recorded"`
-	ReadBy       string `json:"change_to_terms,omitempty"`
+	// unread is that a mail was filed without the reading it waits for, the
+	// first time: the filing is refused, and the next one is answered.
+	unread   bool
+	Recorded bool   `json:"recorded"`
+	ReadBy   string `json:"change_to_terms,omitempty"`
 }
 
 // paperField is one field's result. A difference shows the record's value and
@@ -257,18 +262,64 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 		e := se.Event.Evidence
 		answer.FollowsDiffers = answer.FollowsDiffers || se.Event.Kind == "evidence" && e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.Answer == paperDiffers
 	}
+	sender := ""
 	if noted != nil {
 		text := readPaperText(name, raw)
+		askedBefore := false
+		// The reading recorded for these same bytes counts.
+		given := readAs
+		for _, se := range events {
+			e := se.Event.Evidence
+			if e == nil || e.Paper == nil || e.Paper.Digest != answer.Paper || !paperSealedAs(e) {
+				continue
+			}
+			askedBefore = askedBefore || e.Paper.Answer == paperAwaitingReading
+			if given == nil && e.Paper.ReadAs != nil {
+				recorded := *e.Paper.ReadAs
+				readAs = &recorded
+			}
+		}
+		if given == nil && readAs != nil {
+			answer.Why = append(answer.Why, "this mail was already read: the reading recorded for it counts, and none is asked for")
+		}
 		if text.pictures+text.unloaded > 0 {
 			answer.Why = append(answer.Why, pictureLine(text))
 		}
 		if readAs != nil {
 			answer.ReadBy = paperByAssistant
 		}
-		switch holds := confirmationHolds(events, *noted, text, answer); {
+		holds := confirmationHolds(events, *noted, text, answer)
+		excused := ""
+		if readAs != nil && readAs.Terms == termsNotSure {
+			kept := *readAs
+			quoted := quotedSentences(text.text, kept.Line)
+			kept.Line = strings.Join(quoted, " ")
+			readAs = &kept
+			switch {
+			case len(quoted) == 0:
+				answer.Why = append(answer.Why, "the line that was not sure could not be read in the mail's words")
+			case holds && len(text.from) == 1:
+				sender = strings.ToLower(text.from[0])
+				if readAs.unsureOnly() {
+					var err error
+					if excused, err = s.excusedBy(ctx, c, dealID, sender, quoted); err != nil {
+						return none, nil, err
+					}
+				}
+			}
+		}
+		switch {
 		case holds && readAs == nil:
 			// Asked about until it is read.
 			answer.Answer, answer.Next = paperAwaitingReading, readingNext
+			answer.unread = !askedBefore
+			if askedBefore {
+				answer.Next = askNext
+			}
+		case excused != "":
+			answer.Why = append(answer.Why, "the line that was not sure needs no answer: "+excused)
+			open = nil
+			answer.Answer, answer.Next = paperConfirmed, confirmedNext
 		case holds && readAs.quiet():
 			open = nil
 			answer.Answer, answer.Next = paperConfirmed, confirmedNext
@@ -282,7 +333,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			}
 		}
 	}
-	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs}
+	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence
@@ -337,29 +388,44 @@ func maskReading(raw []byte) []byte {
 	if len(raw) == 0 || d.Decode(&values) != nil {
 		return raw
 	}
-	account := fmt.Sprint(cmp.Or(values[bankAccountCondition], any("")))
-	for name, v := range values {
-		text, ok := v.(string)
-		switch {
-		case name == bankAccountCondition && v != nil:
-			values[name] = paperLastFour(fmt.Sprint(v))
-		case ok:
-			if account != "" {
-				text = strings.ReplaceAll(text, account, paperLastFour(account))
-			}
-			values[name] = maskAccounts(text)
-		}
+	account := oneSpaced(fmt.Sprint(cmp.Or(values[bankAccountCondition], any(""))))
+	if v := values[bankAccountCondition]; v != nil {
+		values[bankAccountCondition] = paperLastFour(fmt.Sprint(v))
 	}
 	out, err := json.Marshal(values)
 	if err != nil {
 		return nil
 	}
-	return out
+	// Every other string, however deeply it stands.
+	return quotedString.ReplaceAllFunc(out, func(quoted []byte) []byte {
+		var text string
+		if json.Unmarshal(quoted, &text) != nil {
+			return quoted
+		}
+		if account != "" && strings.Contains(oneSpaced(text), account) {
+			text = strings.ReplaceAll(oneSpaced(text), account, paperLastFour(account))
+		}
+		masked, err := json.Marshal(maskAccounts(text))
+		if err != nil {
+			return nil
+		}
+		return masked
+	})
 }
+
+var quotedString = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
+
+// oneSpaced is text with each run of spaces as one.
+func oneSpaced(text string) string { return strings.Join(strings.Fields(text), " ") }
 
 // maskAccounts shows each account written in text by its last four only.
 func maskAccounts(text string) string {
 	accounts, _ := paperAccounts(text)
+	if len(accounts) == 0 {
+		return text
+	}
+	text = oneSpaced(text)
+	accounts, _ = paperAccounts(text)
 	for _, a := range accounts {
 		text = strings.ReplaceAll(text, a, paperLastFour(a))
 	}
@@ -370,6 +436,12 @@ func maskAccounts(text string) string {
 // to: what was read and answered is not changed beside the step that says it.
 func paperSealedAs(e *dealEvidence) bool {
 	p := *e.Paper
+	if e.About != "paper "+p.Digest {
+		return false
+	}
+	if sum := sha256.Sum256(p.Bytes); len(p.Bytes) > 0 && p.Digest != "sha256:"+hex.EncodeToString(sum[:]) {
+		return false
+	}
 	if e.Detail == paperArrived {
 		return p.Answer == paperArrived && slices.Contains(p.Open, "bank_account") && slices.Contains(p.Open, "amount")
 	}
@@ -673,6 +745,8 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 				return askDiffers, nil
 			case v.Field == paperAccountField && v.Result == askMatches:
 				result = askMatches
+			case v.Field == paperAccountField && v.Result == askNotCompared:
+				unread = append(unread, d.DealID)
 			}
 		}
 	}
@@ -1197,7 +1271,7 @@ func paperAccounts(text string) (accounts []string, others bool) {
 }
 
 // moneyFigure is a number as an amount is written, thousands apart or not.
-const moneyFigure = `(\d{1,3}(?:[.,']\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)\b`
+const moneyFigure = `(\d{1,3}(?:[.,']\d{3})+(?:[.,]\d{2,3})?|\d+(?:[.,]\d{2,3})?)\b`
 
 var (
 	// Each side of a figure is read on its own: a word before it that is no
@@ -1233,7 +1307,8 @@ func statedTotal(terms dealTerms) *int64 {
 // where neither is the stated total: which of them a paper means is not told.
 func otherAgreedAmount(terms dealTerms, n int64) bool {
 	listed, _ := orderTotal(terms.PriceMinor, terms.Quantity)
-	return listed != nil && *listed == n || terms.owed != nil && *terms.owed == n
+	return listed != nil && *listed == n || terms.owed != nil && *terms.owed == n ||
+		terms.PriceMinor != nil && *terms.PriceMinor == n
 }
 
 // withOfferRows adds to the terms the total the offer states in its rows.
@@ -1251,7 +1326,7 @@ var (
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
-	totalBefore = regexp.MustCompile(`(?i)\b(total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
+	totalBefore = regexp.MustCompile(`(?i)\b(pay|now|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
 	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?))[^0-9]*$`)
 )
 
@@ -1299,6 +1374,9 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			same := code == currency && ok
 			// The words on the amount's own line say what it is.
 			before := text[strings.LastIndexByte(text[:at[0]], '\n')+1 : at[0]]
+			if end := strings.LastIndex(before, ". "); end >= 0 {
+				before = before[end+2:]
+			}
 			written := strings.TrimSpace(mark + " " + text[figure[0]:figure[1]])
 			if same && n > total && !partTotal.MatchString(before) {
 				read.over = true
