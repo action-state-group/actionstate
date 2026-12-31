@@ -278,6 +278,7 @@ func TestHolderTranscripts(t *testing.T) {
 		{"book-links", testBookLinks},
 		{"refunds-of-counted-records", testRefundsOfCountedRecords},
 		{"approval-notice", testApprovalNoticeAdmitted},
+		{"approval-notice-another-referee", testApprovalNoticeOfAnotherReferee},
 	}
 	type transcript struct {
 		Name  string `json:"name"`

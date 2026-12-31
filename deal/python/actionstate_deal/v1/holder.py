@@ -364,7 +364,7 @@ class ReceiveProfile:
             theirs = b.record.body
             if (ref_to(b.digest) == rec.body["agreement"] and b.record.record_type == TYPE_AGREE
                     and theirs["kind"] == KIND_AGREEMENT and theirs["offer"] == a["offer"]
-                    and theirs["role"] != a["role"]):
+                    and theirs["role"] != a["role"] and same_agreed_deal(theirs, a)):
                 return True
         return False
 

@@ -591,7 +591,7 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 				return false, err
 			}
 			_, theirs, found := heldAgreement(records, r.SenderKey, func(b BookRead) bool { return RefTo(b.Digest) == n.Agreement })
-			return found && theirs.Offer == a.Offer && theirs.Role != a.Role, nil
+			return found && theirs.Offer == a.Offer && theirs.Role != a.Role && sameAgreedDeal(&theirs, &a), nil
 		}
 		ag, isAgree := asAgree(rec.Body)
 		if !isAgree {
