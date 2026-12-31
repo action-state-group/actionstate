@@ -3885,11 +3885,10 @@ func checkAccountInput(terms *dealTerms) error {
 		return nil
 	}
 	value := terms.Conditions[bankAccountCondition]
-	_, ok := normalizedAccount(value)
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !ok && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
+	case !accountAlone(value) && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3950,18 +3949,20 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 		return nil
 	}
 	value := terms.Conditions[bankAccountCondition]
-	n, ok := normalizedAccount(value)
-	if !ok {
-		// An offer signed with an account no check would take as input is
-		// compared as written, and never carried on in full.
-		if accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4 {
-			return nil
-		}
-		n = strings.ToUpper(strings.TrimSpace(value))
+	n, ok := accountText(value)
+	// An offer signed with an account no check would take as input, and that
+	// reads as none, is never carried on in full, nor compared.
+	if !ok && (accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4) {
+		return nil
 	}
 	key, err := s.accountKey(ctx, dealID, events)
 	if err != nil {
 		return err
+	}
+	if !ok {
+		form := accountForm(key, strings.ToUpper(strings.TrimSpace(value)))
+		terms.Conditions[bankAccountCondition] = unreadAccountPrefix + form[strings.LastIndex(form, "-")+1:]
+		return nil
 	}
 	terms.Conditions[bankAccountCondition] = accountForm(key, n)
 	return nil

@@ -141,6 +141,12 @@ func dealOfferCommand() *cobra.Command {
 				return err
 			}
 			writeTermTimes(c.ErrOrStderr(), body.Terms.Conditions)
+			// An offer is held to the account rule a check has (actionstate#4513).
+			if v := body.Terms.Conditions[bankAccountCondition]; refuseNamedOfferAccounts && !accountFingerprint.MatchString(v) {
+				if err = checkAccountInput(&dealTerms{Conditions: body.Terms.Conditions}); err != nil {
+					return err
+				}
+			}
 			if !offerRecipient(body.To) {
 				return cli.InputError("to must be the other side's key, the public_key its `deal init` printed, or null when it keeps no signed records")
 			}
