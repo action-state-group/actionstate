@@ -38,6 +38,12 @@ type ucpShop struct {
 	status    int
 	fast      bool // it takes the delivery it is asked for
 	chosen    bool // that delivery is set
+	// sign adds the fields of a signed answer, and page answers for the order's
+	// status page.
+	sign  func(h http.Header, body string)
+	page  http.HandlerFunc
+	lists string // the members of its profile that list its keys
+	moved string // its profile's answer sends the reader on to here
 }
 
 const (
@@ -100,11 +106,23 @@ func (w *ucpShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 			said = `{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":` + string(again) + `}],"structuredContent":` + said + `}}`
 		}
 		rw.Header().Set("Content-Type", "application/json")
+		if w.sign != nil {
+			w.sign(rw.Header(), said)
+		}
 		_, _ = io.WriteString(rw, said)
+	}
+	if w.page != nil && strings.HasPrefix(r.URL.Path, "/orders/") {
+		w.calls = append(w.calls, "page")
+		w.page(rw, r)
+		return
 	}
 	if r.URL.Path == ucpProfilePath {
 		w.calls = append(w.calls, "profile")
-		say(string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, w.transport, w.origin(r)+"/ucp"), ucpBothCaps, "")))
+		if w.moved != "" {
+			rw.Header().Set("Location", w.moved)
+			rw.WriteHeader(http.StatusFound)
+		}
+		say(strings.Replace(string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, w.transport, w.origin(r)+"/ucp"), ucpBothCaps, "")), "{", "{"+w.lists, 1))
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/products/") {
@@ -226,6 +244,23 @@ func (b *ucpBuy) rail() string {
 		return "simulated"
 	}
 	return "card"
+}
+
+// A profile's answer that sends the reader on is not followed, whatever its
+// body says: no shop can lead this tool to an address on this computer.
+func TestUCPProfileIsNotFollowed(t *testing.T) {
+	for _, origin := range []string{ucpRealShop, storeA} {
+		for _, to := range []string{storeA + ucpProfilePath, "http://localhost" + ucpProfilePath, origin + "/other"} {
+			w := newUCPShop(t, ucpMCP, origin == ucpRealShop)
+			w.moved = to
+			newV1Side(t)
+			b := &ucpBuy{t: t, w: w, origin: origin}
+			hold := b.must("shop", "open", "--origin", origin)["hold"].(string)
+			_, err := b.run("shop", "search", "--hold", hold, "a", "lamp")
+			require.ErrorContains(t, err, "no interface this tool can use", to)
+			assert.Equal(t, []string{"profile"}, w.calls, to)
+		}
+	}
 }
 
 // ucpAgreed is a purchase up to the agreement.

@@ -341,7 +341,8 @@ func TestWebShopPurchase(t *testing.T) {
 	assert.Contains(t, p.settle("settled", "--payment-ref", "1001"), "close that browser")
 	assert.DirExists(t, p.dir(), "kept while the browser runs")
 	p.quit()
-	assert.NoDirExists(t, p.dir(), "settled, sealed and the browser shut")
+	assert.NoDirExists(t, p.profile(), "settled, sealed and the browser shut: the shop's session goes")
+	assert.DirExists(t, p.dir(), "the order can be read again")
 }
 
 // What the shop's page does, and what one submit comes to: the submits are

@@ -87,9 +87,10 @@ func TestShopArticleNumberWithDigits(t *testing.T) {
 			judge, err := skuCopy(t, dealID, "adjudicator")
 			require.NoError(t, err)
 			assert.NotContains(t, judge, `"`+sku+`"`, "the adjudicator's copy never holds the number")
-			skuTick(t, shopHoldTied+time.Hour)
+			dealRun(t, "shop", "open", "--origin", storeA) // begins the time a settled folder stays
+			skuTick(t, shopHoldSettled+time.Hour)
 			dealRun(t, "shop", "open", "--origin", storeA) // deletes the folders whose time is over
-			require.Error(t, dealRunErr(t, "shop", "cart", "--hold", hold))
+			require.False(t, shopHeld(t, hold))
 			for _, audience := range skuCopies {
 				assert.NoError(t, skuShare(t, dealID, audience), audience+", the folder deleted")
 			}
