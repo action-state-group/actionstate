@@ -69,12 +69,17 @@ func approveFirst(c *cobra.Command, check string) (given, goOn bool, err error) 
 	return true, true, nil
 }
 
-// afterYes says that the yes was recorded though the call it came with was
-// refused. The error keeps its kind, and a send that committed with its check
-// record still to seal is left exactly as it is, to be recovered.
+// afterYes says that the yes was recorded though the call it came with did
+// not finish, and that it is run again without the answer's flags: an answered
+// check takes no second yes, which would stop the run before it recovers a
+// committed send. The error keeps its kind.
 func afterYes(given bool, err error) error {
-	if !given || err == nil || errors.Is(err, cli.ErrPending) {
+	if !given || err == nil {
 		return err
 	}
-	return fmt.Errorf("%w The person's yes is recorded and stays usable for that check: fix this and run the command again without --approve, --said and --shown-card. Nothing may be paid yet.", err)
+	rest := " Nothing may be paid yet."
+	if errors.Is(err, cli.ErrPending) {
+		rest = ""
+	}
+	return fmt.Errorf("%w The person's yes is recorded and stays usable for that check: run the command again without --approve, --said and --shown-card.%s", err, rest)
 }
