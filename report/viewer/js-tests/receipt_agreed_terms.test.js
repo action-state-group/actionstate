@@ -58,7 +58,7 @@ describe("the agreement's box lists what the offer agreed", () => {
 describe("asked to buy", () => {
   const copy = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testdata", "deal-v1", "own-words", "copy.json"), "utf8"));
   const line = () => copy.extensions["x-deal-v1"].book.words.lines.find((l) => l.openings[0].member === "verbatim_commitment");
-  const block = async (change, redraw = () => {}) => {
+  const block = async (change, redraw = () => {}, pick = "[data-asked]") => {
     const bundle = structuredClone(copy);
     change(bundle.extensions["x-deal-v1"].book.words.lines);
     const lib = loadScript("deal");
@@ -68,7 +68,7 @@ describe("asked to buy", () => {
     const model = await module.buildModel(context);
     redraw(model);
     const host = renderInto(lib, module, model, "L2");
-    return [host.L0, host.L1, host.L2].map((r) => r.querySelector("[data-asked]")).find((n) => n !== null) ?? null;
+    return [host.L0, host.L1, host.L2].map((r) => r.querySelector(pick)).find((n) => n !== null) ?? null;
   };
 
   it("says the person's words and their limit", async () => {
@@ -85,5 +85,11 @@ describe("asked to buy", () => {
   });
   it("says nothing where the words do not open to what was sealed", async () => {
     expect(await block((lines) => { lines.find((l) => l.openings[0].member === "verbatim_commitment").openings[0].text += " and more"; })).toBeNull();
+  });
+  it("offers the command that checks the saved file under Check again, closed", async () => {
+    const again = await block(() => {}, () => {}, "details[data-check-again]");
+    expect(again.open).toBe(false);
+    expect(again.querySelector("summary").textContent).toBe("Check again");
+    expect(again.querySelector("[data-verify-command]").textContent).toMatch(/^capsulectl deal verify --bundle /);
   });
 });

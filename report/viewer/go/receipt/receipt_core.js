@@ -8229,6 +8229,18 @@
     var d = this.d;
     return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [].concat(command))])];
   };
+  // "Check again" under the status marks (actionstate#4506, #3754 point 3): the command that checks the saved file, with
+  // the file to save, closed until asked for. Nothing is re-run here: the page has already run what it can. Where the
+  // copy cannot be written back there is no file to check, and nothing is drawn.
+  P.checkAgain = function (model) {
+    if (model.proof_file === null) return null;
+    var d = this.d, S = model.sources;
+    var whose = model.mldsa ? (model.audience === "keep" ? "own" : "shared") : null;
+    var command = w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") });
+    return d.el("details", { class: "cv-rcpt-check", "data-check-again": "" }, [d.el("summary", {}, [w("deal.check.again")])]
+      .concat(this.commandRow("deal.check.download", "download", whose === null ? command : [command, w("deal.check.mldsa.flag." + whose)]),
+        [this.proofDownload(model, "cv-rcpt-button", "deal.surface.save")]));
+  };
   P.checkYourself = function (model) {
     var d = this.d, S = model.sources;
     var parts = [d.el("div", { class: "cv-rcpt-h4" }, [w("deal.check.title")])];
@@ -9397,6 +9409,7 @@
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict, model),
+        dr.checkAgain(model),
       ]))]),
       block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
       block(d, "body", [
