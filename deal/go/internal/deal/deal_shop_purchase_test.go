@@ -652,7 +652,7 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 		require.ErrorContains(t, err, "signature")
 		dealID := packDeal(t, 4000, 5000, v1Opening)
 		assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)),
-			"your records of an earlier deal ("+earlier+") cannot be read, so this order is not admitted")
+			"Your records of an earlier deal ("+earlier+") cannot be read, so I stopped this order and paid nothing")
 		assert.Empty(t, admissionEvents(t, dealID))
 	})
 	t.Run("a received record", func(t *testing.T) {
@@ -692,24 +692,27 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 			if strings.HasSuffix(signature, last) {
 				last = "1"
 			}
-			write := func(record []byte, position int) {
-				_, err := db.Exec(`UPDATE shelf_received SET record = ?, position = ? WHERE digest = ?`, record, position, digest)
+			held := digest
+			write := func(record []byte, position int, as string) {
+				_, err := db.Exec(`UPDATE shelf_received SET record = ?, position = ?, digest = ? WHERE digest = ?`, record, position, as, held)
 				require.NoError(t, err)
+				held = as
 			}
 			_, out := admit()
 			require.Contains(t, out, `"verdict":"`+verdict+`"`)
 			for name, change := range map[string]func(){
 				"its signature": func() {
-					write([]byte(strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)), position)
+					write([]byte(strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)), position, digest)
 				},
-				"another signed record": func() { write(other, position) },
-				"its place in the book": func() { write(raw, position+7) },
+				"another signed record": func() { write(other, position, digest) },
+				"its place in the book": func() { write(raw, position+7, digest) },
+				"its id":                func() { write(raw, position, strings.Repeat("0", 64)) },
 			} {
 				change()
 				dealID, out := admit()
-				assert.Contains(t, out, "your records of an earlier deal ("+h.dealID+") cannot be read, so this order is not admitted", name)
+				assert.Contains(t, out, "A stored record of an earlier deal ("+h.dealID+") was changed after it was stored, so I stopped this order and paid nothing. Try once more.", name)
 				assert.Empty(t, admissionEvents(t, dealID), "%s: nothing is admitted, not even as LIMIT", name)
-				write(raw, position)
+				write(raw, position, digest)
 			}
 			_, out = admit()
 			assert.Contains(t, out, `"verdict":"`+verdict+`"`)

@@ -412,6 +412,7 @@ dealprofile/xdealv1	type	WordsOpening	x-deal-v1	ported	ported
 dealprofile/xdealv1	var	ErrAdjudicatorKey	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	var	ErrAgreedAfterWitnessed	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	var	ErrDecisionConflict	x-deal-v1	frozen #3266	frozen #3266
+dealprofile/xdealv1	var	ErrReceivedChanged	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	var	ErrRulingConflict	x-deal-v1	frozen #774	ported
 dealprofile/xdealv1	var	NoTime	x-deal-v1	ported	frozen #653
 rowstatus	func	Compute	row-status	ported	ported

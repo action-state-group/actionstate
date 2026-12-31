@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -970,18 +971,21 @@ func (p *StatusProvider) ReadLocal(ctx context.Context, logID, asOf string) (Loc
 	return LocalReading{Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
 }
 
+// ErrReceivedChanged is a received record that is no longer as it was received.
+var ErrReceivedChanged = errors.New("xdealv1: a received record was changed after it was received")
+
 // asReceived is nil when every held record still is the signed record it was
 // checked as when it was received, held where that places it.
 func asReceived(held []evidencebook.HeldRecord) error {
 	for _, h := range held {
 		rd, err := readPair(h.Record)
 		if err != nil {
-			return fmt.Errorf("the received record %s was changed after it was received: %w", h.Digest, err)
+			return fmt.Errorf("%w: %s: %w", ErrReceivedChanged, h.Digest, err)
 		}
 		placed := rd.placed()
 		placed.Offer = h.Offer // the store takes the mark off an answered offer
 		if placed != h.ReceivedRecord {
-			return fmt.Errorf("the received record %s was changed after it was received: it is not held where its content places it", h.Digest)
+			return fmt.Errorf("%w: %s is not held where its content places it", ErrReceivedChanged, h.Digest)
 		}
 	}
 	return nil

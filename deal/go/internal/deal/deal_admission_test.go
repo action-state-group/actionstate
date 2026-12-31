@@ -414,7 +414,7 @@ func TestAnUnreadableOwnBookAdmitsNothing(t *testing.T) {
 		return xdealv1.LocalReading{}, errors.New("corrupt book")
 	})
 	dealID := packDeal(t, 4000, 5000, v1Opening)
-	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "cannot be read, so this order is not admitted")
+	assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "cannot be read, so I stopped this order and paid nothing")
 	assert.Empty(t, admissionEvents(t, dealID))
 }
 

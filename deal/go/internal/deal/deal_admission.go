@@ -1049,8 +1049,11 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 // ownUnreadable is the refusal of an order while an earlier deal here, id,
 // cannot be read, in words the person sees. Whose deal it was may be unknown.
 func ownUnreadable(id string, err error) error {
-	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, "your records of an earlier deal ("+id+
-		") cannot be read, so this order is not admitted. Try once more. If it says the same again: "+keepDealFolder), err)
+	what := "Your records of an earlier deal (" + id + ") cannot be read"
+	if errors.Is(err, xdealv1.ErrReceivedChanged) {
+		what = "A stored record of an earlier deal (" + id + ") was changed after it was stored"
+	}
+	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, what+", so I stopped this order and paid nothing. Try once more. If it says the same again: "+keepDealFolder), err)
 }
 
 // localReader reads one earlier deal for the count; a test's context can name
