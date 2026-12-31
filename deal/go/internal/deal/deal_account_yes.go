@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 )
 
 // An order that fits the person's limit goes through without a question about
@@ -89,9 +88,10 @@ func (s *dealState) asChecked(orig *dealCheckResult, snap dealSnapshot) {
 }
 
 // laterTerm is a whole payment term that gives time after the invoice or the
-// delivery, and says nothing else: "net 30", "30 days from invoice date", "due
-// within 2 weeks of delivery". Zero days is no time.
-var laterTerm = regexp.MustCompile(`(?i)^(payment )?(is )?(due |payable )?(within |in )?(net[ -]?)?0*[1-9][0-9]*([ -]?(calendar |working |business )?(day|week|month)s?)?( net)?` +
+// delivery, its number with a unit or "net", and says nothing else: "net 30",
+// "30 days from invoice date", "due within 2 weeks of delivery". Zero days is
+// no time.
+var laterTerm = regexp.MustCompile(`(?i)^(payment )?(is )?(due |payable )?(within |in )?(net[ -]?0*[1-9][0-9]*|(net[ -]?)?0*[1-9][0-9]*[ -]?(calendar |working |business )?(day|week|month)s?( net)?)` +
 	`( (from|after|of) (the )?((date of (the )?)?invoice( date)?|(receipt|date) of (the )?invoice|delivery))?\.?$`)
 
 // paidLater is whether an order is paid only after it: by invoice, on a term
@@ -100,5 +100,5 @@ var laterTerm = regexp.MustCompile(`(?i)^(payment )?(is )?(due |payable )?(withi
 func paidLater(terms dealTerms, rail string) bool {
 	term := strings.TrimSpace(terms.Conditions["payment_term"])
 	return normRail(rail) == "invoice" && (terms.DepositMinor == nil || *terms.DepositMinor == 0) &&
-		laterTerm.MatchString(term) && strings.ContainsFunc(term, unicode.IsLetter)
+		laterTerm.MatchString(term)
 }

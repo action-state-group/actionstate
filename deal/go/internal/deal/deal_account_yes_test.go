@@ -2,7 +2,9 @@ package deal
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -102,6 +104,23 @@ func TestAYesToAnEndingDoesNotCoverAFullNumber(t *testing.T) {
 	assert.ErrorContains(t, err, "covered only the ending")
 }
 
+// A payment that went out is recorded even when the pinned setting's file is
+// gone by then.
+func TestASentPaymentIsRecordedWithoutThePredicateFile(t *testing.T) {
+	const account = "GB29NWBK60161331926819"
+	dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "ending 6819"}`)).dealID
+	body, err := os.ReadFile(neutralMateriality)
+	require.NoError(t, err)
+	predicate := writePredicate(t, string(body))
+	pin(t, predicate)
+	in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+	id := approved(t, dealID, dealCheckOf(t, dealID, strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)))
+	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L", "--paid-account", account)
+	require.NoError(t, os.Remove(predicate))
+	out := dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--payment-ref", "E2E-9", "--paid-account", account, "--out", filepath.Join(t.TempDir(), "leg.json"))
+	assert.Contains(t, out["say"], "The ending matches the agreed account, 6819.")
+}
+
 // A payment check that passed before an unconfirmed account was asked about is
 // still sent: it is judged again as it was.
 func TestAPassingCheckSealedBeforeTheAccountRuleStillHolds(t *testing.T) {
@@ -170,7 +189,7 @@ func TestPaidLater(t *testing.T) {
 	for term, later := range map[string]bool{
 		"30 days from invoice date": true, "net 30": true, "2 weeks after delivery": true, "14 days": true,
 		"Net 30 days": true, "due within 10 days of delivery": true, "30 days net": true, "30 days after receipt of invoice": true, "NET-45": true,
-		"net 0": false, "0 days": false, "30": false, "payment due immediately, balance in 30 days": false, "10 days before delivery": false,
+		"payment due 100": false, "due 30": false, "net 0": false, "0 days": false, "30": false, "payment due immediately, balance in 30 days": false, "10 days before delivery": false,
 		"": false, "prepaid": false, "payment in advance": false, "50% now, 50% in 30 days": false, "30 days before delivery": false,
 		"deposit with the order, rest net 30": false, "due on receipt": false,
 	} {

@@ -1016,6 +1016,9 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		out.kind = paidSameEnding
 	default:
 		out.kind = paidEndingOnly
+		if !in.sent {
+			return out, nil // the money went: nothing here may stop its record
+		}
 		// Every yes so far, this payment's included, saw only the ending
 		// (actionstate#4532). A pinned predicate decides for itself.
 		predicate, err := dealcheck.PinnedMateriality(s.p)
