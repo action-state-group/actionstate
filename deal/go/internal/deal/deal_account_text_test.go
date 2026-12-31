@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // actionstate#4513: an account is read from a text the same way whatever is
@@ -82,4 +83,29 @@ func TestAnOfferNamingTheBankIsComparedByItsNumber(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A text no account is read from is still the account it writes to the scan,
+// is never a different delivery, and shows no ending to check an empty
+// payment against.
+func TestAnUnreadAccountStaysPrivateAndUncompared(t *testing.T) {
+	refuseNamedOfferAccounts = false
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "123456 AB"}`))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","payment_ref_after_payment":true,"recourse":{"rail":"bank_transfer","refundable":false},"terms":{"conditions":{"bank_account":""}}}`))
+	card, _ := out["card"].(string)
+	assert.Contains(t, card, "isn't written as one account number")
+	assert.NotContains(t, card, "56AB")
+	assert.NotContains(t, card, "sha256-")
+	// Another member of a step may not write the account either.
+	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"memo":"123456AB"}}}`)), "bank account")
+
+	unread := accountForm(make([]byte, 32), "123456AB") + unreadAccountMark
+	paid := accountForm(make([]byte, 32), "12345678")
+	terms := func(v string) dealTerms { return dealTerms{Conditions: map[string]string{bankAccountCondition: v}} }
+	delivered := terms(paid)
+	r := closeDeal(dealState{agreed: terms(unread)}, dealCloseInput{Status: "received", Delivered: &delivered})
+	assert.Equal(t, "completed", r.Outcome)
+	require.Len(t, r.Differences, 1)
+	assert.Equal(t, accountUnreadText, r.Differences[0].Text)
 }
