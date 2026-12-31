@@ -46,8 +46,12 @@ shard_count=${BASH_REMATCH[2]}
 # (the deal package's tests run one at a time in a process, so one process per
 # CPU is the speed-up). A batch is a fresh process, as a shard is: TestMain and
 # the lazily built shared stores run once per batch.
-# A shard is every n-th name of the sorted `go test -list` output, so the n
-# shards together run every test; a name two packages share runs in each.
+# The tests slow-tests.txt names (CAPSULE_TEST_SLOW names another file) are
+# dealt first, in that file's order, to the shards 1..n and back, so they do not
+# land together and an added test does not move them (actionstate#4505). A
+# shard's other tests are every n-th of the other names of the sorted
+# `go test -list` output. The n shards together run every test; a name two
+# packages share runs in each.
 # Each pass ends with its per-package times (per-batch times when queued) and
 # slowest tests, and warns when a package (a batch, when queued) takes longer
 # than CAPSULE_TEST_BUDGET seconds (default 420).
@@ -76,8 +80,18 @@ fi
 run=() names=""
 if ((shard_count > 1)); then
   listed=$(for m in "${modules[@]}"; do (cd "$m" && go test -list '.*' "${packages[@]}"); done)
+  slow="${CAPSULE_TEST_SLOW:-$root/plugin/go/scripts/slow-tests.txt}"
+  [[ -f "$slow" ]] || slow=/dev/null
   names=$(printf '%s\n' "$listed" | grep -E '^(Test|Example|Fuzz)' | sort -u |
-    awk -v i="$shard_index" -v n="$shard_count" '(NR - 1) % n == i - 1')
+    awk -v i="$shard_index" -v n="$shard_count" -v slow="$slow" '
+      BEGIN { while ((got = (getline line < slow)) > 0) if (line != "" && line !~ /^#/) listed[++k] = line
+              if (got < 0) exit 1 }
+      { name[NR] = $0; here[$0] = 1 }
+      # Only a listed name that exists takes a place in the dealing.
+      END { if (got < 0) exit 1
+            for (j = 1; j <= k; j++) if (listed[j] in here) { r = d++ % (2 * n); to[listed[j]] = (r < n ? r : 2 * n - 1 - r) }
+            for (t = 1; t <= NR; t++)
+              if ((name[t] in to ? to[name[t]] : (d + m++) % n) == i - 1) print name[t] }')
   if [[ -z "$names" ]]; then
     printf 'Shard %s has no tests.\n' "$shard" >&2
     exit 1

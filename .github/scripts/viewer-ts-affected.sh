@@ -138,10 +138,10 @@ plan() {
   } | sed '/^$/d' | sort -u > "$sel"
 
   # A source nothing reaches is not skipped: no test names it and the module
-  # graph relates none to it.
+  # graph relates none to it. The golden tests, taken for any source, do not count.
   local reached
   for p in ${srcs[@]+"${srcs[@]}"}; do
-    reached=$(cd "$root/$viewer" && bash scripts/ts-touched.sh ts-direct <<< "$viewer/ts/$p" | wc -l)
+    reached=$(cd "$root/$viewer" && TS_TOUCHED_NO_GOLDENS=1 bash scripts/ts-touched.sh ts-direct <<< "$viewer/ts/$p" | wc -l)
     if ((reached == 0)); then
       reached=$(cd "$root/$viewer/ts" && related_list "$p" > "$sel.one" && { grep -c '^test/.*\.test\.ts$' "$sel.one" || true; })
       rm -f "$sel.one"

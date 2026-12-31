@@ -12,6 +12,12 @@
 #   scripts/ts-touched.sh py    test files to hand to pytest
 #   scripts/ts-touched.sh go    package directories (from go/) to hand to go test
 #
+# When a source under ts/src/ changed (a pack, a page text), ts and ts-direct
+# also take every golden test (one with an UPDATE_GOLDENS-like switch, as
+# scripts/regen-goldens.sh finds them): it draws whole pages and can name none
+# of them (actionstate#4505). TS_TOUCHED_NO_GOLDENS=1 leaves them out, for
+# CI's count of the tests that reach a source.
+#
 # A suite takes each of its changed files, and every file of the suite that
 # names a changed file outside a comment, wherever the changed file lives, since
 # many tests read fixtures, pages and styles from disk, which no module graph
@@ -123,6 +129,12 @@ while IFS= read -r path; do
       ;;
     # The go tests read the page runtime built from ts/ (scripts/pageruntime.sh).
     go:ts/src/* | go:ts/scripts/build-iife.mjs | go:ts/scripts/built-commit.mjs | go:ts/package.json | go:ts/package-lock.json) add "go/pageruntime/-" ;;
+  esac
+
+  case "$suite:$path" in
+    ts:ts/src/* | ts-direct:ts/src/*)
+      [ -n "${TS_TOUCHED_NO_GOLDENS:-}" ] ||
+        add "$(grep -lE 'UPDATE_GOLDENS|UPDATE_PRESENTATION_GOLDENS|AAC_WRITE_GOLDEN|AAC_WRITE_VECTORS' ts/test/*.test.ts 2>/dev/null || true)" ;;
   esac
 
   names="$(naming "$base")"

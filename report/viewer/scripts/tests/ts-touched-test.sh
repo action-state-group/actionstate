@@ -133,6 +133,16 @@ suite ts-direct "a deleted test" ts/test/gone.test.ts ""
 suite ts-direct "a fixture's reader" ts/test/testdata/specs.json "test/chart.test.ts"
 suite ts-direct "a file outside ts/ by name" go/receipt/receipt.css "test/css.test.ts"
 suite ts-direct "never ALL" ts/package-lock.json ""
+# A golden test names no source it draws: any source change takes it in both ts selections (actionstate#4505).
+# It is known by its rewrite switch, not its name.
+echo 'if (process.env.UPDATE_GOLDENS) {} // import "./helpers/eu-pack.js"' > "$work/ts/test/record-page.test.ts"
+mkdir -p "$work/ts/src/wording"
+echo '{}' > "$work/ts/src/wording/pack.en.json"
+suite ts-direct "a page text takes the golden tests" ts/src/wording/pack.en.json "test/record-page.test.ts"
+suite ts "a page text takes the golden tests" ts/src/wording/pack.en.json $'src/wording/pack.en.json\ntest/record-page.test.ts'
+TS_TOUCHED_NO_GOLDENS=1 suite ts-direct "the reach count takes no golden test" ts/src/wording/pack.en.json ""
+suite ts-direct "a fixture alone takes no golden test" ts/test/testdata/specs.json "test/chart.test.ts"
+rm "$work/ts/test/record-page.test.ts" "$work/ts/src/wording/pack.en.json"
 
 # scripts/ci-local.sh itself: which files it hands vitest.
 repo="$tmp/a local run"
