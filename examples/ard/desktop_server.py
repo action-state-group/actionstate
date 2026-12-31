@@ -3393,7 +3393,9 @@ def ard_open_receipt_page(deal: str = "", earlier: bool = False) -> None:
 def ard_open_receipt_page(deal: str = "", seller: str = "", earlier: bool = False) -> None:  # noqa: F811 -- one tool per window
     """Open THIS window's own receipt for a deal as a page in the browser: capsulectl's own
     page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. This is the
-    tool for every request for a receipt, in any words, whether or not they say "page" or "browser", and however they
+    tool for every request for a receipt, in any words. Before calling it for a receipt request write exactly this line, once,
+    and nothing else: "Opening your receipt. This can take up to a minute, because it waits for the witness's time."
+    (When the same message also asks for your History card, write only the History card's line.) Call it whether or not they say "page" or "browser", and however they
     name the deal: never ask for a number before calling for a request that names no deal, or only who it was with. With no input it is the latest deal; `deal` is the deal number
     the receipt prints (for example 71ccc09d). When they ask for an earlier deal ("my earlier deal", "the first one") and no number was given or printed for it, set `earlier`: the tool answers with the numbers to choose from. Never pick one yourself. When they name a shop and gave no number, pass `seller` ("alder" or "kestrel"): the latest deal with that shop, never another one. A number that matches none of this window's deals, or more than
     one, opens no page and names the deals it has; pass only a number the person gave or a tool printed, never a guess.

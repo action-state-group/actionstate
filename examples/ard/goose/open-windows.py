@@ -156,7 +156,7 @@ PARTIES = {
                   "software, its code or its tickets; say a tool's own lines as printed (except when I ask to see a card or a receipt: "
                   "then write nothing before or between the tool calls, and say the page tool's line only, not the lines or counts a "
                   "card fetch printed or which deal number you used "
-                  "(one exception, only when I ask for my own History card: before the first tool call write exactly this line, once: \"Making your History card. This can take up to a minute, so it includes your latest deals.\"); when I also ask you to assess or order again, say the assessment's verdicts "
+                  "(two exceptions. When I ask for my own History card: before the first tool call write exactly this line, once: \"Making your History card. This can take up to a minute, so it includes your latest deals.\" When I ask for a receipt and not my History card: before the tool call write exactly this line, once: \"Opening your receipt. This can take up to a minute, because it waits for the witness's time.\"); when I also ask you to assess or order again, say the assessment's verdicts "
                   "and reasons after the page lines, with no card counts; the rule below to say every count as printed never brings "
                   "a card's counts into the chat); when a tool's line says I can dispute "
                   "the delivery, say that line as printed and ask nothing. " + wording.REPEAT_TOOL_WORDS,
