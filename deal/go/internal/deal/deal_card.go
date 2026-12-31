@@ -1127,9 +1127,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 
 // markedCheckCard is checkCard with its Lightning amounts still marked.
 func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
-	terms := state.terms
+	terms := state.checkTerms(snap)
 	if snap.Terms != nil {
-		terms = overlayTerms(terms, *snap.Terms)
 		// A price carried over from another currency is not this one's: no
 		// breakdown is claimed from it.
 		if t := snap.Terms; t.PriceMinor == nil && snap.AmountMinor != nil && t.Currency != "" && !strings.EqualFold(t.Currency, state.terms.Currency) {
@@ -1143,12 +1142,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The account heads the card: it is the invoice's, not the agent's pick
 	// (actionstate#4289).
 	// Nor is an account already agreed the agent's pick (actionstate#4286).
-	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != ""
+	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != "" && !pickPausedOn(r, agreedAccountField)
 	if _, first := state.cardAccount(snap, r); first || agreedAccount {
 		isAccount := func(a dealcheck.MaterialityAttribute) bool { return strings.Contains(a.Field, bankAccountCondition) }
 		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
 		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)
 	}
+	sealedPicks := r // before the seller's terms are taken out
 	sellerLines, sellerPaused := cardSellerTerms(w, state, terms, events, &r)
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
@@ -1391,6 +1391,9 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// A payment that states no amount still names the order's.
 	sayAccount(w, state, snap, r, payee, item, amount, &ask)
 	saySellerTerms(sellerLines, sellerPaused, &ask)
+	if state.leavesAccountOpen(snap, sealedPicks, strings.Join(append(slices.Clone(ask.Why), ask.Terms, ask.GoodToKnow), "\n")) {
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.next.account_open", nil))
+	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}
@@ -2083,7 +2086,7 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				switch {
 				case a.none:
 					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.was})
-				case a.change == accountOtherEnding:
+				case a.change == accountOtherEnding, a.unconfirmed:
 					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
 				default:
 					label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})

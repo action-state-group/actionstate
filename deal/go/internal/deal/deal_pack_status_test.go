@@ -44,7 +44,10 @@ func approveNamed(t *testing.T, name string) string {
 // what lies in the folder.
 func TestPackStatusFindsTheApprovedPack(t *testing.T) {
 	folder := statusHome(t)
-	assert.Equal(t, packNone, packStatusOf(t)["state"])
+	none := packStatusOf(t)
+	assert.Equal(t, packNone, none["state"])
+	assert.NotContains(t, none, "pack_id")
+	assert.NotContains(t, none, "pack_digest")
 	id := approveNamed(t, "retail")
 
 	gone := packStatusOf(t)

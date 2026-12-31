@@ -437,6 +437,9 @@ type dealCheckResult struct {
 	// otherAccount says this payment names another account than the agreed
 	// one: not sealed, read by settleCheck.
 	otherAccount bool
+	// orderFits is that this is a buyer's purchase order, paid later, within the
+	// limit the person noted (orderWithinLimit). It is never sealed.
+	orderFits bool
 	// Site is the website a payment check was held or asked about for being another one (#2789).
 	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
@@ -623,6 +626,9 @@ type dealApproval struct {
 	ShownOptions map[string]string `json:"shown_options,omitempty"`
 	Proceed      bool              `json:"proceed"`
 	Reason       string            `json:"reason,omitempty"`
+	// LeftOpen are the terms of an order the person said yes to without
+	// deciding on (deal note --left-open): only bank_account.
+	LeftOpen []string `json:"left_open,omitempty"`
 	// Limits is set on the user's confirm_limits answer to an intent note
 	// that proposed a higher limit or more actions: the limits in force
 	// before it and the new version it seals. Check then names that note.
@@ -1336,6 +1342,13 @@ type dealState struct {
 	buyerAccepted bool
 	calledOff     bool
 	commitsAt     []string
+	// orderAccount is the account of an order whose check passed, and accountYes
+	// the account the person's last yes about one covered (deal_account_yes.go).
+	orderAccount, accountYes string
+	// accountOpen: the person's last yes to an order left its account open.
+	accountOpen bool
+	// accountsAsked is, by check, the account its card named.
+	accountsAsked map[string]string
 	// historySince is the cutoff of the history the rules checker was
 	// given on this check; zero when no checker ran.
 	historySince time.Time
@@ -1412,6 +1425,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
+			s.noteAccount(se, lastSnapshot)
 			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
 				s.switchedCheck = se.CapsuleID
 			}
@@ -1444,6 +1458,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
+			s.noteAccountYes(*e.Approval)
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
 				s.switched, s.switchedCheck = "", ""
 			}
@@ -1710,6 +1725,9 @@ type termField struct{ key, label, a, b string }
 func termFieldDiffs(ref, got dealTerms) []termField {
 	var out []termField
 	add := func(key, label, a, b string) {
+		if key == "conditions."+bankAccountCondition {
+			a, b = spacedAccount(a), spacedAccount(b)
+		}
 		if a != "" && b != "" && !strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) && !(key == "place" && samePlace(a, b)) {
 			out = append(out, termField{key, label, a, b})
 		}
@@ -1889,15 +1907,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if snap.Who != nil {
 		who = overlayWho(who, *snap.Who)
 	}
-	proposed := s.terms
-	if snap.Terms != nil {
-		proposed = overlayTerms(proposed, *snap.Terms)
-		proposed = s.namingNoAccount(&snap, proposed)
-	}
+	proposed := s.checkTerms(snap)
 	// The working terms count too: a change noted since the agreement moves
 	// the account of a payment that states none.
 	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo) && !unreadAccount(agreedTo) && !unreadAccount(goesTo)
+	r.otherAccount = agreedTo != "" && goesTo != "" && !sameAccountText(agreedTo, goesTo) && !unreadAccount(agreedTo) && !unreadAccount(goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
@@ -1972,6 +1986,14 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if opened, now := s.open.Materiality.Digest, s.materiality.Ref(); opened != "" && opened != now.Digest {
 		add("safety", "materiality_changed", "", fmt.Sprintf("The rule for which of the agent's picks need your answer changed since this exchange began (%s → %s)", materialityLabel(s.open.Materiality), materialityLabel(now)))
 	}
+	// The user's limit and floor are in the currency of their intent: the one
+	// they asked in, else the one the deal opened in. A proposal in another
+	// currency is not comparable by its integer: it is asked as a changed
+	// currency (not_asked), and the integers are not compared (#1865).
+	limitCur := strings.ToUpper(cli.FirstNonEmpty(intent.Asked.Currency, s.open.Terms.Currency))
+	propCur := strings.ToUpper(proposed.Currency)
+	comparable := limitCur == "" || propCur == "" || limitCur == propCur
+	r.orderFits = comparable && s.orderWithinLimit(snap, proposed, recourse.Rail)
 	// A material attribute the agent picked needs the user's nod: it pauses
 	// the check, so "proceed" is never true on an empty card. Which picks are
 	// material is the materiality predicate's to say, not this code's; with
@@ -1985,9 +2007,17 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				list[i].Delegated = true
 				continue
 			}
-			// Nor is the account already agreed, paid again (actionstate#4286).
+			// Nor is the account already agreed, paid again (actionstate#4286),
+			// once the person has said yes to it (actionstate#4532).
 			if snap.Action == "pay" && a.Field == "conditions."+bankAccountCondition &&
-				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] {
+				strings.EqualFold(agreedTo, goesTo) &&
+				s.accountConfirmed(proposed.Conditions[bankAccountCondition]) {
+				continue
+			}
+			// Nor, on an order that fits the limit, is a term the seller sets:
+			// the order lists it (actionstate#4532). A predicate the person
+			// pinned still decides for itself.
+			if _, sellers := sellerSet(a.Field); sellers && r.orderFits && s.materiality == nil {
 				continue
 			}
 			if s.materiality.IsMaterial(a) {
@@ -2006,6 +2036,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				}
 			}
 		}
+	}
+	// An account the person left open is asked about at the payment, whatever
+	// they pinned and whatever they first asked for (actionstate#4532).
+	if s.accountOpen && snap.Action == "pay" && goesTo != "" && !r.otherAccount && !s.accountConfirmed(goesTo) && !pickPausedOn(r, agreedAccountField) {
+		shown, _ := shownAccounts(goesTo, goesTo)
+		add("asked", ruleUnattributedPick, agreedAccountField, "I have no record that you confirmed bank account "+shown)
 	}
 	// A share that names what it gives is judged by its recipient (below),
 	// not by whether the user named the action: giving a merchant you have
@@ -2029,13 +2065,6 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
-	// The user's limit and floor are in the currency of their intent: the one
-	// they asked in, else the one the deal opened in. A proposal in another
-	// currency is not comparable by its integer: it is asked as a changed
-	// currency (not_asked), and the integers are not compared (#1865).
-	limitCur := strings.ToUpper(cli.FirstNonEmpty(intent.Asked.Currency, s.open.Terms.Currency))
-	propCur := strings.ToUpper(proposed.Currency)
-	comparable := limitCur == "" || propCur == "" || limitCur == propCur
 	if !comparable && !askedFields["currency"] {
 		askedFields["currency"] = true
 		add("asked", "not_asked", "currency", fmt.Sprintf("Not what you asked: currency %s → %s", limitCur, propCur))
@@ -2184,6 +2213,9 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				continue
 			}
 			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
+			if s.accountOpen {
+				text = strings.Replace(text, "since it was agreed", "since the order", 1)
+			}
 		}
 		add("terms", "terms_changed", d.key, text)
 	}
@@ -4188,7 +4220,7 @@ func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
 			return nil
 		}
 	}
-	return cli.InputError(`this deal has an agreed bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
+	return cli.InputError(`this order already names a bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
 }
 
 // accountNotCompared says a transfer or invoice payment states that it names
@@ -4211,7 +4243,7 @@ func firstAccount(s dealState, snap dealSnapshot, proposed dealTerms) bool {
 // isAccountValue says v reads as an account number or an ending of one.
 func isAccountValue(v string) bool {
 	v = strings.TrimSpace(v)
-	return accountEnding.MatchString(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
+	return isEnding(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
 }
 
 // bankAccountCondition is the condition the skill agrees a bank account as.

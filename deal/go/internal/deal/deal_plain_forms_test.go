@@ -142,6 +142,32 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 	holds(t, plainReport([]byte(`{"email":{"eml":"report.eml"}}`), run), "Your report is written: report.eml.")
 }
 
+// A notice said after the card is shown, and not saved as the card.
+func TestTheSavedCardHoldsNoNotice(t *testing.T) {
+	form := plainCheck([]byte(`{"verdict":"pause","deal_id":"d","check_id":"c","card":"the card","say":"the card\n\nYou never paid this account.",
+		"differences":[{"text":"The price changed from $5 to $6."}],
+		"account_notice":"You never paid this account.","options":[{"id":"proceed","label":"Pay"}]}`), run)
+	holds(t, form, "You never paid this account.", "The price changed from $5 to $6.")
+	assert.Equal(t, 1, strings.Count(form, "You never paid this account."))
+	_, saved, _ := strings.Cut(form, "<<'END_c'")
+	saved, _, _ = strings.Cut(saved, "END_c")
+	assert.Equal(t, "the card", strings.TrimSpace(saved))
+}
+
+// The command printed for a yes is one that is taken: it confirms an account
+// left open, and says how to leave one open.
+func TestThePrintedYesCarriesTheAccountsAnswer(t *testing.T) {
+	check := `{"verdict":"pause","deal_id":"d","check_id":"c","card":"the card","options":[{"id":"hold","label":"Not now"},{"id":"proceed","label":"Pay"}]`
+	open := plainCheck([]byte(check+`,"account_still_open":"words for the agent alone, not here"}`), run)
+	holds(t, open, "--choice proceed --confirms bank_account")
+	assert.NotContains(t, open, "--choice hold --confirms")
+	assert.NotContains(t, open, "words for the agent")
+	order := plainCheck([]byte(check+`,"account_left_open":"words for the agent alone, not here"}`), run)
+	holds(t, order, "add --left-open bank_account to that yes")
+	assert.NotContains(t, order, "--confirms")
+	assert.NotContains(t, plainCheck([]byte(check+"}"), run), "bank_account")
+}
+
 func TestWrappingKeepsTwoSpacesAsTwo(t *testing.T) {
 	path := "/tmp/a  folder/" + strings.Repeat("x", 70)
 	assert.Contains(t, wrapPlain("Your report is written: "+path+"."), path)

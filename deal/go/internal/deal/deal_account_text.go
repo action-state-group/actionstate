@@ -35,14 +35,10 @@ func wholeIBAN(v string) bool {
 // accountText is the account number value writes, without the bank's name in
 // front of it, and whether it reads as exactly one.
 func accountText(value string) (string, bool) {
-	if accountEnding.MatchString(value) || accountFingerprint.MatchString(value) {
+	value = spacedAccount(value)
+	if isEnding(value) || accountFingerprint.MatchString(value) {
 		return "", false
 	}
-	// An ending with space around it is read as it was before this rule.
-	if accountEnding.MatchString(strings.TrimSpace(value)) {
-		return normalizedAccount(value)
-	}
-	value = strings.TrimSpace(value)
 	start, ok := accountBegin(value)
 	if !ok {
 		return "", false
@@ -120,8 +116,8 @@ func accountStart(value string) int {
 // accountAlone reports that value is an account number with nothing before it.
 func accountAlone(value string) bool {
 	_, ok := accountText(value)
-	start, _ := accountBegin(strings.TrimSpace(value))
-	return ok && (start == 0 || accountEnding.MatchString(strings.TrimSpace(value)))
+	start, _ := accountBegin(spacedAccount(value))
+	return ok && start == 0
 }
 
 // accountUnreadText is the difference of an account that reads as none.
@@ -156,5 +152,9 @@ var refuseNamedOfferAccounts = true
 // The form before it is as any other, so the scan for an account written
 // elsewhere knows it too.
 const unreadAccountMark = " unread"
+
+// unreadAccountShown stands where such an account is named: it has no ending
+// to say.
+const unreadAccountShown = "not written as one account number"
 
 func unreadAccount(v string) bool { return strings.HasSuffix(v, unreadAccountMark) }
