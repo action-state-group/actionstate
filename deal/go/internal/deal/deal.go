@@ -1689,15 +1689,10 @@ func dealNoteCommand() *cobra.Command {
 		if htmlPath != "" && kind != "act" && !(kind == "evidence" && emailPath != "") {
 			return cli.InputError("--html writes the updated receipt page; it goes with --kind act or --kind evidence --email")
 		}
-		keyPath, _ := c.Flags().GetString("key-record")
-		dmarcPath, _ := c.Flags().GetString("dmarc-record")
 		ev := dealEvent{Kind: kind}
 		var act dealActInput
-		if (emailPath != "" || keyPath != "" || dmarcPath != "") && kind != "evidence" {
-			return cli.InputError("--email, --key-record and --dmarc-record go with --kind evidence")
-		}
-		if keyPath != "" && emailPath == "" {
-			return cli.InputError("--key-record goes with --email: the key record is read for that email's DKIM signature")
+		if emailPath != "" && kind != "evidence" {
+			return cli.InputError("--email goes with --kind evidence")
 		}
 		wrapped, err := wrappedNoteInput(c)
 		if err != nil {
@@ -1914,7 +1909,7 @@ func dealNoteCommand() *cobra.Command {
 			// Captured before the deal is locked: the key records are read
 			// from DNS now, as close to receipt as the agent can make it.
 			// When DNS cannot be reached the capture is deferred, not refused.
-			if err := attachEmail(ev.Evidence, emailPath, keyPath, dmarcPath); err != nil && !errors.As(err, &deferred) {
+			if err := readNotedEmail(ev.Evidence, emailPath); err != nil && !errors.As(err, &deferred) {
 				return err
 			}
 		}
@@ -2460,8 +2455,6 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("opening", "", "On an x-deal-v1 deal's first intent note: JSON of the deal's type, optional channel, who and recourse (the terms are the offer's)")
 	cmd.Flags().String("read-as", "", "With --email: your reading of the mail and its pictures, as "+readingShape)
 	cmd.Flags().String("email", "", "evidence: an email as a raw RFC 822 file (.eml), headers intact; sealed with its DKIM key records")
-	cmd.Flags().String("key-record", "", "evidence: the DKIM key record to check --email against instead of DNS (marked supplied)")
-	cmd.Flags().String("dmarc-record", "", "evidence: the sender's DMARC record, with --key-record (marked supplied)")
 	cmd.Flags().String("object", "", "evidence: a held object, exactly as received (at most 4 MiB); its SHA-256 is sealed, the octets stay on this device")
 	cmd.Flags().String("object-digest", "", "evidence: only the SHA-256 of an object you do not hold (64 lowercase hex)")
 	cmd.Flags().String("object-type", "", "evidence, with --object or --object-digest: the wrapped type, e.g. delivery.proof (a settlement-records registered type) or your own label")

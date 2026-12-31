@@ -194,7 +194,7 @@ func sealDeferredEmails(c *cobra.Command) (map[string]any, error) {
 	waiting := []map[string]any{}
 	var ready []deferredEmail
 	for _, d := range queued {
-		m, err := captureEmail(d.raw, nil)
+		m, err := captureEmail(d.raw)
 		var unreachable *keysUnreachableError
 		if errors.As(err, &unreachable) {
 			w := d.about()
@@ -287,7 +287,7 @@ func (s *dealSession) sealDeferredEmail(ctx context.Context, d deferredEmail) (m
 		return nil, &refusedEmail{errors.New("its note could not be read back: " + err.Error())}
 	}
 	note.Email = d.email
-	note.Verified = d.email.DKIM.Result == "pass" && d.email.DKIM.Merchant
+	note.Verified = d.email.DKIM.confirmed()
 	ev := dealEvent{Kind: "evidence", Evidence: &note}
 	if err := evidenceAgainst(events, &ev); err != nil {
 		return nil, &refusedEmail{err}

@@ -611,7 +611,7 @@ var closeKeys = map[string]string{"completed": "say.close.received", "not_select
 // its own domain (evidencebook#3588), read from the leg's first contact,
 // which a change the agent reports does not move.
 func emailLines(w cli.Wording, m *merchantEmail, state dealState, compared []comparedValue) []string {
-	if m.DKIM.Result != "pass" || !m.DKIM.Merchant {
+	if !m.DKIM.confirmed() {
 		return append([]string{
 			w.Line("say.email.added", cli.V{"sender": "an unconfirmed sender"}),
 			w.Line("say.verify_email.failed", cli.V{"sender": unconfirmedSender}),

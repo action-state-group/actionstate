@@ -856,7 +856,7 @@ func pg6SyntheticCOSEKey(t *testing.T, label string) (string, cosekey.Key) {
 func pg6SuppliedConfirmationEmail(t *testing.T) *merchantEmail {
 	t.Helper()
 	ev := &dealEvidence{About: "merchant confirmation", Source: "email"}
-	err := attachEmail(ev,
+	err := attachSupplied(ev,
 		filepath.Join("testdata", "deal", "merchant-email", "confirmation.eml"),
 		filepath.Join("testdata", "deal", "merchant-email", "key-record.txt"),
 		filepath.Join("testdata", "deal", "merchant-email", "dmarc-record.txt"),

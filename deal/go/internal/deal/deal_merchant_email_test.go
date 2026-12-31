@@ -372,17 +372,17 @@ func TestDealMerchantEmailAlteredSuppliedKey(t *testing.T) {
 	require.NoError(t, err)
 	altered := filepath.Join(t.TempDir(), "altered.eml")
 	require.NoError(t, os.WriteFile(altered, bytes.Replace(raw, []byte("$64.00"), []byte("$48.00"), 1), 0o600))
-	sealed := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", altered, "--key-record", filepath.Join(merchantFixture, "key-record.txt"))
+	noteWithSuppliedKey(t, filepath.Join(merchantFixture, "key-record.txt"), "")
+	sealed := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", altered)
 	assert.Equal(t, "fail", sealed["dkim"])
 	assert.Equal(t, "supplied", sealed["key_source"])
 	assert.Equal(t, false, sealed["merchant_signed"])
 	assert.Equal(t, "not_captured", sealed["dmarc_policy"])
 	assert.True(t, strings.HasPrefix(sealed["merchant_says"].(string), "not confirmed: fails DMARC alignment (domain policy not captured)"))
 	// With the DMARC record supplied too, its policy is shown.
-	withDMARC := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", altered, "--key-record", filepath.Join(merchantFixture, "key-record.txt"), "--dmarc-record", filepath.Join(merchantFixture, "dmarc-record.txt"))
+	noteWithSuppliedKey(t, filepath.Join(merchantFixture, "key-record.txt"), filepath.Join(merchantFixture, "dmarc-record.txt"))
+	withDMARC := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", altered)
 	assert.Equal(t, "reject", withDMARC["dmarc_policy"])
-	_, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "evidence", "--email", altered, "--dmarc-record", filepath.Join(merchantFixture, "dmarc-record.txt"))
-	require.ErrorIs(t, err, cli.ErrInput, "--dmarc-record needs --key-record")
 	_, err = invoke(t, "", "--profile", "deal", "deal", "verify-email", "--deal", dealID)
 	require.ErrorIs(t, err, cli.ErrEmailUnverified)
 	report := dealRun(t, "report", "--deal", dealID)
@@ -392,10 +392,8 @@ func TestDealMerchantEmailAlteredSuppliedKey(t *testing.T) {
 	assert.Equal(t, false, row["verified"])
 	assert.Equal(t, "supplied", row["key_source"])
 
-	// --email only goes with evidence; a key record alone is refused.
+	// --email only goes with evidence.
 	_, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "message", "--email", altered)
-	require.ErrorIs(t, err, cli.ErrInput)
-	_, err = invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "evidence", "--key-record", altered)
 	require.ErrorIs(t, err, cli.ErrInput)
 }
 
@@ -406,14 +404,14 @@ func TestMerchantEmailKeyRotation(t *testing.T) {
 	require.NoError(t, err)
 	name := merchantSelector + "._domainkey.shop.example"
 	stubDNS(t, map[string]string{name: merchantKeyTXT(t)})
-	m, err := captureEmail(raw, nil)
+	m, err := captureEmail(raw)
 	require.NoError(t, err)
 	require.Equal(t, "pass", m.DKIM.Result)
 	stubDNS(t, map[string]string{name: "v=DKIM1; p="}) // revoked today
 	v, err := m.recheck(raw)
 	require.NoError(t, err)
 	assert.Equal(t, "pass", v.Result, "the key as it stood at seal time still verifies")
-	revoked, err := captureEmail(raw, nil)
+	revoked, err := captureEmail(raw)
 	require.NoError(t, err)
 	assert.Equal(t, "fail", revoked.DKIM.Result, "sealed only after the key was revoked: unverifiable")
 	assert.Contains(t, emailVerdictWords(revoked.DKIM), "key revoked")
@@ -470,14 +468,14 @@ func TestShareableOrderID(t *testing.T) {
 	require.NoError(t, err)
 	keys, err := parseKeyRecord([]byte(merchantKeyTXT(t)), raw)
 	require.NoError(t, err)
-	m, err := captureEmail(raw, keys)
+	m, err := captureSupplied(raw, keys)
 	require.NoError(t, err)
 	shop := dealWho{Name: "Shop Example", Domain: "shop.example"}
 	assert.Equal(t, "SE-104233", m.shareableOrderID(shop))
 	assert.Empty(t, m.shareableOrderID(dealWho{Domain: "other.example"}), "signed by someone other than the counterparty")
 	assert.Empty(t, m.shareableOrderID(dealWho{Name: "Shop Example"}), "the counterparty's domain is unknown")
 
-	altered, err := captureEmail(bytes.Replace(raw, []byte("$64.00"), []byte("$48.00"), 1), keys)
+	altered, err := captureSupplied(bytes.Replace(raw, []byte("$64.00"), []byte("$48.00"), 1), keys)
 	require.NoError(t, err)
 	assert.Empty(t, altered.shareableOrderID(shop), "an email that does not check out shares nothing")
 
@@ -519,7 +517,7 @@ func TestMerchantEmailDMARCPolicies(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			offline := stubDNS(t, map[string]string{key: merchantKeyTXT(t), dmarcName: tc.dmarc})
-			m, err := captureEmail(tc.msg, nil)
+			m, err := captureEmail(tc.msg)
 			require.NoError(t, err, "never refused to seal, whatever the policy")
 			assert.Equal(t, "dns", m.DMARC.Source)
 			assert.Equal(t, tc.policy, m.DKIM.Policy)
@@ -602,7 +600,7 @@ func TestCaptureEmailSealsTheSameKeysFromParallelLookups(t *testing.T) {
 	var first []dkimKeyRecord
 	var digest string
 	for i := 0; i < 5; i++ {
-		e, err := captureEmail(raw, nil)
+		e, err := captureEmail(raw)
 		require.NoError(t, err)
 		require.Equal(t, "pass", e.DKIM.Result)
 		require.Len(t, e.DKIM.Signatures, 2)

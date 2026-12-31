@@ -120,8 +120,7 @@ func TestAnEmailThatIsNotRFC822IsRefusedNotDeferred(t *testing.T) {
 	assert.NotContains(t, dealRun(t, "tick"), "merchant_emails", "a refused email is not queued")
 }
 
-// A record supplied with --key-record (a test, or a machine with no resolver)
-// seals the email marked supplied, which the report and the emailed receipt
+// A record an earlier release sealed with a supplied key is read marked supplied, which the report and the emailed receipt
 // both say: it was not read from the signing domain's DNS by this tool, so it is
 // weaker evidence than a resolved one.
 func TestAMerchantEmailSealsWithASuppliedKeyRecord(t *testing.T) {
@@ -132,7 +131,8 @@ func TestAMerchantEmailSealsWithASuppliedKeyRecord(t *testing.T) {
 	blockDNS(t)
 
 	email := filepath.Join(merchantFixture, "confirmation.eml")
-	sealed := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", email, "--key-record", filepath.Join(merchantFixture, "key-record.txt"))
+	noteWithSuppliedKey(t, filepath.Join(merchantFixture, "key-record.txt"), "")
+	sealed := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", email)
 	assert.Equal(t, "supplied", sealed["key_source"])
 
 	dir := t.TempDir()

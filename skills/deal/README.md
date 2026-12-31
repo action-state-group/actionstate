@@ -115,7 +115,7 @@ without `--json` prints lines). `--help` on each gives every flag.
 | `deal note --kind act --input FILE` | Seals what the agent did and whether a passing check or approval covered it. |
 | `deal close --input FILE` | Compares what was delivered with what was agreed: `completed`, `mismatch` or `open`. Cuts a checkpoint. A sale's buyer thread closes as any deal does, and its sale is left as it was. |
 | `deal note --kind intent --input FILE` | Seals a change to what the user asked. It may lower the limit or drop actions; a higher limit or a new action is only a proposal until the user confirms it. |
-| `deal note --kind evidence --email FILE [--key-record FILE]` | Seals an email about the deal (raw RFC 822, headers intact) with the DKIM key records read from DNS at that moment, checks the signature, and cuts a checkpoint. See [Emails on a deal](#emails-on-a-deal). |
+| `deal note --kind evidence --email FILE` | Seals an email about the deal (raw RFC 822, headers intact) with the DKIM key records read from DNS at that moment, checks the signature, and cuts a checkpoint. See [Emails on a deal](#emails-on-a-deal). |
 | `deal note --kind evidence --input FILE` with `obligation` | Seals a cancel-by date (a trial that becomes paid, a renewal, the end of free cancellation, a payment on a date) with its source: an email (with `--email`) or a page snapshot. Cuts a checkpoint. |
 | `deal deadlines [--deal ID] [--ics FILE] [--remind-days N] [--all]` | Lists open cancel-by dates (on an open deal, or CARRIED AT CLOSE on a closed one) and open deals against their expected close date, for one deal or every deal in the profile, as JSON; `--all` adds resolved, cancel-sealed and passed dates; `--ics` also writes the open ones as a calendar file with reminders for the host's scheduler. Records, never enforces. |
 | `deal close --carry-open-obligations` | Closes a deal whose cancel-by date is still open: the close seals the open dates, and they stay open after it. |
@@ -980,9 +980,10 @@ resolver hands out placeholder addresses and DoH did not answer),
 `doh_unreachable` (the system resolver and every DoH endpoint failed) and
 `dns_unreachable` (no resolver could be reached, none of the causes above).
 When several apply, the first listed wins.
-`--key-record` (and optionally `--dmarc-record`) supplies records by hand (for tests, or a machine with no
-resolver); the record says `key_source: supplied`, and the report says the key
-was not read from the signing domain's DNS.
+Key records are read from DNS alone: `deal note` takes none from a file. A
+record an earlier release sealed with a supplied key says `key_source:
+supplied`; its signature shows only that it fits the key that was given, so the
+sender is not confirmed and the mail puts no paper in the deal by itself.
 
 DKIM verification is [`github.com/emersion/go-msgauth/dkim`](https://github.com/emersion/go-msgauth)
 (MIT), with the key lookup answered from the sealed records. capsulectl

@@ -56,7 +56,7 @@ func TestCLLListOnDealProfile(t *testing.T) {
 // can quote a malformed header line; the shown refusal never does.
 func TestMalformedEmailRefusalNeverQuotesAHeader(t *testing.T) {
 	raw := []byte("Subject: order\r\nship-to jane.doe@example.com 12 Main Street\r\n\r\nbody\r\n")
-	_, err := captureEmail(raw, nil)
+	_, err := captureEmail(raw)
 	require.ErrorIs(t, err, cli.ErrInput)
 	msg := cli.SafeError(err)
 	assert.Contains(t, msg, "the email is not a raw RFC 822 message with its headers intact")

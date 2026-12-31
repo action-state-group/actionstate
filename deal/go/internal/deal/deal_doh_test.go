@@ -176,7 +176,7 @@ func TestMerchantEmailKeyIsReadOverDoHWhenTheResolverIsProxied(t *testing.T) {
 func TestAnIPv6PlaceholderSkipsTheSystemResolver(t *testing.T) {
 	newDoHStub(t, merchantRecords(t))
 	proxiedResolver(t, "fdfe:dcba:9876::1", nil)
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, "doh", e.Resolver)
 }
@@ -210,7 +210,7 @@ func TestDoHIsUsedWhenTheSystemResolverFails(t *testing.T) {
 		return nil, &net.DNSError{Err: "i/o timeout", Name: name, IsTimeout: true}
 	}
 	t.Cleanup(func() { dkimLookup = old })
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, "pass", e.DKIM.Result)
 	assert.Equal(t, "doh", e.Resolver)
@@ -223,7 +223,7 @@ func TestDoHIsUsedWhenTheSystemResolverFails(t *testing.T) {
 func TestAKeyTheSystemResolverFindsAbsentIsCheckedOverDoH(t *testing.T) {
 	newDoHStub(t, merchantRecords(t))
 	stubDNS(t, map[string]string{dmarcName: merchantDMARC(t)})
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, "pass", e.DKIM.Result)
 	assert.Equal(t, "doh", e.Resolver)
@@ -250,7 +250,7 @@ func TestOneUnvalidatedAnswerMakesTheCaptureNotValidated(t *testing.T) {
 	doh := newDoHStub(t, merchantRecords(t))
 	doh.unsigned = map[string]bool{dmarcName + ".": true}
 	proxiedResolver(t, "198.18.0.7", nil)
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, "doh", e.Resolver)
 	assert.Equal(t, "not_validated", e.DNSSEC)
@@ -293,7 +293,7 @@ func TestDeferredWhenNeitherDNSNorDoHAnswers(t *testing.T) {
 func TestReasonCodeNamesTheCauseOfEachDeferral(t *testing.T) {
 	codeOf := func(t *testing.T) string {
 		t.Helper()
-		_, err := captureEmail(readMerchantFixture(t), nil)
+		_, err := captureEmail(readMerchantFixture(t))
 		var unreachable *keysUnreachableError
 		require.ErrorAs(t, err, &unreachable)
 		return unreachable.reasonCode()
@@ -349,7 +349,7 @@ func TestAProxiedResolverWithNoDoHDefers(t *testing.T) {
 	doh := newDoHStub(t, nil)
 	doh.srv.Close()
 	proxiedResolver(t, "198.19.255.1", map[string]string{dmarcName: merchantDMARC(t)})
-	_, err := captureEmail(readMerchantFixture(t), nil)
+	_, err := captureEmail(readMerchantFixture(t))
 	var unreachable *keysUnreachableError
 	require.ErrorAs(t, err, &unreachable)
 	assert.Contains(t, err.Error(), "the system resolver is proxied: it answers shop.example with the placeholder address 198.19.255.1")
@@ -361,7 +361,7 @@ func TestAProxiedResolverWithNoDoHDefers(t *testing.T) {
 func TestAProxiedResolverThatPassesTXTThroughIsTheLastResort(t *testing.T) {
 	t.Setenv(dohEnv, "off")
 	asked := proxiedResolver(t, "198.18.0.9", merchantRecords(t))
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, "pass", e.DKIM.Result)
 	assert.Equal(t, "system", e.Resolver)
@@ -377,7 +377,7 @@ func TestABadDoHEndpointMovesOnToTheNext(t *testing.T) {
 	// httptest serves every stub under one certificate: one client trusts both.
 	t.Setenv(dohEnv, bad.url()+", "+good.url())
 	proxiedResolver(t, "198.18.1.1", nil)
-	e, err := captureEmail(readMerchantFixture(t), nil)
+	e, err := captureEmail(readMerchantFixture(t))
 	require.NoError(t, err)
 	assert.Equal(t, good.url(), e.ResolverEndpoint)
 	assert.EqualValues(t, 1, bad.queries.Load())
@@ -529,7 +529,7 @@ func TestDoHEndpointsConfig(t *testing.T) {
 	// drops the email.
 	t.Setenv(dohEnv, "http://a.example")
 	blockDNS(t)
-	_, err = captureEmail(readMerchantFixture(t), nil)
+	_, err = captureEmail(readMerchantFixture(t))
 	var unreachable *keysUnreachableError
 	require.ErrorAs(t, err, &unreachable)
 	assert.Contains(t, err.Error(), "CAPSULECTL_DOH must be a comma-separated list of https:// URLs, or off")

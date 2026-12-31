@@ -172,9 +172,12 @@ func TestVerifierStatementRefusedWithoutAPassingDNSKeyCheck(t *testing.T) {
 	}{
 		{"fail", "fail", []string{"--email", altered}},
 		{"none", "none", []string{"--email", unsigned}},
-		{"supplied", "pass", []string{"--email", filepath.Join(merchantFixture, "confirmation.eml"), "--key-record", filepath.Join(merchantFixture, "key-record.txt")}},
+		{"supplied", "pass", []string{"--email", filepath.Join(merchantFixture, "confirmation.eml")}},
 	} {
 		dealID := openMerchantDeal(t)
+		if c.name == "supplied" {
+			noteWithSuppliedKey(t, filepath.Join(merchantFixture, "key-record.txt"), "")
+		}
 		sealed := dealRun(t, append([]string{"note", "--deal", dealID, "--kind", "evidence"}, c.args...)...)
 		require.Equal(t, c.verdict, sealed["dkim"], c.name)
 		out := filepath.Join(dir, c.name+".json")
@@ -192,7 +195,7 @@ func TestVerifierStatementRechecksTheFullSealedEmail(t *testing.T) {
 	merchantDNS(t)
 	b, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
 	require.NoError(t, err)
-	e, err := captureEmail(b, nil)
+	e, err := captureEmail(b)
 	require.NoError(t, err)
 	require.Equal(t, "pass", e.DKIM.Result)
 	_, key, err := ed25519.GenerateKey(rand.Reader)
@@ -214,7 +217,7 @@ func TestVerifyStatementRejectsChangedMembersAndUntaggedSignatures(t *testing.T)
 	merchantDNS(t)
 	b, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
 	require.NoError(t, err)
-	e, err := captureEmail(b, nil)
+	e, err := captureEmail(b)
 	require.NoError(t, err)
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
@@ -335,7 +338,7 @@ func TestVerifyStatementUnderARefusedKey(t *testing.T) {
 	merchantDNS(t)
 	b, err := os.ReadFile(filepath.Join(merchantFixture, "confirmation.eml"))
 	require.NoError(t, err)
-	e, err := captureEmail(b, nil)
+	e, err := captureEmail(b)
 	require.NoError(t, err)
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
@@ -401,7 +404,7 @@ func TestVerifierStatementRefusesAnAmbiguousSignedDate(t *testing.T) {
 		"an unsigned Date above the signed one": append([]byte("Date: Mon, 01 Jan 2024 00:00:00 +0000\r\n"), sign(simpleMessage("orders@shop.example", "Sat, 03 Oct 2026 21:14:05 +0000", "<d1@shop.example>", "Order", "Thanks\r\n"))...),
 		"an unreadable signed Date":             sign(simpleMessage("orders@shop.example", "the third of October", "<d2@shop.example>", "Order", "Thanks\r\n")),
 	} {
-		e, err := captureEmail(raw, nil)
+		e, err := captureEmail(raw)
 		require.NoError(t, err, name)
 		require.Equal(t, "pass", e.DKIM.Result, name)
 		_, err = issueVerifierStatement(e, holder, time.Now())
@@ -465,7 +468,7 @@ func TestVerifierStatementTakesTheDateFromTheSignatureItRestsOn(t *testing.T) {
 			"below the aligned one": aligned(other.sign(msg)),
 		} {
 			label := name + " " + order
-			e, err := captureEmail(raw, nil)
+			e, err := captureEmail(raw)
 			require.NoError(t, err, label)
 			require.Equal(t, "pass", e.DKIM.Result, label)
 			require.Len(t, e.DKIM.Signatures, 2, label)

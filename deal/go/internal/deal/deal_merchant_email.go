@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -125,6 +126,27 @@ type merchantEmailVerdict struct {
 	FromDomain string          `json:"from_domain,omitempty"`
 	Policy     string          `json:"dmarc_policy"`
 	Signatures []dealSignature `json:"signatures"`
+	// suppliedKey is set from the record's key source: the signature was
+	// checked against a key somebody gave, not one read from DNS.
+	suppliedKey bool
+}
+
+// confirmed says whether the signature shows the sender's domain sent the
+// message: it passes, it is aligned, and its key was read from DNS. A supplied
+// key shows only that the signature fits the key that was given.
+func (v merchantEmailVerdict) confirmed() bool {
+	return v.Result == "pass" && v.Merchant && !v.suppliedKey
+}
+
+// UnmarshalJSON reads the record and marks its verdict with where the key came
+// from, so an earlier record is read by the same rule.
+func (m *merchantEmail) UnmarshalJSON(b []byte) error {
+	type record merchantEmail
+	if err := json.Unmarshal(b, (*record)(m)); err != nil {
+		return err
+	}
+	m.DKIM.suppliedKey = m.KeySource == "supplied"
+	return nil
 }
 
 type dealSignature struct {
@@ -198,15 +220,14 @@ var dkimLookup = func(name string) ([]string, error) {
 	return net.DefaultResolver.LookupTXT(ctx, name)
 }
 
-// captureEmail verifies raw against DNS as it stands now (or against supplied
-// key records) and records every key record it read, so the same verdict can
+// captureEmail verifies raw against DNS as it stands now and records every key record it read, so the same verdict can
 // be reached later with no network. The records are read through the first
 // resolver that can be reached (keyResolvers): one that cannot is never
 // mistaken for a domain that publishes no record. A system resolver that
 // finds no DKIM key may be a proxy answering NXDOMAIN for what it will not
 // resolve, so that capture is checked over DoH, whose answer is sealed when
 // an endpoint is reached; the system's stands only when none is.
-func captureEmail(raw []byte, supplied []dkimKeyRecord) (*merchantEmail, error) {
+func captureEmail(raw []byte) (*merchantEmail, error) {
 	if len(raw) == 0 || len(raw) > maxEmail {
 		return nil, cli.InputError("the email must be a raw RFC 822 message (.eml) of at most 10 MB")
 	}
@@ -214,15 +235,6 @@ func captureEmail(raw []byte, supplied []dkimKeyRecord) (*merchantEmail, error) 
 		// The parser's own message can quote a header line (an address):
 		// it stays in the chain, never in the shown reason.
 		return nil, errors.Join(cli.InputError("the email is not a raw RFC 822 message with its headers intact (a header line is malformed, or the header block does not end with a blank line)"), err)
-	}
-	if supplied != nil {
-		e := &merchantEmail{Raw: raw, KeySource: "supplied", Keys: supplied, DMARC: dmarcSupplied}
-		verdict, err := verifyDKIM(raw, sealedLookup(supplied), e.DMARC)
-		if err != nil {
-			return nil, err
-		}
-		e.DKIM, e.Parsed = verdict, parseMerchantEmail(raw)
-		return e, nil
 	}
 	resolvers, why := keyResolvers(fromDomain(raw))
 	var keyAbsent *merchantEmail
@@ -479,10 +491,6 @@ type dmarcPolicy struct {
 	strict bool
 }
 
-// dmarcSupplied marks DMARC as not captured: a hand-supplied key comes with
-// no DMARC record (DMARC is looked up for the From domain).
-var dmarcSupplied = &dmarcCapture{Source: "not_captured", Records: []dkimKeyRecord{}}
-
 // dmarcPolicyOf reads the published policy from the sealed DMARC records:
 // the From domain's own record, else the organizational domain's (whose sp=
 // applies to a subdomain).
@@ -535,65 +543,9 @@ func (c *dmarcCapture) digest() (string, error) {
 // recheck re-verifies a sealed email, or another copy of it, offline against
 // the sealed key records.
 func (e *merchantEmail) recheck(raw []byte) (merchantEmailVerdict, error) {
-	return verifyDKIM(raw, sealedLookup(e.Keys), e.DMARC)
-}
-
-// parseKeyRecord reads a key record file: the TXT value, or a zone-file line
-// `selector._domainkey.example.com. IN TXT "v=DKIM1; ..."`. A bare value takes
-// its name from the email's first signature.
-func parseKeyRecord(b []byte, raw []byte) ([]dkimKeyRecord, error) {
-	name, text := zoneTXT(b)
-	if !strings.Contains(text, "p=") {
-		return nil, cli.InputError("--key-record must hold a DKIM key record (v=DKIM1; k=...; p=...)")
-	}
-	if name == "" {
-		msg, err := mail.ReadMessage(bytes.NewReader(raw))
-		if err != nil {
-			return nil, cli.InputError("the email is not a raw RFC 822 message")
-		}
-		sig := msg.Header.Get("DKIM-Signature")
-		d, s := dkimTag(sig, "d"), dkimTag(sig, "s")
-		if d == "" || s == "" {
-			return nil, cli.InputError("the email has no DKIM-Signature to name the key record by; give the record's name in zone-file form")
-		}
-		name = s + "._domainkey." + d
-	}
-	return []dkimKeyRecord{{Name: strings.ToLower(strings.TrimSuffix(name, ".")), TXT: []string{text}}}, nil
-}
-
-// parseDMARCRecord reads a DMARC record file: the TXT value, or a zone-file
-// line `_dmarc.example.com. IN TXT "v=DMARC1; p=reject"`. A bare value is
-// named for the From domain.
-func parseDMARCRecord(b []byte, from string) ([]dkimKeyRecord, error) {
-	name, text := zoneTXT(b)
-	if dmarcTags(text)["v"] != "DMARC1" {
-		return nil, cli.InputError("--dmarc-record must hold a DMARC record (v=DMARC1; p=...)")
-	}
-	if name == "" {
-		if from == "" {
-			return nil, cli.InputError("the email has no From domain to name the DMARC record by")
-		}
-		name = "_dmarc." + from
-	}
-	return []dkimKeyRecord{{Name: name, TXT: []string{text}}}, nil
-}
-
-// zoneTXT splits a TXT value, or a zone-file TXT line, into its name (if
-// given) and its joined value.
-func zoneTXT(b []byte) (name, text string) {
-	text = strings.TrimSpace(string(b))
-	if i := strings.Index(strings.ToUpper(text), " TXT "); i > 0 && !strings.HasPrefix(text, "v=") {
-		name = strings.ToLower(strings.TrimSuffix(strings.Fields(text[:i])[0], "."))
-		text = strings.TrimSpace(text[i+5:])
-	}
-	if strings.HasPrefix(text, `"`) {
-		var parts []string
-		for _, m := range quotedPart.FindAllStringSubmatch(text, -1) {
-			parts = append(parts, m[1])
-		}
-		text = strings.Join(parts, "")
-	}
-	return name, text
+	v, err := verifyDKIM(raw, sealedLookup(e.Keys), e.DMARC)
+	v.suppliedKey = e.KeySource == "supplied"
+	return v, err
 }
 
 var quotedPart = regexp.MustCompile(`"((?:[^"\\]|\\.)*)"`)
@@ -1109,7 +1061,7 @@ func (m *merchantEmail) shareableOrderID(first dealWho) string {
 	if m == nil || m.Parsed.OrderID == "" || !shareableIDLabel[m.Parsed.OrderIDLabel] {
 		return ""
 	}
-	if m.DKIM.Result != "pass" || !m.DKIM.Merchant {
+	if !m.DKIM.confirmed() {
 		return ""
 	}
 	if same, known := signerMatchesBaseline(m.DKIM, first); !known || !same {
@@ -1125,7 +1077,7 @@ func (m *merchantEmail) shareableOrderID(first dealWho) string {
 // says where a parcel is, not who may collect it, so unlike a booking code it
 // may be shared. It returns "" when the number stays withheld.
 func (m *merchantEmail) shareableTracking(first dealWho) string {
-	if m == nil || m.Parsed.Tracking == "" || m.DKIM.Result != "pass" || !m.DKIM.Merchant {
+	if m == nil || m.Parsed.Tracking == "" || !m.DKIM.confirmed() {
 		return ""
 	}
 	if same, known := signerMatchesBaseline(m.DKIM, first); !known || !same {
@@ -1159,7 +1111,10 @@ func (v merchantEmailVerdict) signer() string {
 // own offline check, reads as confirmed. Everything else reads "not
 // confirmed", says why, and shows the domain's DMARC policy, whatever it is.
 func emailVerdictWords(v merchantEmailVerdict) string {
-	if v.Result == "pass" && v.Merchant {
+	if v.suppliedKey && v.Result == "pass" {
+		return "not confirmed: " + suppliedKeyWords
+	}
+	if v.confirmed() {
 		return "signature checked: " + v.signer() + " signed this email, and the signed parts have not been changed since"
 	}
 	var why string
@@ -1185,6 +1140,8 @@ func emailVerdictWords(v merchantEmailVerdict) string {
 // not show the shop sent the email.
 func emailVerdictWordsFor(v merchantEmailVerdict, shop dealWho) string {
 	switch {
+	case v.suppliedKey:
+		return emailVerdictWords(v)
 	case signedByShop(v, shop):
 		return "signature checked: " + v.signer() + " (the shop's domain) signed this email, and the signed parts have not been changed since"
 	case v.Result == "pass" && v.Merchant:
@@ -1196,13 +1153,16 @@ func emailVerdictWordsFor(v merchantEmailVerdict, shop dealWho) string {
 	return emailVerdictWords(v)
 }
 
+// suppliedKeyWords is what a passing signature under a supplied key shows.
+const suppliedKeyWords = "the signature fits a key that was given with the email, not one read from the signing domain's DNS. Who that key belongs to was not confirmed, so this does not show who sent the email."
+
 // signedByShop says whether a passing, aligned signature is the shop's own:
 // its registered domain is that of the domain the deal names for the shop. A
 // shop's email address is not read, since a shared mail provider's domain
 // would match anyone on it.
 func signedByShop(v merchantEmailVerdict, shop dealWho) bool {
 	d := shopNamedDomain(shop)
-	if v.Result != "pass" || !v.Merchant || d == "" {
+	if !v.confirmed() || d == "" {
 		return false
 	}
 	// Both sides in one form: a signature names an internationalized domain in
@@ -1272,7 +1232,7 @@ func emailNamed(v merchantEmailVerdict, shop dealWho) string {
 		return "the shop's email"
 	case v.FromDomain == "":
 		return "an email with no readable sender"
-	case v.Result == "pass" && v.Merchant:
+	case v.confirmed():
 		return v.FromDomain + "'s email"
 	}
 	return "an email that names " + v.FromDomain + " as its sender"
@@ -1284,9 +1244,9 @@ func emailNamedUnsigned(v merchantEmailVerdict, shop dealWho) string {
 	switch {
 	case signedByShop(v, shop):
 		return "the shop's email"
-	case v.Result == "pass" && v.Merchant && shop.Domain != "":
+	case v.confirmed() && shop.Domain != "":
 		return "another sender's signed email"
-	case v.Result == "pass" && v.Merchant:
+	case v.confirmed():
 		// The deal holds no domain for the shop, so whose it is cannot be said.
 		return "a signed email"
 	}
@@ -1352,47 +1312,25 @@ func emailScopeFor(v merchantEmailVerdict) string {
 // any other domain's is nobody this deal named (evidencebook#3588).
 func merchantDidSources([]sealedEvent) []string { return nil }
 
+// readNotedEmail reads the mail `deal note --email` names. Its key records
+// come from DNS alone: the released program takes no key from a file. Tests
+// of records sealed with a supplied key replace it.
+var readNotedEmail = attachEmail
+
 // attachEmail reads a raw merchant email and its key records into an evidence
 // step. The step counts as verified only when the merchant's own domain
 // signed it.
-func attachEmail(ev *dealEvidence, emailPath, keyPath, dmarcPath string) error {
+func attachEmail(ev *dealEvidence, emailPath string) error {
 	raw, err := cli.ReadInput(emailPath)
 	if err != nil {
 		return err
 	}
-	var supplied []dkimKeyRecord
-	if keyPath != "" {
-		b, err := cli.ReadInput(keyPath)
-		if err != nil {
-			return err
-		}
-		if supplied, err = parseKeyRecord(b, raw); err != nil {
-			return err
-		}
-	}
-	if dmarcPath != "" && keyPath == "" {
-		return cli.InputError("--dmarc-record goes with --key-record; without it both are read from DNS")
-	}
-	m, err := captureEmail(raw, supplied)
+	m, err := captureEmail(raw)
 	if err != nil {
 		return err
 	}
-	if dmarcPath != "" {
-		b, err := cli.ReadInput(dmarcPath)
-		if err != nil {
-			return err
-		}
-		rec, err := parseDMARCRecord(b, m.DKIM.FromDomain)
-		if err != nil {
-			return err
-		}
-		m.DMARC = &dmarcCapture{Source: "supplied", Records: rec}
-		if m.DKIM, err = m.recheck(raw); err != nil {
-			return err
-		}
-	}
 	ev.Email = m
-	ev.Verified = m.DKIM.Result == "pass" && m.DKIM.Merchant
+	ev.Verified = m.DKIM.confirmed()
 	return nil
 }
 
@@ -1439,7 +1377,7 @@ func dealVerifyEmailCommand() *cobra.Command {
 				r["merchant_says"] = emailVerdictWordsFor(v, shopAt(events, se))
 				r["we_say"] = ourSealWords
 				r["network"] = "not used: checked against the key record sealed at " + se.Event.At
-				ok = ok && v.Result == "pass" && v.Merchant
+				ok = ok && v.confirmed()
 				shop := shopAt(events, se)
 				name := recipientName(shop)
 				// One shop is one name under one registered domain: two shops
@@ -1447,7 +1385,7 @@ func dealVerifyEmailCommand() *cobra.Command {
 				key := name + "|" + orgDomain(shopNamedDomain(shop))
 				shops = shops && signedByShop(v, shop) && (shopKey == "" || shopKey == key)
 				shopName, shopKey = name, key
-				if signedBy == "" && v.Result == "pass" && v.Merchant {
+				if signedBy == "" && v.confirmed() {
 					signedBy = v.signer()
 				}
 				if fromDomain == "" {

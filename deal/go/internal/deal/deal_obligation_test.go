@@ -39,7 +39,7 @@ func TestDealCancelByDateAndCancellationProof(t *testing.T) {
 	trial := filepath.Join(merchantFixture, "trial.eml")
 	raw, err := os.ReadFile(trial)
 	require.NoError(t, err)
-	m, err := captureEmail(raw, nil)
+	m, err := captureEmail(raw)
 	require.NoError(t, err)
 	hint := obligationHint(m.Parsed)
 	require.NotNil(t, hint, "a trial email with a cancel-by date proposes an obligation")

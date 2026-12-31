@@ -97,12 +97,11 @@ func TestDealDiscloseCarriesARecordedTrackingNumber(t *testing.T) {
 func TestDealShareGateTrackingNumberOnlyWhenRecorded(t *testing.T) {
 	tracking := cardShapedTracking(t)
 	raw, txt := shippingEmail(t, tracking)
-	keys, err := parseKeyRecord([]byte(shippingSelector+`._domainkey.shop.example. 3600 IN TXT "`+txt+`"`+"\n"), raw)
-	require.NoError(t, err)
-	m, err := captureEmail(raw, keys)
+	stubDNS(t, map[string]string{shippingSelector + "._domainkey.shop.example": txt})
+	m, err := captureEmail(raw)
 	require.NoError(t, err)
 	require.Equal(t, tracking, m.Parsed.Tracking)
-	altered, err := captureEmail(bytes.Replace(raw, []byte("Good news"), []byte("Great news"), 1), keys)
+	altered, err := captureEmail(bytes.Replace(raw, []byte("Good news"), []byte("Great news"), 1))
 	require.NoError(t, err)
 
 	open := sealedEvent{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Shop Example", Domain: "shop.example"}}}}
