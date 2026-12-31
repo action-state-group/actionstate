@@ -2609,7 +2609,7 @@ func dealCheckCommand() *cobra.Command {
 			if state, err := foldDeal(events); err == nil {
 				// One missing member keeps its own refusal below.
 				if missing := missingFromCheck(snap, state, s.v1); len(missing) > 1 {
-					return cli.InputError("this " + snap.Action + " check does not state: " + strings.Join(missing, "; "))
+					return cli.InputError("a " + snap.Action + " check needs " + strings.Join(missing, "; "))
 				}
 			}
 			if s.v1 {

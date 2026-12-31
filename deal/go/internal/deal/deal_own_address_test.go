@@ -142,10 +142,10 @@ func TestACheckNamesEveryMissingMemberAtOnce(t *testing.T) {
 	id := offered["deal_id"].(string)
 	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, `{"type":"purchase","who":{"name":"Kettle Shop","domain":"kettle.example"}}`))
 	for in, want := range map[string][]string{
-		`{"action":"pay","amount_minor":6000}`:                                                 {"recourse (", "payment_ref (", "authorized_max_minor ("},
-		`{"action":"pay","amount_minor":6000,"recourse":{"rail":"invoice","refundable":true}}`: {"payment_ref (", "authorized_max_minor ("},
-		`{"action":"share_contact"}`:                                                           {"disclosing (", "disclosing_to ("},
-		`{"action":"share_contact","disclosing_to":"platform"}`:                                {"disclosing (", "recipient ("},
+		`{"action":"pay","amount_minor":6000}`:                                                 {`"recourse"`, `"payment_ref"`, `"authorized_max_minor"`},
+		`{"action":"pay","amount_minor":6000,"recourse":{"rail":"invoice","refundable":true}}`: {`"payment_ref"`, `"authorized_max_minor"`},
+		`{"action":"share_contact"}`:                                                           {`"disclosing"`, `"disclosing_to"`},
+		`{"action":"share_contact","disclosing_to":"platform"}`:                                {`"disclosing"`, `"recipient"`},
 	} {
 		err := v1Err(t, "check", "--deal", id, "--input", writeJSON(t, in))
 		for _, member := range want {
