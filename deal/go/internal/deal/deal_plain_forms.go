@@ -59,7 +59,7 @@ func wrapPlain(text string) string {
 			}
 			continue
 		}
-		if _, end, ok := strings.Cut(line, "cat > card.txt <<'"); ok {
+		if _, end, ok := strings.Cut(line, ".txt <<'"); ok {
 			until = strings.TrimSuffix(end, "'")
 			continue
 		}
@@ -70,11 +70,12 @@ func wrapPlain(text string) string {
 		}
 		var out []string
 		at := ""
-		for _, word := range strings.Fields(rest) {
+		// Split, not Fields: two spaces in a path stay two.
+		for _, word := range strings.Split(rest, " ") {
 			switch {
-			case at == "":
+			case at == "" && len(out) == 0:
 				at = indent + word
-			case utf8.RuneCountInString(at)+1+utf8.RuneCountInString(word) > plainWidth:
+			case word != "" && !strings.HasSuffix(at, " ") && utf8.RuneCountInString(at)+1+utf8.RuneCountInString(word) > plainWidth:
 				out = append(out, at)
 				at = indent + word
 			default:
@@ -218,7 +219,7 @@ func plainCheck(result []byte, run string) string {
 	said = append(said, named("Your agent chose this, not you", f["picked_by_agent"])...)
 	said = append(said, named("No record that you named", f["picked_unattributed"])...)
 	if f.text("remote") == "unavailable" {
-		said = append(said, "The remote check did not answer. Only the checks on this computer ran.")
+		said = append(said, "The remote check gave no usable answer. Only the checks on this computer count.")
 	}
 	var unverified []string
 	if json.Unmarshal(f["unverified"], &unverified) == nil && len(unverified) > 0 {
@@ -253,12 +254,12 @@ func plainCheck(result []byte, run string) string {
 // bound to the card it was given on, so the card is saved first, between lines
 // no other party's text can write: they carry the check's own id.
 func answering(f plainFields, card, run, deal, check string) []string {
-	end := "END_" + check
+	end, file := "END_"+check, "card-"+check[:min(len(check), 12)]+".txt"
 	// cli.PlainForm indents a text's own new lines.
 	said := []string{"Nothing happens until you answer. First save the card you are answering:",
-		"cat > card.txt <<'" + end + "'", strings.ReplaceAll(card, "\n    ", "\n"), end,
+		"cat > " + file + " <<'" + end + "'", strings.ReplaceAll(card, "\n    ", "\n"), end,
 		"Then record your answer with your own words:"}
-	command := run + " note --deal " + deal + " --kind approval --check " + check + " --shown-card card.txt --said \"YOUR WORDS\" --choice "
+	command := run + " note --deal " + deal + " --kind approval --check " + check + " --shown-card " + file + " --said \"YOUR WORDS\" --choice "
 	var options []struct{ ID, Label string }
 	_ = json.Unmarshal(f["options"], &options)
 	for _, o := range options {
@@ -267,7 +268,8 @@ func answering(f plainFields, card, run, deal, check string) []string {
 	if len(options) == 0 {
 		said = append(said, "    "+command+"YOUR_CHOICE")
 	}
-	return append(said, "If the check is older than that, run the check again.")
+	return append(said, "If the answer is refused over the card, it holds characters the screen cannot show: answer through your agent.",
+		"If the check is older than that, run the check again.")
 }
 
 // otherSentences is every sentence of the result that said does not hold yet,
@@ -285,6 +287,16 @@ func otherSentences(f plainFields, said []string, skip ...string) []string {
 		case len(v) > 0 && v[0] == '{':
 			fields := fieldsOf(v)
 			for _, k := range slices.Sorted(maps.Keys(fields)) {
+				// A finding or a ruling's independence is a code.
+				if code := fields.text(k); (k == "finding" || k == "independence") && code != "not_countersigned" && code != "" {
+					line := map[string]string{"finding": "Countersignature", "independence": "Independence of the ruling"}[k] +
+						": " + strings.ReplaceAll(code, "_", " ")
+					if !strings.Contains(held, line) {
+						held += " " + line
+						out = append(out, line)
+					}
+					continue
+				}
 				if !slices.Contains(skip, k) {
 					walk(fields[k])
 				}
@@ -381,6 +393,9 @@ func plainReport(result []byte, run string) string {
 		}
 		said = []string{"A copy for " + name + " is written: " + file + ". It has not been sent. Look at it, then send it yourself."}
 	}
+	if string(f["demo"]) == "true" {
+		said = append([]string{"This is a demo."}, said...)
+	}
 	if file != "" {
 		// "View details" is a button's label, not words for a terminal.
 		said = append(said, strings.ReplaceAll(f.text("say"), "\nView details", ""), share.text("item_name_notice"))
@@ -410,13 +425,11 @@ func reportSummary(f plainFields, run string) []string {
 		return nil
 	}
 	by := "You asked for: "
-	if who := f.text("asked_by"); who != "" && who != "buyer" {
+	// Who wrote the request, which is not who reads this.
+	if who := f.text("asked_by"); who != "" {
 		by = "The " + who + " asked for: "
 	}
 	said := []string{by + asked}
-	if string(f["demo"]) == "true" {
-		said = append(said, "This is a demo.")
-	}
 	said = append(said, texts(f["did"], "text", "")...)
 	for _, problem := range texts(f["anomalies"], "text", "") {
 		said = append(said, "Problem: "+problem)
@@ -449,7 +462,7 @@ func reportSummary(f plainFields, run string) []string {
 	if f.object("countersign").text("finding") == "not_countersigned" && f.object("countersign").text("text") == "" {
 		said = append(said, "Not countersigned: no other party has signed this record.")
 	}
-	said = append(said, otherSentences(f, said, append(reportSkipped, "anomalies", "did", "held_orders", "deadlines", "cancellations", "ruling", "late")...)...)
+	said = append(said, otherSentences(f, said, append(reportSkipped, "anomalies", "did", "held_orders", "deadlines", "cancellations", "late")...)...)
 	return append(said, "This is read from the records on this computer.",
 		"Next: write the page to read it:", "    "+run+" report --deal "+deal+" --html report.html")
 }

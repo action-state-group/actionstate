@@ -53,9 +53,9 @@ func TestAPausedCheckShowsItsChoicesAndTheCommandThatAnswers(t *testing.T) {
 		"options":[{"id":"hold","label":"Hold"},{"id":"proceed","label":"Pay $9.54 anyway"}],"rules_now":{"say":"Newer rules are ready."}}`), run)
 	holds(t, got, "PAUSED FOR YOU", "Newer rules are ready.", "It stays current for 15 minutes. Deal d, check c.", "Hold:", "Pay $9.54 anyway:")
 	for _, choice := range []string{"hold", "proceed"} {
-		assert.Contains(t, wrapPlain(got), "\n    "+run+` note --deal d --kind approval --check c --shown-card card.txt --said "YOUR WORDS" --choice `+choice+"\n", "the command is left whole")
+		assert.Contains(t, wrapPlain(got), "\n    "+run+` note --deal d --kind approval --check c --shown-card card-c.txt --said "YOUR WORDS" --choice `+choice+"\n", "the command is left whole")
 	}
-	assert.Contains(t, wrapPlain(got), "\ncat > card.txt <<'END_c'\nPAUSED FOR YOU\nPay $9.54?\nEND_c\n", "the card is saved byte for byte")
+	assert.Contains(t, wrapPlain(got), "\ncat > card-c.txt <<'END_c'\nPAUSED FOR YOU\nPay $9.54?\nEND_c\n", "the card is saved byte for byte")
 }
 
 func TestADeniedCheckSaysWhatToDoNext(t *testing.T) {
@@ -125,8 +125,8 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 		"paid_account_notes":["Paid to a different account than agreed."],"admitted_note":"Paid without a passing check.",
 		"rules_approval_note":"Your approval is recorded in chat only.","terms_pack_note":"Disputes close in two days.",
 		"row_notes":["This row was not recomputed here."],"scope":"Only what this agent did itself.",
-		"grade":{"countersign":{"text":"Signature not checked: no directory configured."}},
-		"report":{"rows":[{"id":"paid_as_agreed","status":"agreed","value":"met","ruling":{"note":"Adjudicator and seller share an operator."}}]}`
+		"grade":{"countersign":{"finding":"directory_unreadable"}},
+		"report":{"rows":[{"id":"paid_as_agreed","status":"agreed","value":"met","ruling":{"independence":"shared_operator"}}]}`
 	for name, form := range map[string]string{
 		"summary": plainReport([]byte("{"+result+"}"), run),
 		"written": plainReport([]byte("{"+result+`,"file":"r.html"}`), run),
@@ -134,12 +134,17 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			holds(t, form, "Paid to a different account than agreed.", "Paid without a passing check.", "Your approval is recorded in chat only.",
 				"Disputes close in two days.", "This row was not recomputed here.", "Only what this agent did itself.",
-				"Signature not checked: no directory configured.", "share an operator.")
+				"Countersignature: directory unreadable", "Independence of the ruling: shared operator", "This is a demo.")
 		})
 	}
-	holds(t, plainReport([]byte("{"+result+"}"), run), "The seller asked for: a lamp please", "This is a demo.", "paid as agreed: agreed, met")
-	holds(t, plainCheck([]byte(`{"verdict":"pass","deal_id":"d","check_id":"c","remote":"unavailable"}`), run), "The remote check did not answer.")
+	holds(t, plainReport([]byte("{"+result+"}"), run), "The seller asked for: a lamp please", "paid as agreed: agreed, met")
+	holds(t, plainCheck([]byte(`{"verdict":"pass","deal_id":"d","check_id":"c","remote":"unavailable"}`), run), "The remote check gave no usable answer.")
 	holds(t, plainReport([]byte(`{"email":{"eml":"report.eml"}}`), run), "Your report is written: report.eml.")
+}
+
+func TestWrappingKeepsTwoSpacesAsTwo(t *testing.T) {
+	path := "/tmp/a  folder/" + strings.Repeat("x", 70)
+	assert.Contains(t, wrapPlain("Your report is written: "+path+"."), path)
 }
 
 // Over real results: what the JSON warns of, refuses for or offers next is on
@@ -170,7 +175,7 @@ func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
 	require.NotEmpty(t, options)
 	for _, o := range options {
 		o := o.(map[string]any)
-		holds(t, screen, o["label"].(string)+":", "--check "+paused["check_id"].(string)+" --shown-card card.txt", "--choice "+o["id"].(string))
+		holds(t, screen, o["label"].(string)+":", "--check "+paused["check_id"].(string)+" --shown-card card-", "--choice "+o["id"].(string))
 	}
 	report := dealRun(t, "report", "--deal", id)
 	summary := plainReport(bytesOf(report), run)
@@ -189,7 +194,7 @@ func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
 	}
 	printed := wrapPlain(plainCheck(bytesOf(indented), run))
 	end := "END_" + asked["check_id"].(string)
-	_, saved, ok := strings.Cut(printed, "cat > card.txt <<'"+end+"'\n")
+	_, saved, ok := strings.Cut(printed, ".txt <<'"+end+"'\n")
 	require.True(t, ok, printed)
 	saved, _, ok = strings.Cut(saved, "\n"+end+"\n")
 	require.True(t, ok, printed)
