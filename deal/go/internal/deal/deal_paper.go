@@ -292,7 +292,8 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 		excused := ""
 		if readAs != nil && readAs.Terms == termsNotSure {
 			kept := *readAs
-			quoted := quotedSentences(text.text, kept.Line)
+			// A reading recorded for these bytes holds the line as it was shown.
+			quoted := quotedSentences(text.text, kept.Line, given == nil)
 			shown := strings.Join(quoted, " ")
 			kept.Line = maskAccounts(shown)
 			readAs = &kept
@@ -304,11 +305,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 				if m := noted.Email; m != nil && m.KeySource == "dns" && len(text.from) == 1 && signedByShop(m.DKIM, dealShop(events)) {
 					from = strings.ToLower(text.from[0])
 				}
-				// A yes to a sentence shown only in part, an account masked
-				// in it, does not carry.
-				if kept.Line == oneSpaced(shown) {
-					sender = from
-				}
+				sender = from
 				if holds && readAs.unsureOnly() {
 					var err error
 					if excused, err = s.excusedBy(ctx, c, dealID, from, quoted); err != nil {
@@ -402,36 +399,50 @@ func maskReading(raw []byte) []byte {
 	if err != nil {
 		return nil
 	}
-	// An account under its own name, however deeply it stands, then every
-	// other string.
-	out = accountMember.ReplaceAllFunc(out, func(member []byte) []byte {
-		at := bytes.IndexByte(member, ':') + 1
-		value := strings.Trim(string(member[at:]), `"`)
-		masked, err := json.Marshal(paperLastFour(value))
-		if err != nil {
-			return nil
+	return maskValue(out, account, false)
+}
+
+// maskValue is one value of a reading with every account in it by its last
+// four: every string under a member named for the account, however deeply, and
+// the accounts written in any other one.
+func maskValue(raw json.RawMessage, account string, named bool) json.RawMessage {
+	var out any
+	var members map[string]json.RawMessage
+	var items []json.RawMessage
+	var text string
+	switch {
+	case len(raw) == 0 || raw[0] == 'n' || raw[0] == 't' || raw[0] == 'f':
+		return raw
+	case raw[0] == '{' && json.Unmarshal(raw, &members) == nil:
+		for name, v := range members {
+			members[name] = maskValue(v, account, named || name == bankAccountCondition)
 		}
-		return append(slices.Clip(member[:at]), masked...)
-	})
-	return quotedString.ReplaceAllFunc(out, func(quoted []byte) []byte {
-		var text string
-		if json.Unmarshal(quoted, &text) != nil {
-			return quoted
+		out = members
+	case raw[0] == '[' && json.Unmarshal(raw, &items) == nil:
+		for i, v := range items {
+			items[i] = maskValue(v, account, named)
+		}
+		out = items
+	case raw[0] == '"' && json.Unmarshal(raw, &text) == nil:
+		if named {
+			out = paperLastFour(text)
+			break
 		}
 		if account != "" && strings.Contains(oneSpaced(text), account) {
 			text = strings.ReplaceAll(oneSpaced(text), account, paperLastFour(account))
 		}
-		masked, err := json.Marshal(maskAccounts(text))
-		if err != nil {
-			return nil
-		}
-		return masked
-	})
+		out = maskAccounts(text)
+	case named:
+		out = paperLastFour(string(raw))
+	default:
+		return raw
+	}
+	masked, err := json.Marshal(out)
+	if err != nil {
+		return nil
+	}
+	return masked
 }
-
-var accountMember = regexp.MustCompile(`"` + bankAccountCondition + `":("(?:[^"\\]|\\.)*"|[0-9]+)`)
-
-var quotedString = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 
 // oneSpaced is text with each run of spaces as one.
 func oneSpaced(text string) string { return strings.Join(strings.Fields(text), " ") }
@@ -1344,7 +1355,7 @@ var (
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
-	totalBefore = regexp.MustCompile(`(?i)\b(pay|now|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
+	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
 	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?))[^0-9]*$`)
 )
 

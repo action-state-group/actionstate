@@ -1502,6 +1502,11 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				for _, o := range s.paperOpen {
 					if slices.Contains(asked, o.step) && o.Sender != "" && o.ReadAs != nil {
 						for _, line := range sentences(o.ReadAs.Line) {
+							// A sentence shown with an account masked was not
+							// shown whole: its yes does not carry.
+							if maskedAccount.MatchString(line) {
+								continue
+							}
 							s.saidYes = append(s.saidYes, saidYes{Sender: o.Sender, Line: line, Paper: o.Name})
 						}
 					}

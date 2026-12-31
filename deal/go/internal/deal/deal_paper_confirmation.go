@@ -126,19 +126,26 @@ func sentences(text string) (out []string) {
 // quotedSentences are the whole sentences of the text that the quoted line
 // stands in, none where it is not in the text: a word changed anywhere in one
 // makes it another sentence.
-func quotedSentences(text, line string) (out []string) {
+func quotedSentences(text, line string, shown bool) (out []string) {
 	all := sentences(text)
-	joined := strings.Join(all, " ")
+	// A line as it was shown is found among the sentences as they are shown.
+	search := slices.Clone(all)
 	quote := oneSpaced(line)
+	if shown {
+		for i := range search {
+			search[i] = maskAccounts(search[i])
+		}
+	}
+	joined := strings.Join(search, " ")
 	if quote == "" {
 		return nil
 	}
 	from := 0
-	for _, s := range all {
+	for i, s := range search {
 		to := from + len(s)
 		for at := strings.Index(joined, quote); at >= 0; {
 			if at < to && at+len(quote) > from {
-				out = append(out, s)
+				out = append(out, all[i])
 				break
 			}
 			next := strings.Index(joined[at+1:], quote)
@@ -151,6 +158,8 @@ func quotedSentences(text, line string) (out []string) {
 	}
 	return out
 }
+
+var maskedAccount = regexp.MustCompile(`\bending [0-9A-Z]{4}\b`)
 
 // saidYes is one sentence the person was shown from a paper of this sender and
 // said yes to.

@@ -40,7 +40,7 @@ func TestAPaperRecordIsAsItsStepSays(t *testing.T) {
 }
 
 func TestAnAccountIsMaskedWhereverItStands(t *testing.T) {
-	got := string(maskReading([]byte(`{"extra":{"bank_account":"31415926"},"list":["account 2718 2818"]}`)))
+	got := string(maskReading([]byte(`{"extra":{"bank_account":["31415926",31415926]},"list":["account 2718 2818"]}`)))
 	assert.NotContains(t, got, "31415926")
 	assert.NotContains(t, got, "2718 2818")
 	r, err := parseNoteReading(readingWith(termsChanged, "pay to account 31415926"))
@@ -52,11 +52,22 @@ func TestAnAccountIsMaskedWhereverItStands(t *testing.T) {
 // no part of the body's first one.
 func TestAQuoteIsComparedAsWritten(t *testing.T) {
 	text := readPaperText("m.eml", []byte("From: a@b.example\r\nSubject: Order confirmation\r\n\r\nReturns are accepted within 30 days.\r\n"))
-	assert.Equal(t, []string{"Returns are accepted within 30 days."}, quotedSentences(text.text, "accepted within 30 days."))
-	assert.Empty(t, quotedSentences("Pay to account 11115926.", "Pay to account 22225926."))
+	assert.Equal(t, []string{"Returns are accepted within 30 days."}, quotedSentences(text.text, "accepted within 30 days.", false))
+	assert.Empty(t, quotedSentences("Pay to account 11115926.", "Pay to account 22225926.", false))
 }
 
 func TestALabelledTotalEqualToTheUnitPriceDiffers(t *testing.T) {
 	unit := int64(1300)
 	assert.Len(t, paperAmounts("Total: $13.00", 9828, &unit, "USD", "").wrongTotal, 1)
+}
+
+// A recorded line is found again in the same mail, though it was masked.
+func TestARecordedLineIsFoundAgain(t *testing.T) {
+	const text = "Returns go to account 31415926 within 30 days."
+	assert.Equal(t, []string{text}, quotedSentences(text, maskAccounts(text), true))
+	assert.Empty(t, quotedSentences(text, maskAccounts(text), false))
+}
+
+func TestAFeeIsNoTotal(t *testing.T) {
+	assert.Empty(t, paperAmounts("Transfer fee: $2.00", 6000, nil, "USD", "").wrongTotal)
 }
