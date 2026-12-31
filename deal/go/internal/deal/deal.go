@@ -1909,7 +1909,7 @@ func dealNoteCommand() *cobra.Command {
 			// Captured before the deal is locked: the key records are read
 			// from DNS now, as close to receipt as the agent can make it.
 			// When DNS cannot be reached the capture is deferred, not refused.
-			if err := readNotedEmail(ev.Evidence, emailPath); err != nil && !errors.As(err, &deferred) {
+			if err := readNotedEmail(c.Context(), ev.Evidence, emailPath); err != nil && !errors.As(err, &deferred) {
 				return err
 			}
 		}

@@ -1312,10 +1312,18 @@ func emailScopeFor(v merchantEmailVerdict) string {
 // any other domain's is nobody this deal named (evidencebook#3588).
 func merchantDidSources([]sealedEvent) []string { return nil }
 
-// readNotedEmail reads the mail `deal note --email` names. Its key records
-// come from DNS alone: the released program takes no key from a file. Tests
-// of records sealed with a supplied key replace it.
-var readNotedEmail = attachEmail
+// noteReaderKey is a context key for a test's reader of the mail `deal note
+// --email` names, for records sealed with a supplied key. No program sets it.
+type noteReaderKey struct{}
+
+// readNotedEmail reads that mail. Its key records come from DNS alone: the
+// released program takes no key from a file.
+func readNotedEmail(ctx context.Context, ev *dealEvidence, emailPath string) error {
+	if read, ok := ctx.Value(noteReaderKey{}).(func(*dealEvidence, string) error); ok {
+		return read(ev, emailPath)
+	}
+	return attachEmail(ev, emailPath)
+}
 
 // attachEmail reads a raw merchant email and its key records into an evidence
 // step. The step counts as verified only when the merchant's own domain

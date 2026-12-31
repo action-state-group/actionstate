@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"net/mail"
 	"strings"
 	"testing"
@@ -125,9 +126,9 @@ func attachSupplied(ev *dealEvidence, emailPath, keyPath, dmarcPath string) erro
 // their mail with these records, as an earlier release did.
 func noteWithSuppliedKey(t *testing.T, keyPath, dmarcPath string) {
 	t.Helper()
-	old := readNotedEmail
-	readNotedEmail = func(ev *dealEvidence, emailPath string) error {
+	read := func(ev *dealEvidence, emailPath string) error {
 		return attachSupplied(ev, emailPath, keyPath, dmarcPath)
 	}
-	t.Cleanup(func() { readNotedEmail = old })
+	testContexts.Store(testName(t), context.WithValue(testContext(t), noteReaderKey{}, read))
+	t.Cleanup(func() { testContexts.Delete(testName(t)) })
 }
