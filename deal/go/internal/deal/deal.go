@@ -2908,7 +2908,7 @@ func dealCheckCommand() *cobra.Command {
 				} else {
 					rules = runPinnedChecker(ctx, s.p, dealRole(events), input, history, s.v1, true)
 				}
-				earlier = s.matchedDealLine(ctx, history, rules.Matched)
+				earlier = s.matchedDealLine(ctx, history, dealID, rules.Matched)
 				rules.Notice = ""
 				if len(received) > 0 {
 					// The sealed rules above come from a run given no cards.
