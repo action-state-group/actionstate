@@ -415,6 +415,10 @@ A retail checkout is almost always the second shape.
    says the statement is lost, tell the user what it says and ask them before
    you do anything more about the payment: never retry it yourself.
 
+   When the offer lists the same payment twice (a deposit and a balance of
+   $40), check each one before paying it and name its row with `--row` on both
+   `settle` calls. If the card says "I won't pay", pay nothing and show the card.
+
    A test payment (step 1) has no button and no payment tool: after this
    succeeds, do exactly what its `next` says: place the order when it names
    `deal shop order` ([An ordinary web shop](shop.md)), stop when it says to
