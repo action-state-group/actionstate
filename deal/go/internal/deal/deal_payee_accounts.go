@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/mail"
 	"regexp"
 	"slices"
 	"strings"
@@ -16,50 +17,73 @@ import (
 // writes, not only with the deal it is checked under (actionstate#4567): an
 // invoice filed under another errand, or under none, can name the account.
 
-// accountCue is where a paper starts naming an account. A number with no cue
-// is an order, a phone or a tracking number far more often than an account.
-var accountCue = regexp.MustCompile(`(?i)\b(account|acct|a/c|iban)\b`)
-
-// accountCueReach is how far after its cue an account is read.
-const accountCueReach = 60
-
-// writtenIBAN is an IBAN, spaced or not: its bank letters are a group with no
-// digit, which accountNumbersIn reads as the number's end.
-var writtenIBAN = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?\d{1,3})?\b`)
+// A paper names an account where a number follows the word for one, with
+// nothing but the words of a label between: any other number is an order, a
+// phone or a tracking number far more often than an account.
+var (
+	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*[:#=\-]?\s*`)
+	// An IBAN, spaced or not, or digits with the gaps a number is written with.
+	accountWritten = regexp.MustCompile(`^(?:[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b|\d(?:[ \-./]?\d){3,33})`)
+	accountAnother = regexp.MustCompile(`(?i)^\s*(?:,|/|&|\bor\b|\band\b)\s*`)
+)
 
 // paperAccount is one account a paper writes after a cue.
 type paperAccount struct {
 	Errand, At, Number string
 }
 
-// otherAccount is the account text writes after a cue when none of what
-// follows that cue is paid, the normalized number about to be paid.
+// accountsNamed are the accounts text names, normalized.
+func accountsNamed(text string) []string {
+	var out []string
+	for _, cue := range accountCue.FindAllStringIndex(text, -1) {
+		rest := text[cue[1]:]
+		for {
+			found := accountWritten.FindString(rest)
+			if found == "" {
+				break
+			}
+			if n, ok := normalizedAccount(found); ok {
+				out = append(out, n)
+			}
+			rest = rest[len(found):]
+			next := accountAnother.FindString(rest)
+			if next == "" {
+				break
+			}
+			rest = rest[len(next):]
+		}
+	}
+	return out
+}
+
+// otherAccount is the first account text names that is not paid, the
+// normalized number about to be paid. An IBAN that ends with paid writes the
+// same account in full.
 func otherAccount(text, paid string) string {
-	for _, loc := range accountCue.FindAllStringIndex(text, -1) {
-		window := text[loc[1]:min(len(text), loc[1]+accountCueReach)]
-		// The next cue names its own account.
-		if next := accountCue.FindStringIndex(window); next != nil {
-			window = window[:next[0]]
+	for _, n := range accountsNamed(text) {
+		iban := n[0] >= 'A' && len(paid) >= 8 && strings.HasSuffix(n, paid)
+		if n != paid && !iban {
+			return n
 		}
-		spans := accountNumbersIn(window)
-		if iban := writtenIBAN.FindString(window); iban != "" {
-			// The whole of it is the account, not the digits inside.
-			spans = []string{strings.ReplaceAll(iban, " ", "")}
-		}
-		if len(spans) == 0 || slices.Contains(spans, paid) || (paid != "" && lastFourStated(window, paid)) {
-			continue
-		}
-		return slices.MaxFunc(spans, func(a, b string) int { return len(a) - len(b) })
 	}
 	return ""
 }
 
-// lastFourStated reports a window that writes paid with other characters
-// around its digits, as an IBAN next to its domestic number does.
-func lastFourStated(window, paid string) bool {
-	return slices.ContainsFunc(accountNumbersIn(window), func(n string) bool {
-		return strings.Contains(n, paid) || strings.Contains(paid, n)
-	})
+// mailDomain is the domain a mail says it is from, checked or not.
+func mailDomain(m *merchantEmail) string {
+	if m.DKIM.FromDomain != "" {
+		return m.DKIM.FromDomain
+	}
+	msg, _ := emailText(m.Raw)
+	if msg == nil {
+		return ""
+	}
+	from, err := mail.ParseAddress(msg.Header.Get("From"))
+	if err != nil {
+		return ""
+	}
+	_, domain, _ := strings.Cut(from.Address, "@")
+	return domain
 }
 
 // payeeAccounts are the accounts other than paid that the store's errand and
@@ -90,13 +114,18 @@ func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, paid 
 		}
 		texts := []string{ev.Message.Text}
 		if ev.Evidence != nil && ev.Evidence.Email != nil {
-			from := ev.Evidence.Email.DKIM.FromDomain
+			from := mailDomain(ev.Evidence.Email)
 			if from != "" && len(domains) > 0 && !slices.ContainsFunc(domains, func(d string) bool {
 				return strings.EqualFold(d, from) || strings.HasSuffix(strings.ToLower(from), "."+strings.ToLower(d))
 			}) {
 				continue
 			}
-			texts = merchantEmailTexts(ev.Evidence.Email)
+			// What the mail says, not whom it was sent to.
+			msg, body := emailText(ev.Evidence.Email.Raw)
+			texts = []string{body}
+			if msg != nil {
+				texts = append(texts, msg.Header.Get("Subject"))
+			}
 		}
 		for _, text := range texts {
 			if n := otherAccount(text, paid); n != "" {
