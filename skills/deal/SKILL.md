@@ -124,9 +124,8 @@ step of the flow you are already running. The procedures shape the work once
 this skill is in use; they do not make the host invoke it (see "Invocation
 is advisory").
 
-When you read an invoice, a confirmation or another paper about a deal, ask
-the record once with `deal check --ask --input FILE` (what the paper states,
-nothing else) before comparing it yourself.
+When a paper or a message says something about a recorded deal, ask the record
+before you rely on it: `deal check --ask --input FILE` (only what it states).
 
 `ID` below is the deal id `deal offer` prints, the same on both sides;
 `OFFER` is the offer's digest it prints. Every `deal` command takes
