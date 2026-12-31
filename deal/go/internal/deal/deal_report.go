@@ -438,7 +438,7 @@ func (s *dealSession) dealReportExtension(events []sealedEvent, report dealRepor
 		line := dealStepLine(se.Event, cited[se.CapsuleID])
 		if restated[se.CapsuleID] {
 			line = trailLineIn(events, restated, i)
-			line = strings.ToUpper(line[:1]) + line[1:]
+			line = capitalize(line)
 		}
 		steps[i] = map[string]interface{}{
 			"n": cli.Integer(uint64(se.Event.N)), "kind": se.Event.Kind, "capsule_id": se.CapsuleID, "at": se.Event.At,
@@ -807,7 +807,7 @@ func dealStepLine(e dealEvent, showText bool) string {
 		return "Check flagged: " + strings.Join(texts, " · ")
 	default:
 		line := trailLine(e)
-		return strings.ToUpper(line[:1]) + line[1:]
+		return capitalize(line)
 	}
 }
 
