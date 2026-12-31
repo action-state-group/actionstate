@@ -384,3 +384,21 @@ func TestNoSendOnHalfAnAnswer(t *testing.T) {
 	err := (&dealSession{}).recheckAtSend(t.Context(), "deal", events, "pay-check", nil)
 	require.ErrorContains(t, err, "the yes to both is not recorded")
 }
+
+// Another payment took the last listed payment of this amount after the card
+// was shown: its yes is not sealed, for the payment or for the address
+// (actionstate#3898).
+func TestNoYesOnACardWhoseListedPaymentIsTaken(t *testing.T) {
+	b := listedDeal(t, 3000, 3000, 4000)
+	b.pay(3000, "settled")
+	other := b.check(3000)
+	both := dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":3000,"authorized_max_minor":3000,"disclosing_to":"counterparty","disclosing":["phone"],"terms":{"item":"lamp","price_minor":3000,"currency":"USD"},"payment_ref":"%064x"}`, 99)))
+	require.Contains(t, both["card"], "and give them your", "%v", both)
+	b.yes(other)
+	require.NoError(t, b.settle(other, "--sent", "--payment-ref-type", "ln.payment_hash"))
+	before := storedDealEvents(t, b.dealID)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", b.dealID, "--kind", "approval", "--check", both["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, both["card"].(string)))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "this card cannot be answered with a yes")
+	assert.Len(t, storedDealEvents(t, b.dealID), len(before))
+}
