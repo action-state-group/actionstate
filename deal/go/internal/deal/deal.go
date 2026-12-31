@@ -2676,6 +2676,9 @@ func dealCheckCommand() *cobra.Command {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
+			if len(events) > 0 && events[0].Event.Open == nil {
+				return errNoOpening
+			}
 			state, err := foldDeal(s.withAgreedTotal(ctx, dealID, events))
 			if err != nil {
 				return err
@@ -2721,9 +2724,6 @@ func dealCheckCommand() *cobra.Command {
 				return err
 			}
 			open := events[0].Event.Open
-			if open == nil {
-				return errNoOpening
-			}
 			if snap.Posting != nil {
 				return cli.InputError(saleStepsRetired)
 			}
