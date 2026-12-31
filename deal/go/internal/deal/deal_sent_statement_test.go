@@ -32,7 +32,7 @@ func TestTheStatementSaysWithinOfThePaymentsTogether(t *testing.T) {
 				sayYes(t, h.dealID, next)
 			}
 			notice := filepath.Join(t.TempDir(), "notice.json")
-			dealRun(t, "settle", "--deal", h.dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash", "--out", notice)
+			settledWith(t, "settle", "--deal", h.dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash", "--out", notice)
 			read, err := xdealv1.VerifySent([]byte(mustRead(t, notice)), nil)
 			require.NoError(t, err)
 			body, ok := read.Record.Body.(*xdealv1.ApprovalNoticeBody)
