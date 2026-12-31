@@ -142,3 +142,31 @@ func TestTheRefusalsForNoRailSayToAsk(t *testing.T) {
 	assert.ErrorContains(t, whole, "ask the person, never fill it in")
 	assert.ErrorContains(t, whole, "authorized_max_minor")
 }
+
+// The line on a payment says what was said of refunds: at this checkout, else
+// at the opening on the same way to pay, and "not stated" when nobody said.
+func TestThePayLineTellsSilenceOnRefundsFromANo(t *testing.T) {
+	approvedRetail(t)
+	for name, c := range map[string]struct{ opening, checkout, says string }{
+		"nobody said":           {`{"rail":"card"}`, `{"rail":"card"}`, "You pay by card, refunds not stated."},
+		"the checkout says no":  {`{"rail":"card"}`, `{"rail":"card","refundable":false}`, "You pay by card, not refundable."},
+		"only the opening said": {`{"rail":"card","refundable":true}`, `{"rail":"card"}`, "You pay by card, recorded as refundable."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := packDeal(t, 400, 5000, withRecourse(t, c.opening))
+			require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			in := strings.Replace(retailPay(400, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":`+c.checkout, 1)
+			got := dealCheckOf(t, dealID, strings.Replace(in, `"price_minor":4000`, `"price_minor":400`, 1))
+			assert.Contains(t, got["say"], c.says, "%v", got)
+		})
+	}
+	// Said of another way to pay, it is not said of this one.
+	dealID := packDeal(t, 400, 5000, withRecourse(t, `{"rail":"card","refundable":true}`))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	in := strings.Replace(retailPay(400, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"invoice"}`, 1)
+	got := dealCheckOf(t, dealID, strings.Replace(in, `"price_minor":4000`, `"price_minor":400`, 1))
+	assert.Equal(t, "pause", got["verdict"])
+	assert.NotContains(t, got["card"], "refundable")
+}

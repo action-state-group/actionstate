@@ -562,10 +562,16 @@ func TestRefundableNamesTheSellerOnARailWithNoWayBack(t *testing.T) {
 		{"lightning", &yes, "the seller offers refunds", "the seller offers refunds"},
 		{"lightning", &no, "not refundable", w.Line("retail.pay.not_refundable", nil)},
 		{"card", &yes, "refundable", w.Line("retail.pay.refundable", nil)},
+		{"card", &no, "not refundable", "not refundable"},
+		{"invoice", nil, "", "refunds not stated"},
 	} {
 		snap := dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: tc.rail, Refundable: tc.refundable}}
 		facts := cardFactsLine(w, dealState{}, snap, dealCheckResult{}, dealTerms{}, money, money, true, false, nil)
-		assert.Contains(t, facts, "· "+tc.facts, tc.rail)
+		if tc.facts == "" {
+			assert.NotContains(t, facts, "refund", tc.rail)
+		} else {
+			assert.Contains(t, facts, "· "+tc.facts, tc.rail)
+		}
 		lines := (&retailCoverage{rail: tc.rail, refundable: tc.refundable}).payLines(w)
 		require.NotEmpty(t, lines)
 		assert.Contains(t, lines[0], ", "+tc.pay+".", tc.rail)

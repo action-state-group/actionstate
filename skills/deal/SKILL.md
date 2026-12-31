@@ -384,7 +384,7 @@ capsulectl. Follow them; never make up your own narration of a step.
     neither says it, ask them: never fill it in from an earlier order or a
     bare "Pay" button;
   - `refundable`: from the checkout or the seller's terms, left out only when
-    neither says.
+    neither says. For an order by invoice, don't ask about it.
 
   Ask your person only for a fact that none of these states and that they have
   not told you. Never make up a value. A pause or a deny on the second run is

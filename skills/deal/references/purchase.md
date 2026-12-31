@@ -150,7 +150,9 @@ A retail checkout is almost always the second shape.
    rules pack (`asg/admission_business/1.0.0`), approve and admit it as above
    with `--pack`. It is for an order paid by invoice: state the rail as
    `invoice` in the opening, and the payment term in the offer's
-   `terms.conditions.payment_term`. As soon as an offer or confirmation states
+   `terms.conditions.payment_term`. These rules don't need a word on refunds:
+   when the seller gives none, leave `refundable` out of the opening and the
+   checks, and neither ask about it nor stop over it. As soon as an offer or confirmation states
    a bank account, agree it as `terms.conditions.bank_account`. Pass every
    agreed condition again in the `terms.conditions` of every check, payment
    included: one left out is reported as not compared, and at payment the check

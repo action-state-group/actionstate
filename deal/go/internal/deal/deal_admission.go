@@ -1247,8 +1247,9 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
 	// The checkout names no payment term: the one sealed at admission stands.
-	cov.said = in.Payment.Refundable
-	in.Payment = retailPayment{Term: in.Payment.Term}
+	admitted := in.Payment
+	cov.said = admitted.Refundable
+	in.Payment = retailPayment{Term: admitted.Term}
 	if r := snap.Recourse; r != nil {
 		if r.Rail != "" {
 			rail := r.Rail
@@ -1259,6 +1260,10 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		cov.refundable = r.Refundable
 		if r.Refundable != nil {
 			cov.said = r.Refundable
+		} else if admitted.Rail != nil && normRail(*admitted.Rail) == normRail(r.Rail) {
+			// Silent at the checkout: what was said of the same way to pay, for
+			// the person to read. The rules read the checkout's own words.
+			cov.refundable = admitted.Refundable
 		}
 	}
 	if len(cov.changes) > 0 {
@@ -1507,10 +1512,16 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 		return said
 	}
 	w = packWords(w, cov.business())
-	refundable := w.Line("retail.pay.not_refundable", nil)
-	if cov.refundable != nil && *cov.refundable {
-		refundable = w.Line(refundableKey(cov.rail, "retail.pay.refundable"), nil)
+	// Silence on refunds is said as that, never as a no (actionstate#4502).
+	key := "retail.pay.refund_not_stated"
+	switch {
+	case cov.refundable == nil:
+	case *cov.refundable:
+		key = refundableKey(cov.rail, "retail.pay.refundable")
+	default:
+		key = "retail.pay.not_refundable"
 	}
+	refundable := w.Line(key, nil)
 	lines := []string{w.Line("retail.pay.payment", map[string]string{"rail": railWords(w, cov.rail), "refundable": refundable})}
 	if rules := cov.rulesLine(w); rules != "" {
 		lines = append(lines, rules)

@@ -118,8 +118,19 @@ func businessPackPath(t *testing.T) string {
 
 // A business order paid by invoice is approved, admitted and agreed, its
 // matching invoice passes, and one with another bank account pauses naming old
-// and new; its report exists (actionstate#3836).
+// and new; its report exists (actionstate#3836). An order on which nobody says
+// whether money comes back goes the same way: nothing is recorded in its place,
+// and nobody is asked (actionstate#4502).
 func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
+	for name, c := range map[string]struct{ recourse, says string }{
+		"not refundable":         {`{"rail":"invoice","refundable":false}`, "not refundable"},
+		"nobody says of refunds": {`{"rail":"invoice"}`, "refunds not stated"},
+	} {
+		t.Run(name, func(t *testing.T) { businessOrderByInvoice(t, c.recourse, c.says) })
+	}
+}
+
+func businessOrderByInvoice(t *testing.T, recourse, says string) {
 	// A full account number is refused as private until actionstate#3827.
 	const account, changed = "NatWest ending 6819", "NatWest ending 6820"
 	newV1Side(t)
@@ -139,7 +150,7 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	offer := strings.Replace(v1OfferInput, `"terms": {"item": "lamp", "currency": "USD"}`, terms, 1)
 	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 1200000`, 1)
 	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
-	opening := strings.Replace(strings.Replace(v1Opening, `"rail": "card"`, `"rail": "invoice"`, 1), `"refundable": true`, `"refundable": false`, 1)
+	opening := withRecourse(t, recourse)
 	said := `{"verbatim":"order 10 laptop on invoice, payment term 30 days after the invoice, bank account NatWest ending 6819, at most 13000 dollars","max_total_minor":1300000,"asked":{"item":"laptop","quantity":10,"conditions":{"payment_term":"30 days after the invoice","bank_account":"` + account + `"}}}`
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent",
 		"--input", writeJSON(t, said),
@@ -159,17 +170,29 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 
 	pay := func(acct string) map[string]any {
 		in := `{"action":"pay","amount_minor":1200000,"authorized_max_minor":1200000,` + strings.Replace(terms, account, acct, 1) +
-			`,"recourse":{"rail":"invoice","refundable":false},"payment_ref_after_payment":true,"who":` + kettleWho + `}`
+			`,"recourse":` + recourse + `,"payment_ref_after_payment":true,"who":` + kettleWho + `}`
 		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
 	}
 	same := pay(account)
 	require.Equal(t, "pass", same["verdict"], "%v", same)
-	assert.Contains(t, same["say"], "You pay by invoice, not recorded as refundable.")
+	assert.Contains(t, same["say"], "You pay by invoice, "+says+".")
+	p, err := evidencecli.LoadProfile("deal")
+	require.NoError(t, err)
+	session, err := openDealSession(t.Context(), p)
+	require.NoError(t, err)
+	events, err := session.v1Events(t.Context(), dealID)
+	require.NoError(t, session.close()) // the next command needs the store
+	require.NoError(t, err)
+	assert.Equal(t, strings.Contains(recourse, "refundable"), events[0].Event.Open.Recourse.Refundable != nil, "nothing is recorded in its place")
 	assert.Contains(t, same["say"], "Your business rules allowed this order, within the $13,000 limit you set.")
 
 	moved := pay(changed)
 	require.Equal(t, "pause", moved["verdict"], "%v", moved)
 	card := moved["card"].(string)
+	if !strings.Contains(recourse, "refundable") {
+		assert.NotContains(t, card, "refund")
+		assert.NotContains(t, card, "money back")
+	}
 	assert.Contains(t, card, "6819")
 	assert.Contains(t, card, "6820")
 	assert.Contains(t, card, "Your business rules allowed this order, within the $13,000 limit you set.")
