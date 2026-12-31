@@ -68,9 +68,9 @@ def only_lists_names(line, tokens):
     return True
 
 
-# `NAME=$(date ...)`, quoted or not: the agent stamping the time it then passes on (run 52861757705). Only `date` with
-# flags that read and a format, so the substitution neither fails nor runs anything else.
-DATE_ASSIGNED = re.compile(r"""(?<![^\s;&])([A-Za-z_]\w*)=("?)\$\(date(?: +(?:-[uR]|--utc|\+[%\w:.-]+|'\+[^'"$`]*'))*\)\2(?=\s|;|&|$)""")
+# The time stamp the agent takes before it passes `--at "$AT"` (run 52861757705): this one spelling, quoted or not, and no
+# other assignment. A wider pattern lets something that did not run count, or hides something that did.
+STAMP = re.compile(r"""(?<![^\s;&])AT=("?)\$\(date -u \+%Y-%m-%dT%H:%M:%SZ\)\1(?=\s|;|&|$)""")
 
 
 def commands(everything=False, skip=None):
@@ -83,7 +83,7 @@ def commands(everything=False, skip=None):
     out = []
     for line in open(os.environ["ACTIONS"]).read().splitlines():
         # the lexer does not read quotes inside a word, so `AT="$(date ...)"` would swallow the rest of the line
-        line = DATE_ASSIGNED.sub(r"\1=x", line)
+        line = STAMP.sub("AT=x", line)
         lex = shlex.shlex(line, posix=False, punctuation_chars=True)
         lex.whitespace_split = True
         try:
@@ -101,8 +101,7 @@ def commands(everything=False, skip=None):
                         out.append(words)
                     # a wait before a retry is set-up too (#2950), but only one `sleep` accepts: a failing one runs nothing after it
                     waited = words[0] == "sleep" and len(words) > 1 and all(re.fullmatch(r"([0-9]+(\.[0-9]*)?|\.[0-9]+)[smhd]?", w) for w in words[1:])
-                    assigned = all(re.fullmatch(r"[A-Za-z_]\w*=[\w./:+-]*", w) for w in words)  # a plain value cannot fail
-                    chain_ok = chain_ok and (words[0] in SETUP or waited or assigned)
+                    chain_ok = chain_ok and (words[0] in SETUP or waited or cur == ["AT=x"])  # as typed, so never a quoted word
                 if tok == ";":
                     sure, chain_ok = True, True
                 elif tok == "&&":
