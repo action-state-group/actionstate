@@ -945,6 +945,32 @@ const (
 // ReportSnapshot is ReportWithBook with the payment checks read in the same
 // snapshot (ReportSnapshot, the type).
 func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c ReportCopy) (ReportSnapshot, error) {
+	return p.snapshot(ctx, logID, c, true)
+}
+
+// LocalReading is what a deal's rows say now, for a count on the holder's own
+// device that nobody is shown. It is no report and cannot be sealed as one.
+type LocalReading struct {
+	Rows    []ReportRow
+	Settled bool
+	// ReliedOn are the book pairs of the records the rows rely on, by record id.
+	ReliedOn map[string]json.RawMessage
+}
+
+// localNonce fills the nonce a report's copy needs: a LocalReading gives none out.
+const localNonce = "0000000000000000000000000000000000000000000000000000000000000000"
+
+// ReadLocal is the reading ReportSnapshot makes of the holder's deal book
+// logID as of asOf, without the checkpoint a report rests on: a count made on
+// this device proves nothing to a reader. It writes nothing.
+func (p *StatusProvider) ReadLocal(ctx context.Context, logID, asOf string) (LocalReading, error) {
+	s, err := p.snapshot(ctx, logID, ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: localNonce, AsOf: asOf}, false)
+	return LocalReading{Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
+}
+
+// snapshot reads the deal book for a report, or, with atCheckpoint false, for
+// a LocalReading, whose checkpoint is then empty.
+func (p *StatusProvider) snapshot(ctx context.Context, logID string, c ReportCopy, atCheckpoint bool) (ReportSnapshot, error) {
 	if p.Shelf == nil {
 		return ReportSnapshot{}, fmt.Errorf("xdealv1: the status provider has no shelf")
 	}
@@ -974,7 +1000,7 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 	}
 	bookID := first[0].RecordID
 	for attempt := 0; attempt < 3; attempt++ {
-		rb, pairs, stable, err := p.reportBooks(ctx, logID, bookID, book, journal)
+		rb, pairs, stable, err := p.reportBooks(ctx, logID, bookID, book, journal, atCheckpoint)
 		if err != nil {
 			return ReportSnapshot{}, err
 		}
@@ -1070,16 +1096,20 @@ func paymentsNotRun(b StatusBooks) map[string]string {
 // pair of each record read by record id; stable false when the book moved
 // during the read. The counterparty's prefix is the one
 // read the status walked.
-func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, book *evidencebook.Book, journal evidencebook.JournalReader) (ReportBooks, map[string][]byte, bool, error) {
+func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, book *evidencebook.Book, journal evidencebook.JournalReader, atCheckpoint bool) (ReportBooks, map[string][]byte, bool, error) {
+	var at dealprofile.Checkpoint
 	cps, err := book.Checkpoints(ctx)
 	if err != nil {
 		return ReportBooks{}, nil, false, err
 	}
 	size := book.Size()
-	if len(cps) == 0 || cps[len(cps)-1].Entries != size {
-		return ReportBooks{}, nil, false, fmt.Errorf("xdealv1: report: book %s has no checkpoint at its size %d; a stamp checkpoints it", logID, size)
+	if atCheckpoint {
+		if len(cps) == 0 || cps[len(cps)-1].Entries != size {
+			return ReportBooks{}, nil, false, fmt.Errorf("xdealv1: report: book %s has no checkpoint at its size %d; a stamp checkpoints it", logID, size)
+		}
+		cp := cps[len(cps)-1]
+		at = dealprofile.Checkpoint{LogID: logID, MMRSize: cp.TreeSize, Root: cp.Root}
 	}
-	cp := cps[len(cps)-1]
 	b, _, counterpart, pairs, ok, err := p.statusBooks(ctx, evidencebook.StatusInput{BookID: bookID, LogID: logID, Book: book, Journals: journal})
 	if err != nil {
 		return ReportBooks{}, nil, false, err
@@ -1095,7 +1125,7 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 	}
 	rb := ReportBooks{Books: b, Counterpart: counterpart,
 		Own:        ReportLog{LogID: logID, Size: size, Last: b.Own[len(b.Own)-1].RecordID},
-		Checkpoint: dealprofile.Checkpoint{LogID: logID, MMRSize: cp.TreeSize, Root: cp.Root}}
+		Checkpoint: at}
 	if rb.Fact, err = p.factCurrent(ctx, bookID, b); err != nil {
 		return ReportBooks{}, nil, false, err
 	}

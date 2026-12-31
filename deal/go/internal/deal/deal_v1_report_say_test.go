@@ -22,6 +22,12 @@ import (
 func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
+	// A witness it could be sent to: with none, the report makes it itself.
+	endpoint, _ := countingWitness(t)
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = endpoint, strings.Repeat("ab", 32)
+	require.NoError(t, cli.SaveProfile(p, true))
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`)))
 	check := out["check_id"].(string)
@@ -33,7 +39,7 @@ func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 		require.Error(t, err)
 		var got map[string]any
 		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
-		assert.Equal(t, "I can't write the report yet: some of this deal's records aren't in a checkpoint. I can make one now and then write the report. That works without a network; a witness, if one is set up, may get a fingerprint and the time, never the records. Shall I?", got["say"])
+		assert.Equal(t, "I can't write the report yet: some of this deal's records aren't in a checkpoint. I can make one now and then write the report. That works without a network; a witness, if one is set up, may get a fingerprint and the time, never the records. I may also look up an email sender's domain on the internet. Shall I?", got["say"])
 		assert.Contains(t, got["error"], "records after its last checkpoint")
 		assert.NoFileExists(t, file)
 	}

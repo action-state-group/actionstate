@@ -110,7 +110,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 			Terms: dealTerms{Conditions: map[string]string{refundPolicyCondition: link}}}}}}
 	}
 	own := "https://Kettle.example:443/refunds?from=kettle.example"
-	cut, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, own), opened(own))
+	cut, changed, err := withoutOwnLinkOrigins(record("pay", refundPolicyCondition, own), opened(own), dealEvent{})
 	require.NoError(t, err)
 	require.True(t, changed)
 	assert.Equal(t, 1, strings.Count(strings.ToLower(string(cut)), "kettle.example"), "the rest of the link is read: %s", cut)
@@ -120,7 +120,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 		"port":      "https://kettle.example:8443/refunds",
 		"not https": "http://kettle.example/refunds",
 	} {
-		_, changed, err := withoutOwnRefundOrigin(record("pay", refundPolicyCondition, link), opened(link))
+		_, changed, err := withoutOwnLinkOrigins(record("pay", refundPolicyCondition, link), opened(link), dealEvent{})
 		require.NoError(t, err)
 		assert.False(t, changed, name)
 	}
@@ -133,7 +133,7 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 		"other member":             {record("pay", "pickup_note", shopRefundPage), opened(shopRefundPage)},
 		"not a payment":            {record("cancel", refundPolicyCondition, shopRefundPage), opened(shopRefundPage)},
 	} {
-		_, changed, err := withoutOwnRefundOrigin(c.payload, c.events)
+		_, changed, err := withoutOwnLinkOrigins(c.payload, c.events, dealEvent{})
 		require.NoError(t, err)
 		assert.False(t, changed, name)
 	}
@@ -218,7 +218,7 @@ func TestOnlyAShopsOwnRefundOriginIsReadPast(t *testing.T) {
 		events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Who: dealWho{Domain: tc.domain}, Terms: terms}}}}
 		for action, past := range map[string]bool{"pay": tc.past, "share_contact": false} {
 			payload := fmt.Sprintf(`{"body":{"action":%q,"terms":{"conditions":{"refund_policy_url":%q}}}}`, action, tc.link)
-			_, cut, err := withoutOwnRefundOrigin([]byte(payload), events)
+			_, cut, err := withoutOwnLinkOrigins([]byte(payload), events, dealEvent{})
 			require.NoError(t, err)
 			assert.Equal(t, past, cut, "%s at %s, %s", tc.link, tc.domain, action)
 		}

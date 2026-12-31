@@ -1,0 +1,9 @@
+- An ordinary shop purchase needs fewer steps:
+  - a payment check takes a link to the shop's own page as the offer states it,
+    in any condition, instead of refusing it as an identifier;
+  - a second order at the same shop no longer waits for a checkpoint of the
+    first;
+  - with no witness and no host, `deal report` and `deal settlement` make a
+    missing checkpoint themselves, on your computer, instead of asking;
+  - `deal report` says that a payment is recorded as settled where its line
+    still reads `not_due`.

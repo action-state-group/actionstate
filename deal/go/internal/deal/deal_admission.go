@@ -188,9 +188,6 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			// Whatever the person's records say, they cannot admit this shop.
 			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied"), "the shop is on the person's deny list, so the retail rules do not admit this order")
 		}
-		if notCheckpointed(err) {
-			return s.waitingOrderUnder(ctx, d, isBusinessPack(p), err)
-		}
 		return err
 	}
 	facts.wire.Own = own
@@ -1004,8 +1001,9 @@ func minorDecimal(v int64, scale int) string {
 // counts. A deal counts as an exchange once agreed; it is settled when its
 // report says so; it is conflicting when a row's two books disagree; and
 // each ruling on its rows is a verdict, adverse when against the shop's
-// role, at the ruling record's time. A deal whose report cannot be computed
-// is an error: the book is then unknown, never empty.
+// role, at the ruling record's time. Nobody is shown this count, so it asks
+// for no checkpoint of the earlier book (actionstate#4560). A deal whose rows
+// cannot be read is an error: the book is then unknown, never empty.
 func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []string) (*retailOwn, error) {
 	own := &retailOwn{Verdicts: []retailVerdict{}}
 	stores, err := s.profileStores(ctx)
@@ -1048,30 +1046,35 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 	return own, nil
 }
 
+// localReader reads one earlier deal for the count; a test's context can name
+// another one under localReaderKey.
+type localReader func(ctx context.Context, logID, asOf string) (xdealv1.LocalReading, error)
+
+type localReaderKey struct{}
+
 func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) error {
-	nonce := make([]byte, 32)
-	if _, err := rand.Read(nonce); err != nil {
-		return err
-	}
 	asOf := cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
-	snap, err := v1ListSnapshot(ctx, prov, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
+	readLocal, ok := ctx.Value(localReaderKey{}).(localReader)
+	if !ok {
+		readLocal = (&xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}).ReadLocal
+	}
+	read, err := readLocal(ctx, d.OwnLogID, asOf)
 	if err != nil {
 		return err
 	}
-	if snap.Report.Settled {
+	if read.Settled {
 		own.Settled++
 	}
 	conflicting := false
 	shopRole := otherRole(d.Role)
-	for _, row := range snap.Report.Rows {
+	for _, row := range read.Rows {
 		if row.Status == rowstatus.InDisagreement {
 			conflicting = true
 		}
 		if row.Ruling == nil {
 			continue
 		}
-		ruling, err := reliedOnRecord(snap.Book, row.Ruling.Record)
+		ruling, err := reliedOnRecord(read.ReliedOn, row.Ruling.Record)
 		if err != nil {
 			return err
 		}
@@ -1086,8 +1089,8 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 
 // reliedOnRecord is the record a report row relies on, read from the book
 // pair the report's book carries for it (xdealv1.VerifyBook).
-func reliedOnRecord(b xdealv1.ReportBook, id string) (xdealv1.BookRead, error) {
-	raw, ok := b.ReliedOn[id]
+func reliedOnRecord(reliedOn map[string]json.RawMessage, id string) (xdealv1.BookRead, error) {
+	raw, ok := reliedOn[id]
 	if !ok {
 		return xdealv1.BookRead{}, errors.New("the report names ruling " + id + " but carries no record of it")
 	}
