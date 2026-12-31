@@ -1962,3 +1962,22 @@ def test_a_changelog_may_take_lines_by_hand(prepared):
     prepare_like(repo)
     (repo / "CHANGELOG.md").write_text("log\n## 1.1.0\nentry\na note\n")
     assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []
+
+
+def test_a_commit_of_a_release_branch_is_released_only_when_all_of_it_is_accounted_for(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    tip = git("rev-parse", "HEAD")
+    assert rp.check_main(repo, tip, "main")  # on no release branch of origin yet
+    git("update-ref", "refs/remotes/origin/release/v1.1.0", tip)
+    assert rp.check_main(repo, tip, "main") == []
+    slipped = write("a.py", "one\nfixed\nslipped in\n", "tidy up")
+    git("update-ref", "refs/remotes/origin/release/v1.1.0", slipped)
+    assert "names 0 commits" in rp.check_main(repo, slipped, "main")[0]
+
+
+def test_a_prepare_branch_is_not_a_release_branch(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    git("update-ref", "refs/remotes/origin/release/company-v1.1.0", git("rev-parse", "HEAD"))
+    assert "not an ancestor" in rp.check_main(repo, "HEAD", "main")[0]

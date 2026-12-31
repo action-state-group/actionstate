@@ -591,7 +591,40 @@ def check_unreleased_pins(repo: Path) -> list[str]:
             f"packages, raise the versions in {', '.join(UNRELEASED_PINS_MANIFESTS)}, and remove the file"]
 
 
+RELEASE_BRANCH = re.compile(r"refs/remotes/origin/release/v(\d+\.\d+\.\d+)")
+
+
+def release_line_problems(repo: Path, commit: str, main: str) -> list[str] | None:
+    """For a commit that is not on ``main``: None when no release/v<V> branch holds it, else why it may not be
+    released from there. Every commit since the branch left main must be a fix of main or the release's own."""
+    if release.git(repo, "merge-base", "--is-ancestor", commit, main).returncode == 0:
+        return []
+    refs = release.git(repo, "for-each-ref", "--contains", commit, "--format=%(refname)", "refs/remotes/origin/release/")
+    versions = [m[1] for m in map(RELEASE_BRANCH.fullmatch, refs.stdout.split()) if m]
+    if refs.returncode != 0 or not versions:
+        return None
+    if len(versions) != 1:
+        return [f"{commit[:12]} is on more than one release branch"]
+    since = release.git(repo, "rev-list", "--reverse", f"{main}..{commit}")
+    if since.returncode != 0:
+        return [f"git rev-list failed: {since.stderr.strip()}"]
+    problems = []
+    for one in since.stdout.split():
+        if not fix_problems(repo, one, main):
+            continue
+        try:
+            release_change = release_change_problems(repo, one, versions[0], release_rebuild(versions[0]))
+        except (PlanError, subprocess.CalledProcessError, OSError, ValueError) as err:
+            release_change = [f"{one[:12]}: cannot be rebuilt: {err}"]
+        if release_change:
+            problems += fix_problems(repo, one, main) + release_change
+    return problems
+
+
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
+    on_release = release_line_problems(repo, commit, main)
+    if on_release is not None:
+        return on_release
     result = release.git(repo, "merge-base", "--is-ancestor", commit, main)
     if result.returncode == 1:
         return [f"{commit} is not an ancestor of {main}"]
@@ -1390,8 +1423,11 @@ def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
     kind = release.git(repo, "cat-file", "-t", sha)
     if kind.returncode != 0 or kind.stdout.strip() != "commit":  # an annotated tag's object peels to one, but is not one
         return [f"{sha} is not a commit of this repository"]
-    if release.git(repo, "merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
-        return [f"{sha} is not on {main_ref}"]
+    on_release = release_line_problems(repo, sha, main_ref)
+    if on_release is None:
+        return [f"{sha} is not on {main_ref} or a release/v<V> branch"]
+    if on_release:
+        return on_release
     problems = []
     version = (int(named[2]), int(named[3]), int(named[4]))
     dotted = ".".join(map(str, version))
