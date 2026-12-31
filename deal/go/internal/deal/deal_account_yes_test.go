@@ -196,6 +196,14 @@ func TestTheCardAsksWhereOnlyTheEndingsCompare(t *testing.T) {
 		yesNeedsConfirming(t, dealID, check)
 	}
 
+	// The same ending in other words claims no full number.
+	other := pausedOrderTo(t, termOnly+`,"bank_account":"NatWest bank account ending 3000"`, false, true)
+	same := dealCheckOf(t, other, invoicePay(ending+`,"delivery":"express"`))
+	assert.Contains(t, same["card"], stillOpen)
+	assert.Contains(t, same["card"], "Pay $60 to the account ending 3000?")
+	assert.NotContains(t, same["card"], "full number")
+	yesNeedsConfirming(t, other, same)
+
 	// An account confirmed on the order is asked about as before.
 	dealID := pausedOrderTo(t, withFirst, false, false)
 	check := dealCheckOf(t, dealID, invoicePay(ending+`,"delivery":"express"`))

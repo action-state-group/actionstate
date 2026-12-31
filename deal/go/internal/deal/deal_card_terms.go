@@ -557,8 +557,12 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		return cardAccount{}, false
 	}
 	change, was, now := compareAccounts(agreed, named)
-	endingOnly := s.accountOpen && change == accountsAsWritten && was != "" && was == now
-	return cardAccount{change: change, endingOnly: endingOnly, was: was, now: now}, endingOnly || change != accountsAsWritten
+	if s.accountOpen && change == accountsAsWritten && was != "" && was == now {
+		// The same ending twice, in other words, is the account left open.
+		number := accountFingerprint.MatchString(agreed)
+		return cardAccount{endingOnly: number, unconfirmed: !number, was: was, now: now}, true
+	}
+	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
 }
 
 // line is one sentence about the account it is compared with, in the words for
