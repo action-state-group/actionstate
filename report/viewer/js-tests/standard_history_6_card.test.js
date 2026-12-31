@@ -166,9 +166,12 @@ describe("a /6 card in the page", () => {
     // SH 15.3: a return counts by its own time, so a deal agreed before the window can leave the window with no counted deal.
     const m = modelOf(contextOf(first));
     m.card.in_window = { of: 0, counted: 0, not_counted: 0 };
+    for (const tally of [m.card.deliveries, m.card.kind_not_stated, m.card.condition_claims]) tally.of = 0;
+    m.card.disputes.raised.of = 0;
     const host = renderAll(l, m);
     expect(line(host, "returns")).toContain(`${first.card.returns.both} of ${first.card.returns.of}`);
-    expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(6);
+    // Only the three lines about returns: no other line has anything to count (actionstate#4461).
+    expect([...host.L0.querySelectorAll("[data-sh-kind-line]")].map((e) => e.getAttribute("data-sh-kind-line"))).toEqual(["returns", "returns-used-both", "returns-condition-differs"]);
   });
   it("a window with no deal says so once, with no line or section of 0 of 0", () => {
     // actionstate#4461
@@ -177,12 +180,31 @@ describe("a /6 card in the page", () => {
     c.in_window = { of: 0, counted: 0, not_counted: 0 };
     c.outcomes = { of: 0, held: 0, did_not_hold: 0, undecided: 0 };
     c.returns.of = 0;
+    for (const tally of [c.deliveries, c.kind_not_stated, c.condition_claims]) tally.of = 0;
+    for (const side of ["raised", "received"]) c.disputes[side].of = 0;
     const host = renderAll(l, m);
     expect(host.L0.querySelector('[data-sh-total="none"]').textContent).toBe("No deal in this window counts on the card.");
     for (const name of ["not-counted-line", "shop-preauth", "local-times", "kind-line", "counted", "not-counted"]) {
       expect(host.L0.querySelector(`[data-sh-${name}]`) ?? host.L1.querySelector(`[data-sh-${name}]`), name).toBeNull();
     }
     for (const name of ["roles", "happened"]) expect(host.L1.querySelector(`[data-sh-section="${name}"]`), name).toBeNull();
+  });
+  it("a window whose deals are all left out says so, with nothing counted over none", () => {
+    // actionstate#4461
+    const m = modelOf(contextOf(first));
+    m.card.in_window = { of: 1, counted: 0, not_counted: 1 };
+    const host = renderAll(l, m);
+    expect(host.L0.querySelector("[data-sh-not-counted-line]")).not.toBeNull();
+    for (const name of ["shop-preauth", "local-times"]) expect(host.L0.querySelector(`[data-sh-${name}]`), name).toBeNull();
+    for (const name of ["roles", "happened"]) expect(host.L1.querySelector(`[data-sh-section="${name}"]`), name).toBeNull();
+  });
+  it("adds the two sides' open disputes exactly", () => {
+    const m = modelOf(contextOf(first));
+    m.card.disputes.raised.by_outcome.open = 9007199254740991;
+    m.card.disputes.received.by_outcome.open = 2;
+    m.card.disputes.raised.of = 1;
+    const host = renderAll(l, m);
+    expect(host.L0.querySelector("[data-sh-open-disputes]").textContent).toContain("9007199254740993");
   });
   it("where no dispute is recorded, no line counts disputes beside the section that says so", () => {
     const m = modelOf(contextOf(first));
