@@ -555,7 +555,10 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 	if unreadAccount(agreed) {
 		named := s.checkTerms(snap).Conditions[bankAccountCondition]
 		_, now, _ := compareAccounts(named, named)
-		if !s.accountOpen || unreadAccount(named) || now == "" {
+		if unreadAccount(named) {
+			now = ""
+		}
+		if !s.accountOpen {
 			return cardAccount{}, false
 		}
 		return cardAccount{orderUnread: true, now: now}, true
@@ -625,6 +628,8 @@ func (a cardAccount) accountLines(w cli.Wording) []string {
 			return []string{a.line(w, "unconfirmed.left_open")}
 		}
 		return []string{a.line(w, "unconfirmed")}
+	case a.orderUnread && a.now == "":
+		return []string{w.Line("card.account.open.unread.none", nil)}
 	case a.orderUnread:
 		return []string{w.Line("card.account.open.unread", cli.V{"ending": a.now})}
 	case a.none:
@@ -677,6 +682,10 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		return
 	case amount == "":
 		join(ask.Question)
+		return
+	case a.orderUnread && a.now == "":
+		join(w.Line("card.account.question.open", cli.V{"amount": amount}))
+		ask.Facts = leadFacts(ask.Facts, payee, item)
 		return
 	case a.none:
 		if a.open {

@@ -593,7 +593,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	case paid.kind == paidNotSaid:
 		return cli.InputError("This payment's check named no bank account. Which account will you pay? Give it with --paid-account; only its ending is kept.")
 	case paid.kind == paidEndingOnly && paid.endingYes:
-		return cli.InputError("The person's yes covered only the ending of this account. Run deal check again with the full account number, so that they confirm it. Nothing was recorded as sent.")
+		return cli.InputError("The person's yes covered only the ending of this account. A check with the full account number asks them to confirm it. Nothing was recorded as sent.")
 	case paid.kind == paidOther || paid.kind == paidSameEnding:
 		return cli.InputError("That is not the agreed account. The person's yes covered the agreed account only. Nothing was recorded as sent.")
 	}

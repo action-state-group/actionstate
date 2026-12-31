@@ -288,7 +288,7 @@ func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
 			return dealTerms{Item: "lamp", PriceMinor: &price, Currency: "USD", Conditions: map[string]string{bankAccountCondition: account}}
 		}
 		state := dealState{open: dealOpen{Type: "purchase"}, agreed: at(unread), terms: at(unread), accountOpen: true}
-		for named, says := range map[string]string{accountForm(key, "12345678"): "A yes confirms the account this payment's card names.", "": "A yes lets this payment go and confirms no account."} {
+		for named, says := range map[string]string{accountForm(key, "12345678"): "A yes confirms the account this payment's card names.", "": "A yes lets this payment go and confirms no account: the account stays open"} {
 			terms := at(named)
 			snap := dealSnapshot{Action: "pay", Terms: &terms, Recourse: &dealRecourse{Rail: "invoice"}}
 			result := evaluateDeal(state, snap)
@@ -302,6 +302,10 @@ func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
 			if named != "" {
 				assert.Contains(t, ask.Question, "The bank account on this order is still open. It isn't written as one account number, so I could not compare this one (ending 5678).")
 				assert.Contains(t, ask.Question, "Pay $60 to")
+			} else {
+				assert.Contains(t, ask.Question, "The bank account on this order is still open. It isn't written as one account number, and this payment names no other")
+				assert.Contains(t, ask.Question, "Pay $60 with the bank account still open? A yes confirms no account.")
+				assert.NotContains(t, ask.Next, "becomes the agreed account")
 			}
 			assert.NotContains(t, fmt.Sprint(result.Differences, ask, asks), "4321")
 

@@ -148,7 +148,7 @@ func (s dealState) openAccountWords(goesTo string) string {
 	if agreed := s.agreed.Conditions[bankAccountCondition]; unreadAccount(agreed) || unreadAccount(goesTo) {
 		// No ending of a text no account is read from is said (actionstate#4513).
 		return "The person left the order's bank account open. An account here isn't written as one account number, so nothing was compared. " +
-			map[bool]string{true: "A yes lets this payment go and confirms no account.", false: "A yes confirms the account this payment's card names."}[unreadAccount(goesTo)]
+			map[bool]string{true: "A yes lets this payment go and confirms no account: the account stays open, and the next payment asks again.", false: "A yes confirms the account this payment's card names."}[unreadAccount(goesTo)]
 	}
 	was, now := shownAccounts(s.agreed.Conditions[bankAccountCondition], goesTo)
 	if sameAccountText(s.agreed.Conditions[bankAccountCondition], goesTo) {
