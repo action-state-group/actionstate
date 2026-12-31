@@ -150,8 +150,34 @@ func TestARefusedPaymentGivesNoCommandForAYes(t *testing.T) {
 	result.Card = "Account ending 3000 is still open: it is from this order, and you haven't confirmed it."
 	result.Options = []dealOption{{ID: "hold"}, {ID: "proceed"}}
 	assert.NotEmpty(t, state.openAccountAsked(snap, result))
+
+	// Without a yes to give, the card still says which account was left open.
+	none := terms
+	none.Conditions = map[string]string{bankAccountCondition: ""}
+	noneSnap := dealSnapshot{Action: "pay", Terms: &none, Recourse: &dealRecourse{Rail: "invoice"}}
+	ask := cli.Ask{Question: "Not allowed."}
+	sayAccount(cli.BuiltinWording(), state, noneSnap, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Kettle Shop", "lamp", "$60", &ask)
+	assert.Contains(t, ask.Question, "You left the account on this order (ending 3000) open.")
 	result.Options = []dealOption{{ID: "hold"}}
 	assert.Empty(t, state.openAccountAsked(snap, result))
+}
+
+// An ending and a full number with that ending may be one account: neither the
+// card nor the agent's instruction calls them different.
+func TestAnEndingAndANumberAreNotCalledDifferent(t *testing.T) {
+	number := "ending 6819 sha256-" + strings.Repeat("a", 64)
+	for _, c := range [][2]string{{"ending 6819", number}, {number, "ending 6819"}} {
+		price := int64(6000)
+		terms := dealTerms{Item: "lamp", PriceMinor: &price, Currency: "USD", Conditions: map[string]string{bankAccountCondition: c[0]}}
+		paid := terms
+		paid.Conditions = map[string]string{bankAccountCondition: c[1]}
+		state := dealState{open: dealOpen{Type: "purchase"}, agreed: terms, terms: terms, accountOpen: true}
+		asks := state.openAccountAsked(dealSnapshot{Action: "pay", Terms: &paid}, dealCheckResult{
+			Card: "the bank account ending 6819", Options: []dealOption{{ID: "proceed"}}, Differences: []dealDifference{{Rule: "terms_changed", Field: agreedAccountField}},
+		})
+		assert.Contains(t, asks, "it can't be told whether this payment goes to the same one")
+		assert.NotContains(t, asks, "a different one")
+	}
 }
 
 // The payment itself waits for that yes, and goes with it.
@@ -190,7 +216,7 @@ func TestAChangedAccountIsNotComparedWithAnAgreedOneWhereNoneWas(t *testing.T) {
 			moved := dealCheckOf(t, dealID, invoicePay(withOther+express))
 			card := moved["card"].(string)
 			require.Equal(t, "pause", moved["verdict"])
-			assert.Contains(t, card, c.says+"\nYou left that account open.")
+			assert.Contains(t, card, c.says+"\nYou left the account on this order (ending 3000) open.")
 			assert.Contains(t, moved["account_still_open"], "(ending 3000) open, and this payment goes to a different one (ending 2051)")
 			assert.NotContains(t, card, "Agreed")
 			assert.NotContains(t, card, "replaces the agreed")
@@ -200,7 +226,7 @@ func TestAChangedAccountIsNotComparedWithAnAgreedOneWhereNoneWas(t *testing.T) {
 
 			none := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":""`+express))
 			assert.Contains(t, none["card"], "ending 3000. You haven't confirmed that account.")
-			assert.Contains(t, none["card"], "You left that account open.")
+			assert.Contains(t, none["card"], "You left the account on this order (ending 3000) open.")
 			assert.Contains(t, none["account_still_open"], "(ending 3000) open, and this card asks about it.")
 			assert.NotContains(t, none["card"], "Agreed")
 			assert.NotContains(t, none["card"], "agreed account")

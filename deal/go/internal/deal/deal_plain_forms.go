@@ -286,7 +286,7 @@ func plainCheck(result []byte, run string) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
-	said = append(said, otherSentences(f, said, "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response", "account_left_open", "account_still_open")...)
+	said = append(said, otherSentences(f, said, "say", "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response", "account_left_open", "account_still_open")...)
 	said = append(said, valid+"Deal "+deal+", check "+check+".")
 	switch verdict {
 	case "pause":

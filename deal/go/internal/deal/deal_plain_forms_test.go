@@ -145,8 +145,10 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 // A notice said after the card is shown, and not saved as the card.
 func TestTheSavedCardHoldsNoNotice(t *testing.T) {
 	form := plainCheck([]byte(`{"verdict":"pause","deal_id":"d","check_id":"c","card":"the card","say":"the card\n\nYou never paid this account.",
+		"differences":[{"text":"The price changed from $5 to $6."}],
 		"account_notice":"You never paid this account.","options":[{"id":"proceed","label":"Pay"}]}`), run)
-	holds(t, form, "You never paid this account.")
+	holds(t, form, "You never paid this account.", "The price changed from $5 to $6.")
+	assert.Equal(t, 1, strings.Count(form, "You never paid this account."))
 	_, saved, _ := strings.Cut(form, "<<'END_c'")
 	saved, _, _ = strings.Cut(saved, "END_c")
 	assert.Equal(t, "the card", strings.TrimSpace(saved))

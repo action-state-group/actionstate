@@ -131,6 +131,9 @@ func (s dealState) openAccountAsked(snap dealSnapshot, r dealCheckResult) string
 	if strings.EqualFold(s.agreed.Conditions[bankAccountCondition], goesTo) {
 		return "The person left the order's bank account (" + was + ") open, and this card asks about it."
 	}
+	if change, _, _ := compareAccounts(s.agreed.Conditions[bankAccountCondition], goesTo); change != accountOtherEnding && change != accountSameEnding {
+		return "The person left the order's bank account (" + was + ") open, and it can't be told whether this payment goes to the same one: a yes confirms the one it goes to (" + now + ")."
+	}
 	return "The person left the order's bank account (" + was + ") open, and this payment goes to a different one (" + now + "): a yes confirms the one it goes to."
 }
 

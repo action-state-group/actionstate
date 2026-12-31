@@ -564,18 +564,22 @@ func (a cardAccount) line(w cli.Wording, name string) string {
 	if a.open && !a.unconfirmed {
 		key = "card.account.open." + name
 	}
-	if a.sellers && (a.unconfirmed || a.open && !strings.HasPrefix(name, "head")) {
+	if a.sellers && (a.unconfirmed || a.open && name != "left_open" && !strings.HasPrefix(name, "head")) {
 		key += ".seller"
 	}
 	return w.Line(key, cli.V{"was": a.was, "now": a.now})
 }
 
-// lines are the sentences that open the card. Where the person left the order's
-// account open and the payment names another, or none, that is said too.
+// lines are the sentences that open the card.
 func (a cardAccount) lines(w cli.Wording) []string {
-	lines := a.accountLines(w)
+	return a.withLeftOpen(w, a.accountLines(w))
+}
+
+// withLeftOpen adds, where the payment names another account or none, that the
+// order's own was left open by the person.
+func (a cardAccount) withLeftOpen(w cli.Wording, lines []string) []string {
 	if a.leftOpen && a.open && !a.unconfirmed {
-		lines = append(lines, w.Line("card.account.open.left_open", nil))
+		lines = append(lines, a.line(w, "left_open"))
 	}
 	return lines
 }
@@ -629,7 +633,7 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		// No payment is offered, so no sentence speaks of paying: the call
 		// is to check the account.
 		if a.none {
-			lines = []string{a.line(w, "none.check")}
+			lines = a.withLeftOpen(w, []string{a.line(w, "none.check")})
 			join(ask.Question)
 		} else {
 			join(w.Line("card.account.call.check", cli.V{"payee": payee}), ask.Question)
