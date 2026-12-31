@@ -123,11 +123,12 @@ func TestNoCardForBothByTheRailInForce(t *testing.T) {
 		return `{"action":"pay","amount_minor":11000,"authorized_max_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"]` + recourse + `}`
 	}
 	refused := func(dealID, input string) {
-		before := storedDealEvents(t, dealID)
+		before, _ := dealEvents(t, dealID)
+		require.NotEmpty(t, before)
 		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input))
 		require.Error(t, err, out)
 		assert.Contains(t, err.Error(), "an order paid later", input)
-		after := storedDealEvents(t, dealID)
+		after, _ := dealEvents(t, dealID)
 		assert.Len(t, after, len(before), "nothing was sealed or asked")
 	}
 	for _, rail := range []string{"invoice", "bank_transfer"} {
