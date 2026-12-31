@@ -351,7 +351,8 @@ func TestARetailRefundableCardRuleInBTCSaysWhatWasSent(t *testing.T) {
 		"nothing sent": {"", "0.0001", []string{rule}},
 	} {
 		cov := &retailCoverage{sent: c.sent}
-		cov.checkoutCauses(w, admission.Decision{Rows: []admission.RowResult{{Row: "refundable-card", Effect: "deny"}}}, retailWire{Amount: c.amount, Currency: "BTC"})
+		rail := "lightning"
+		cov.checkoutCauses(w, admission.Decision{Rows: []admission.RowResult{{Row: "refundable-card", Effect: "deny"}}}, retailWire{Amount: c.amount, Currency: "BTC", Payment: retailPayment{Rail: &rail}})
 		assert.Equal(t, c.reads, cov.changes, name)
 	}
 }

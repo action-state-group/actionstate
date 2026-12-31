@@ -140,27 +140,17 @@ func stricterWay(said []dealRecourse, now dealRecourse) (use dealRecourse, rail 
 
 // strictSnapshot is snap with the stricter way to pay, for the rules. The
 // rules read what the checkout itself states: an earlier word may make that
-// stricter, and never fills in a way to pay or a refund it leaves out.
+// stricter, and never fills in a way to pay or a refund it leaves out. A
+// checkout that names no way to pay is left as it is, to be held for that.
 func strictSnapshot(s dealState, snap dealSnapshot) dealSnapshot {
-	if snap.Action != "pay" || len(s.said) == 0 {
+	if snap.Action != "pay" || len(s.said) == 0 || snap.Recourse == nil || snap.Recourse.Rail == "" {
 		return snap
 	}
-	now := s.wayToPay()
-	if snap.Recourse != nil {
-		now = overlayRecourse(now, *snap.Recourse)
-	}
-	use, rail, both := stricterWay(s.said, now)
+	use, rail, both := stricterWay(s.said, overlayRecourse(s.wayToPay(), *snap.Recourse))
 	if rail == "" && !both {
 		return snap
 	}
-	var stated dealRecourse
-	if snap.Recourse != nil {
-		stated = *snap.Recourse
-	}
-	if stated.Rail == "" && !railsWithoutRecourse[normRail(use.Rail)] {
-		use.Rail = ""
-	}
-	if stated.Refundable == nil && use.Refundable != nil && *use.Refundable {
+	if snap.Recourse.Refundable == nil && use.Refundable != nil && *use.Refundable {
 		use.Refundable = nil
 	}
 	snap.Recourse = &use

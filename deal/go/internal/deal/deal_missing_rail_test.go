@@ -170,15 +170,18 @@ func TestThePayLineTellsSilenceOnRefundsFromANo(t *testing.T) {
 // because an earlier check of the deal stated another way (actionstate#4319).
 func TestAnEarlierCheckDoesNotFillInTheCheckoutsWayToPay(t *testing.T) {
 	const stated = `"recourse":{"rail":"card","refundable":true},`
-	for name, checkout := range map[string]string{"no way to pay": "", "no word on refunds": `"recourse":{"rail":"card"},`} {
+	for name, c := range map[string]struct{ earlier, checkout string }{
+		"no way to pay":                  {"invoice", ""},
+		"no way to pay, after no return": {"zelle", ""},
+		"no word on refunds":             {"invoice", `"recourse":{"rail":"card"},`},
+	} {
 		t.Run(name, func(t *testing.T) {
 			check := func(earlier bool) string {
 				dealID := retailAgreed(t, 4000, 5000)
 				if earlier {
-					dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, `"recourse":{"rail":"invoice"},`, 1))
+					dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, `"recourse":{"rail":"`+c.earlier+`"},`, 1))
 				}
-				card := dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, checkout, 1))["card"].(string)
-				return card
+				return dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, c.checkout, 1))["card"].(string)
 			}
 			alone, after := check(false), check(true)
 			const unshown, needsCard = "the checkout doesn't show how it is paid", "need a refundable card payment"
