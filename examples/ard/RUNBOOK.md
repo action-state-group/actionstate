@@ -354,7 +354,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens. Where it said "Not countersigned", it now says "Countersigned by the demo's countersigner at" and a time. It then says "through record N of N": the deal's records are numbered, and the same number twice means the signature covers all of them. It also says that the countersigner's entry in the public list of countersigners does not mark it as independent of the buyer and the seller. That is expected here.
+**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens. Where it said "Not countersigned", it now says "Countersigned by the demo's countersigner at" and a time. It then says "through record N of N": the deal's records are numbered, and the same number twice means the signature covers all of them. It also says that the countersigner's entry in the demo's list of countersigners does not mark it as independent of the buyer and the seller. That is expected here.
 
 ### Shut down and reset (after Run 16)
 
