@@ -266,3 +266,18 @@ func TestABanksNameIsNoAccount(t *testing.T) {
 	same := dealSnapshot{Action: "commit", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "The usual one"}}}
 	assert.Empty(t, wrongInCheck(same, []byte(`{}`), words, nil, true))
 }
+
+// A field's name is read in any case, and named as it was written; a name
+// where any is taken is shown only when it is a plain word.
+func TestAWrongTypeIsNamedByItsPathInAnyCase(t *testing.T) {
+	var snap dealSnapshot
+	undecoded, err := decodeCheckInput([]byte(`{"action":"pay","Amount_minor":"6000","Terms":{"quantity":"2","conditions":{"call 415 555 0100":7,"color":8}},"4155550100":1}`), &snap)
+	require.NoError(t, err)
+	assert.Contains(t, undecoded, "Amount_minor is of the wrong type")
+	assert.Contains(t, undecoded, "Terms.quantity is of the wrong type")
+	assert.Contains(t, undecoded, "Terms.conditions.color is of the wrong type")
+	assert.Contains(t, undecoded, "a member of Terms.conditions is of the wrong type")
+	assert.Contains(t, undecoded, "1 whose name is not a field's")
+	assert.NotContains(t, undecoded, "555")
+	assert.Equal(t, "pay", snap.Action)
+}

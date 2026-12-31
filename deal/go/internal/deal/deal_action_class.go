@@ -1,12 +1,10 @@
 package deal
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -398,17 +396,13 @@ func decodeCheckInput(raw []byte, snap *dealSnapshot) (undecoded string, err err
 	if first == nil {
 		return "", nil
 	}
-	var doc map[string]any
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber() // an amount keeps its digits
-	if !json.Valid(raw) || dec.Decode(&doc) != nil || doc == nil {
+	if !json.Valid(raw) || members(raw) == nil {
 		return "", first
 	}
 	var found inputFaults
-	kept, _ := found.keep(doc, reflect.TypeFor[dealSnapshot](), "")
-	rest, err := json.Marshal(kept)
+	rest, _ := found.keep(raw, func(v string) string { return v }, "")
 	*snap = dealSnapshot{}
-	if err != nil || len(found.unknown)+len(found.mistyped)+found.unnamed == 0 || json.Unmarshal(rest, snap) != nil {
+	if len(found.unknown)+len(found.mistyped)+found.unnamed == 0 || json.Unmarshal(rest, snap) != nil {
 		return "", first
 	}
 	faults := found.mistyped
@@ -421,74 +415,71 @@ func decodeCheckInput(raw []byte, snap *dealSnapshot) (undecoded string, err err
 	return strings.Join(faults, "; "), nil
 }
 
-// inputFaults are the members of an input that its Go type cannot read.
+// inputFaults are the members of a check's input that dealSnapshot cannot read.
 type inputFaults struct {
 	unknown  []string // paths
 	unnamed  int      // unknown ones whose name is no plain word: it may be a value put in the wrong place
 	mistyped []string // what each takes
 }
 
-// keep is v, read for type t, without the members t cannot read; ok is whether
-// v itself is of type t.
-func (f *inputFaults) keep(v any, t reflect.Type, at string) (kept any, ok bool) {
-	for t.Kind() == reflect.Pointer {
-		t = t.Elem()
+// readsAsInput is the decoder's own answer on a whole input.
+func readsAsInput(input string) error {
+	dec := json.NewDecoder(strings.NewReader(input))
+	dec.DisallowUnknownFields()
+	return dec.Decode(&dealSnapshot{})
+}
+
+// members are the members of a JSON object, nil for any other value.
+func members(v json.RawMessage) (object map[string]json.RawMessage) {
+	if json.Unmarshal(v, &object) != nil {
+		return nil
 	}
-	if v == nil {
-		return nil, true
+	return object
+}
+
+// keep is v without the members the input cannot take there; ok is whether v
+// itself is of the type it takes. The decoder decides each: in puts a value at
+// v's place in an input that holds nothing else.
+func (f *inputFaults) keep(v json.RawMessage, in func(string) string, at string) (kept json.RawMessage, ok bool) {
+	if readsAsInput(in(string(v))) == nil {
+		return v, true
 	}
-	object, isObject := v.(map[string]any)
-	list, isList := v.([]any)
+	var list []json.RawMessage
+	object := members(v)
 	switch {
-	case isObject && t.Kind() == reflect.Struct:
-		fields := map[string]reflect.Type{}
-		for _, sf := range reflect.VisibleFields(t) {
-			if name, _, _ := strings.Cut(sf.Tag.Get("json"), ","); name != "" && name != "-" {
-				fields[strings.ToLower(name)] = sf.Type
-			}
-		}
-		out := map[string]any{}
+	case object != nil && readsAsInput(in("{}")) == nil:
+		var out []string
+		// Any name is taken where names are the person's own, as in conditions:
+		// such a name is shown only when it is a plain word. A field's name is known.
+		anyName := readsAsInput(in(`{"no_field_has_this_name":null}`)) == nil
 		for _, k := range slices.Sorted(maps.Keys(object)) {
-			ft, known := fields[strings.ToLower(k)]
-			switch {
-			case known:
-				if e, ok := f.keep(object[k], ft, inputPath(at, k)); ok {
-					out[k] = e
+			name, _ := json.Marshal(k)
+			member := func(v string) string { return in("{" + string(name) + ":" + v + "}") }
+			path := inputPath(at, k)
+			if anyName && !showableName(k) {
+				path = "a member of " + at
+			}
+			if readsAsInput(member("null")) == nil {
+				if e, ok := f.keep(object[k], member, path); ok {
+					out = append(out, string(name)+":"+string(e))
 				}
-			case showableName(k):
-				f.unknown = append(f.unknown, inputPath(at, k))
-			default:
+			} else if showableName(k) {
+				f.unknown = append(f.unknown, path)
+			} else {
 				f.unnamed++
 			}
 		}
-		return out, true
-	case isObject && t.Kind() == reflect.Map:
-		out := map[string]any{}
-		for _, k := range slices.Sorted(maps.Keys(object)) {
-			path := "a member of " + at
-			if showableName(k) {
-				path = inputPath(at, k)
-			}
-			if e, ok := f.keep(object[k], t.Elem(), path); ok {
-				out[k] = e
-			}
-		}
-		return out, true
-	case isList && t.Kind() == reflect.Slice:
-		out := []any{}
+		return json.RawMessage("{" + strings.Join(out, ",") + "}"), true
+	case json.Unmarshal(v, &list) == nil && list != nil && readsAsInput(in("[]")) == nil:
+		var out []string
 		for i, e := range list {
-			if e, ok := f.keep(e, t.Elem(), fmt.Sprintf("%s[%d]", at, i)); ok {
-				out = append(out, e)
+			if e, ok := f.keep(e, func(v string) string { return in("[" + v + "]") }, fmt.Sprintf("%s[%d]", at, i)); ok {
+				out = append(out, string(e))
 			}
 		}
-		return out, true
+		return json.RawMessage("[" + strings.Join(out, ",") + "]"), true
 	}
-	if !isObject && !isList {
-		if raw, err := json.Marshal(v); err == nil && json.Unmarshal(raw, reflect.New(t).Interface()) == nil {
-			return v, true
-		}
-	}
-	f.mistyped = append(f.mistyped, at+" is of the wrong type: it takes "+jsonTypeName(t))
+	f.mistyped = append(f.mistyped, at+" is of the wrong type: it takes "+jsonTypeName(readsAsInput(in(string(v)))))
 	return nil, false
 }
 
@@ -497,18 +488,23 @@ func inputPath(at, name string) string { return strings.TrimPrefix(at+"."+name, 
 // showableName is whether an unknown member's name may be shown.
 func showableName(k string) bool { return tokenPattern.MatchString(k) && !manyDigits.MatchString(k) }
 
-// jsonTypeName is the JSON a member of Go type t takes, in words.
-func jsonTypeName(t reflect.Type) string {
-	switch t.Kind() {
-	case reflect.String:
+// jsonTypeName is the JSON a member takes, in words, from the decoder's refusal
+// of what it was given.
+func jsonTypeName(err error) string {
+	wrong, ok := errors.AsType[*json.UnmarshalTypeError](err)
+	if !ok {
+		return "another kind of value"
+	}
+	switch wrong.Type.Kind().String() {
+	case "string":
 		return "text in quotes"
-	case reflect.Bool:
+	case "bool":
 		return "true or false, without quotes"
-	case reflect.Slice:
+	case "slice":
 		return "a list, in [ ]"
-	case reflect.Struct, reflect.Map:
+	case "struct", "map":
 		return "an object, in { }"
-	case reflect.Int, reflect.Int64:
+	case "int", "int64":
 		return "a whole number, without quotes"
 	}
 	return "another kind of value"
