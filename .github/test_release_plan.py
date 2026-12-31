@@ -2030,7 +2030,11 @@ def test_a_version_raised_by_hand_does_not_pass_for_a_merge_back(release_branch)
 
 def test_a_merge_back_needs_the_releases_changelog_lines_and_module_pins(release_branch):
     repo, git, write, _ = release_branch
+    git("checkout", "-q", "main")
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "entry\n", "fragment")
     git("checkout", "-q", "-B", "release/v1.1.0", "main")
+    git("rm", "-q", "changelog.d/a.md")
     module = "github.com/action-state-group/actionstate/deal/go"
     write("go.mod", f"require {module} v1.1.0\n", "pin")
     write("CHANGELOG.md", "## 1.1.0, noted by hand\n", "prepare")
@@ -2040,4 +2044,7 @@ def test_a_merge_back_needs_the_releases_changelog_lines_and_module_pins(release
     assert "CHANGELOG.md" in found and f"{module} v1.1.0" in found  # main has neither the file nor the pin
     git("merge", "-q", "--squash", "release/v1.1.0")
     git("commit", "-qm", "merge back")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "a later entry\n", "a later fragment of a name the release folded")
     assert rp.check_merged_back(repo, "1.2.0", "main") == []

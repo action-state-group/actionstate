@@ -660,18 +660,29 @@ def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
     cut = release.git(repo, "merge-base", tag, main).stdout.strip()
     if not cut:
         return [f"{tag} and {main} share no commit"]
+    # What a merge back brings is looked for where it would have landed, each commit since the cut that changed the
+    # changelog, not only on today's main: a later pull request may reuse a fragment's name.
+    missing = release_missing(repo, main, cut, tag)
+    landed = release.git(repo, "rev-list", f"{cut}..{main}", "--", "CHANGELOG.md", str(COMPANY_VERSION_MANIFEST)).stdout.split()
+    if not missing or any(not release_missing(repo, rev, cut, tag) for rev in landed):
+        return []
+    return [f"{tag} was released from a branch that is not merged back into {main}: " + "; ".join(missing)]
+
+
+def release_missing(repo: Path, rev: str, cut: str, tag: str) -> list[str]:
+    """What of the release tagged ``tag``, cut at ``cut``, the tree at ``rev`` lacks."""
     missing = []
     for line in release.git(repo, "diff", "--name-status", "--no-renames", cut, tag).stdout.splitlines():
         status, path = line.split("\t", 1)
         if status == "D" and path.startswith("changelog.d/"):
-            if blob(repo, main, path) is not None:
+            if blob(repo, rev, path) is not None:
                 missing.append(f"{path} (folded by the release)")
         elif path == str(COMPANY_VERSION_MANIFEST):
-            ours = blob(repo, main, path)
+            ours = blob(repo, rev, path)
             if ours is None or parse_version(json.loads(ours)["version"]) < parse_version(json.loads(blob(repo, tag, path))["version"]):
                 missing.append(f"{path} (the release's version)")
         elif path.rsplit("/", 1)[-1] == "go.mod":
-            have = dict(go_requires((blob(repo, main, path) or b"").decode()))
+            have = dict(go_requires((blob(repo, rev, path) or b"").decode()))
             for module, at in go_requires((blob(repo, tag, path) or b"").decode()):
                 if not module.startswith(OWN_MODULE):
                     continue
@@ -681,13 +692,11 @@ def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
         elif path.rsplit("/", 1)[-1] == "CHANGELOG.md":
             # The release's entries, its hand-added headings and notes included: a preparation made on main folds
             # the same fragments but has none of those.
-            have_lines = set((blob(repo, main, path) or b"").splitlines())
+            have_lines = set((blob(repo, rev, path) or b"").splitlines())
             added = set((blob(repo, tag, path) or b"").splitlines()) - set((blob(repo, cut, path) or b"").splitlines())
             if added - have_lines:
                 missing.append(f"{path} (the release's entries)")
-    if missing:
-        return [f"{tag} was released from a branch that is not merged back into {main}: " + "; ".join(missing)]
-    return []
+    return missing
 
 
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
