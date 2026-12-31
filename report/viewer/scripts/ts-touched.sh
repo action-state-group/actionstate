@@ -15,7 +15,8 @@
 # When a source under ts/src/ changed (a pack, a page text), ts and ts-direct
 # also take every golden test (one with an UPDATE_GOLDENS-like switch, as
 # scripts/regen-goldens.sh finds them): it draws whole pages and can name none
-# of them (actionstate#4505).
+# of them (actionstate#4505). TS_TOUCHED_NO_GOLDENS=1 leaves them out, for
+# CI's count of the tests that reach a source.
 #
 # A suite takes each of its changed files, and every file of the suite that
 # names a changed file outside a comment, wherever the changed file lives, since
@@ -132,7 +133,8 @@ while IFS= read -r path; do
 
   case "$suite:$path" in
     ts:ts/src/* | ts-direct:ts/src/*)
-      add "$(grep -lE 'UPDATE_GOLDENS|UPDATE_PRESENTATION_GOLDENS|AAC_WRITE_GOLDEN|AAC_WRITE_VECTORS' ts/test/*.test.ts 2>/dev/null || true)" ;;
+      [ -n "${TS_TOUCHED_NO_GOLDENS:-}" ] ||
+        add "$(grep -lE 'UPDATE_GOLDENS|UPDATE_PRESENTATION_GOLDENS|AAC_WRITE_GOLDEN|AAC_WRITE_VECTORS' ts/test/*.test.ts 2>/dev/null || true)" ;;
   esac
 
   names="$(naming "$base")"
