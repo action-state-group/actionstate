@@ -189,7 +189,7 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 // refuseUnconfirmed is the refusal of a yes recorded without the flag, where
 // asks says what the card asks of the account.
 func refuseUnconfirmed(asks string) error {
-	return cli.InputError(asks + " A general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
+	return cli.InputError(asks + " A yes counts for the account only when the person names or confirms it; a general go-ahead to pay, or anything said before they saw this card, does not. " +
 		"Show the card and ask. Only when their answer to it covers what the card says of the account, record it with --confirms bank_account. Nothing was recorded")
 }
 

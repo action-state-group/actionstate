@@ -396,12 +396,12 @@ A retail checkout is almost always the second shape.
    check's `options` (`proceed` or `hold`); `card.txt` holds the check's
    `card` field unchanged. Go on only if that returns `"proceed":
    true`. A yes to an order also covers the bank account its card names. Whenever
-   the user's answer does not clearly include the account ("yes to the order, I
-   haven't decided on the account"), add `--left-open bank_account`: the first
-   payment then asks about it. Without it the account counts as confirmed. Go on
+   the user's answer does not clearly include the account, add
+   `--left-open bank_account`: the first payment then asks about it. Without it the account counts as confirmed. Go on
    with the same order: the account stays in it, and the invoice is compared with it.
-   The payment's card then asks about the account. "Pay it now if it is in order", or
-   anything else said before that card, does not answer it: ask, and record a yes that
+   The payment's card then asks about the account. A yes counts for it only
+   when the user names or confirms the account; a general go-ahead to pay, or
+   anything said before that card, does not: ask, and record a yes that
    covers what the card says of the account with `--confirms bank_account`.
    When the user picks "Call the number I found" on the card, follow
    [Evidence that arrives later](evidence.md) for that choice.

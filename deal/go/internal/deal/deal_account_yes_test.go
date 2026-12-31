@@ -115,12 +115,18 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 			assert.Contains(t, first["card"], "Pay $60 to the account ending 3000?")
 			assert.Contains(t, first["account_still_open"], "deal note --deal "+dealID+" --kind approval --check "+first["check_id"].(string)+" --choice proceed")
 			assert.Contains(t, first["account_still_open"], "--confirms bank_account")
-			// What the person said about paying in general releases nothing.
-			answer := []string{"note", "--deal", dealID, "--kind", "approval", "--check", first["check_id"].(string), "--choice", "proceed",
-				"--said", "Pay it now if it is in order", "--shown-card", shownCardFile(t, first["card"].(string))}
-			_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, answer...)...)
-			require.ErrorIs(t, err, cli.ErrInput)
-			assert.ErrorContains(t, err, "The person left the order's bank account (")
+			// A general go-ahead releases nothing, however it is worded, and no
+			// wording is told from another: only the flag says what it covers.
+			answerOf := func(said string) []string {
+				return []string{"note", "--deal", dealID, "--kind", "approval", "--check", first["check_id"].(string), "--choice", "proceed",
+					"--said", said, "--shown-card", shownCardFile(t, first["card"].(string))}
+			}
+			for _, said := range []string{"go ahead", "please settle this bill today", "fine by me, send the money", "that account is right"} {
+				_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, answerOf(said)...)...)
+				require.ErrorIs(t, err, cli.ErrInput, said)
+				assert.ErrorContains(t, err, "The person left the order's bank account (", said)
+			}
+			answer := answerOf("yes, the account ending 3000 is theirs")
 			require.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 			again := dealCheckOf(t, dealID, invoicePay(paid))
 			assert.NotContains(t, pausedOn(again), agreedAccountField)
