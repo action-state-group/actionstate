@@ -298,7 +298,7 @@ appears in a `run:` line; no secret and no key (`credentials_json`) anywhere: au
 | GitHub `action-state-group/evidencebook` (was `evidencebook-skills`) | An environment named `hosted-sellers` with required reviewers (Steven and Ethan) and a deployment-branch policy of `main` only (so the workflow definition that runs is main's, whatever `ref` is built) |
 | GitHub, repository (or environment) variables, not secrets | `HOSTED_WIF_PROVIDER` = `projects/<fluxxom project number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`; `HOSTED_DEPLOY_SA` = the service account's email |
 | GCP `fluxxom`: an OIDC provider (`evidencebook-skills-hosted`) in the existing Workload Identity pool `github` (done, verified) | Issuer `https://token.actions.githubusercontent.com`; attribute mapping `google.subject=assertion.sub`, `attribute.repository=assertion.repository`, `attribute.environment=assertion.environment`; attribute condition `assertion.repository == "action-state-group/evidencebook-skills" && assertion.environment == "hosted-sellers"` |
-| GCP `fluxxom`: a deploy service account (for example `hosted-sellers-deploy`) | `roles/iam.workloadIdentityUser` on it for the principal set of that pool's `attribute.repository/action-state-group/evidencebook-skills` |
+| GCP `fluxxom`: a deploy service account (for example `hosted-sellers-deploy`) | Used by this repository's workflow through that pool |
 | GCP APIs | `iamcredentials.googleapis.com` and `sts.googleapis.com` enabled (an Editor can) |
 
 The pool, provider, service account and every binding are IAM changes: Steven's (Owner). Until they exist the workflow fails at the

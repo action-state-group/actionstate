@@ -175,7 +175,7 @@ returns for each side the book the adjudicator reads:
   copy, read as `CheckCase` reads it today, and it holds no copy of the other side.
 - **Neither**: that side's book is not read.
 
-capsulectl-deal's `deal ruling` and the hosted adjudicator both call `GatherCase`, so the two
+capsulectl-deal's `deal ruling` and the adjudicator service both call `GatherCase`, so the two
 cannot drift.
 
 ## 3. A silent party, and the ruling
@@ -233,7 +233,7 @@ adjudicator" and never as "refused".
 
 x-deal-v1 records are closed (PROFILE.md §1), so a party on a capsulectl-deal release before
 `sources` refuses a ruling that carries it on `deal receive` and cannot name it. That is a forced
-upgrade, stated as one: the hosted adjudicator writes `sources` only from the capsulectl-deal
+upgrade, stated as one: the adjudicator service writes `sources` only from the capsulectl-deal
 release that reads it (PR 2), and its RUNBOOK, its `/status.json` and that release's notes name it as the
 minimum a party needs.
 
@@ -256,12 +256,11 @@ Vectors in `testdata/deal-v1/` (PR 1), read by Go (Rust and Python are frozen, �
 - A fact or receipt of the holder's left out: the `perform` time moves later, never earlier.
 - A reader before `sources` refuses a ruling that carries it (the closed-record rule).
 
-The hosted adjudicator's end-to-end run (PR 3) repeats acceptance 5 with two real capsulectl-deal parties.
+The adjudicator service's end-to-end run repeats acceptance 5 with two real capsulectl-deal parties.
 
 ## 4. PRs and their order
 
 Each PR is reviewed under the usual rules; Steven ruled on §5 on 2026-11-24, so they may start.
-A later revision (2026-11-25) replaced item 3 below and the release sentences of §3.2 and item 2.
 
 1. **evidencebook, Go**: PROFILE.md and the schema (`sources`; the extension's `records` and
    `received`; the full-copy derivation token), `VerifyReportBundle`'s full-copy checks,
@@ -277,12 +276,8 @@ A later revision (2026-11-25) replaced item 3 below and the release sentences of
    `deal-v1-diff` job's inputs to what Go, Rust and Python already share.
 2. **evidencebook, capsulectl-deal**: answering a fetched request in full (no selective flag), the
    journal `answer` for every copy sent to the adjudicator, `deal ruling` over `GatherCase`, and
-   reading `sources` on `deal receive`; then a `capsulectl/v*` release, which 3 needs before it
-   writes `sources`.
-3. **The hosted adjudicator**: move the evidencebook pin; `GET .../requests`, the full answer on
-   `POST .../books`, the operator's `request`, `absence` and `rule`; the minimum release on
-   `/status.json`; the end-to-end run of acceptance 5.
-4. **Loop step 09** (evidencebook#830): the dispute, ruling and receive step on the new flow.
+   reading `sources` on `deal receive`; then a `capsulectl/v*` release.
+3. **Loop step 09** (evidencebook#830): the dispute, ruling and receive step on the new flow.
 
 ## 5. Steven's rulings (the what)
 

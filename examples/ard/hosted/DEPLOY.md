@@ -17,10 +17,8 @@ public surface and the spend. Project `fluxxom`, region `us-central1`; `SELLER` 
 
 GitHub environment `hosted-sellers` (reviewers StevenMih and ethanyzhang, deployment branch `main` only) and the variables
 `HOSTED_WIF_PROVIDER` and `HOSTED_DEPLOY_SA`; in fluxxom the OIDC provider `evidencebook-skills-hosted` in the existing `github`
-pool (condition: this repository and the `hosted-sellers` environment), the service account `hosted-sellers-deploy` (workload
-identity user for the repository, `run.developer` on the project, `artifactregistry.writer` on `ard-demo`, `serviceAccountUser`
-on `ard-seller-runtime`), the runtime account `ard-seller-runtime` (object admin on the state bucket only), the Artifact Registry
-repository `ard-demo`, the private bucket `gs://fluxxom-ard-demo-state` (public access prevented) and
+pool (condition: this repository and the `hosted-sellers` environment), the service account `hosted-sellers-deploy`, the runtime
+account `ard-seller-runtime`, the Artifact Registry repository `ard-demo`, the private bucket `gs://fluxxom-ard-demo-state` and
 the budget `ard-demo-sellers` (20 USD, filtered on the label `app=ard-demo`). Section 1 below is what to repeat to rebuild them.
 
 ## 1. One-time project set-up (Editor)
