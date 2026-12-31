@@ -1009,10 +1009,25 @@ def resolve_row(row: dict, at: str, stamps: dict[int, str]) -> dict:
             out["rulings"].append(v)
     if rin.get("remedies"):
         out["remedies"] = [{"time": r(m["time"])} for m in rin["remedies"]]
-    if not rin.get("disputes"):
+    from .payment import PAYMENT_FAIL, REASON_PENDING_WINDOW  # payment reads this module
+
+    waits = row.get("check_reason") == REASON_PENDING_WINDOW and not out.get("check")
+    if not rin.get("disputes") and not waits:
         return out
     plain = {k: v for k, v in out.items() if k not in ("withdrawals", "rulings", "remedies")}
     end = _compute(plain).window_end
+    # A payee record still pending when the window closed fails the payment
+    # check (actionstate#713): at is after window_end. Unset, it waits until the
+    # latest date of the named record window_end hangs on, after which the
+    # window can no longer be set.
+    deadline = end
+    after = (rin["row"].get("window_end") or {}).get("after")
+    if not deadline and after:
+        deadline = rin["named"][after]["latest"]
+    if waits and deadline and at > deadline:
+        out["check"] = PAYMENT_FAIL
+    if not rin.get("disputes"):
+        return out
     named_by_other = row.get("statement_named_by_other") or []
     disputes = []
     for d in rin["disputes"]:

@@ -981,7 +981,8 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 	for _, m := range in.Remedies {
 		out.Remedies = append(out.Remedies, rowstatus.Remedy{Time: r(m.Time)})
 	}
-	if len(in.Disputes) == 0 {
+	waits := row.CheckReason == ReasonPendingWindow && out.Check == ""
+	if len(in.Disputes) == 0 && !waits {
 		return out, nil
 	}
 	plain := out
@@ -991,6 +992,20 @@ func ResolveRow(row StatusRow, at string, stamps map[uint64]string) (rowstatus.I
 		return rowstatus.Input{}, err
 	}
 	end := res.WindowEnd
+	// A payee record still pending when the window closed fails the payment
+	// check (actionstate#713): at is after window_end. Unset, it waits until
+	// the latest date of the named record window_end hangs on, after which the
+	// window can no longer be set.
+	deadline := end
+	if deadline == "" && row.Input.Row.WindowEnd.After != "" {
+		deadline = in.Named[row.Input.Row.WindowEnd.After].Latest
+	}
+	if waits && deadline != "" && at > deadline {
+		out.Check = PaymentFail
+	}
+	if len(in.Disputes) == 0 {
+		return out, nil
+	}
 	for _, d := range in.Disputes {
 		seen := d.SeenInTime
 		if end != "" {

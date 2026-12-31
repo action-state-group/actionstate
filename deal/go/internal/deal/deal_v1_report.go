@@ -452,9 +452,16 @@ func runV1Report(c *cobra.Command) (err error) {
 		return err
 	}
 	notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun)
-	// A refund above what was owed (actionstate#743): beside the report, and
-	// on the page.
+	// The seller's record still pending (actionstate#713), and a refund above
+	// what was owed (actionstate#743): beside the report, and on the page.
 	wording, _ := cli.ActiveWording(p)
+	pending := pendingRecordLines(wording, snap.Report.Rows, snap.Payments, windowLatest(snap.Book), snap.Report.AsOf)
+	for _, r := range snap.Report.Rows {
+		if line := pending[r.ID]; line != "" {
+			notes[r.ID] = append(notes[r.ID], line)
+			approvalNotes = append(approvalNotes, line)
+		}
+	}
 	if share == dealprofile.AudienceKeep || share == dealprofile.AudienceCounterparty {
 		lines, err := s.refundOwedLines(ctx, wording, dealID)
 		if err != nil {

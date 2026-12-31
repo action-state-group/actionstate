@@ -955,6 +955,22 @@ offer, never by a refund, a leg of another terms leg, or a leg the verifier refu
 is a payment is not counted until it has its own terms leg, which this profile does not define
 yet.
 
+**A payee record still pending** (actionstate#713). When the two legs differ in status and nothing
+else, the payee's `pending` and the payer's `settled`, with both amounts the terms' amount, the
+payment check waits for the payment row's `window_end`: the row's status reads it as not run, with
+`check_reason` `pending_window`, until the time it is computed for is after `window_end`, and as
+failed from then on. A `window_end` not yet set keeps it waiting until the `latest` date of the
+named record it hangs on; after that date the window can no longer be set, and the check reads as
+failed. A page then says that the seller's record still said pending on that date. Every other
+mismatch, a wrong amount, another payment reference of the same type, a `failed` or `reversed` leg,
+or a payee `settled` with the payer `pending`, fails at once. A report is computed at its `as_of`
+and keeps saying what it said then; a status value's row is computed from the same members at the
+time it is computed for, which on a History card is the card's `at`. A page says, while it waits,
+that the seller's record still says pending, and the date from which it counts as failed when
+`window_end` is set; after it, that the seller's record still said pending when the window closed,
+and never that the buyer did not pay. A producer writes `pending_window` from the release after the
+one whose readers read it.
+
 `xdealv1.VerifySent` reads such a pair on its own: the Capsule's signature, that the payload is
 the record whose digest is `agent_input_digest`, that the record passes sections 1 to 5, and,
 given the offer, that `offer` cites it and the signer is the one section 5 names, and that an

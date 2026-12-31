@@ -5,6 +5,7 @@
 //! (`status_value.go`, `status_select.go`). It holds inputs, never a
 //! computed status, and no shared identifier.
 
+use super::payment::{PAYMENT_FAIL, REASON_PENDING_WINDOW};
 use std::collections::BTreeMap;
 
 use serde::de::Error as _;
@@ -1161,7 +1162,8 @@ pub fn resolve_row(
     for m in &input.remedies {
         out.remedies.push(row_status::Remedy { time: r(&m.time) });
     }
-    if input.disputes.is_empty() {
+    let waits = row.check_reason == REASON_PENDING_WINDOW && out.check.is_empty();
+    if input.disputes.is_empty() && !waits {
         return Ok(out);
     }
     let mut plain = out.clone();
@@ -1170,6 +1172,23 @@ pub fn resolve_row(
     plain.remedies.clear();
     let res = row_status::compute(&plain).map_err(|e| Error::Invalid(e.to_string()))?;
     let end = res.window_end;
+    // A payee record still pending when the window closed fails the payment
+    // check (actionstate#713): at is after window_end. Unset, it waits until the
+    // latest date of the named record window_end hangs on, after which the
+    // window can no longer be set.
+    let mut deadline = end.as_str();
+    if deadline.is_empty() {
+        if let Some(n) = input
+            .named
+            .as_ref()
+            .and_then(|m| m.get(&input.row.window_end.after))
+        {
+            deadline = n.latest.as_str();
+        }
+    }
+    if waits && !deadline.is_empty() && at > deadline {
+        out.check = PAYMENT_FAIL.into();
+    }
     for d in &input.disputes {
         let mut seen = d.seen_in_time;
         if !end.is_empty() {

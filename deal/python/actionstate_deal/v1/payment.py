@@ -29,7 +29,7 @@ from .sent import (
 
 __all__ = [
     "STAGE_PAYMENT", "PAYMENT_PASS", "PAYMENT_FAIL", "REASON_SEVERAL_PAYMENTS",
-    "REASON_NOT_AGREED", "REASON_UNJOINED", "REASON_PENDING", "REASON_MISMATCH", "REASON_STATUS", "REASON_AMOUNT",
+    "REASON_NOT_AGREED", "REASON_UNJOINED", "REASON_PENDING", "REASON_MISMATCH", "REASON_STATUS", "REASON_AMOUNT", "REASON_PENDING_WINDOW",
     "PaymentInput", "PaymentResult", "payment_check",
 ]
 
@@ -44,6 +44,10 @@ REASON_PENDING = "pending"
 REASON_MISMATCH = "mismatch"
 REASON_STATUS = "status"
 REASON_AMOUNT = "amount"
+# The two legs differ in status alone, the payee's pending and the payer's
+# settled: not run until the row's window_end has passed, and a failure after it
+# (actionstate#713). Read here; no payment check of this version gives it.
+REASON_PENDING_WINDOW = "pending_window"
 
 
 @dataclass(frozen=True)

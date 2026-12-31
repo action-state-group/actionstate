@@ -53,6 +53,11 @@ const (
 	ReasonMismatch        = "mismatch"         // the two sides' legs differ
 	ReasonStatus          = "status"           // agreed, with status failed or reversed
 	ReasonAmount          = "amount"           // agreed, with an amount other than the terms
+	// ReasonPendingWindow: the two legs differ in status alone, the payee's
+	// pending and the payer's settled: not run until the row's window_end has
+	// passed, and a failure after it (actionstate#713). Read here; no
+	// payment check of this version gives it.
+	ReasonPendingWindow = "pending_window"
 )
 
 // PaymentRows are the ids of the payment rows of an offer's terms, in
