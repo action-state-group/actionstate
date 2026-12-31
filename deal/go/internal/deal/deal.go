@@ -2453,7 +2453,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("out", "", "With an order note that seals the order's hash: write the file to send to the other side here (default: in the output)")
 	cmd.Flags().String("html", "", "With --kind act or --kind evidence --email: also write the updated receipt page (your own copy) to this new file, as `deal report --html` does")
 	addSettlementNoteFlags(cmd)
-	cmd.Flags().String("from", "", "Before any offer: who said it (person); with --words, and --deal to add to an errand already begun")
+	cmd.Flags().String("from", "", "Before any offer: who said it (person or shop); with --words or, for the shop, --email; --deal names the errand")
 	cmd.Flags().String("row", "", "dispute, ruling: the pack row it is about (price_as_offered)")
 	cmd.Flags().String("finding", "", "ruling: for_buyer or for_seller")
 	cmd.Flags().String("referee", "", "ruling: who rules")

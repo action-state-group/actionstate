@@ -79,8 +79,10 @@ func TestNoteFromRefusesWhatIsNotAnErrand(t *testing.T) {
 		args []string
 		want string
 	}{
-		"another speaker": {[]string{"--from", "shop", "--words", "x"}, "--from must be person"},
-		"no words":        {[]string{"--from", "person"}, "needs --words"},
+		"another speaker": {[]string{"--from", "observed", "--words", "x"}, "--from must be person or shop"},
+		"mail from them":  {[]string{"--from", "person", "--email", "x.eml"}, "--email goes with --from shop"},
+		"both":            {[]string{"--from", "shop", "--words", "x", "--email", "x.eml"}, "one thing per call"},
+		"no words":        {[]string{"--from", "person"}, "needs what was said"},
 		"another option":  {[]string{"--from", "person", "--words", "x", "--kind", "message"}, "not --kind"},
 		"a deal id":       {[]string{"--from", "person", "--words", "x", "--deal", "deal-0123456789abcdef"}, "errand- id"},
 		"unknown errand":  {[]string{"--from", "person", "--words", "x", "--deal", "errand-0123456789abcdef"}, "unknown errand"},
@@ -92,4 +94,48 @@ func TestNoteFromRefusesWhatIsNotAnErrand(t *testing.T) {
 	}
 	id := dealRun(t, "note", "--from", "person", "--words", "x")["deal_id"].(string)
 	require.ErrorContains(t, dealRunErr(t, "report", "--deal", id), "--deal must be")
+}
+
+func TestAShopsPaperGoesWhereItIsNamedAndNowhereElse(t *testing.T) {
+	newV1Side(t)
+	one := dealRun(t, "note", "--from", "person", "--words", "a road bike")["deal_id"].(string)
+	two := dealRun(t, "note", "--from", "person", "--words", "a road bike")["deal_id"].(string)
+	filed := func(args ...string) map[string]any {
+		return dealRun(t, append([]string{"note", "--from", "shop"}, args...)...)["filed"].(map[string]any)
+	}
+	assert.Equal(t, one, filed("--words", "here is your quote", "--deal", one)["in"])
+	assert.Equal(t, two, filed("--words", "about your request "+two)["in"])
+	// Likeness is no ground, and two ids are asked about.
+	assert.Equal(t, unattachedID, filed("--words", "your road bike is ready")["in"])
+	both := filed("--words", one+" and "+two)
+	assert.Equal(t, unattachedID, both["in"])
+	assert.Contains(t, both["ground"], "ask the person which")
+	assert.Equal(t, unattachedID, filed("--words", "ref errand-0123456789abcdef")["in"])
+
+	deals, _ := v1List(t)
+	assert.Equal(t, unattachedState, deals[unattachedID]["state"])
+	assert.Len(t, deals[unattachedID]["noted"].([]any), 3)
+	require.ErrorContains(t, dealRunErr(t, "note", "--from", "person", "--words", "x", "--deal", unattachedID), "errand- id")
+}
+
+func TestAShopsEmailIsFiledWithItsSenderCheckedAndTheSenderIsOnlyAHint(t *testing.T) {
+	newV1Side(t)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	email := filepath.Join(merchantFixture, "confirmation.eml")
+	id := dealRun(t, "note", "--from", "person", "--words", "a bike")["deal_id"].(string)
+	first := dealRun(t, "note", "--from", "shop", "--email", email, "--deal", id)
+	noted := first["noted"].([]any)[1].(map[string]any)
+	assert.Equal(t, "shop", noted["from"])
+	assert.Equal(t, map[string]any{"from_domain": "shop.example", "sender_checked": true}, noted["email"])
+
+	second := dealRun(t, "note", "--from", "shop", "--email", email)["filed"].(map[string]any)
+	assert.Equal(t, unattachedID, second["in"])
+	assert.Contains(t, second["hint"], "same checked sender as "+id)
+
+	// A sender that could not be checked is kept and said, and is no hint.
+	blockDNS(t)
+	third := dealRun(t, "note", "--from", "shop", "--email", email)
+	assert.NotContains(t, third["filed"], "hint")
+	last := third["noted"].([]any)[1].(map[string]any)
+	assert.Equal(t, map[string]any{"sender_checked": false}, last["email"])
 }
