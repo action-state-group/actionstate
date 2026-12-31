@@ -198,8 +198,8 @@ func TestAQuietPurchaseIsWitnessedByTheNextScheduledSend(t *testing.T) {
 }
 
 // A finished deal, weeks later, with a record after its last checkpoint and the
-// schedule running: the command a report's refusal names covers its book, so
-// the same report is then made (actionstate#4311).
+// schedule running: the report covers its book on this computer and is made at
+// once (actionstate#4311, #4585).
 func TestAWeeksOldFinishedDealIsCoveredWhileTheScheduleRuns(t *testing.T) {
 	endpoint, connections := countingWitness(t)
 	public, key, err := ed25519.GenerateKey(rand.Reader)
@@ -226,17 +226,16 @@ func TestAWeeksOldFinishedDealIsCoveredWhileTheScheduleRuns(t *testing.T) {
 	deliver(t, p, cadenceSize(t, p), key)
 	withSession(t, func(s *dealSession) { require.NoError(t, s.recordScheduledSend(t.Context(), cli.Clock())) })
 	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "s.json"))
-	require.Contains(t, v1Err(t, "report", "--deal", dealID), "after its last checkpoint")
 	ticks, sent := cadenceTicks(t), connections.Load()
-
-	out := dealRun(t, "tick", "--unless-scheduled")
-	assert.Equal(t, "scheduled", out["state"], "%v", out)
-	assert.NotNil(t, dealRun(t, "report", "--deal", dealID)["report"])
+	out := dealRun(t, "report", "--deal", dealID)
+	assert.NotNil(t, out["report"])
+	assert.Equal(t, true, out["checkpoint_made"])
 	assert.Equal(t, ticks, cadenceTicks(t))
 	assert.Equal(t, sent, connections.Load(), "no one was contacted")
 }
 
-// A host member's refusal says its host sends, and asks first (actionstate#4311).
+// Where a host member's report may not write, its refusal says its host sends,
+// and asks first (actionstate#4311).
 func TestAHostMembersRefusalSaysItsHostSends(t *testing.T) {
 	witnessKey, requests := hostWitness(t)
 	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
@@ -246,7 +245,7 @@ func TestAHostMembersRefusalSaysItsHostSends(t *testing.T) {
 		dealRun(t, "host", "join", "--host-dir", hostDir, "--accept-witness", hostTestWitness)
 	})
 	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
-	for _, extra := range [][]string{nil, {"--dispute-readiness", "13.6"}} {
+	for _, extra := range [][]string{{"--read-only"}, {"--dispute-readiness", "13.6"}} {
 		stdout, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "report", "--deal", dealID}, extra...)...)
 		require.Error(t, err)
 		var got map[string]any

@@ -27,6 +27,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
+	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -166,9 +167,9 @@ func runV1Report(c *cobra.Command) error {
 	return overOwnCheckpoint(c, writeV1Report)
 }
 
-// writeV1Report is runV1Report; mayCheckpoint is whether a book past its
-// checkpoint may still get one here (overOwnCheckpoint).
-func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
+// writeV1Report is runV1Report; cp is what it may do about a book past its
+// checkpoint, or has done (overOwnCheckpoint).
+func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	if err := v1ReportFlagRefusal(c); err != nil {
 		return err
 	}
@@ -263,10 +264,8 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
-		if mayCheckpoint && notCheckpointed(err) {
-			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
-				return need
-			}
+		if cp == mayCheckpoint && notCheckpointed(err) {
+			return s.ownCheckpointFor(d.OwnLogID)
 		}
 		failed := v1ReportError(dealID, p, err)
 		if notCheckpointed(err) {
@@ -294,6 +293,16 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	// evidencebook#729), no v1 act carries one, so every act is one PROFILE
 	// §8 says must not be relied on: the report says so beside settled.
 	result := map[string]any{"deal_id": dealID, "report": snap.Report, "settled_note": personSignatureNote}
+	var directory []byte
+	if path, _ := c.Flags().GetString("witness-directory"); path != "" {
+		if directory, err = os.ReadFile(path); err != nil {
+			return cli.InputError("cannot read --witness-directory " + path)
+		}
+		if _, err = witness.ParseDirectory(directory); err != nil {
+			return cli.InputError("--witness-directory " + path + " is not a witness directory: " + err.Error())
+		}
+	}
+	result = sayWitnessed(c, result, s.v1BookWitnessed(ctx, d, snap.Report.DealCheckpoint, directory), cp == checkpointMade)
 	// The deal terms pack the signed offer names, read from the rows both
 	// sides signed and shown beside the report, never in the sealed payload
 	// (evidencebook#1727). A pack file you pass only checks it. An

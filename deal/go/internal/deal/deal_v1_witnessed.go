@@ -67,19 +67,43 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 	if err != nil {
 		return failed("the copy does not verify")
 	}
+	return checkpointOfCopy(vb).witnessed(proof, dir, rows)
+}
+
+// restsOn names the signed checkpoint a copy or a report rests on; keyID is
+// "" when its signature did not verify.
+type restsOn struct {
+	logID, root, keyID string
+	size               uint64
+}
+
+func checkpointOfCopy(vb evidencebook.VerifiedBundle) restsOn {
+	at := restsOn{logID: vb.LogID, root: vb.Anchor.Root, size: uint64(vb.Anchor.MMRSize)}
+	if vb.AnchorAuthenticated {
+		at.keyID = vb.AnchorKeyID
+	}
+	return at
+}
+
+// witnessed is the witnessed member for the checkpoint at, given a proof of it
+// and the directory its receipts are checked under.
+func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witnessRows) map[string]any {
+	withheld := func(reason string) map[string]any { return map[string]any{"status": "withheld", "reason": reason} }
+	failed := func(reason string) map[string]any { return map[string]any{"status": "failed", "reason": reason} }
 	v, err := evidencebook.VerifyStampProof(*proof.StampProof)
 	if err != nil {
 		return failed("the stamp proof does not verify: " + err.Error())
 	}
-	if reason := stampProofOfCopy(vb, v); reason != "" {
+	if reason := stampProofOf(at, v); reason != "" {
 		return failed(reason)
 	}
 	if len(proof.WitnessReceipts) == 0 {
 		return withheld("no witness receipt is held for this checkpoint yet")
 	}
 	var (
-		at            time.Time
+		seen          time.Time
 		verified, bad bool
+		untimed       bool // a receipt that verifies and carries no time
 		// The receipts whose rows the member names: the one that verified
 		// with the earliest time, else the first that does not verify, else
 		// the first of a witness dir lists.
@@ -95,12 +119,12 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 		case err != nil:
 			return failed("the stamp proof's shelf checkpoint does not verify")
 		case check.State == evidencebook.WitnessVerified && ok:
-			if !verified || when.Before(at) {
-				best, at, verified = rc.TSURL, when, true
+			if !verified || when.Before(seen) {
+				best, seen, verified = rc.TSURL, when, true
 				viaHost, prefixOnly = check.ViaHost, check.PrefixOnly
 			}
 		case check.State == evidencebook.WitnessVerified:
-			// A receipt that verifies but carries no time: no time is guessed.
+			untimed = true // no time is guessed
 		case check.State == evidencebook.WitnessInvalid:
 			bad, badRow = true, firstListed(badRow, rc.TSURL, dir)
 		}
@@ -109,7 +133,7 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 	switch {
 	case verified:
 		member := rows.withRow(map[string]any{"status": "verified"}, dir, best)
-		member["at"] = at.Format(time.RFC3339)
+		member["at"] = seen.Format(time.RFC3339)
 		if viaHost {
 			// Not a receipt over this checkpoint, and no witness checked this
 			// holder's log for forks (HLW §4.3, §7).
@@ -122,6 +146,9 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 		return member
 	case bad:
 		return rows.withRow(failed("a witness receipt does not verify under the witness directory"), dir, badRow)
+	}
+	if untimed {
+		return rows.withRow(withheld("a witness receipt verifies but carries no time"), dir, listed)
 	}
 	return rows.withRow(withheld("no receipt verifies under the witness directory"), dir, listed)
 }
@@ -137,7 +164,8 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 // no witness time. The returned cleanup removes a directory file written for the
 // pin; the caller defers it past the verify run. A failure of the default (the
 // pins unreadable, the cadence not openable) is reported on stderr and leaves
-// the page without a witness answer; an explicit directory's failure is returned.
+// the page without a witness answer; an explicit directory that does not read is
+// refused.
 func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1Deal, bundle []byte) (*entryProof, string, func(), error) {
 	noop := func() {}
 	dirPath, _ := c.Flags().GetString("witness-directory")
@@ -162,8 +190,14 @@ func (s *dealSession) v1PageWitness(ctx context.Context, c *cobra.Command, d *v1
 		}
 		return proof, path, cleanup, nil
 	}
+	// The directory was given and reads; what this store holds is another
+	// matter, and never stops the page (actionstate#4585).
 	proof, path, err := s.v1PageProof(ctx, d, bundle, dir, dirPath)
-	return proof, path, noop, err
+	if err != nil {
+		fmt.Fprintf(c.ErrOrStderr(), "capsulectl: the page's witness check was skipped: %v\n", err)
+		return nil, "", noop, nil
+	}
+	return proof, path, noop, nil
 }
 
 // v1PageProof is the stamp proof of the copy the page draws, with dirPath: the
@@ -179,28 +213,28 @@ func (s *dealSession) v1PageProof(ctx context.Context, d *v1Deal, bundle []byte,
 	if err != nil {
 		return nil, "", err
 	}
-	best, err := pageStampProof(ctx, cad, d.OwnAgreementID, vb, dir)
+	best, err := pageStampProof(ctx, cad, d.OwnAgreementID, checkpointOfCopy(vb), dir)
 	if err != nil || best == nil {
 		return nil, dirPath, err
 	}
 	return &entryProof{StampProof: &best.proof, WitnessReceipts: best.receipts}, dirPath, nil
 }
 
-// stampProofOfCopy says why a verified stamp proof is not of the copy's own
+// stampProofOf says why a verified stamp proof is not of the copy's own
 // signed checkpoint, or "" when it is: the copy's anchor is signed, by the
 // key that signed the proof's checkpoints (VerifyStampProof holds both to one
 // key), for the same log, root and size. A proof is outside input, so a root
 // and size alone are not enough: another key's checkpoint over the same
 // records would pass (Codex, #935).
-func stampProofOfCopy(vb evidencebook.VerifiedBundle, v evidencebook.VerifiedStampProof) string {
+func stampProofOf(at restsOn, v evidencebook.VerifiedStampProof) string {
 	switch {
-	case !vb.AnchorAuthenticated:
+	case at.keyID == "":
 		return "the copy's checkpoint is not signed, so no stamp proof is of it"
-	case v.KeyID != vb.AnchorKeyID:
+	case v.KeyID != at.keyID:
 		return "the stamp proof is signed by another key than the copy's checkpoint"
-	case v.BookCheckpoint.LogID != vb.LogID:
+	case v.BookCheckpoint.LogID != at.logID:
 		return "the stamp proof is of another log than the copy's"
-	case v.BookCheckpoint.Root != vb.Anchor.Root || v.BookCheckpoint.TreeSize != vb.Anchor.MMRSize:
+	case v.BookCheckpoint.Root != at.root || v.BookCheckpoint.TreeSize != at.size:
 		return "the stamp proof is not of this copy's checkpoint"
 	}
 	return ""

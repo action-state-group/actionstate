@@ -16,13 +16,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A report asked before the checkpoint says what it waits for, not that the
-// request was wrong (evidencebook#1491): plain and with --out a new file, and
-// no file is written; once checkpointed, both work.
+// A read-only report asked before the checkpoint says what it waits for, not
+// that the request was wrong (evidencebook#1491), and writes nothing; one that
+// may write makes the checkpoint itself (actionstate#4585).
 func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.buyer.act(t)
-	// A witness it could be sent to: with none, the report makes it itself.
 	endpoint, _ := countingWitness(t)
 	p, err := cli.LoadProfile("deal")
 	require.NoError(t, err)
@@ -34,16 +33,14 @@ func TestAReportBeforeItsCheckpointSaysItIsWaiting(t *testing.T) {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
 	file := filepath.Join(t.TempDir(), "report.json")
-	for _, args := range [][]string{nil, {"--out", file}} {
-		stdout, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "report", "--deal", h.dealID}, args...)...)
+	for range 2 {
+		stdout, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--read-only")
 		require.Error(t, err)
 		var got map[string]any
 		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
 		assert.Equal(t, "I can't write the report yet: some of this deal's records aren't in a checkpoint. I can make one now and then write the report. That works without a network; a witness, if one is set up, may get a fingerprint and the time, never the records. Shall I?", got["say"])
 		assert.Contains(t, got["error"], "records after its last checkpoint")
-		assert.NoFileExists(t, file)
 	}
-	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
 	dealRun(t, "report", "--deal", h.dealID, "--out", file)
 	assert.FileExists(t, file)
 }

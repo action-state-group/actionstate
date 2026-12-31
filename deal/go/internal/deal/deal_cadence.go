@@ -696,7 +696,7 @@ func dealTickCommand() *cobra.Command {
 		}
 	}}
 	cmd.Flags().Bool("now", false, "Stamp and send at once, whatever the schedule: the witness then sees a stamp off the cadence, so its time can say when this profile acted (for demos and tests; a scheduler never passes it)")
-	cmd.Flags().Bool("unless-scheduled", false, "After a purchase or before opening a receipt: while the schedule has sent within its last two intervals, checkpoint the deal books on this computer and contact no one (the receipt reads not witnessed until the next send); otherwise as --now")
+	cmd.Flags().Bool("unless-scheduled", false, "After a purchase, where the witness should see it now (a report needs no tick: it makes its own checkpoint and sends nothing): while the schedule has sent within its last two intervals, checkpoint the deal books on this computer and contact no one (the receipt reads not witnessed until the next send); otherwise as --now")
 	cmd.Flags().Duration("deliver-for", dealDeliverBudget, "How long each poll spends on witness requests for checkpoints still pending, oldest first, before leaving the rest for a later tick; a request still running then is ended and tried again at a later tick, and none starts with under 2s left. 0 is no limit, the default with --wait-up-to, whose runs nobody waits on")
 	cmd.Flags().Duration("wait-up-to", 0, "The scheduler's period (for example 5m): wait for each tick due within this long and publish it on time, so the cadence keeps its jitter; the run stays alive up to this long")
 	return cmd
