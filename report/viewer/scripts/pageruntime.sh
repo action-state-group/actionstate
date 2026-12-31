@@ -236,7 +236,9 @@ else
       # recorded tree (the squash that dropped Commit kept it), so the shipped
       # bytes are still checked against a build of the ts/ they were made from.
       build_ref=""
-      for candidate in $(git -C "$root" rev-list HEAD -- ts); do
+      # A release cut on release/v<V> (actionstate#4485) built the runtime there, and the squashed merge back
+      # need not carry that ts/ tree into HEAD's history.
+      for candidate in $(git -C "$root" rev-list HEAD $(git -C "$root" for-each-ref --format='%(refname)' 'refs/remotes/origin/release/v*') -- ts); do
         if [ "$(git -C "$root" rev-parse "$candidate:./ts" 2>/dev/null)" = "$tree" ]; then
           build_ref="$candidate"
           break

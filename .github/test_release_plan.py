@@ -1736,8 +1736,11 @@ def test_engine_environment_must_already_require_review_from_main(fake):
         fake.put(base, bypass)
         assert "bypass" in rp.engine_environment_problems("o/r", fake.url)[0]
     fake.put(base, held)
+    fake.put(f"{base}/deployment-branch-policies",
+             {"branch_policies": [main, {"name": "release/v*", "type": "branch"}]})
+    assert rp.engine_environment_problems("o/r", fake.url) == []
     fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main, {"name": "v*", "type": "tag"}]})
-    assert "main alone" in rp.engine_environment_problems("o/r", fake.url)[0]
+    assert "release/v*, alone" in rp.engine_environment_problems("o/r", fake.url)[0]
 
 
 def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):
@@ -1981,3 +1984,28 @@ def test_a_prepare_branch_is_not_a_release_branch(release_branch):
     git("cherry-pick", "-x", fix)
     git("update-ref", "refs/remotes/origin/release/company-v1.1.0", git("rev-parse", "HEAD"))
     assert "not an ancestor" in rp.check_main(repo, "HEAD", "main")[0]
+
+
+def test_a_pull_request_into_a_release_branch_is_judged_as_it_will_be_squashed(release_branch):
+    repo, git, write, fix = release_branch
+    git("checkout", "-q", "-b", "pr")
+    git("cherry-pick", "-x", fix)
+    assert rp.release_pull_request_problems(repo, "release/v1", "HEAD", "main")  # not a release/v<V> name
+    git("branch", "release/v1.1.0", "release/v1")
+    assert rp.release_pull_request_problems(repo, "release/v1.1.0", "HEAD", "main") == []
+    write("a.py", "one\nfixed\nand more\n", "a second commit in the same pull request")
+    assert rp.release_pull_request_problems(repo, "release/v1.1.0", "HEAD", "main")
+
+
+def test_a_release_cut_on_a_branch_must_be_merged_back_before_the_next(release_branch):
+    repo, git, write, _ = release_branch
+    manifest = repo / rp.COMPANY_VERSION_MANIFEST
+    manifest.parent.mkdir(parents=True)
+    write(str(rp.COMPANY_VERSION_MANIFEST), '{"version": "1.1.0"}', "prepare 1.1.0")
+    git("tag", "actionstate/v1.1.0")
+    assert "not merged back" in rp.check_merged_back(repo, "1.2.0", "main")[0]
+    assert rp.check_merged_back(repo, "1.1.0", "main") == []  # nothing before it
+    git("checkout", "-q", "main")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    write(str(rp.COMPANY_VERSION_MANIFEST), '{"version": "1.1.0"}', "merge back")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []

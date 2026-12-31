@@ -69,6 +69,7 @@ head="$(git rev-parse HEAD)"
 
 if [ -z "$dry_run" ]; then
   git merge-base --is-ancestor "$head" origin/main \
+    || python3 "$(git rev-parse --show-toplevel)/.github/release_plan.py" --repo "$(git rev-parse --show-toplevel)" on-main --commit "$head" \
     || { echo "go-release-check: $head is not on origin/main (fetch it first? a prepared branch uses --dry-run)" >&2; exit 1; }
 fi
 

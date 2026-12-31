@@ -138,6 +138,25 @@ A phase-0 dry run does not build the registry packages: each publisher builds an
 before it uploads, so a package that conflicts is found when its publisher runs (evidencebook#1628 tracks
 moving that check ahead of the approval).
 
+## A release cut on a release branch (actionstate#4485)
+
+Not in use yet: the branch protection below has to exist first, and the first use is a dry run from a test branch.
+
+A company release may be cut on a protected `release/v<V>` branch, cut from a green commit of `main`, so that `main`
+stays open. The preparation and pin pull requests target it, the module tags and the company tag are on it, and one
+pull request merges it back. The checks that require `main` also take such a branch, when every commit since the cut
+is one of (`release_plan.py`, `release-pr` for a pull request into the branch, `on-main` for a commit):
+
+- **A fix of `main`, unchanged.** One per pull request, naming the commit as `git cherry-pick -x` writes it. A fix
+  that had to be adapted is refused.
+- **The release's own preparation or pins,** compared with what the tooling writes from the commit's parent. A
+  `go.mod` or `go.sum` moves only this repository's modules; goldens, report pages and the viewer page runtime are
+  built files. A `CHANGELOG.md` may take added lines by hand (a version heading, a note), since the pull request is
+  reviewed. **No line may be removed or reworded there:** change it in its fragment on `main` before the cut. The
+  0.52.2 preparation (#4431) took "built with the viewer of this release" lines out by hand and would be refused.
+
+`plan` also refuses the next release while the previous one, cut on a branch, is not merged back to `main`.
+
 ## First publish of a crate
 
 crates.io has no pending trusted publisher, so a crate not yet on crates.io is published once by its owner.

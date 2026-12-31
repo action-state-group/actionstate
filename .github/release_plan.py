@@ -448,8 +448,8 @@ def commit_time(repo: Path, commit: str) -> str | None:
 def check_pseudo(repo: Path, name: str, module: str, version: str, stamp: str, short: str, main_ref: str | None) -> list[str]:
     if main_ref is None:
         return [f"{name}: pin {module} {version} cannot be checked: no main ref to check the commit against"]
-    if release.git(repo, "merge-base", "--is-ancestor", short, main_ref).returncode != 0:
-        return [f"{name}: pin {module} {version}: commit {short} is not on {main_ref}"]
+    if release_line_problems(repo, short, main_ref) != []:
+        return [f"{name}: pin {module} {version}: commit {short} is not on {main_ref} or an accounted-for release branch"]
     if stamp != commit_time(repo, short):
         return [f"{name}: pin {module} {version}: its timestamp is not commit {short}'s time"]
     return []
@@ -619,6 +619,46 @@ def release_line_problems(repo: Path, commit: str, main: str) -> list[str] | Non
         if release_change:
             problems += fix_problems(repo, one, main) + release_change
     return problems
+
+
+def release_pull_request_problems(repo: Path, base: str, head: str, main: str) -> list[str]:
+    """The required check of a pull request into release/v<V>: its change from ``base``, squashed as it will be
+    merged, is one fix of main or the release's own."""
+    named = re.fullmatch(r"(?:origin/)?release/v(\d+\.\d+\.\d+)", base)
+    if not named:
+        return [f"{base!r} is not a release/v<V> branch"]
+    message = release.git(repo, "show", "-s", "--format=%B", head).stdout
+    made = release.git(repo, "-c", "user.name=check", "-c", "user.email=check@invalid", "-c", "commit.gpgsign=false",
+                       "commit-tree", f"{head}^{{tree}}", "-p", base, "-m", message)
+    if made.returncode != 0:
+        return [f"cannot squash {head} onto {base}: {made.stderr.strip()}"]
+    one = made.stdout.strip()
+    fix = fix_problems(repo, one, main)
+    if not fix:
+        return []
+    try:
+        own = release_change_problems(repo, one, named[1], release_rebuild(named[1]))
+    except (PlanError, subprocess.CalledProcessError, OSError, ValueError) as err:
+        own = [f"cannot be rebuilt: {err}"]
+    return fix + own if own else []
+
+
+def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
+    """The release before ``version``, if it was cut on a release branch, has been merged back: main's viewer
+    manifest, the version every company release moves, is not behind it."""
+    tags = release.git(repo, "tag", "--list", "actionstate/v*").stdout.split()
+    before = [(parse_version(t.removeprefix("actionstate/v")), t) for t in tags
+              if re.fullmatch(r"actionstate/v\d+\.\d+\.\d+", t)]
+    before = [(v, t) for v, t in before if v < parse_version(version)]
+    if not before:
+        return []
+    released, tag = max(before)
+    if release.git(repo, "merge-base", "--is-ancestor", tag, main).returncode == 0:
+        return []
+    manifest = release.git(repo, "show", f"{main}:{COMPANY_VERSION_MANIFEST}")
+    if manifest.returncode != 0 or parse_version(json.loads(manifest.stdout)["version"]) < released:
+        return [f"{tag} was released from a branch that is not merged back: merge it into {main} first"]
+    return []
 
 
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
@@ -1402,12 +1442,13 @@ def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:
         return [f"the environment {ENGINE_ENVIRONMENT} does not exist (plugin/go/scripts/release-settings.sh)"]
     reviewed = any(rule.get("type") == "required_reviewers" and rule.get("reviewers")
                    for rule in env.get("protection_rules") or [])
-    main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and [
-        (b.get("name"), b.get("type")) for b in policies.get("branch_policies") or []] == [("main", "branch")]
+    taken = sorted((b.get("name"), b.get("type")) for b in policies.get("branch_policies") or [])
+    main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and taken in (
+        [("main", "branch")], [("main", "branch"), ("release/v*", "branch")])
     problems = [] if reviewed else [f"the environment {ENGINE_ENVIRONMENT} has no required reviewers"]
     if env.get("can_admins_bypass") is not False:
         problems.append(f"the environment {ENGINE_ENVIRONMENT} lets administrators bypass its review")
-    return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main alone"]
+    return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main, or main and release/v*, alone"]
 
 
 def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
@@ -1589,6 +1630,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         if args.release:
             problems += check_main(repo, commit, args.main)
             problems += macos_bash3_problems(regs.github, commit)
+            problems += check_merged_back(repo, args.version, args.main)
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
             problems += tags_elsewhere(repo, packages, version, commit, rc)
             if not names:  # a rehearsal builds no program
@@ -1630,6 +1672,13 @@ def main(argv: list[str] | None = None) -> int:
     engine.add_argument("--sha", required=True)
     engine.add_argument("--repo-slug", required=True)
     engine.add_argument("--main", default="origin/main")
+    on_main = sub.add_parser("on-main", help="may a commit be released: on main, or on an accounted-for release branch")
+    on_main.add_argument("--commit", default="HEAD")
+    on_main.add_argument("--main", default="origin/main")
+    release_pr = sub.add_parser("release-pr", help="the required check of a pull request into release/v<V>")
+    release_pr.add_argument("--base", required=True)
+    release_pr.add_argument("--head", default="HEAD")
+    release_pr.add_argument("--main", default="origin/main")
     engine.add_argument("--github-url", default=Registries.github)
     plan = sub.add_parser("plan")
     plan.add_argument("--version")
@@ -1663,6 +1712,12 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             print(f"refused: {args.tag} is on another commit than {args.commit} and does not hold the same module", file=sys.stderr)
             return 1
+        if args.command in ("on-main", "release-pr"):
+            found = check_main(args.repo, args.commit, args.main) if args.command == "on-main" else \
+                release_pull_request_problems(args.repo, args.base, args.head, args.main)
+            for problem in found:
+                print(f"refused: {problem}", file=sys.stderr)
+            return 1 if found else 0
         if args.command == "engine-tag":
             found = engine_environment_problems(args.repo_slug, args.github_url)
             found += module_tag_problems(args.repo, args.tag, args.sha, args.main,
