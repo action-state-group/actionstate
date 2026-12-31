@@ -350,7 +350,7 @@ func unreadPayment(rows xdealv1.TermsRows) string {
 		}
 		asks, marked = true, marked || r.Recomputed
 		if r.Recomputed && owed["currency"] != nil && len(owed) > 2 {
-			return "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. The statement about your approval will show there as not read."
+			return "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment."
 		}
 	}
 	if !asks {
@@ -359,7 +359,7 @@ func unreadPayment(rows xdealv1.TermsRows) string {
 	// Marked, and unread for another reason: several marked lines, or an
 	// amount or currency the page cannot read. No cause is named.
 	if marked {
-		return `The seller's page can't match your payment to this offer. The statement about your approval will show there as not read. (The page reads a payment only when exactly one row is marked "recomputed": true and its owed is an amount_minor and a currency.)`
+		return `The seller's page can't match your payment to this offer. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment. (The page reads a payment only when exactly one row is marked "recomputed": true and its owed is an amount_minor and a currency.)`
 	}
-	return `The seller's page can't match your payment to this offer, because the offer doesn't mark which line is the price. The statement about your approval will show there as not read. (The page reads a payment only when exactly one row is marked "recomputed": true.)`
+	return `The seller's page can't match your payment to this offer, because the offer doesn't mark which line is the price. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment. (The page reads a payment only when exactly one row is marked "recomputed": true.)`
 }

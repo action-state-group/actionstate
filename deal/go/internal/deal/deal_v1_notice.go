@@ -106,7 +106,7 @@ func (s *dealSession) writeKeptNotice(ctx context.Context, c *cobra.Command, st 
 	data := append(bytes.Clone(sent.Pair), '\n')
 	if !sameFile(in.out, data) {
 		if err := cli.AtomicFile(in.out, data, false); err != nil {
-			return true, err
+			return true, fmt.Errorf("the statement could not be written to %s: %w", in.out, err)
 		}
 	}
 	addStatementNotice(c, result)

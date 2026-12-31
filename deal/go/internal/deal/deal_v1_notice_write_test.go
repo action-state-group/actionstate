@@ -53,10 +53,10 @@ func checkedOffer(key string) string {
 func TestSettleSentWritesTheApprovalNotice(t *testing.T) {
 	for name, c := range map[string]struct{ intent, says, buyerPage, sellerPage string }{
 		"within the limit": {v1BuyerIntent, xdealv1.SaysAllowedWithinLimit,
-			"Your agent prepared a statement for the seller. It says you had allowed your agent to buy, and that this payment of $45.00 is within your limit. It does not give the limit.",
+			"Your agent prepared a statement for the seller. It says you had allowed your agent to buy, and that this payment of $45.00 is within your limit. It does not give the limit. This page can't tell whether it was sent.",
 			"and that this payment is within their limit."},
 		"no limit": {`{"verbatim":"buy the lamp"}`, xdealv1.SaysApprovedOrAllowed,
-			"Your agent prepared a statement for the seller about this payment of $45.00. This record does not show whether you approved the payment itself or had allowed it beforehand.",
+			"Your agent prepared a statement for the seller about this payment of $45.00. This record does not show whether you approved the payment itself or had allowed it beforehand. This page can't tell whether it was sent.",
 			"says the person approved this payment or had allowed it."},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -151,7 +151,7 @@ func TestSettleSentGoesOnWhenTheNoticeIsNotWritten(t *testing.T) {
 	out := settledWith(t, "settle", "--deal", h.dealID, "--check", digest, "--sent", "--payment-ref-type", "ln.payment_hash", "--out", taken)
 	assert.NotEmpty(t, out["sent"], "%v", out)
 	assert.Nil(t, out["statement"], "%v", out)
-	assert.NotEmpty(t, out["statement_error"], "%v", out)
+	assert.Contains(t, out["statement_error"], "the statement could not be written to "+taken+": ", "%v", out)
 }
 
 // A file that cannot be written loses nothing: the notice is kept with the
@@ -359,5 +359,5 @@ func TestAnOfferSaysWhatKeepsItsPriceRowUnread(t *testing.T) {
 	assert.Contains(t, unmarked, "because the offer doesn't mark which line is the price.")
 	assert.NotContains(t, unmarked, "amount_minor")
 	extra := strings.Replace(checkedOffer(h.seller.party.signer), `"currency": "USD"}, "recomputed": true,`, `"currency": "USD", "note": "x"}, "recomputed": true,`, 1)
-	assert.Equal(t, "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. The statement about your approval will show there as not read.", note(extra))
+	assert.Equal(t, "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment.", note(extra))
 }
