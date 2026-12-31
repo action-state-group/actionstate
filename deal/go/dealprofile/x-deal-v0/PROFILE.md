@@ -999,8 +999,9 @@ and return sentences: the phone, email and wording scans do not read this one me
 2000 characters; the local-store scan does. The checker cannot tell whose a phone number or an address there is, so
 another person's passes. Second, a shop's article number, `conditions.shop_sku` in the agreed terms, in what was asked
 for or in what was delivered: the reference producer does not scan it as a phone number when the shop's own sealed cart
-gives it for that item, and the other scans read it. A checker that holds one record alone has no such cart and refuses
-an article number shaped like a phone number.
+gives it for that item, and the other scans read it. The shop's own id of an item, `conditions.shop_item_id`, is read
+the same way when an answer of the shop's own interface, kept by the producer, gives that very id for that item. A
+checker that holds one record alone has no such cart or answer and refuses a number or an id shaped like a phone number.
 `python3 check_profile.py deal.json` checks a JSON array of one deal's records. `--regen` rewrites
 the fixtures deterministically.
 

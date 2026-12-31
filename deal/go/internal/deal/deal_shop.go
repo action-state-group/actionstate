@@ -42,10 +42,18 @@ At a test shop whose page offers its checkout as tools to an agent (WebMCP):
   deal shop submit --hold HOLD --check CHECK     after deal settle --sent: submit the checkout
   deal shop submit ... --review N --yes "WORDS"  after the shop's review step and the person's yes
 
-At a real shop this tool reads pages and changes nothing. It fills a cart and
-places an order only at a test shop: one whose host is localhost or ends in
-.localhost, on this machine, with a simulated payment. It never takes a payment
-method or payment data.
+A shop that offers an interface for agents (UCP) can also be bought at. The
+person pays on the shop's own page; this tool never pays:
+
+  deal shop search --hold HOLD WORDS             search the shop
+  deal shop checkout --hold HOLD --input checkout.json   after the disclosure check
+  deal shop checkout --hold HOLD --check CHECK   compare it with the pay check
+  deal shop link --hold HOLD --check CHECK       after deal settle --sent: the payment link
+
+At a real shop this tool reads pages and opens such a checkout, and nothing
+else. It fills a cart and places an order only at a test shop: one whose host is
+localhost or ends in .localhost, on this machine, with a simulated payment. It
+never takes a payment method or payment data.
 
 A read carries no cookie of the held cart. deal shop fetch reads the shop's
 front page, a link of a page it read here, also where the shop then sends the
@@ -81,6 +89,12 @@ func dealShopCommand() *cobra.Command {
 	open := leaf("open", "Make a private folder for one shop", cli.NoArgs, shopOpen)
 	open.Flags().String("origin", "", "The shop's scheme and host, such as https://shop.example (required)")
 	leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
+	leaf("search WORDS...", "Search a shop that offers an interface for agents, and keep the answer", cobra.MinimumNArgs(1), shopSearch)
+	checkout := leaf("checkout", "Open a checkout at such a shop with the user's address, or compare the open one with a check", cli.NoArgs, shopCheckout)
+	checkout.Flags().String("input", "", "JSON with item_id, quantity, email, address and, where the shop offers a choice, delivery_option: open a checkout. address holds "+strings.Join(ucpAddressNames, ", ")+"; street_address and address_country (US) are needed")
+	checkout.Flags().String("check", "", "Compare the open checkout with this pay check: the check_id deal check printed")
+	link := leaf("link", "Give the approved checkout's payment link, after deal settle --sent", cli.NoArgs, shopLink)
+	link.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
 	cart := leaf("cart", "Test shop only: add an item, read the cart, and compare it with a check", cli.NoArgs, shopCart)
 	cart.Flags().Int64("add", 0, "The shop's id of a product to add first")
 	cart.Flags().Int64("quantity", 1, "With --add: how many")
@@ -231,6 +245,14 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 	return events, damaged, err
 }
 
+// shopPrinted prints out, and ends the command as a pause unless it is done.
+func shopPrinted(c *cobra.Command, out any, done bool) error {
+	if err := cli.Output(c, out); err != nil || done {
+		return err
+	}
+	return cli.ErrPaused
+}
+
 // shopKeptOut is what a command prints of a kept answer.
 type shopKeptOut struct {
 	Hold        string    `json:"hold"`
@@ -378,7 +400,10 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		if err != nil {
 			return err
 		}
-		if _, want, err = ds.shopApproved(ctx, h.Deal, digest); err != nil {
+		if err := h.mayHavePaid(digest, noCompare); err != nil {
+			return err
+		}
+		if _, want, err = ds.shopApproved(ctx, h.Deal, digest, shopSKUCondition); err != nil {
 			return err
 		}
 	}
@@ -434,15 +459,12 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	out.Result = shopDifferent
 	out.Next = "the cart is not what was approved. Nothing was ordered or paid. Tell the person which part, and run deal check again for a new approval"
-	if err := cli.Output(c, out); err != nil {
-		return err
-	}
-	return cli.ErrPaused
+	return shopPrinted(c, out, false)
 }
 
 // shopApproved is a pay check of the deal, by its journal digest, and what the
 // person approved in it.
-func (s *dealSession) shopApproved(ctx context.Context, dealID, digest string) (*xdealv1.CheckBody, approvedOrder, error) {
+func (s *dealSession) shopApproved(ctx context.Context, dealID, digest, condition string) (*xdealv1.CheckBody, approvedOrder, error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return nil, approvedOrder{}, err
@@ -454,7 +476,7 @@ func (s *dealSession) shopApproved(ctx context.Context, dealID, digest string) (
 	if cb.Action != "pay" {
 		return nil, approvedOrder{}, cli.InputError("--check is not a pay check")
 	}
-	want, err := approvedIn(cb)
+	want, err := approvedIn(cb, condition)
 	return cb, want, err
 }
 
@@ -570,11 +592,5 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 	if err != nil {
 		return err
 	}
-	if err := cli.Output(c, out); err != nil {
-		return err
-	}
-	if out.Result != shopPlaced {
-		return cli.ErrPaused
-	}
-	return nil
+	return shopPrinted(c, out, out.Result == shopPlaced)
 }

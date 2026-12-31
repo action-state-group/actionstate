@@ -1977,7 +1977,7 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 	switch {
 	case a.Field == "item":
 		return a.Value
-	case a.Field == fieldShopSKU:
+	case a.Field == fieldShopSKU || a.Field == "conditions."+ucpItemCondition:
 		return "item " + outsideValue(a) + " at the shop"
 	case a.Field == fieldTestPayment && a.Value == "yes":
 		return "a test payment"
@@ -1989,7 +1989,11 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 // shown as plain quoted text, and a link that would not be shown on its own is left out.
 func outsideValue(a dealcheck.MaterialityAttribute) string {
 	switch a.Field {
-	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldShopSKU:
+	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldShopSKU, "conditions." + ucpItemCondition:
+		// An id is shown whole: a sign left out would name another item.
+		if a.Field == fieldShopSKU && skuPattern.MatchString(a.Value) || a.Field == "conditions."+ucpItemCondition && ucpItemPattern.MatchString(a.Value) {
+			return `"` + a.Value + `"`
+		}
 		if v := quotedShopText(a.Value); v != "" {
 			return v
 		}

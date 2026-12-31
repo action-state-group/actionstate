@@ -421,7 +421,7 @@ func dealSettleCommand() *cobra.Command {
 	f.StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")
 	f.StringArray("mark", nil, "A named record of the offer that this leg is (repeatable)")
 	f.String("paid-account", "", "For a payment whose check named no bank account: the account you pay (with --sent) or paid (with --status); only its ending is kept")
-	f.String("no-order", "", "With --status failed, for an order at a test shop when it is not known whether the shop has it: the person's own words that the shop has none, after they looked. Sealed in your own journal; refused when the shop has the order")
+	f.String("no-order", "", "With --status failed, for an order at a test shop, or one whose payment link was given, when it is not known whether the shop has it: the person's own words that the shop has none, after they looked. Sealed in your own journal; refused when the shop has the order")
 	f.String("remedy-row", "", "Make the leg a remedy for this row")
 	f.String("out", "", "Where to write the file to send (required with --status; with --sent, the approval statement)")
 	return cmd
@@ -731,6 +731,10 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 				result["next"] = next
 			}
 		}
+	} else if in.reverses == "" && p.Value == "" {
+		if next := s.linkNext(ctx, in.dealID, in.check, events); next != "" {
+			result["next"] = next
+		}
 	}
 	if paid.asked {
 		h := statusHint(in.dealID, in.check, in.reverses, p.Type) + " --paid-account THE_ACCOUNT_YOU_PAID"
@@ -757,28 +761,33 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	return cli.Output(c, result)
 }
 
-// refuseRealMoneyOnSimulated refuses to send a Lightning payment on a check
-// whose card said it was simulated, that no money moves (evidencebook#1864).
-// The rail is the card's (cardFactsLine): the check's own over the agreed way
-// to pay.
-func refuseRealMoneyOnSimulated(events []sealedEvent, check, refType string) error {
-	if !lightningRefTypes[refType] {
-		return nil
-	}
+// onSimulated is whether the check's card said the payment is simulated, that
+// no money moves. The rail is the card's (cardFactsLine): the check's own over
+// the agreed way to pay.
+func onSimulated(events []sealedEvent, check string) (bool, error) {
 	i := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == check && se.Event.Snapshot != nil })
 	if i < 0 {
-		return fmt.Errorf("%w: check %s has no local step", cli.ErrConflict, check)
+		return false, fmt.Errorf("%w: check %s has no local step", cli.ErrConflict, check)
 	}
 	state, err := foldDeal(events[:i])
 	if err != nil {
-		return err
+		return false, err
 	}
 	recourse := state.wayToPay()
 	if r := events[i].Event.Snapshot.Recourse; r != nil {
 		recourse = overlayRecourse(recourse, *r)
 	}
-	if normRail(recourse.Rail) != xdealv1.RailSimulated {
+	return normRail(recourse.Rail) == xdealv1.RailSimulated, nil
+}
+
+// refuseRealMoneyOnSimulated refuses to send a Lightning payment on a check
+// whose card said it was simulated (evidencebook#1864).
+func refuseRealMoneyOnSimulated(events []sealedEvent, check, refType string) error {
+	if !lightningRefTypes[refType] {
 		return nil
+	}
+	if simulated, err := onSimulated(events, check); err != nil || !simulated {
+		return err
 	}
 	return cli.InputError("check " + check + " is for a simulated payment (no money moves), and a " + refType + " reference is a Lightning payment. Nothing was sent: run deal check again with the rail the payment will run on")
 }

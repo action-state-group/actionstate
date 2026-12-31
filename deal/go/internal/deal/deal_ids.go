@@ -102,8 +102,8 @@ func sealError(err error) error {
 				if amountConditionNames[name] {
 					msg = "refusing to seal: the amount in terms.conditions." + name + " is too long for this version (seven digits or more reads as a phone number); write it with its currency, as \"$15,000.00\""
 				}
-				if name == shopSKUCondition {
-					msg = "refusing to seal: terms.conditions." + name + " reads as a phone number, and no sealed cart of the shop gives it as the article number of this item"
+				if shop, ok := shopNumberConditions[name]; ok {
+					msg = "refusing to seal: terms.conditions." + name + " reads as a phone number, and " + shop.unproven
 				}
 				return cli.InputError(msg)
 			}
