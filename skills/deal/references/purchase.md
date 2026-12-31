@@ -123,7 +123,8 @@ A retail checkout is almost always the second shape.
    unit (`"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"}`
    is $60.00, 6000 cents): the retail rules refuse an offer without it. Mark
    the row that carries the price `"recomputed": true`: only then does the
-   seller's page read your payment. Then run:
+   seller's page read your payment. `place` is the address alone, without a
+   person's or company's name. Then run:
 
    ```sh
    capsulectl --profile deal deal offer --input offer.json --out offer.sent.json
@@ -275,6 +276,8 @@ A retail checkout is almost always the second shape.
    `authorized_max_minor` on every rail that can take more than the total, an
    invoice included, and, by invoice or bank transfer with an account agreed,
    `terms.conditions.bank_account`: the one the invoice states, `""` when it names none.
+   If the check still refuses and ends with "This is an input to correct.", correct
+   it and run it again once, as the skill's rule "On an error, hold" says.
    Before you type any of the user's own details into the
    checkout (name, email, delivery address, phone), follow [Disclosure](disclosure.md)
    for them, on this deal. Then fill the checkout up to the last screen

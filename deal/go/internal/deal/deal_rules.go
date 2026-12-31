@@ -1935,6 +1935,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// A term the seller sets is not the agent's pick (actionstate#4506).
 	r.Picked, r.Unattributed = unpickSellerTerms(r.Picked, r.Unattributed)
+	// Another account than the agreed one is said by the pause for the change
+	// alone (actionstate#4289).
+	if snap.Action == "pay" && r.otherAccount {
+		r.Unattributed = slices.DeleteFunc(r.Unattributed, func(a dealcheck.MaterialityAttribute) bool {
+			return a.Field == "conditions."+bankAccountCondition
+		})
+	}
 	// A picked account is said by its last four, never its digest (#3827).
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {

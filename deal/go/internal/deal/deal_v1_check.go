@@ -84,6 +84,9 @@ func (s *dealSession) v1PayRefusal(ctx context.Context, dealID, action string) e
 	return cli.InputError(xdealv1.RefusedSentence(d.Role, why) + " I haven't paid.")
 }
 
+// needsPaymentRef refuses a pay check without its payment reference.
+const needsPaymentRef = "a pay check on an x-deal-v1 deal records payment_ref, the reference fixed before paying that the payment will be made under (a Lightning payment hash, an ACP order id, the x402 authorization nonce, the merchant's order number when the checkout shows it): the payer leg cites the check that recorded it. Add payment_ref to the check input, or, when the checkout shows no reference before you pay, \"payment_ref_after_payment\": true"
+
 // v1CheckInput refuses what a v1 check cannot take: a pay check without its
 // payment reference (unless the input says the checkout shows none before
 // paying, payment_ref_after_payment, which is cleared here and never
@@ -104,7 +107,7 @@ func v1CheckInput(snap *dealSnapshot) error {
 	case after && snap.PaymentRef != "":
 		return cli.InputError("payment_ref_after_payment says the reference is not known before paying, and payment_ref gives one: leave out one of them")
 	case snap.Action == "pay" && snap.PaymentRef == "" && !after:
-		return cli.InputError("a pay check on an x-deal-v1 deal records payment_ref, the reference fixed before paying that the payment will be made under (a Lightning payment hash, an ACP order id, the x402 authorization nonce, the merchant's order number when the checkout shows it): the payer leg cites the check that recorded it. Add payment_ref to the check input, or, when the checkout shows no reference before you pay, \"payment_ref_after_payment\": true")
+		return cli.InputError(needsPaymentRef)
 	case snap.Action != "pay" && snap.PaymentRef != "":
 		return cli.InputError("payment_ref goes on a pay check only: nothing cites it on a " + snap.Action + " check")
 	}

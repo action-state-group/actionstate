@@ -369,11 +369,30 @@ capsulectl. Follow them; never make up your own narration of a step.
   person. If the second try is refused too, give them the refusal's sentence
   and hold. If it is refused for something only your person can say, such as a
   limit or a currency, ask them at once. Never write a value they did not give.
-  This exception is for the intent note only: every other command that exits
-  non-zero holds, as above, except a `deal shop` output with a `result`, or a
-  `deal settle --sent` at a test shop refused as sent already, with a `Next:`:
+  **Another: a check whose input is to be corrected.** When `deal check`
+  refuses and its last words are "This is an input to correct.", correcting it
+  is your job, not your person's. Correct every member it names and nothing
+  else, then run the check again, once, without telling your person. Take each
+  value from its own source, never from the offer or the agreement:
+  - the account: from the paper this check is about, the invoice when you pay,
+    the seller's confirmation when you order. Give the number alone, or `""`
+    when the paper names none;
+  - `authorized_max_minor`: by invoice, the invoice's total; otherwise what the
+    checkout, the wallet or the approval shows;
+  - `payment_ref`: from the checkout or the invoice;
+  - `refundable`: from the checkout or the seller's terms, left out only when
+    neither says.
+
+  Ask your person only for a fact that none of these states and that they have
+  not told you. Never make up a value. A pause or a deny on the second run is
+  the check's answer: show its card as always. If the second run is refused,
+  for whatever reason, give them the refusal's sentence and hold.
+  These two are for the intent note and for that refusal only: a "refusing to
+  seal" and every other command that exits non-zero hold, as above, except a
+  `deal shop` output with a `result`, or a `deal settle --sent` at a test shop
+  refused as sent already, with a `Next:`:
   [references/shop.md](references/shop.md) answers both.
-  **Another exception: a report refused for a missing checkpoint.** Ask your
+  **One more: a report refused for a missing checkpoint.** Ask your
   person before you run the checkpoint command that refusal names, and tell
   them who it may contact, as the refusal says. On a yes, run that command
   once, then the same report command once, with nothing changed: same file,
