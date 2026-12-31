@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -248,6 +249,8 @@ func dealOfferCommand() *cobra.Command {
 				res := map[string]any{"deal_id": sent.DealID, "offer": sent.Digest, "file": out}
 				if body.To.V == nil {
 					res["note"] = "this offer names no key: it is to a party that keeps no signed records of its own, so there is nothing to send. It stays with you; agree to it yourself with `deal agree` once your admission decision and intent are sealed"
+				} else if note := unreadPayment(body.TermsRows); note != "" {
+					res["statement_note"] = note
 				}
 				return cli.Output(c, res)
 			})
@@ -331,3 +334,32 @@ declaration.`,
 }
 
 const withFlagHelp = "The person's name for the seller: required when the profile keeps a store for each seller"
+
+// unreadPayment is what an offer says when it asks for money that no payment
+// check reads: it has an amount owed and not exactly one payment row
+// (xdealv1.PaymentRows). "" when there is nothing to say.
+func unreadPayment(rows xdealv1.TermsRows) string {
+	if len(xdealv1.PaymentRows(rows)) == 1 {
+		return ""
+	}
+	asks, marked := false, false
+	for _, r := range rows.Rows {
+		var owed map[string]json.RawMessage
+		if json.Unmarshal(r.Owed, &owed) != nil || owed["amount_minor"] == nil {
+			continue
+		}
+		asks, marked = true, marked || r.Recomputed
+		if r.Recomputed && owed["currency"] != nil && len(owed) > 2 {
+			return "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment."
+		}
+	}
+	if !asks {
+		return ""
+	}
+	// Marked, and unread for another reason: several marked lines, or an
+	// amount or currency the page cannot read. No cause is named.
+	if marked {
+		return `The seller's page can't match your payment to this offer. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment. (The page reads a payment only when exactly one row is marked "recomputed": true and its owed is an amount_minor and a currency.)`
+	}
+	return `The seller's page can't match your payment to this offer, because the offer doesn't mark which line is the price. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment. (The page reads a payment only when exactly one row is marked "recomputed": true.)`
+}

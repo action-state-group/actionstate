@@ -192,7 +192,7 @@ def offer_members(to_key: str, item: str, terms: dict[str, int], pack_digest: st
     ships = now + timedelta(days=terms["delivery_days"]) if "delivery_days" in terms else now + timedelta(seconds=due_s)
     price = terms["price_msat"]
     rows = [{"id": pt.PAID, "owed_by": "buyer", "owed": {"amount_minor": price, "currency": pt.CURRENCY},
-             "due": {"at": due}, "window_end": {"at": end}},
+             "recomputed": True, "due": {"at": due}, "window_end": {"at": end}},
             {"id": pt.DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": _iso(ships)},
              "window_end": {"at": max(end, _iso(ships))}}]
     if "battery_min_pct" in terms and "warranty_days" in terms:

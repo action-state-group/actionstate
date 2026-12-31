@@ -253,7 +253,18 @@ func (s *dealSession) finishCheckRecord(ctx context.Context, c *cobra.Command, s
 		}
 		return recoveryErr(c, err)
 	}
-	return cli.Output(c, map[string]any{"deal_id": in.dealID, "check": in.check, "record_capsule_id": rec.RecordID, "recovered": !rec.Already, "already_sealed": rec.Already})
+	result := map[string]any{"deal_id": in.dealID, "check": in.check, "record_capsule_id": rec.RecordID, "recovered": !rec.Already, "already_sealed": rec.Already}
+	send, err := st.SendOf(ctx, in.dealID, in.check)
+	if err != nil {
+		return err
+	}
+	if note, lost := noNoticeYet(ctx, st, send); note != "" {
+		result["statement_note"] = note
+		if lost {
+			result["note"] = askBeforePaying
+		}
+	}
+	return cli.Output(c, result)
 }
 
 // recoverAfterRerun is the automatic way: the same `deal settle --sent` run
@@ -282,9 +293,21 @@ func (s *dealSession) recoverAfterRerun(ctx context.Context, c *cobra.Command, s
 	}
 	// Not the result of a send: it carries no `sent` and no hand-off line, so
 	// it is never read as the go to hand a payment to the rail.
-	return true, cli.Output(c, map[string]any{"deal_id": in.dealID, "check": in.check, "recovered": true, "record_capsule_id": rec.RecordID,
+	result := map[string]any{"deal_id": in.dealID, "check": in.check, "recovered": true, "record_capsule_id": rec.RecordID,
 		"amount_minor": send.AmountMinor, "currency": send.Currency, "payment_ref_type": send.RefType, "payment_ref": send.Ref,
-		"note": "this send was committed earlier and nothing was sent again: only its check record was sealed now. Look the payment up on the rail by its reference; if the rail does not have it, do not hand it over on your own: tell the user it is counted as in flight but was not made, and ask how to go on"})
+		"note": "this send was committed earlier and nothing was sent again: only its check record was sealed now. Look the payment up on the rail by its reference; if the rail does not have it, do not hand it over on your own: tell the user it is counted as in flight but was not made, and ask how to go on"}
+	if note, lost := noNoticeYet(ctx, st, send); lost {
+		result["statement_note"] = note
+	} else if in.out != "" {
+		if made, err := s.writeKeptNotice(ctx, c, st, in, result); err != nil {
+			result["statement_error"] = err.Error()
+		} else if made {
+			result["statement"] = in.out
+		}
+	} else if note != "" {
+		result["statement_note"] = note
+	}
+	return true, cli.Output(c, result)
 }
 
 // recoveryErr is a recovery that could not seal: pending (exit 4), as the

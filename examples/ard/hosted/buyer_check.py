@@ -112,7 +112,7 @@ class Buyer:
                                                           **({"conditions": listed["conditions"]} if listed.get("conditions") else {})},
                  "pack_digest": hashlib.sha256(self.pack.read_bytes()).hexdigest(), "agree_by": at(1)["at"],
                  "terms_rows": {"rows": [
-                     {"id": "paid_as_agreed", "owed_by": "buyer", "owed": {"amount_minor": amount, "currency": "USD"}, "due": at(1), "window_end": at(7)},
+                     {"id": "paid_as_agreed", "owed_by": "buyer", "owed": {"amount_minor": amount, "currency": "USD"}, "recomputed": True, "due": at(1), "window_end": at(7)},
                      {"id": "delivered", "owed_by": "seller", "owed": {"item": item}, "due": at(3), "window_end": at(7)}], "named": {}},
                  "adjudicator": None, "forums": [], "witnesses": []}
         deal = self.must("--profile", "deal", "deal", "offer", "--input", self.file("offer.json", offer), "--out", f"sent-{secrets.token_hex(4)}.json")["deal_id"]

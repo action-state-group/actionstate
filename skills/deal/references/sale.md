@@ -94,6 +94,10 @@ admitted, 7 when limited, 8 when refused.
   `--second-refund-after` and that value (a refund you pay back: on the
   `--sent` call, on its own cancel check). All refunds of a payment together
   count as returned at most what was paid.
+- **An approval statement from the buyer** (a file with their agent's statement
+  about the person's approval of a payment): run `deal receive FILE`, after
+  their agreement. It changes nothing on the deal. Your report page shows the
+  line; give it as the buyer's agent's word, never as the person's own.
 - **A Lightning payment the user received** can also seal its proof of
   payment: the preimage whose SHA-256 is the payment hash, which the payer also
   holds once it has paid (never the invoice).

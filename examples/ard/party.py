@@ -578,7 +578,7 @@ class Party:
             "agree_by": _iso(now + timedelta(days=2)),
             "terms_rows": {"rows": [
                 {"id": PAID, "owed_by": "buyer", "owed": {"amount_minor": price_msat, "currency": CURRENCY},
-                 "due": {"at": due}, "window_end": {"at": end}},
+                 "recomputed": True, "due": {"at": due}, "window_end": {"at": end}},
                 {"id": DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": due}, "window_end": {"at": end}}],
                 "named": {}},
             "adjudicator": adjudicator, "forums": [FORUM],

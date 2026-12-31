@@ -118,21 +118,28 @@ A retail checkout is almost always the second shape.
    the rows each side owes, who referees a dispute and where). The terms of a
    purchase carry `price_minor`, the item's price in the currency's smallest
    unit (`"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"}`
-   is $60.00, 6000 cents): the retail rules refuse an offer without it. Then
-   run:
+   is $60.00, 6000 cents): the retail rules refuse an offer without it. Mark
+   the row that carries the price `"recomputed": true`: only then does the
+   seller's page read your payment. Then run:
 
    ```sh
    capsulectl --profile deal deal offer --input offer.json --out offer.sent.json
    ```
 
+   If the answer has `statement_note` and you have not sent the offer, mark
+   the one price row `"recomputed": true` with only `amount_minor` and
+   `currency` in its `owed`, make the offer again and send that file instead;
+   do not bother the user with it.
+
    **No layer on the other side:** put `"to": null` in the offer. It stays
    with you; there is nothing to send, and `deal offer` says so.
 
-   The user sends `offer.sent.json` to the seller. A counter-offer is `deal
-   offer --counter-to OFFER --input ...`; withdrawing your own offer before
-   the deal starts is `deal offer cancel OFFER --out FILE`, and declining one
-   sent to you is `deal offer decline OFFER --out FILE`. Each writes the file
-   to send.
+   The user sends `offer.sent.json` to the seller. What you send or write to
+   them is the terms asked for and nothing else: never the person's words,
+   reasons, budget, own deadline or limits. A counter-offer is `deal offer
+   --counter-to OFFER --input ...`; withdrawing your own offer before the deal
+   starts is `deal offer cancel OFFER --out FILE`, and declining one sent to
+   you is `deal offer decline OFFER --out FILE`.
 3. **The other side keeps it.** On the seller's side, `deal receive
    offer.sent.json` (no layer on the other side: skip this step). Every file the other side sends later (its agreement,
    statements, payment legs, a dispute) is kept the same way, with `deal
@@ -321,6 +328,20 @@ A retail checkout is almost always the second shape.
    ```sh
    capsulectl --profile deal deal settle --deal ID --sent --check CHECK_ID --payment-ref-type TYPE
    ```
+
+   When the seller keeps records, add `--out approval-statement.json` to the
+   `--sent` call, and if its output has `statement`, send that file to the
+   seller. What their channel answered (accepted, refused, nothing) picks the
+   sentence for the user, and "The payment went on" is said only once it has:
+   - accepted: "I sent the seller a statement about your approval of this payment."
+   - refused: "The seller did not take the statement about your approval. The payment went on without it."
+   - nothing: "I sent the statement about your approval, but I can't tell whether the seller received it."
+
+   The payment never waits on the statement, nor on `statement_error`. The
+   same `--sent --out` call writes the file again later, or after a recovered
+   run; that answer has no `sent` and is not a go to pay. If `statement_note`
+   says the statement is lost, tell the user what it says and ask them before
+   you do anything more about the payment: never retry it yourself.
 
    A test payment (step 1) has no button and no payment tool: after this
    succeeds, go straight to `--status settled`.

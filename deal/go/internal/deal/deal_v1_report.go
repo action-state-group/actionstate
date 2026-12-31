@@ -433,6 +433,13 @@ func runV1Report(c *cobra.Command) (err error) {
 		}
 		approvalNotes = append(approvalNotes, lines...)
 	}
+	if share == dealprofile.AudienceKeep && agreementRole(snap.Book.Agreement) == xdealv1.RoleBuyer {
+		lines, err := s.preparedNoticeLines(ctx, d)
+		if err != nil {
+			return err
+		}
+		approvalNotes = append(approvalNotes, lines...)
+	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
 	// printed report stays the payload that is sealed (evidencebook#771).
 	var ids []string
