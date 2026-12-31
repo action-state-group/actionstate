@@ -37,7 +37,7 @@ dependencies = [
     # capsule_emit.produce (the producer envelope a stored record carries),
     # .period and .evidence_file (--period sugar and the thread-bundle check).
     # The index and produce (capsule-emit#381, #382) landed in capsule-emit 0.14.0.
-    "capsule-evidence>=0.30,<0.32",
+    "capsule-evidence>=0.30,<0.33",
     "pyyaml>=6.0",
 ]
 
