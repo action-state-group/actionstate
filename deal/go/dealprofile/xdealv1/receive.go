@@ -264,6 +264,14 @@ func (rd read) record() Record {
 	return rd.sent.Record
 }
 
+// digest is the id a verified pair is held under.
+func (rd read) digest() string {
+	if rd.book != nil {
+		return rd.book.RecordID
+	}
+	return rd.sent.CapsuleID
+}
+
 func readPair(record []byte) (read, error) {
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(record, &members); err != nil {
@@ -288,11 +296,7 @@ func (p *ReceiveProfile) Read(_ context.Context, record []byte) (evidencebook.Re
 	}
 	p.mu.Lock()
 	p.last.rec = rd.record()
-	if rd.book != nil {
-		p.last.digest = rd.book.RecordID
-	} else {
-		p.last.digest = rd.sent.CapsuleID
-	}
+	p.last.digest = rd.digest()
 	p.mu.Unlock()
 	if b := rd.book; b != nil {
 		return evidencebook.ReceivedRecord{Digest: b.RecordID, SenderKey: b.KeyID, LogID: b.LogID, Position: b.Seq,

@@ -9,3 +9,6 @@
     still reads `not_due`;
   - `deal tick --unless-scheduled`, which a report asks for, no longer looks up
     the sender's domain of an email that waits for its key. Any other tick does.
+- An order is no longer admitted when a record received on an earlier deal with
+  the shop was changed on this computer afterwards. It was left out of the count
+  before, which could turn a `LIMIT` or a `NO` into a `GO`.

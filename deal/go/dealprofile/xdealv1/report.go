@@ -962,10 +962,27 @@ const localNonce = "000000000000000000000000000000000000000000000000000000000000
 
 // ReadLocal is the reading ReportSnapshot makes of the holder's deal book
 // logID as of asOf, without the checkpoint a report rests on: a count made on
-// this device proves nothing to a reader. It writes nothing.
+// this device proves nothing to a reader. It writes nothing. A received record
+// that is no longer as it was received is an error here and not left out: the
+// rules that read the count refuse on what such a record says.
 func (p *StatusProvider) ReadLocal(ctx context.Context, logID, asOf string) (LocalReading, error) {
 	s, err := p.snapshot(ctx, logID, ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: localNonce, AsOf: asOf}, false)
 	return LocalReading{Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
+}
+
+// asReceived is nil when every held record still is the signed record it was
+// checked as when it was received.
+func asReceived(held []evidencebook.HeldRecord) error {
+	for _, h := range held {
+		rd, err := readPair(h.Record)
+		if err != nil {
+			return fmt.Errorf("the received record %s was changed after it was received: %w", h.Digest, err)
+		}
+		if id := rd.digest(); id != h.Digest {
+			return fmt.Errorf("the received record %s was changed after it was received: its content is record %s", h.Digest, id)
+		}
+	}
+	return nil
 }
 
 // snapshot reads the deal book for a report, or, with atCheckpoint false, for
@@ -1132,6 +1149,11 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 	held, err := p.Shelf.HeldByDeal(ctx, b.Own[0].Record.Block.DealID)
 	if err != nil {
 		return ReportBooks{}, nil, false, err
+	}
+	if !atCheckpoint {
+		if err := asReceived(held); err != nil {
+			return ReportBooks{}, nil, false, err
+		}
 	}
 	if ag, ok := asAgree(b.Own[0].Record.Body); ok {
 		var signers []string

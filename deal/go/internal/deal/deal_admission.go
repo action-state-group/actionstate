@@ -1021,7 +1021,7 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 			}
 			events, err := st.v1StoredEvents(ctx, id)
 			if err != nil {
-				return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+				return nil, ownUnreadable(id, err)
 			}
 			if len(events) == 0 || events[0].Event.Kind != "open" || events[0].Event.Open == nil {
 				continue
@@ -1039,11 +1039,18 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 			}
 			own.Exchanges++
 			if err := st.countDeal(ctx, d, own); err != nil {
-				return nil, fmt.Errorf("your own records with this shop cannot be read (deal %s): %w", id, err)
+				return nil, ownUnreadable(id, err)
 			}
 		}
 	}
 	return own, nil
+}
+
+// ownUnreadable is the refusal of an order whose shop has an earlier deal here,
+// id, that cannot be read, in words the person sees.
+func ownUnreadable(id string, err error) error {
+	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, "your own records with this shop cannot be read (deal "+id+
+		"), so this order is not admitted. If a record was changed on this computer, restore the deal store from a backup."), err)
 }
 
 // localReader reads one earlier deal for the count; a test's context can name

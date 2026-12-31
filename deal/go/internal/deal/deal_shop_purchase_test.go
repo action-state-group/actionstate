@@ -614,9 +614,10 @@ func TestTheNextOrderIsDecidedTheSameWithoutACheckpoint(t *testing.T) {
 	same("NO")
 }
 
-// The count reads the signed records themselves, checkpoint or none: an own
-// record whose signature does not check stops the count and the next order,
-// and a received one is not counted.
+// The count reads the signed records themselves, checkpoint or none: a record,
+// own or received, whose signature does not check stops the count and the next
+// order. Left out, a received one would loosen the rules that read the count: a
+// shop's differing statement holds an order, a ruling against it refuses one.
 func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 	countOf := func(t *testing.T, dealID string) (own retailOwn, err error) {
 		withSession(t, func(s *dealSession) {
@@ -655,39 +656,76 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 		assert.Empty(t, admissionEvents(t, dealID))
 	})
 	t.Run("a received record", func(t *testing.T) {
-		h, _ := adjudicatedDeal(t)
+		h, adj := adjudicatedDeal(t)
+		h.buyer.act(t)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+		out, err := approveRetail(t, pinApprover(t), "allow")
+		require.NoError(t, err, out)
 		said := func(value string) string {
 			file := filepath.Join(t.TempDir(), "s.json")
 			dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed="+value, "--out", file)
 			return file
 		}
-		h.buyer.act(t)
+		// admit is what the next order at the shop gets.
+		admit := func() (dealID, out string) {
+			dealID = packDeal(t, 4000, 5000, v1Opening)
+			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+			if err != nil {
+				out += evidencecli.SafeError(err)
+			}
+			return dealID, out
+		}
+		// newest changes the last hex digit of the signature of the newest
+		// record held from signer, and gives back what puts it right again.
+		newest := func(signer string) (repair func()) {
+			db := openWritableDB(t)
+			var digest string
+			var raw []byte
+			require.NoError(t, db.QueryRow(`SELECT digest, record FROM shelf_received WHERE sender_key = ? ORDER BY position DESC LIMIT 1`, signer).Scan(&digest, &raw))
+			var pair map[string]map[string]any
+			require.NoError(t, json.Unmarshal(raw, &pair))
+			signature := pair["record"]["signature"].(string)
+			last := "0"
+			if strings.HasSuffix(signature, last) {
+				last = "1"
+			}
+			write := func(record []byte) {
+				_, err := db.Exec(`UPDATE shelf_received SET record = ? WHERE digest = ?`, record, digest)
+				require.NoError(t, err)
+			}
+			write([]byte(strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)))
+			return func() { write(raw) }
+		}
+		holds := func(signer, verdict string) {
+			t.Helper()
+			_, out := admit()
+			require.Contains(t, out, `"verdict":"`+verdict+`"`)
+			repair := newest(signer)
+			dealID, out := admit()
+			assert.Contains(t, out, "your own records with this shop cannot be read (deal "+h.dealID+")")
+			assert.Empty(t, admissionEvents(t, dealID), "nothing is admitted, not even as LIMIT")
+			repair()
+			_, out = admit()
+			assert.Contains(t, out, `"verdict":"`+verdict+`"`)
+		}
+
 		mine := said("met")
 		h.seller.act(t)
 		dealRun(t, "receive", mine)
 		theirs := said("not_met")
 		h.buyer.act(t)
 		dealRun(t, "receive", theirs)
-		own, err := countOf(t, h.dealID)
-		require.NoError(t, err)
-		require.EqualValues(t, 1, own.Conflicting)
+		holds(h.seller.party.signer, "LIMIT")
 
-		db := openWritableDB(t)
-		var digest string
-		var raw []byte
-		require.NoError(t, db.QueryRow(`SELECT digest, record FROM shelf_received WHERE deal_id = ? ORDER BY position DESC LIMIT 1`, h.dealID).Scan(&digest, &raw))
-		var pair map[string]map[string]any
-		require.NoError(t, json.Unmarshal(raw, &pair))
-		signature := pair["record"]["signature"].(string)
-		last := "0"
-		if strings.HasSuffix(signature, last) {
-			last = "1"
-		}
-		changed := strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)
-		_, err = db.Exec(`UPDATE shelf_received SET record = ? WHERE digest = ?`, []byte(changed), digest)
-		require.NoError(t, err)
-		own, err = countOf(t, h.dealID)
-		require.NoError(t, err)
-		assert.Zero(t, own.Conflicting)
+		dispute := filepath.Join(t.TempDir(), "dispute.json")
+		dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+		buyerCopy, sellerCopy := adjudicatorCopy(t, h.buyer, h.dealID), adjudicatorCopy(t, h.seller, h.dealID)
+		adj.act(t)
+		ruling := filepath.Join(t.TempDir(), "ruling.json")
+		dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile, "--final",
+			"--dispute", dispute, "--copy", buyerCopy, "--copy", sellerCopy, "--out", ruling)
+		h.buyer.act(t)
+		dealRun(t, "receive", ruling)
+		holds(adj.party.signer, "NO")
 	})
 }
