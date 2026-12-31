@@ -1,21 +1,17 @@
 # evidencebook#861: the adjudicator gathers four books, and where it runs
 
 Design note for [evidencebook#861](https://github.com/action-state-group/evidencebook/issues/861)
-and [ledger-cloud#40](https://github.com/action-state-group/ledger-cloud/issues/40) (the
-adjudicator's hosting and API). Written 2026-11-24 CST at evidencebook main `88691585` and
-ledger-cloud main `9e52270`. File references are to those commits; `PROFILE.md` is
+Written 2026-11-24 CST at evidencebook main `88691585`. File references are to that commit; `PROFILE.md` is
 `dealprofile/x-deal-v1/PROFILE.md`; bare `case_check.go`, `types.go` and `report.go` are in
 `dealprofile/xdealv1/`, and other bare `.go` paths are in the repository root.
 
 ## 0. The bar and who decides
 
-- **The bar** (Steven, Ethan and Steven call of 2026-11-24, 00:09:27-00:14:23): the adjudicator
-  "gets four books": each side sends its own book and the book it received from the other, so a
-  silent counterparty is still covered by the other side's copy. A request from the adjudicator
-  defaults to full disclosure ("I think so. That's right.", 00:14:23). Ops records it as a
-  DECISION: `action-state-ops` `evidence-network/inbox.md:596` (Steven, 2026-11-24; recorded on
-  #861, https://github.com/action-state-group/evidencebook/issues/861#issuecomment-7167573031).
-- **Steven rules the what**: §6 records his rulings (2026-11-24). **Ethan decides the how and the order**: §5.
+- **The bar** (Steven, 2026-11-24): the adjudicator gets four books: each side sends its own book and the book it
+  received from the other, so a silent counterparty is still covered by the other side's copy. A request from the
+  adjudicator defaults to full disclosure. Recorded on #861
+  (https://github.com/action-state-group/evidencebook/issues/861#issuecomment-7167573031).
+- **Steven rules the what**: §5 records his rulings (2026-11-24). **Ethan decides the how and the order**: §4.
 - Out of this note: deploys and spend (Steven's), and evidencebook#833's files.
 
 The four books of one deal, named the way this note uses them:
@@ -61,8 +57,7 @@ received, and none of them says where to request it.
    adjudicator's copy (PROFILE.md:487-489), along with the rows.
 
 The agreement names the adjudicator as `{"key_id", "rules_digest", "rules_url"}`
-(`x-deal-v1.schema.json:738-759`) and carries no party address; ledger-cloud#35 already notes
-"the agreement carries no address".
+(`x-deal-v1.schema.json:738-759`) and carries no party address.
 
 **What is missing, and what this note adds.** The reference needs no address, because the
 adjudicator asks for the received copy from **the party that holds it**, the same party it asks
@@ -76,8 +71,8 @@ signed `seen` and its link openings are the reference the adjudicator checks the
 ### 2.1 One request per party, not two
 
 The adjudicator sends each party one evidence request. The answer carries that party's own deal
-book and the copy of the other side's book it holds. Steven's description ("sees the link to the
-other bundle and requests that too") becomes a check, not a second round trip:
+book and the copy of the other side's book it holds. Following the link to the
+other side's book becomes a check, not a second round trip:
 
 - The copy is held by the same party that answers, so a second request would go to the same
   place.
@@ -104,9 +99,9 @@ rows withheld and no counterparty prefix. The full answer holds:
    the deal book only, not the journal: journal records stay out as today, except those the
    relied-on records already cite. Two standing rulings hold unchanged: the private floor
    (`intent.min_total_minor` and its openings, a journal member) never goes to an adjudicator
-   copy, which keeps the max only (Steven, 2026-10-20, capsule-cli#286; ops `company-oss/inbox.md:795`); and the claims a
+   copy, which keeps the max only (Steven, 2026-10-20, capsule-cli#286); and the claims a
    seller's agent made without authority go on an adjudicator copy only by the seller's explicit
-   opt-in, default off, reading "not shared" when absent (Steven, 2026-11-19, evidencebook-deal#207, `company-oss/inbox.md:944`;
+   opt-in, default off, reading "not shared" when absent (Steven, 2026-11-19, evidencebook-deal#207;
    `--include-agent-claims`, `plugin/go/internal/deal/commands.go:76-84`). Full disclosure here
    means the whole deal book and the held copy, not those.
 2. **The held copy**: every record of the other side's book the party holds for the deal that
@@ -151,7 +146,7 @@ own functions keep their behavior.
 
 **The earlier selective copy stays.** The copy that opened the case (`POST /v1/cases`, which
 `CheckCase` requires) is kept, not replaced: the adjudicator stores each intake object once
-(ledger-cloud's `PutIfAbsent`), and a full answer must agree with it (the selective copy's
+(put-if-absent), and a full answer must agree with it (the selective copy's
 `rests_on.own.last` must be the record at that position of the full book, else it is fork
 evidence, §2.3). On the party's side, each full answer and each refusal of a request is linked
 by an `answer` record in the party's journal (PROFILE.md §5, `ask`, `answer`), the party's own
@@ -169,7 +164,7 @@ returns for each side the book the adjudicator reads:
 - **Both of a side's sources shown**: the own book and the other party's copy of it must agree
   record for record over the copy's length. Two different records at one position, both signed
   by that side, are a fork: both are kept as evidence, the ruling records the position
-  (`fork_at`, §3.2), and the branch the counterparty received governs (Steven's ruling, §6 item 3). Where the two agree
+  (`fork_at`, §3.2), and the branch the counterparty received governs (Steven's ruling, §5 item 3). Where the two agree
   and one only extends the other (the answers were cut at different times, so a record the side
   sent after its own answer is in the copy), the longer source is read and `fork_at` stays 0:
   `fork_at` is set only where two different records sit at one position.
@@ -181,7 +176,7 @@ returns for each side the book the adjudicator reads:
 - **Neither**: that side's book is not read.
 
 capsulectl-deal's `deal ruling` and the hosted adjudicator both call `GatherCase`, so the two
-cannot drift (ledger-cloud#35's rule).
+cannot drift.
 
 ## 3. A silent party, and the ruling
 
@@ -209,11 +204,11 @@ Two limits the ruling and its page state, not hide:
   from the dispute record the disputing side sends it. The adjudicator records its request in its
   journal before publishing it (`Book.Request`, `request.go:52`) and at the deadline records the
   absence (`Book.RecordAbsence`, `request.go:689`). The page says "request published <time>; no
-  answer by <deadline>; delivery not shown", never "refused" and never "asked and ignored", as
-  ledger-cloud#35 already treats the adjudicator's sent time ("never as proof of delivery").
+  answer by <deadline>; delivery not shown", never "refused" and never "asked and ignored", since the
+  adjudicator's sent time is never proof of delivery.
   A ruling may go against a silent side on these terms, but only on records that side signed
-  itself (Steven's ruling, §6 item 2); the deadline is 7 days from the request's publication
-  (§6 item 4).
+  itself (Steven's ruling, §5 item 2); the deadline is 7 days from the request's publication
+  (§5 item 4).
 
 ### 3.2 The ruling's inputs and what it names (acceptance 4)
 
@@ -234,7 +229,7 @@ the ruling body, `sources`:
 source not shown. `fork_at` is the position of a fork in that side's book (§2.3), 0 for none, as
 `ReportCounterpartLog.ForkAt` (`report.go:70-75`). `read` keeps its meaning (the last record of
 each side's book read, from any source). A page shows a `null` source as "not shown to the
-adjudicator" (Sherlock2's string, ledger-cloud#35) and never as "refused".
+adjudicator" and never as "refused".
 
 x-deal-v1 records are closed (PROFILE.md §1), so a party on a capsulectl-deal release before
 `sources` refuses a ruling that carries it on `deal receive` and cannot name it. That is a forced
@@ -244,7 +239,7 @@ minimum a party needs.
 
 ### 3.3 Tests
 
-Vectors in `testdata/deal-v1/` (PR 1), read by Go (Rust and Python are frozen, §5):
+Vectors in `testdata/deal-v1/` (PR 1), read by Go (Rust and Python are frozen, §4):
 
 - **Acceptance 5**: the buyer disputes a late delivery; the seller does not answer. Sources: B-own
   and S-held from the buyer. `sources` is
@@ -261,55 +256,12 @@ Vectors in `testdata/deal-v1/` (PR 1), read by Go (Rust and Python are frozen, �
 - A fact or receipt of the holder's left out: the `perform` time moves later, never earlier.
 - A reader before `sources` refuses a ruling that carries it (the closed-record rule).
 
-ledger-cloud's end-to-end run (PR 3) repeats acceptance 5 with two real capsulectl-deal parties.
+The hosted adjudicator's end-to-end run (PR 3) repeats acceptance 5 with two real capsulectl-deal parties.
 
-## 4. Hosting and API (ledger-cloud#40)
+## 4. PRs and their order
 
-This section, §5 item 3 and the release sentences of §3.2 and §5 item 2 are replaced by the [amending note on ledger-cloud#40](https://github.com/action-state-group/ledger-cloud/issues/40#issuecomment-7179140809) (revision 3, 2026-11-25 CST). Routes and bodies of §4.2 that the note does not change still apply.
-
-### 4.1 Where it runs
-
-The hosted adjudicator is built (ledger-cloud#36, merged at `95cdec76`; #38 since) and not
-deployed: a public front with no key, and one operator process that holds the key and writes the
-shelf (ledger-cloud#35). Its store is either Cloud Storage or a directory
-(`cmd/internal/buckets/buckets.go`: a path that does not start with `gs://` is the directory
-stand-in), so the same binaries run on one machine with no cloud resource.
-
-| Option | What it takes | Cost |
-|---|---|---|
-| A. Steven runs it on his machine, as he said on the call (00:14:23) | `adjudicator-front` and `adjudicator-operator` with a directory store, the parties on the same machine or network | none |
-| B. Deploy ledger-cloud's RUNBOOK as written | Cloud Run front, one e2-small operator VM, buckets, Secret Manager | about USD 15 to 16 a month (`RUNBOOK.md`) |
-| C. No service: `deal ruling`, files passed by hand | capsulectl-deal only | none |
-
-**Recommendation: A now, B when Steven chooses to deploy.** A is the call's own plan, needs no
-spend, and runs the code B would deploy, so nothing is built twice. C stays the offline fallback
-the loop already has.
-
-How parties reach it: the agreement names the adjudicator by key and rules, never by address, and
-the call settled that the adjudicator is not discovered at dispute time; its ARD listing lets
-either side address it later (meeting record, Decision 3). For option A the address is Steven's
-local URL, given to both parties' runbook; for B, the listed endpoint.
-
-### 4.2 API
-
-ledger-cloud#36's API stays; the changes are additions. Parties push, as today: the adjudicator
-holds no party address, so its request is a signed document the parties fetch.
-
-| Route (ledger-cloud `front/front.go:102-107`) | Today | Change |
-|---|---|---|
-| `POST /v1/cases` | the dispute and one or two adjudicator copies | unchanged; its 201 names the case's requests URL |
-| `POST /v1/cases/{case_log}/records` | a later withdrawal or challenge | unchanged; it is also the silent side's way to challenge (§3.1) |
-| `POST /v1/cases/{case_log}/books` | a party's whole book as a bundle, its stamp proof and receipts, for the entry check after a ruling | also takes a full answer (§2.2): the bundle with `records` and `received`, the `facts`, and the `request` it answers. One intake for party books, not a second route |
-| `GET /v1/cases/{case_log}/rulings[/{digest}]` | party-signed | unchanged; a ruling carries `sources` (§3.2) |
-| `GET /v1/cases/{case_log}/requests` | none | new, party-signed like the ruling reads: the adjudicator's request to that party (one per party), with its deadline |
-| `GET /status.json` | the evidencebook commit and key id | also the minimum capsulectl-deal release (§3.2) |
-
-Operator: `request` (seal the request in the adjudicator's journal, then publish it), `absence`
-(record a missed deadline), and `rule` reading the case through `GatherCase`.
-
-## 5. PRs and their order
-
-Each PR is reviewed under the usual rules; Steven ruled on §6 on 2026-11-24, so they may start.
+Each PR is reviewed under the usual rules; Steven ruled on §5 on 2026-11-24, so they may start.
+A later revision (2026-11-25) replaced item 3 below and the release sentences of §3.2 and item 2.
 
 1. **evidencebook, Go**: PROFILE.md and the schema (`sources`; the extension's `records` and
    `received`; the full-copy derivation token), `VerifyReportBundle`'s full-copy checks,
@@ -327,17 +279,16 @@ Each PR is reviewed under the usual rules; Steven ruled on §6 on 2026-11-24, so
    journal `answer` for every copy sent to the adjudicator, `deal ruling` over `GatherCase`, and
    reading `sources` on `deal receive`; then a `capsulectl/v*` release, which 3 needs before it
    writes `sources`.
-3. **ledger-cloud**: move the evidencebook pin; `GET .../requests`, the full answer on
+3. **The hosted adjudicator**: move the evidencebook pin; `GET .../requests`, the full answer on
    `POST .../books`, the operator's `request`, `absence` and `rule`; the minimum release on
-   `/status.json`; the end-to-end run of acceptance 5; RUNBOOK's local run (option A).
+   `/status.json`; the end-to-end run of acceptance 5.
 4. **Loop step 09** (evidencebook#830): the dispute, ruling and receive step on the new flow.
 
-## 6. Steven's rulings (the what)
+## 5. Steven's rulings (the what)
 
-Steven accepted Sherlock2's recommendation on all five questions on 2026-11-24 ("yes i agree on
-these recs"; recorded on #861, https://github.com/action-state-group/evidencebook/issues/861#issuecomment-7167573031).
-Ops records it as a DECISION refining the 2026-11-24 call's ruling (§0): `action-state-ops`
-`evidence-network/inbox.md:607`. The recommendation he accepted is the five items below.
+Steven accepted Sherlock2's recommendation on 2026-11-24 (recorded on #861,
+https://github.com/action-state-group/evidencebook/issues/861#issuecomment-7167573031). The items below are from the
+recommendation he accepted.
 
 1. **Full disclosure contents.** A party's answer gives the adjudicator its whole deal book and
    every record of the other side's book it received (§2.2), without the other side's consent
@@ -348,8 +299,7 @@ Ops records it as a DECISION refining the 2026-11-24 call's ruling (§0): `actio
 2. **Ruling against a silent side.** A ruling may go against a silent side, but it may turn only on
    records that side signed itself. Its page says "delivery not shown", names the books shown and
    not shown, and names the source that timed each deciding record (§3.1). The silent side's
-   remedy is a challenge with its own book within the challenge window (30 days when ruled, ledger-cloud
-   `ledger_cloud/adjudicator/RUNBOOK.md:74`; 7 days since Steven's later ruling of 2026-11-24).
+   remedy is a challenge with its own book within the challenge window (30 days when ruled; 7 days since Steven's later ruling of 2026-11-24).
 3. **A fork.** When a side's own book and the copy the other side holds differ at one position
    (§2.3), the branch the counterparty received governs, since the signer showed it to its
    counterparty and the counterparty relied on it. The ruling records `fork_at`, both branches are
@@ -357,10 +307,6 @@ Ops records it as a DECISION refining the 2026-11-24 call's ruling (§0): `actio
 4. **The answer deadline.** 7 days, counted from when the request is published, with that time
    printed on the page. It is a service constant stated in the practice statement, as the
    challenge window is, and stays out of the neutral spec.
-5. **Hosting.** Option A now: Steven runs the ledger-cloud adjudicator on his own machine
-   (directory store, no spend); option B only when he chooses (§4.1). Before any cloud move he
-   decides between moving the adjudicator's `key_id` and giving new deals a new key (old cases
-   ruled under the old one), and makes that choice before real deals name the local key.
 
 **Doors**, confirmed by Sherlock2 in the same recommendation: the ruling's `sources` member, the
 bundle extension's `records` and `received`, and the full-copy derivation token are format only,

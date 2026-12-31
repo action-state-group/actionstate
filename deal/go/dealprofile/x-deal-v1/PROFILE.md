@@ -580,7 +580,7 @@ never as refused. `read` keeps its meaning: the last record of each side's book 
 source. A ruling whose case gathered full answers (`xdealv1.GatherCase`) carries `sources`, and
 `xdealv1.SealRuling` refuses one against a side of which the case shows no record: none read, no
 source shown and no fork whose branches it kept (Steven's ruling 2,
-`docs/design/861-four-books.md` §6). That is the part of "a ruling against a silent side turns
+`docs/design/861-four-books.md` §5). That is the part of "a ruling against a silent side turns
 only on records that side signed" the library can check; what a finding turned on is the
 adjudicator's. x-deal-v1 records are closed, so a reader from before `sources` refuses a ruling
 that carries it.
@@ -591,7 +591,7 @@ it seals the ruling, as its own statement under the rules the agreement names (b
 published at its `rules_url`): the profile defines the member, not the length of the challenge
 window, and cannot check that a `challenge_by` follows those rules. capsulectl's adjudicator sets it
 to the ruling's `at` plus 7 days by default (Steven's ruling of 2026-11-24,
-`docs/design/861-four-books.md` §6 item 2); another adjudicator sets its own. The record check
+`docs/design/861-four-books.md` §5 item 2); another adjudicator sets its own. The record check
 (`xdealv1.Check`) refuses a `challenge_by` that is not such a time, or that is not later than the
 ruling's `at`. The profile refuses no challenge for its time: a challenge sealed after
 `challenge_by` is still a valid record, and whether the adjudicator takes it is the adjudicator's,
@@ -1536,7 +1536,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   carries at that position. The branch of a held copy read is the one the holder's book names as
   received. Where two sources of one side hold different records at a position, the side's book
   forked there: the copy the other side held governs, both are kept, and `fork_at` records it
-  (Steven's ruling 3, `docs/design/861-four-books.md` §6). Otherwise the longer source is read,
+  (Steven's ruling 3, `docs/design/861-four-books.md` §5). Otherwise the longer source is read,
   but never past a fork the held copy does not reach: there no branch is shown as received (the
   holder received both branches and named neither, or the side's own copies differ beyond what the
   holder holds), so the book is read only up to the position before it and the rest is kept as

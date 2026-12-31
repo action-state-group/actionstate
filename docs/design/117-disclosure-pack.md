@@ -9,15 +9,12 @@ agent-action-capsule main at the same date.
 
 ## The ask and what is already ruled
 
-Roadmap 4.4 asks for `disclosure-baseline@1`, "private classes (fixed by the profile; a holder may
-only narrow), tiers, budgets, judged rows; its digest in the holder's commitment", with the spec
-"**Disclosure pack profile v0**: private classes, tiers, budgets, the policy digest in the manifest
-and commitment, `policy_mismatch` as a finding" (company-internal-all
-`architecture/Action_State_Evidence_Roadmap_2026-10-25.md`, row 4.4). Row 4.8 asks for the two L-cap
-fields in the commitment. Reference v3 §3A.6 describes the pack, §3A.8 the two commitment fields,
-§3A.9 the judged rows (`Action_State_Evidence_Architecture_Reference_v3_2026-10-24.md:240-298`).
+The ask is a `disclosure-baseline@1` pack. The profile fixes its private classes, which a holder may only narrow; the
+pack also sets tiers, budgets and judged rows, and the holder's commitment carries its digest. The spec to write is
+**Disclosure pack profile v0**: private classes, tiers, budgets, the policy digest in the manifest and commitment, and
+`policy_mismatch` as a finding. The commitment also gains the two L-cap fields.
 
-Ruled (`architecture/ARCHITECTURE.md` §13.1, recorded 2026-10-25, and confirmed on this issue by
+Ruled (recorded 2026-10-25, and confirmed on this issue by
 Sherlock2 on 2026-10-29):
 
 - **Item 19.** evidencebook owns the profile; the private classes are fixed by it and a holder may
@@ -27,14 +24,14 @@ Sherlock2 on 2026-10-29):
 - **Item 20.** Both commitment fields stay in the manifest only until the first end-to-end
   admission; the ARD #110 and ai-catalog asks are not widened now.
 
-Later rulings this profile must hold (ops `company-oss/inbox.md`):
+Later rulings this profile must hold:
 
 - **u590** (Steven 2026-11-06): scoped bundles ship four levels, anyone, counterparty, adjudicator
   and owner; "ask me" and "under contract" are request-time choices, not levels. The adjudicator
   gets the counterparty's records plus the referee material.
 - **u593** (Steven 2026-11-16): a countersigner may see a `declared_count` record's payload, by the
   holder's opt-in per countersign and per record kind, never by default.
-- **u640** (Steven 2026-11-26, evidencebook#998, ops commit `7cb1ace0`): the countersigner sees the
+- **u640** (Steven 2026-11-26, evidencebook#998): the countersigner sees the
   asking party's own payment legs (side, amount sent or received with the receive fee, routing fee,
   payment reference such as a Lightning hash, status, observed time, the terms leg paid), never a
   preimage, never the counterparty's legs. Recorded on evidencebook#998:
@@ -167,7 +164,7 @@ one-member change (both move).
 
 ## 3. Private classes, and who is entitled to each
 
-**The fixed list.** The seven classes of Reference v3 §3A.6 are `disclosure-baseline@1`'s
+**The fixed list.** The seven classes of the design are `disclosure-baseline@1`'s
 private list: `payload_content`, `amounts`, `counterparty_identities`, `free_text`, `reasoning`,
 `other_customers` and `exact_timestamps`. A pack member's `private` MUST contain all seven and MAY
 add more; a policy missing one is refused, as `Validate` refuses a changed never-list today. A
@@ -179,20 +176,19 @@ Muse's never-list becomes the person default's additions, so nothing it promises
 | `NeverList` item | pack class |
 |---|---|
 | `items` | `payload_content` |
-| `amounts_beyond_bands` | `amounts` (a band is not an amount; roadmap 4.9) |
+| `amounts_beyond_bands` | `amounts` (a band is not an amount) |
 | `counterparties_except_to_themselves` | `counterparty_identities` |
 | `messages` | `free_text` |
 | `rules` | `reasoning` |
 | `name`, `contact`, `asked_of_you_log`, `shop_purchases`, `pre_book_history` | added to the person default's `private` under these names |
 | `forum_exception_holders_own_copy_only` | not a class: the entitlement table's last row |
 
-**Entitled parties.** Reference v3 says a private class is "never disclosed to anyone but the
-party entitled". The profile fixes who that is. The table is part of the profile, not of any
+**Entitled parties.** A private class reaches only a party entitled to it. The profile fixes who that is. The table is part of the profile, not of any
 holder's document, and no tier, setting or request adds a row:
 
 | Class | Entitled party | Under |
 |---|---|---|
-| `amounts`, `exact_timestamps`, `payload_content`, `free_text` of one deal | the counterparty of that deal, for that deal only | Reference v3 §3A.6 (L-content); u590 counterparty level |
+| `amounts`, `exact_timestamps`, `payload_content`, `free_text` of one deal | the counterparty of that deal, for that deal only | The design's content level; u590 counterparty level |
 | `counterparty_identities`: the counterparty's own identity, never another counterparty's | that counterparty | `NeverList` `counterparties_except_to_themselves`; u590 (the counterparty copy as is) |
 | `amounts`, `exact_timestamps`, `payload_content` and `free_text` of that deal's records, `counterparty_identities` of that deal's two parties only, plus the referee material | the adjudicator that deal names | u590 adjudicator level |
 | `amounts` and `exact_timestamps` of the holder's own payment legs: side, amount sent or received with the receive fee, routing fee, payment reference, status, observed time, the terms leg paid; never a preimage, never the counterparty's legs | a countersigner the holder engages, after the countersign sign-up step has said so plainly before the holder agreed, and while the countersigner's directory row says the same | u640 (conditions: evidencebook#1001 acceptance 2) |
@@ -218,7 +214,7 @@ authentication (`interop_respond.go:179-181`, `:680-690`), never from what a req
 | `stranger` | `checkpoints`, `checkpoint_range`, `history_card/1`, `history_card/2` | all four (plugin `STRANGER_SAFE`, `commitment.rs:126-131`); the Goose example lists `history_card/2` only (`commitment.py:53`) |
 | `identified` | the stranger ceiling; `standard_history/5`, the one commerce card (u632 Q2); Mesh's Service History derivations and `exchange_corroboration/1` (half digests, never record bodies) | node: stranger's plus `exchange_corroboration/1` (plugin defaults: `share_standard_history` off, `share_exchange_corroboration` on, `share_policy.rs:44-52`, `:150-175`); person: stranger's plus `standard_history/5` |
 | `counterparty` | the identified ceiling; Mesh's Service History derivations and `exchange_corroboration/1` whatever the identified tier lists, as the plugin answers a counterparty today (`commitment.rs:83-93`), while every other derivation, `standard_history/1` included, follows the holder's list (with `standard_history: off` it is refused to everyone, `interop_respond.go:146-149`); `record`, `exchange`, `correlation` when every record the subject names names the requester (`mayHave`, `interop_respond.go:196-209`); `deal_half`; `adjudication` to its subjects | all of it |
-| `under_contract` | `range`, `full_history`, only when a signed contract's `evidence_obligations` names them | empty: `range` and `full_history` are refused under every setting today (evidencebook#114), and `evidence_obligations` is not specified yet (roadmap 3.5) |
+| `under_contract` | `range`, `full_history`, only when a signed contract's `evidence_obligations` names them | empty: `range` and `full_history` are refused under every setting today (evidencebook#114), and `evidence_obligations` is not specified yet |
 
 Retired and frozen forms are not in the ceilings. `standard_history/1` retires once no demo asks
 for it (u632 Q2): a responder that serves it today keeps answering it under its `standard_history`
@@ -239,7 +235,7 @@ does: a registered token, or the digest of the derivation's definition document 
 that way (`exchange_corroboration/1`, `service_history/1`; `commitment.rs:83-106`). A policy lists a
 subset of each ceiling; a token outside its tier's ceiling is refused. Each tier
 also answers everything a lower tier lists, so narrowing a lower tier never widens a higher one.
-Reference v3's stranger example names only `checkpoints` and `history_card/1`; the ceiling adds the
+The earlier stranger example named only `checkpoints` and `history_card/1`; the ceiling adds the
 bounded forms the shipped producers answer, `checkpoint_range` and `history_card/2` (ER -03).
 
 **A list that shrinks as the log grows.** The plugin stops answering the unranged `checkpoints`
@@ -270,16 +266,15 @@ and one past the size limit.
 - The defaults carry today's limits over (Sherlock2, §10 answer 4): the person's
   `unsigned_asks_per_week: 3` becomes `stranger: {asks: 3, per: "P7D", shared: true}`, with the
   exemption above; the node's `0` (no limit) becomes `asks: null`; `identified` and `counterparty`
-  are `asks: null`, since nothing limits them today. Reference v3's "strangers two a day,
-  identified ten" stay examples until the stage-1 health report.
+  are `asks: null`, since nothing limits them today. Lower example figures for strangers and identified
+  requesters stay examples until the stage-1 health report.
 
 ## 6. Judged rows
 
 `judged` lists rows by `{id, pack, version, digest}`, such as `purpose-fits-ask`. A judged row
 reads typed fields only, never free text from the requester, and its only effect is to refuse one
-request or to cap a tier for it; it never widens a tier and never produces NO alone (Reference v3
-§3A.9). v0 defines the member and these limits; running a row needs a pinned judge in a published
-pack, which waits on pack format v1 and its verbs (roadmap 3.1, 3.2; evidencebook-skills#56).
+request or to cap a tier for it; it never widens a tier and never produces NO alone. v0 defines the member and these limits; running a row needs a pinned judge in a published
+pack, which waits on pack format v1 and its verbs (evidencebook-skills#56).
 Until a responder can run a row, it fails closed: its `Validate` refuses a member whose `judged` is
 not empty, so no holder signs or adopts a policy whose restrictions nothing enforces. A reader
 still reads such a member and checks against it, with every answer a row could change
@@ -295,7 +290,7 @@ holds itself, and otherwise the answer stays `NOT_CHECKED`. Its inputs:
 |---|---|---|
 | the policy in force when it asked | what its sealed `evidence_request` retains: the commitment digest, the file digest and the `policy` body, verified at fetch time (plugin `peer_commitments.rs:8-15`, `:97-112`), and the log id of the checkpoint that commitment carries (a `policy_declined` needs it, below). The body is enough to read the policy; the signed file bytes need not be kept, and a later fetch that replaces the cached frame changes nothing | `NOT_CHECKED` |
 | that the request was authenticated | the asker's own signature on the request it sealed (ER -03 signed requests) | the stranger tier only |
-| that it is the counterparty of every record the subject names, and that those records exist | a record signed by the responder that names the asker as its counterparty, for each record the subject names: the responder's half the asker holds (`counterparty_half`, roadmap 3.7). The responder's gate reads its own records (`mayHave`, `interop_respond.go:196-209`), so a record the asker sealed alone proves neither | `identified` for that subject, and `NOT_CHECKED` for `no_such_subject` |
+| that it is the counterparty of every record the subject names, and that those records exist | a record signed by the responder that names the asker as its counterparty, for each record the subject names: the responder's half the asker holds (`counterparty_half`). The responder's gate reads its own records (`mayHave`, `interop_respond.go:196-209`), so a record the asker sealed alone proves neither | `identified` for that subject, and `NOT_CHECKED` for `no_such_subject` |
 | a declared purpose, where the tier's entry requires one (no entry does in v0, §4) | the purpose member of its own request | `MATCH` for a refusal of that derivation |
 | that a contract names the subject | the signed contract's `evidence_obligations` (not specified yet) | `NOT_CHECKED` for `under_contract` |
 | that no judged row applies | the policy's `judged` is empty, or the rows cannot cap this request | `NOT_CHECKED` |
@@ -339,7 +334,7 @@ rules and reads `NOT_CHECKED` above the stranger tier.
 
 **The finding.** A `MISMATCH` is the finding `policy_mismatch`, naming the policy file digest, the
 request digest and the refusal's digest. The asker's admission pack maps it to NO or a lower tier,
-as Reference v3 §3A.6 says; this profile only defines when it is raised.
+as the design says; this profile only defines when it is raised.
 
 **Who owns what.** The decision, a pure function of the inputs above, is implemented in
 capsule-evidence's stores (Go `go/store`; Rust `rust/capsule-emit-store`, ported by PR 3) and
@@ -356,7 +351,7 @@ No new field. The commitment already carries `lcap.policy_digest`, `lcap.policy_
 (`interop_manifest.go:32-37`, IP §11.4.3) and a commitment must not sit in it (ECC §1), so "the
 manifest" in item 20 is read as the commitment, which is the holder's own published document and no
 discovery object. Nothing goes to ARD #110 or ai-catalog (item 20). Sherlock2 confirmed this
-reading (§10 answer 3). Roadmap 4.8's other two members, `human_gated` and `answers_within` (D-35,
+reading (§10 answer 3). The commitment's other two members, `human_gated` and `answers_within` (D-35,
 still Proposed), are not added by this profile; "no new field" does not close 4.8.
 
 ## 9. Migration from `SharePolicy` and today's members
