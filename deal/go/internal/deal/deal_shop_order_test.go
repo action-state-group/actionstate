@@ -536,8 +536,10 @@ func TestShopAnswerWordsReserved(t *testing.T) {
 	require.Regexp(t, shopAbout, a.about())
 	about, err := json.Marshal(map[string]string{"about": a.about()})
 	require.NoError(t, err)
-	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, string(about)),
-		"--object", writeJSON(t, `{"order_id":739142}`), "--object-type", shopTypeOrder, "--octets", wrappedAsTransmitted), "how deal shop names an answer")
+	for kind, why := range map[string]string{"my-copy": "how deal shop names an answer", shopTypeOrder: "for the answers deal shop keeps itself"} {
+		assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, string(about)),
+			"--object", writeJSON(t, `{"order_id":739142}`), "--object-type", kind, "--octets", wrappedAsTransmitted), why)
+	}
 }
 
 // Of a held web page the share gate reads what a person sees or a form or a

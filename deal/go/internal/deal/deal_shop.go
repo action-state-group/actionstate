@@ -203,10 +203,11 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 			continue
 		}
 		// A page the deal holds under this number, and not as the folder has it,
-		// is no new answer.
-		if a.Type == shopTypePage && slices.ContainsFunc(events, func(se sealedEvent) bool {
+		// is no new answer, whatever the folder now calls it.
+		if slices.ContainsFunc(events, func(se sealedEvent) bool {
 			e := se.Event.Evidence
-			return e != nil && e.Wrapped != nil && (strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N)) || strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)))
+			return e != nil && e.Wrapped != nil && (strings.HasPrefix(e.Detail, shopReadHow) && strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)) ||
+				(a.Type == shopTypePage || e.Wrapped.Type == shopTypePage) && strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N)))
 		}) {
 			damaged = append(damaged, a.N)
 			continue

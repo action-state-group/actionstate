@@ -1785,6 +1785,9 @@ func dealNoteCommand() *cobra.Command {
 			if ev.Evidence != nil && ev.Evidence.Wrapped != nil {
 				return cli.InputError("evidence --input cannot set a held object: use deal note --object or --object-digest")
 			}
+			if wrapped != nil && slices.Contains(shopTypes, wrapped.Type) {
+				return cli.InputError("--object-type " + wrapped.Type + " is for the answers deal shop keeps itself: name this object's type in your own words")
+			}
 			if wrapped != nil {
 				// A held object's source is the fixed token, so its record
 				// shares as one (dealShareKeys).

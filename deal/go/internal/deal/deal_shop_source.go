@@ -43,6 +43,10 @@ const (
 	shopNotInWords   = "address not in the person's words"
 )
 
+// shopTypes are the types of the answers deal shop keeps. deal note takes none
+// of them, so an object of one is an answer and no paper someone sent.
+var shopTypes = []string{shopTypePage, shopTypeCart, shopTypeOrder, shopTypePageTool}
+
 const shopReadHow = "read without the cart's cookies, "
 
 // source is how a page was read and where its address was found, the detail of
@@ -406,7 +410,7 @@ func paperHolds(e dealEvent, address string) bool {
 	}
 	f := e.Evidence
 	return f != nil && (f.Email != nil && slices.ContainsFunc(mailTexts(f.Email.Raw), in) ||
-		f.Wrapped != nil && !(shopAbout.MatchString(f.About) && strings.HasPrefix(f.Wrapped.Type, "shop.")) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
+		f.Wrapped != nil && !(shopAbout.MatchString(f.About) && slices.Contains(shopTypes, f.Wrapped.Type)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
 }
 
 // looseAddress is one form for the ways to write an address that ask a shop
