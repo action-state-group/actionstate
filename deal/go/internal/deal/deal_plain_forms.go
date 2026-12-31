@@ -248,10 +248,14 @@ func plainCheck(result []byte, run string) string {
 		return ""
 	}
 	said = append(said, f.text("rules_notice"), f.text("rules_notice_unavailable"), f.text("note"))
-	for _, difference := range texts(f["differences"], "text", card) {
-		// A rule's difference repeats its finding with raw numbers.
-		if !repeatsFinding(f, difference) {
-			said = append(said, difference)
+	var differences []plainFields
+	_ = json.Unmarshal(f["differences"], &differences)
+	for _, d := range differences {
+		text := d.text("text")
+		// This computer's rule difference repeats its finding with raw
+		// numbers; a remote checker's is said as it came.
+		if text != "" && !strings.Contains(card, text) && (d.text("question") == "remote" || !repeatsFinding(f, text)) {
+			said = append(said, text)
 		}
 	}
 	if verdict != "pass" {
