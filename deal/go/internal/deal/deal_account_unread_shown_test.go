@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,7 +27,9 @@ func TestAnUnreadAccountIsNeverGivenAnEnding(t *testing.T) {
 	assert.Contains(t, texts, askedAccountUnreadText)
 	same := terms(unread)
 	texts = nil
-	for _, d := range evaluateDeal(dealState{intent: dealIntent{Asked: same}}, dealSnapshot{Action: "commit", Terms: &proposed}).Differences {
+	twice := evaluateDeal(dealState{intent: dealIntent{Asked: same}}, dealSnapshot{Action: "commit", Terms: &proposed})
+	assert.NotContains(t, fmt.Sprintf("%+v", twice.Asked), "conditions."+bankAccountCondition)
+	for _, d := range twice.Differences {
 		texts = append(texts, d.Text)
 	}
 	assert.Contains(t, texts, askedAccountUnreadText, "the same text twice is not compared either")
