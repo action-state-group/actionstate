@@ -232,6 +232,79 @@ type PaymentSent struct {
 	Test bool
 }
 
+// payGate is what a payment asks of the deal before it goes, on every
+// payment: the other side's agreement names the holder, and the first-act
+// gate lets the candidate payer leg through. SendPayment and PayRefusal both
+// ask it, so a pay check and a send cannot differ.
+func (s *Store) payGate(ctx context.Context, d *Deal, book []xdealv1.Record, cand xdealv1.Record) (xdealv1.ActGate, error) {
+	// Every payment, not only the first: the person learns that the other
+	// side's agreement does not name them before more money goes.
+	refused, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, d.DealID, d.CounterpartyKey, s.keyID())
+	if err != nil {
+		return xdealv1.ActGate{}, err
+	}
+	if refused != "" {
+		return xdealv1.ActGate{}, inputError(xdealv1.RefusedSentence(d.Role, refused) + " I haven't paid.")
+	}
+	gate, err := s.gate(ctx, d, book, cand)
+	if err != nil {
+		return xdealv1.ActGate{}, err
+	}
+	if gate.Gated && !gate.Allowed {
+		why := gate.Refusal(d.DealID)
+		if gate.Reason != xdealv1.GateNoProof {
+			why += " I haven't paid."
+		}
+		return xdealv1.ActGate{}, inputError(why)
+	}
+	return gate, nil
+}
+
+// PayRefusal asks what SendPayment would of the two agreements, before a
+// pay check answers, so a check never says to go ahead on a payment the send
+// would refuse. An error refuses the check itself: the other side's
+// agreement does not count. notYet is why the payment cannot go yet: the
+// check runs, and does not say to proceed.
+func (s *Store) PayRefusal(ctx context.Context, dealID string) (notYet string, err error) {
+	d, err := s.Deal(ctx, dealID)
+	if err != nil || d == nil {
+		return "", err
+	}
+	// Said before anything else is asked: it holds with and without an
+	// agreement of ours.
+	refused, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, dealID, d.CounterpartyKey, s.keyID())
+	if err != nil {
+		return "", err
+	}
+	if refused != "" {
+		return "", inputError(xdealv1.RefusedSentence(d.Role, refused) + " I haven't paid.")
+	}
+	if d.OwnAgreementID == "" {
+		return "deal " + dealID + " has no agreement of yours yet: Store.Agree opens your deal book", nil
+	}
+	_, book, err := s.agreedDeal(ctx, dealID)
+	if err != nil || len(book) == 0 {
+		return "Your signed agreement on deal " + dealID + " can't be read here, so it can't be checked against the other side's. I haven't paid.", nil
+	}
+	cand := xdealv1.Record{Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, DealID: dealID,
+		RecordType: xdealv1.TypeSettle, At: s.nowText(), Seq: int64(len(book)) + 1}, Body: &xdealv1.SettleBody{Leg: xdealv1.LegPayer}}
+	gate, err := s.gate(ctx, d, book, cand)
+	if err != nil {
+		return "", err
+	}
+	if !gate.Gated || gate.Allowed {
+		return "", nil
+	}
+	if gate.Reason == xdealv1.GateNoProof {
+		them := "shop"
+		if d.Role != xdealv1.RoleBuyer {
+			them = "buyer"
+		}
+		return "The " + them + "'s signed agreement hasn't arrived yet. I haven't paid.", nil
+	}
+	return "", inputError(gate.Refusal(dealID) + " I haven't paid.")
+}
+
 // SendIn is a payment's send: the check it rests on (a pay check, or a
 // cancel check for a refund, with Reverses the leg of the holder's own book
 // it refunds), the payment row (Row, or the offer's only one), the
@@ -311,6 +384,11 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			return PaymentSent{}, coded(CodeCheckUsed, "", "check "+in.Check+" already has a payer leg: a check authorizes one payment", in.Check, "")
 		}
 	}
+	if again, err := s.CheckAgain(ctx, dealID, in.Check); err != nil {
+		return PaymentSent{}, err
+	} else if again != "" {
+		return PaymentSent{}, inputError(again)
+	}
 	rawRef := in.PaymentRef
 	if in.RefFor != nil {
 		if rawRef, err = in.RefFor(p.cb); err != nil {
@@ -332,25 +410,9 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 	// The candidate leg, checked as Settle will seal it.
 	cand := xdealv1.Record{Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, DealID: dealID,
 		RecordType: xdealv1.TypeSettle, At: s.nowText(), Seq: int64(len(p.a.book)) + 1, Marks: p.marks}, Body: &p.body}
-	// Every payment, not only the first: the person learns that the other
-	// side's agreement does not name them before more money goes.
-	refused, err := xdealv1.CounterpartyRefusal(ctx, s.cfg.Shelf, dealID, p.a.d.CounterpartyKey, s.keyID())
+	gate, err := s.payGate(ctx, p.a.d, p.a.book, cand)
 	if err != nil {
 		return PaymentSent{}, err
-	}
-	if refused != "" {
-		return PaymentSent{}, inputError(xdealv1.RefusedSentence(p.a.d.Role, refused) + " I haven't paid.")
-	}
-	gate, err := s.gate(ctx, p.a.d, p.a.book, cand)
-	if err != nil {
-		return PaymentSent{}, err
-	}
-	if gate.Gated && !gate.Allowed {
-		why := gate.Refusal(dealID)
-		if gate.Reason != xdealv1.GateNoProof {
-			why += " I haven't paid."
-		}
-		return PaymentSent{}, inputError(why)
 	}
 	auth, err := s.Authorize(ctx, dealID, acts(p.a.book), cand, member)
 	if err != nil {
@@ -738,3 +800,48 @@ func (s *Store) CloseSend(ctx context.Context, dealID, check, leg, status string
 	}
 	return tx.Commit()
 }
+
+// noteCheckOffers keeps, for each check among prepared, the offer the deal
+// names now. It is written before the check is stored, so no check is held
+// without it.
+func (s *Store) noteCheckOffers(ctx context.Context, dealID string, prepared []preparedStep) error {
+	for _, p := range prepared {
+		if p.record == nil || p.record.Block.RecordType != xdealv1.TypeCheck {
+			continue
+		}
+		d, err := s.Deal(ctx, dealID)
+		if err != nil || d == nil || d.OfferDigest == "" {
+			return err
+		}
+		if _, err := s.cfg.DB.ExecContext(ctx, `INSERT INTO deal_v1_check_offers (check_digest, offer_digest) VALUES (?, ?) ON CONFLICT(check_digest) DO NOTHING`, p.step.Digest, d.OfferDigest); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CheckAgain is what a payment on check answers when the check cannot pay:
+// what its card showed, and a yes to it, stand for the offer the deal named
+// when it was made. A check with no offer kept, or one whose offer cannot be
+// read, pays nothing either. "" is a check of the offer the deal names now.
+func (s *Store) CheckAgain(ctx context.Context, dealID, check string) (string, error) {
+	var offer string
+	err := s.cfg.DB.QueryRowContext(ctx, `SELECT offer_digest FROM deal_v1_check_offers WHERE check_digest=?`, check).Scan(&offer)
+	if err != nil {
+		return CheckUntiedSentence, nil
+	}
+	d, err := s.Deal(ctx, dealID)
+	if err != nil || d == nil {
+		return "", err
+	}
+	if offer != d.OfferDigest {
+		return OtherOfferCheckSentence, nil
+	}
+	return "", nil
+}
+
+// The sentences of CheckAgain.
+const (
+	OtherOfferCheckSentence = "The offer agreed is not the one this check was made for. Check the payment again. I haven't paid."
+	CheckUntiedSentence     = "I can't tell which offer this check was made for. Check the payment again. I haven't paid."
+)

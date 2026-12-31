@@ -77,7 +77,7 @@ func newFourBooks(t *testing.T) *fourBooks {
 	adjudicator := newAdjudicator(t, "adjudicator")
 	adj := fxAdjudicator
 	adj.KeyID = adjudicator.key()
-	h := newHandshake(t, func(a *AgreeBody) {
+	h := newHandshakeNaming(t, func(a *AgreeBody) {
 		a.Adjudicator, a.Witnesses = Some(adj), []Witness{gatherWitness}
 	})
 	f := &fourBooks{h: h, adjudicator: adjudicator, buyerLog: caseBuyerLog, s2: "", at: map[string]time.Time{}}
@@ -991,7 +991,7 @@ func TestGatherCaseFromAHolderNamingOnlyTheSecondAgreement(t *testing.T) {
 	adjudicator := newAdjudicator(t, "adjudicator")
 	adj := fxAdjudicator
 	adj.KeyID = adjudicator.key()
-	h := newHandshake(t, func(a *AgreeBody) {
+	h := newHandshakeNaming(t, func(a *AgreeBody) {
 		a.Adjudicator, a.Witnesses = Some(adj), []Witness{gatherWitness}
 	})
 	od, err := Digest(h.offer)

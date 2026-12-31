@@ -115,3 +115,41 @@ func TestTheFirstDeliveryNeedsABuyerAgreementThatNamesTheSeller(t *testing.T) {
 		})
 	}
 }
+
+// A buyer holding only their offer pays nothing on a seller's agreement that
+// names another buyer: the gate and `settle` refuse without an agreement of
+// the buyer's own.
+func TestNoPaymentOnAnOfferAndAnAgreementThatNamesAnotherBuyer(t *testing.T) {
+	dealFixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	buyer := v1Side{party: thisDealParty(t)}
+	sellerDir := dealFixture(t)
+	dealRun(t, "set-version", "x-deal-v1", "--migrate")
+	seller := v1Side{party: thisDealParty(t)}
+	tmp := t.TempDir()
+	offerFile, theirs := filepath.Join(tmp, "offer.json"), filepath.Join(tmp, "seller.json")
+
+	buyer.act(t)
+	res := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", offerFile)
+	dealID, offer := res["deal_id"].(string), res["offer"].(string)
+	seller.act(t)
+	dealRun(t, "receive", offerFile)
+	db, err := sql.Open("sqlite", filepath.Join(sellerDir, "deal.db"))
+	require.NoError(t, err)
+	_, err = db.Exec(`UPDATE deal_v1 SET counterparty_key=? WHERE deal_id=?`, strings.Repeat("5a", 32), dealID)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	seller.act(t)
+	dealRun(t, "agree", offer, "--admit", sealAdmit(t, "GO"), "--out", theirs)
+
+	buyer.act(t)
+	dealRun(t, "receive", theirs)
+	ctx := context.WithValue(t.Context(), v1ReceiveKey{}, true)
+	s, err := openDealSession(ctx, dealProfile(t))
+	require.NoError(t, err)
+	_, err = s.gateFirstAct(ctx, dealID, performAct(dealID), "")
+	require.NoError(t, s.close())
+	require.ErrorContains(t, err, "has no agreement of yours yet")
+	msg := v1Err(t, "settle", "--deal", dealID, "--check", strings.Repeat("ab", 32), "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.Contains(t, msg, "has no agreement of yours yet")
+}

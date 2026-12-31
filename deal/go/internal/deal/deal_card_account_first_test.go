@@ -93,14 +93,13 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		assert.Contains(t, card(t, again).Question, "Both end in 6819, but they are not the same account.")
 	})
 
+	// On an agreed order the amount is what is compared with the total, so
+	// a payment that states none is not checked on its price.
 	t.Run("a payment that states no amount", func(t *testing.T) {
 		dealID := deal(t, agreed)
 		raw, err := os.ReadFile(pay(t, "bank_transfer", `"GB29NWBK60161331927122"`))
 		require.NoError(t, err)
-		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.NewReplacer(`"amount_minor":4500,`, "", `"authorized_max_minor":4500`, `"authorized_max_minor":6000`, `"price_minor":4500`, `"price_minor":2250,"quantity":2`).Replace(string(raw))))
-		assert.Contains(t, card(t, check).Question, "Pay $45 to the account ending 7122?")
-		assert.Equal(t, "Pay $45 to ending 7122", card(t, check).Options[1].Label)
-		assert.Contains(t, card(t, check).Facts, "2 × $22.50 = $45")
+		assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(string(raw), `"amount_minor":4500,`, "", 1))), "amount_minor")
 	})
 
 	t.Run("a yes to another account, then a payment naming none", func(t *testing.T) {
@@ -242,7 +241,7 @@ func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
 		sends       bool
 	}{
 		{"nothing later", "", true},
-		{"the agreed account later", agreed, true},
+		{"the agreed account later", agreed, false},
 		{"another account later", "GB29NWBK60161331927122", false},
 		{"another account with the same ending later", "GB29NWBK99999999996819", false},
 	} {
@@ -261,7 +260,7 @@ func TestAYesWithNoAccountNamedCoversTheAgreedOneOnly(t *testing.T) {
 			}
 			send := []string{"settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--paid-account", agreed, "--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"}
 			if !c.sends {
-				assert.Contains(t, v1Err(t, send...), "named no bank account, and a later record of this deal states one")
+				assert.Contains(t, v1Err(t, send...), "a newer check of this payment replaced this one")
 				return
 			}
 			dealRun(t, send...)

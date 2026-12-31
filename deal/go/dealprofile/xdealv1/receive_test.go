@@ -326,9 +326,29 @@ type handshake struct {
 
 func newHandshake(t *testing.T, edit func(*AgreeBody)) *handshake {
 	t.Helper()
+	return newHandshakeOffering(t, nil, edit)
+}
+
+// newHandshakeNaming is newHandshake whose offer names the adjudicator and the
+// witnesses edit gives the seller's agreement.
+func newHandshakeNaming(t *testing.T, edit func(*AgreeBody)) *handshake {
+	t.Helper()
+	return newHandshakeOffering(t, func(o *ProposeBody) {
+		a := &AgreeBody{Adjudicator: o.Adjudicator, Witnesses: o.Witnesses}
+		edit(a)
+		o.Adjudicator, o.Witnesses = a.Adjudicator, a.Witnesses
+	}, edit)
+}
+
+// newHandshakeOffering is newHandshake whose buyer's offer offered edits.
+func newHandshakeOffering(t *testing.T, offered func(*ProposeBody), edit func(*AgreeBody)) *handshake {
+	t.Helper()
 	h := &handshake{buyer: newParty(t, "buyer"), seller: newParty(t, "seller"), sellerLog: "deal/" + hex.EncodeToString(seed("seller log")[:16])}
 	ob := fxOffer()
 	ob.To = Some(h.seller.key())
+	if offered != nil {
+		offered(ob)
+	}
 	h.offer = Record{Block: journalBlock(TypePropose, "2026-11-01T09:30:00Z", true), Body: ob}
 	h.offerPair = h.buyer.sendOffer(h.offer)
 	res := h.seller.receive(h.offerPair, nil)
@@ -432,6 +452,106 @@ func testHandshakeFromOffer(t *testing.T) {
 	ok, err = h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: h.agreementID})
 	require.NoError(t, err)
 	assert.True(t, ok, "after a restart")
+}
+
+// While the buyer holds only its offer, theirs still has to name the key that
+// sealed that offer: one naming another key, or none, leaves the gate shut,
+// and a later one naming us does not replace the first received.
+func testOfferOnlyNamesUs(t *testing.T) {
+	for _, edit := range []func(*AgreeBody){
+		func(a *AgreeBody) { a.CounterpartyKey = Some(hex.EncodeToString(seed("another buyer"))) },
+		func(a *AgreeBody) {
+			no := false
+			a.CounterpartyLayer, a.CounterpartyKey = &no, NullOf[string]()
+		},
+	} {
+		h := newHandshake(t, edit)
+		h.buyer.receive(h.agreementPair, &h.proof)
+		ok, err := h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: h.agreementID})
+		require.NoError(t, err)
+		assert.False(t, ok)
+
+		later := h.agreement
+		body := *h.agreement.Body.(*AgreeBody)
+		yes := true
+		body.CounterpartyLayer, body.CounterpartyKey = &yes, Some(h.buyer.key())
+		body.CheckpointKey, body.ShelfLogID = h.seller.checkpointKey(), testCadenceLog
+		later.Body = &body
+		id, pair := h.seller.seal("deal/"+hex.EncodeToString(seed("seller second log")[:16]), later)
+		proof := h.seller.stamp(id)
+		h.buyer.receive(pair, &proof)
+		ok, err = h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: id})
+		require.NoError(t, err)
+		assert.False(t, ok, "a later agreement does not replace the first")
+	}
+}
+
+// Only the first agreement received from the seller counts: a second one of
+// another log, naming us with a proof of its own and other rows, opens no
+// gate, whether or not we have sealed our own agreement.
+func testSecondAgreementDoesNotCount(t *testing.T) {
+	differences := map[string]func(*AgreeBody){
+		"other rows": func(a *AgreeBody) { a.RowsDigest = hex.EncodeToString(seed("other rows")[:32]) },
+		"another adjudicator": func(a *AgreeBody) {
+			adj := fxAdjudicator
+			adj.KeyID = hex.EncodeToString(seed("another adjudicator")[:32])
+			a.Adjudicator, a.Forums = Some(adj), []string{fxForum}
+		},
+	}
+	for _, c := range []struct {
+		own        bool
+		difference string
+	}{{false, "other rows"}, {true, "other rows"}, {false, "another adjudicator"}, {true, "another adjudicator"}} {
+		own := c.own
+		h := newHandshake(t, nil)
+		h.buyer.receive(h.agreementPair, nil)
+		if own {
+			gateBook(t, h, true)
+		}
+		second := h.agreement
+		body := *h.agreement.Body.(*AgreeBody)
+		differences[c.difference](&body)
+		second.Body = &body
+		id, pair := h.seller.seal("deal/"+hex.EncodeToString(seed("seller second log")[:16]), second)
+		proof := h.seller.stamp(id)
+		// Received later, on a clock a replay advances too.
+		_, err := h.buyer.recStampTick()
+		require.NoError(t, err)
+		h.buyer.receive(pair, &proof)
+		ok, err := h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: id})
+		require.NoError(t, err)
+		assert.False(t, ok, "own agreement %v: the second agreement", own)
+
+		first := h.seller.stamp(h.agreementID)
+		h.buyer.receive(h.agreementPair, &first)
+		ok, err = h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: h.agreementID})
+		require.NoError(t, err)
+		assert.True(t, ok, "own agreement %v: the first, once its proof is held", own)
+	}
+}
+
+// A journal offer the profile's check refuses names no key: the gate says no,
+// with no error.
+func TestCanActRefusesOnAnOfferItsCheckRefuses(t *testing.T) {
+	h := newHandshake(t, nil)
+	bad := h.offer
+	bad.Block.Seq = 1
+	require.Error(t, Check(bad))
+	_, _, err := h.buyer.shelf.SealSent(context.Background(), entryOf(t, bad), bad.Block.DealID+SentSuffix)
+	require.NoError(t, err)
+	digest, err := Digest(bad)
+	require.NoError(t, err)
+
+	theirs := h.agreement
+	body := *h.agreement.Body.(*AgreeBody)
+	body.Offer = Ref{Type: RecordRef, DigestAlg: DigestAlg, Digest: digest}
+	theirs.Body = &body
+	id, pair := h.seller.seal("deal/"+hex.EncodeToString(seed("seller bad offer log")[:16]), theirs)
+	proof := h.seller.stamp(id)
+	h.buyer.receive(pair, &proof)
+	ok, err := h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: id})
+	require.NoError(t, err)
+	assert.False(t, ok)
 }
 
 // Without a proof the agreement is held but the act is refused.

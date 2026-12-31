@@ -391,6 +391,10 @@ A retail checkout is almost always the second shape.
    `card` field unchanged. Go on only if that returns `"proceed":
    true`. When the user picks "Call the number I found" on the card, follow
    [Evidence that arrives later](evidence.md) for that choice.
+
+   If the answer has `"proceed": false` and a `next`, do what `next` says. Once
+   the deal is agreed, the same check, and the yes to it, can be used for `deal
+   settle --sent`; don't ask the person again unless it tells you to check again.
 9. **The payment, in two calls.** Before handing it to the rail:
 
    ```sh

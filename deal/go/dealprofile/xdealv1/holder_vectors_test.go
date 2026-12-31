@@ -251,7 +251,13 @@ func TestHolderTranscripts(t *testing.T) {
 		name string
 		run  func(*testing.T)
 	}{
-		{"handshake-from-offer", testHandshakeFromOffer}, {"no-proof-no-act", testNoProofNoAct},
+		{"handshake-from-offer", testHandshakeFromOffer}, {"offer-only-names-us", testOfferOnlyNamesUs},
+		{"second-agreement-does-not-count", testSecondAgreementDoesNotCount},
+		{"agreement-differs-from-offer", testAgreementThatDiffersFromTheOffer}, {"buyers-agreement-differs", testBuyersAgreementThatDiffersHoldsTheDelivery},
+		{"paid-on-a-differing-agreement", testADealAlreadyPaidOnADifferingAgreement},
+		{"named-agreement-must-match-the-offer", testTheNamedAgreementMustMatchTheOffer},
+		{"withheld-offer-opens-no-gate", testWithheldOfferOpensNoGate},
+		{"no-proof-no-act", testNoProofNoAct},
 		{"proof-under-another-shelf-log", testProofUnderAnotherShelfLog},
 		{"proof-by-another-checkpoint-key", testProofByAnotherCheckpointKey},
 		{"genesis-fork-after-proof", testGenesisForkAfterProof}, {"proof-sender-both-sides", testProofSenderBothSides},

@@ -599,6 +599,9 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			return err
 		}
 		if cb.Action == "pay" {
+			if err := refuseOldCheck(events, in.check, cli.Clock().UTC()); err != nil {
+				return err
+			}
 			if err := s.recheckAtSend(ctx, in.dealID, events, in.check, in.history); err != nil {
 				return err
 			}

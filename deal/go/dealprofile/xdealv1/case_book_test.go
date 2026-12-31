@@ -47,7 +47,7 @@ func TestRulingOnAnotherLogIsRefused(t *testing.T) {
 func caseBookHolder(t *testing.T) (*handshake, *party, Record, string) {
 	t.Helper()
 	adjudicator := newAdjudicator(t, "adjudicator")
-	h := newHandshake(t, func(a *AgreeBody) {
+	h := newHandshakeNaming(t, func(a *AgreeBody) {
 		adj := fxAdjudicator
 		adj.KeyID = adjudicator.key()
 		a.Adjudicator = Some(adj)

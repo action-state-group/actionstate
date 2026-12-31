@@ -1,0 +1,2 @@
+- Payment check: compares the amount to be paid with the agreed total.
+- A payment checked before the upgrade has to be checked once more before it is paid.

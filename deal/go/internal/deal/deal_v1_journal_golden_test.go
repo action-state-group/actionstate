@@ -81,7 +81,9 @@ func TestDealJournalGolden(t *testing.T) {
 
 	// A second payment that fails.
 	second := strings.Repeat("cd", 32)
-	res = g.run(buyer, "second pay check", []string{"check", "--deal", dealID, "--input", pay(second)})
+	// A part payment, so the deal stays within what was agreed.
+	part := writeJSON(t, strings.ReplaceAll(fmt.Sprintf(payInput, `,"payment_ref":"`+second+`"`), `_minor":4500,"`, `_minor":1500,"`))
+	res = g.run(buyer, "second pay check", []string{"check", "--deal", dealID, "--input", part})
 	require.NotNil(t, res, "%+v", g.steps)
 	check2, _ := res["check_id"].(string)
 	failed := g.file("failed.json")

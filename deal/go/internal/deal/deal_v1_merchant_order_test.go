@@ -313,12 +313,21 @@ func TestARecheckHoldsForAPaymentRecordedAfterPaying(t *testing.T) {
 		require.Equal(t, "pass", out["verdict"], "each fits the cap alone: %v", out)
 		return out["check_id"].(string)
 	}
-	a, b := check(), check()
 	sent := []string{"--payment-ref-type", merchantOrderType, "--payment-ref-origin", shop}
-	dealRun(t, append([]string{"settle", "--deal", h.dealID, "--check", a, "--sent"}, sent...)...)
-	assert.Contains(t, v1Err(t, append([]string{"settle", "--deal", h.dealID, "--check", b, "--sent"}, sent...)...), "no longer passes")
-	dealRun(t, "settle", "--deal", h.dealID, "--check", a, "--status", "failed", "--out", filepath.Join(t.TempDir(), "a.json"))
-	assert.Contains(t, v1Err(t, append([]string{"settle", "--deal", h.dealID, "--check", b, "--sent"}, sent...)...), "was recorded as failed")
+	send := func(id string) []string {
+		return append([]string{"settle", "--deal", h.dealID, "--check", id, "--sent"}, sent...)
+	}
+	a := check()
+	pinStub(t, "2000", "2000")
+	assert.Contains(t, v1Err(t, send(a)...), "no longer passes")
+	pinStub(t, "10000", "5000")
+	// Neither names a reference, so the newer check is of the same payment.
+	b := check()
+	assert.Contains(t, v1Err(t, send(a)...), "a newer check of this payment")
+	dealRun(t, send(b)...)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", b, "--status", "failed", "--out", filepath.Join(t.TempDir(), "b.json"))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":3000,"authorized_max_minor":3000,"terms":{"item":"lamp","price_minor":3000,"currency":"USD"},"payment_ref_after_payment":true}`))
+	assert.NotEqual(t, "pass", out["verdict"], "the failed payment still counts: %v", out)
 }
 
 // A card checkout's shared copy is written: the merchant order reference's

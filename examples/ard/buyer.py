@@ -645,7 +645,7 @@ def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, ra
     checked, #904). Otherwise the payment dialog, Pay or Cancel.
     A check that paused shows capsulectl's card in full below (:func:`screens.with_card`), since the person's answer is
     sealed with it (Sherlock2's ruling on evidencebook#890, Option A)."""
-    card = "" if check.get("proceed") else check.get("card", "")
+    card = "" if check.get("verdict") == "pass" else check.get("card", "")
     if held is not None:
         title, text = screens.hold_question(SELLERS[deal.seller]["item"], deal.price_msat, held.limits, held.reasons,
                                             held.over_limit, label(deal.seller), rail_words or None, held.compared)
@@ -826,12 +826,12 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         labels = {"hold": q.no, "proceed": q.yes} if q.shown else None
         words = said(f"{q.title}\n{q.text}")
         if answer is not True and answer != "yes":
-            if answer == "no" and not check.get("proceed"):
+            if answer == "no" and check.get("verdict") != "pass":
                 maya.approve(deal.deal_id, check, "hold", f"{words}\nAnswer: {q.no}", shown=labels)
             cancel_draft(maya, deal)
             report_rules(maya, deal, check)
             return None
-        if not check.get("proceed"):
+        if check.get("verdict") != "pass":  # her yes to a card that asked; "proceed" waits on the agreements
             maya.approve(deal.deal_id, check, "proceed", f"{words}\nAnswer: {q.yes}", shown=labels)
         if limit.per_order is not None and chosen.price_msat > limit.per_order:
             confirm_order_price(maya, deal.deal_id, chosen.price_msat, request, f"{words}\nAnswer: {q.yes}")

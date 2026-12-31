@@ -461,7 +461,11 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 		}
 		if why != "" {
 			// Uncoded, so a caller shows these words as they are.
-			return Agreement{}, inputError(xdealv1.RefusedSentence(role, why))
+			sentence := xdealv1.RefusedSentence(role, why)
+			if why == xdealv1.RefusedDiffersFromOffer && role == xdealv1.RoleBuyer {
+				sentence += " I haven't paid."
+			}
+			return Agreement{}, inputError(sentence)
 		}
 		heldAcceptor = d.CounterpartyAgreement
 	}

@@ -1188,7 +1188,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   - An agreement of the other side that does not name the holder (`counterparty_layer` true and
     `counterparty_key` the key that signed the holder's own agreement) is not the other side's
     agreement of this deal: nothing of its book starts the deal, is counted or reads as stamped.
-    `rests_on.counterparty_refused` then says why, `names_another`, `names_no_one` or `not_traced`, and is absent
+    `rests_on.counterparty_refused` then says why, `names_another`, `names_no_one`, `differs_from_offer` or `not_traced`, and is absent
     otherwise. When more than one agreement of the other side is held, the first received
     and the one the holder's own records name (`rests_on.counterparty.conflict`) must both name
     the holder: if either does not, none counts and the member is present; otherwise the member
@@ -1199,6 +1199,14 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     record held. Another reason above that is known is said before it. A report that
     refuses has no `rests_on.counterparty`, so no `conflict`. A verifier older than this member
     refuses a report that carries it. The holder cannot agree on such an agreement either.
+  - An agreement of the other side whose `rows_digest`, `witnesses`, `adjudicator` or `forums` are
+    not those of the offer it cites is not the other side's agreement of this deal either: nothing of
+    its book starts the deal, is counted or reads as stamped, and the holder cannot agree on it.
+    `rests_on.counterparty_refused` then says `differs_from_offer`. When more than one agreement of
+    the other side is held, the two that must name the holder must also match the offer; if either
+    does not, none counts. An agreement that also does not name the holder gives the naming reason
+    instead, and `differs_from_offer` is said before `not_traced`. The v0.52.2 `VerifyReport`
+    accepts a report that carries `differs_from_offer` and reads the word unchanged.
   - `rests_on.counterparty_proof` reads the counterparty's layer and the held proof together:
     `held`; `not_yet`, a layered counterparty whose proof has not arrived; or `no_layer`, a
     counterparty that sends no stamp proof, which a page words as

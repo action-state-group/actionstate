@@ -12,12 +12,13 @@ use std::sync::Mutex;
 
 use serde_json::Value;
 
-use super::book::{book_pair, verify_book};
+use super::book::{book_pair, verify_book, STAGE_BOOK};
 use super::case_book::{case_log_id, CASE_LOG_PREFIX};
 use super::check::{encode, record_digest, ref_to};
 use super::names::*;
 use super::record::{decode, Body, Record};
-use super::sent::verify_sent;
+use super::sent::{pair as sent_pair, verify_capsule, verify_sent};
+use super::shelf_status::{agreement_fault, naming_holder, Offers};
 use super::types::*;
 use capsule_evidence_store::shelf::{
     ReceiveProfile as ShelfReceiveProfile, ReceivedRecord, Shelf, ShelfBook, ShelfError, WeakShelf,
@@ -67,6 +68,8 @@ fn read_pair(record: &[u8]) -> Result<Read, String> {
 /// agreement opening each of its deal books.
 struct Ours {
     journal: Vec<Record>,
+    /// Each journal record's seq, in the same order.
+    journal_seq: Vec<u64>,
     agreements: Vec<Record>,
     /// The rulings opening each of our case books, when the holder is an
     /// adjudicator, by their log id.
@@ -100,10 +103,18 @@ impl Ours {
     /// Our journal's propose whose record digest is `d`: an offer or a
     /// counter-offer, whichever a reply cites.
     fn offer_by_digest(&self, d: &str) -> Option<(&ProposeBody, &Record)> {
-        self.journal.iter().find_map(|r| {
-            let b = r.propose()?;
-            (record_digest(r).ok()? == d).then_some((b, r))
-        })
+        self.offer_at(d).map(|(b, r, _)| (b, r))
+    }
+
+    /// `offer_by_digest` with the offer's journal seq.
+    fn offer_at(&self, d: &str) -> Option<(&ProposeBody, &Record, u64)> {
+        self.journal
+            .iter()
+            .zip(&self.journal_seq)
+            .find_map(|(r, seq)| {
+                let b = r.propose()?;
+                (record_digest(r).ok()? == d).then_some((b, r, *seq))
+            })
     }
 
     /// The holder's own agreement of a deal, as sealed.
@@ -255,7 +266,17 @@ fn refused(
     holder: &str,
 ) -> Result<&'static str, ShelfError> {
     let seen = deal_seen(shelf, deal_id)?;
-    Ok(super::shelf_status::naming_holder(shelf.held_by_deal(deal_id)?, sender, holder, &seen).1)
+    let offers = Offers::new(shelf, None);
+    let why = naming_holder(
+        shelf.held_by_deal(deal_id)?,
+        sender,
+        holder,
+        &seen,
+        Some(&offers),
+    )
+    .1;
+    offers.finish()?;
+    Ok(why)
 }
 
 /// The record ids the holder's own deal books of `deal_id` name in seen (Go
@@ -378,6 +399,7 @@ impl ReceiveProfile {
         }
         let mut o = Ours {
             journal: c.journal.iter().map(|(_, r)| r.clone()).collect(),
+            journal_seq: c.journal.iter().map(|(n, _)| *n).collect(),
             agreements: Vec::new(),
             cases: HashMap::new(),
         };
@@ -433,6 +455,37 @@ impl ReceiveProfile {
 
     /// The key that signed the holder's own agreement of a deal, the first
     /// record of its deal book (Go `holderKey`).
+    /// The key that sealed the holder's journal offer of the record digest
+    /// `digest` (Go `offerKey`).
+    /// The key that sealed the holder's journal offer at `seq` (Go
+    /// `offerKey`).
+    fn offer_key(&self, shelf: &Shelf, seq: u64) -> Result<Option<String>, ShelfError> {
+        let invalid = |e: String| ShelfError::Invalid(e);
+        let journal = shelf.journal()?;
+        if let Some(r) = journal.record_by_seq(seq) {
+            let Payload::V1(rec) = v1_payload(&journal, &r)? else {
+                return Ok(None);
+            };
+            let raw = serde_json::to_vec(&*rec).map_err(|e| invalid(e.to_string()))?;
+            // An offer the profile's check refuses names no key: `can_act`
+            // says no.
+            let Ok((payload, _)) = encode(&raw) else {
+                return Ok(None);
+            };
+            // A journal record is a book record, not a sent one: only its
+            // Capsule's signature is read.
+            let pair =
+                sent_pair(&r.capsule, &r.envelope, &payload).map_err(|e| invalid(e.to_string()))?;
+            let pair: serde_json::Value =
+                serde_json::from_slice(&pair).map_err(|e| invalid(e.to_string()))?;
+            let members = pair["record"].as_object().cloned().unwrap_or_default();
+            let (_, _, _, key_id) =
+                verify_capsule(STAGE_BOOK, &members, None).map_err(|e| invalid(e.to_string()))?;
+            return Ok(Some(key_id));
+        }
+        Ok(None)
+    }
+
     fn holder_key(&self, shelf: &Shelf, deal_id: &str) -> Result<Option<String>, ShelfError> {
         let invalid = |e: String| ShelfError::Invalid(e);
         for log_id in shelf.books()? {
@@ -756,28 +809,56 @@ impl ReceiveProfile {
         };
         let sender = &h.received.sender_key;
         let o = self.ours()?;
-        let expected = match o.agreement(&input.deal_id) {
-            Some(a) => {
-                a.counterparty_key.value() == Some(sender)
-                    && ag.offer.digest == a.offer.digest
-                    // And theirs names us: one that names someone else, or no
-                    // one, is not the other side of our deal.
-                    && ag.counterparty_layer == Some(true)
-                    && self.holder_key(&shelf, &input.deal_id)?.as_ref()
-                        == ag.counterparty_key.value()
-                    // Nor does a later one that names us replace the first
-                    // received.
-                    && match ag.counterparty_key.value() {
-                        Some(mine) => refused(&shelf, &input.deal_id, sender, mine)?.is_empty(),
-                        None => false,
-                    }
+        // `mine` is the key theirs has to name: the one that sealed our
+        // agreement, or, while we hold only our offer, the offer.
+        // The holder's key is read only when the agreement is otherwise the one
+        // expected.
+        let (expected, mine) = match o.agreement(&input.deal_id) {
+            Some(a)
+                if a.counterparty_key.value() == Some(sender)
+                    && ag.offer.digest == a.offer.digest =>
+            {
+                (true, self.holder_key(&shelf, &input.deal_id)?)
             }
-            None => o
-                .offer_by_digest(&ag.offer.digest)
-                .is_some_and(|(of, offer)| {
-                    offer.block.deal_id == input.deal_id && of.to.value() == Some(sender)
-                }),
+            None => match o.offer_at(&ag.offer.digest).filter(|(of, offer, _)| {
+                offer.block.deal_id == input.deal_id && of.to.value() == Some(sender)
+            }) {
+                Some((_, _, seq)) => (true, self.offer_key(&shelf, seq)?),
+                None => (false, None),
+            },
+            _ => (false, None),
         };
+        // Theirs has to be the agreement that counts (`naming_holder`), as
+        // every reader reads it: the one of the other side's book that is
+        // read, naming us and matching the offer. A later one does not
+        // replace it.
+        let expected = expected
+            && match mine.as_deref() {
+                Some(mine) => {
+                    let seen = deal_seen(&shelf, &input.deal_id)?;
+                    let offers = Offers::new(&shelf, None);
+                    // An offer that is not held, or withheld, leaves nothing
+                    // to match theirs with.
+                    let matched = offers.holds(&ag.offer.digest);
+                    let (counted, why) = naming_holder(
+                        shelf.held_by_deal(&input.deal_id)?,
+                        sender,
+                        mine,
+                        &seen,
+                        Some(&offers),
+                    );
+                    let fault = agreement_fault(&b.record, mine, Some(&offers));
+                    offers.finish()?;
+                    matched
+                        && why.is_empty()
+                        && fault.is_empty()
+                        && super::shelf_status::choose_counterparty_log(&counted, sender, &seen)
+                            .log
+                            .as_deref()
+                            == Some(h.received.log_id.as_str())
+                }
+                None => false,
+            };
         if !expected
             || (!input.commitment_shelf_log.is_empty()
                 && input.commitment_shelf_log != ag.shelf_log_id)

@@ -36,7 +36,7 @@ func TestAWindowedJournalReadsTheOfferFromAnEarlierWindow(t *testing.T) {
 
 	od := RefTo(d.offerDigest)
 	sa := fxAgreement(&od, ref('e'), nil, SideAcceptor, RoleSeller, d.buyer.key())
-	sa.CheckpointKey, sa.ShelfLogID = d.seller.checkpointKey(), testCadenceLog
+	sa.CheckpointKey, sa.ShelfLogID, sa.Witnesses = d.seller.checkpointKey(), testCadenceLog, ob.Witnesses
 	sb := journalBlock(TypeAgree, "2026-11-01T09:45:00Z", true)
 	sb.Seq, sb.Seen = 1, NullOf[string]()
 	d.sellerAg = Record{Block: sb, Body: sa}
@@ -45,7 +45,7 @@ func TestAWindowedJournalReadsTheOfferFromAnEarlierWindow(t *testing.T) {
 	// The buyer agrees the next day: its offer is in the 2026-11-01 window.
 	d.buyer.now = time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 	ba := fxAgreement(&od, ref('e'), ref('f'), SideOfferer, RoleBuyer, d.seller.key())
-	ba.CheckpointKey, ba.ShelfLogID = d.buyer.checkpointKey(), testCadenceLog
+	ba.CheckpointKey, ba.ShelfLogID, ba.Witnesses = d.buyer.checkpointKey(), testCadenceLog, ob.Witnesses
 	bb := journalBlock(TypeAgree, "2026-11-01T10:00:00Z", true)
 	bb.Seq, bb.Seen = 1, Some(d.sellerAgID)
 	d.buyerAg = Record{Block: bb, Body: ba}
@@ -95,4 +95,17 @@ func mustBook(t *testing.T, p *party, logID string) *evidencebook.Book {
 	b, err := p.shelf.Open(context.Background(), logID)
 	require.NoError(t, err)
 	return b
+}
+
+// CanAct reads the key that sealed the offer from the journal window that
+// holds it, after the journal has rolled.
+func TestCanActReadsTheOfferKeyFromAnEarlierWindow(t *testing.T) {
+	partyWindow = &evidencebook.WindowPolicy{Period: evidencebook.WindowDay, Base: evidencebook.JournalLogID, Since: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), Journal: true}
+	t.Cleanup(func() { partyWindow = nil })
+	h := newHandshake(t, nil)
+	h.buyer.receive(h.agreementPair, &h.proof)
+	h.buyer.now = h.buyer.now.Add(48 * time.Hour)
+	ok, err := h.buyer.recCanAct(CanActInput{DealID: fxDealID, CounterpartAgreement: h.agreementID})
+	require.NoError(t, err)
+	assert.True(t, ok)
 }

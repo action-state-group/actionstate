@@ -1,0 +1,1 @@
+- The other side's agreement counts only when its rows, witnesses, adjudicator and forums are those of the offer (Go, Python and Rust): otherwise it opens no first act and no payment, and you cannot agree on it.

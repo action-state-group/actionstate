@@ -1228,6 +1228,13 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 	if snap.Terms != nil {
 		cur = strings.ToUpper(snap.Terms.Currency)
 	}
+	// A checkout that states no currency is in the agreed one: its amount is
+	// then held to the agreed total (overAgreed) and to the pack's limit.
+	if cur == "" {
+		if st, err := foldDeal(events); err == nil && st.agreed.PriceMinor != nil {
+			cur = strings.ToUpper(st.agreed.Currency)
+		}
+	}
 	scale, known := dealprofile.AssetScale(cur)
 	if snap.AmountMinor == nil || !known {
 		cov.hold(w, "retail.change.no_total", nil, "retail.next.other")

@@ -223,7 +223,8 @@ func TestARaisedLimitStopsARepeatSellersSmallCardPayment(t *testing.T) {
 // An unedited store checks, pays and settles.
 func TestAnUneditedStoreChecksAndPays(t *testing.T) {
 	h, check := checkedStore(t)
-	dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, storedPay()))
+	// A payment is sent on its current check.
+	check = dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, storedPay()))["check_id"].(string)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, strings.ReplaceAll(storedPay(), v1LnHash, strings.Repeat("cd", 32))))

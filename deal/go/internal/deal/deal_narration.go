@@ -104,15 +104,7 @@ func approvalNarration(w cli.Wording, a dealApproval, events []sealedEvent, stat
 		}
 		return confirmedLimitsLine(w, a.Limits, before, after)
 	case "proceed":
-		action, amount := "", ""
-		if check, _, ok := checkedCard(events, a.Check); ok {
-			action = check.Event.Check.Action
-			for _, se := range events {
-				if se.CapsuleID == check.Event.Check.Snapshot && se.Event.Snapshot != nil && se.Event.Snapshot.AmountMinor != nil {
-					amount = spokenMoney(*se.Event.Snapshot.AmountMinor, snapshotCurrency(se.Event.Snapshot, state.terms.Currency))
-				}
-			}
-		}
+		action, amount := checkedAmount(events, a.Check, state)
 		if action == "pay" && amount == "" {
 			action = "other"
 		}
@@ -904,4 +896,18 @@ func spokenMoney(minor int64, currency string) string {
 		return sign + digits
 	}
 	return sign + digits + " " + cur
+}
+
+// checkedAmount is the action of the check a yes answers, and the amount its
+// snapshot gave, as said to the person.
+func checkedAmount(events []sealedEvent, checkID string, state dealState) (action, amount string) {
+	if check, _, ok := checkedCard(events, checkID); ok {
+		action = check.Event.Check.Action
+		for _, se := range events {
+			if se.CapsuleID == check.Event.Check.Snapshot && se.Event.Snapshot != nil && se.Event.Snapshot.AmountMinor != nil {
+				amount = spokenMoney(*se.Event.Snapshot.AmountMinor, snapshotCurrency(se.Event.Snapshot, state.terms.Currency))
+			}
+		}
+	}
+	return action, amount
 }

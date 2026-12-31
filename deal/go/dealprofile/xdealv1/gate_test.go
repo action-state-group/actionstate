@@ -148,7 +148,8 @@ func testGateActWithoutWitnessesAndWithoutAnAgreement(t *testing.T) {
 	_, err := h.buyer.recGateAct(ActGateInput{Own: []Record{h.agreement}, Act: pay})
 	assert.ErrorContains(t, err, "sealed no agreement", "the buyer holds none yet")
 
-	h2 := newHandshake(t, func(a *AgreeBody) { a.Witnesses = []Witness{} })
+	h2 := newHandshakeOffering(t, func(o *ProposeBody) { o.Witnesses = []Witness{} },
+		func(a *AgreeBody) { a.Witnesses = []Witness{} })
 	h2.buyer.receive(h2.agreementPair, &h2.proof)
 	od, err := Digest(h2.offer)
 	require.NoError(t, err)
