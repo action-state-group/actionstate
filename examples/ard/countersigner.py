@@ -337,6 +337,11 @@ def _takes_requests(url: str, cafile: Path) -> bool:
     return False
 
 
+#: The services this process started, by pid: waited for through their own Popen, which keeps the exit status and never
+#: waits for another process that took the number.
+_started: dict[int, subprocess.Popen] = {}
+
+
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
     signalled = False
     for sig in (signal.SIGTERM, signal.SIGKILL):
@@ -350,19 +355,18 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
         stop = time.monotonic() + wait_s
         while time.monotonic() < stop and is_ours(d, pid):
             time.sleep(0.2)
-    if signalled:
-        _reap(pid, wait_s)
-
-
-def _reap(pid: int, wait_s: float) -> None:
-    """Wait, up to ``wait_s``, until a child of this process has exited: ``ps`` can stop showing its command a moment
-    before it can be waited for (actionstate#4568). Another process's child is left to it."""
-    stop = time.monotonic() + wait_s
-    try:
-        while os.waitpid(pid, os.WNOHANG) == (0, 0) and time.monotonic() < stop:
-            time.sleep(0.05)
-    except ChildProcessError:
-        pass
+    proc = _started.get(pid)
+    if signalled and proc is not None:
+        # ``ps`` can stop showing its command a moment before it can be waited for (actionstate#4568).
+        try:
+            proc.wait(wait_s)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.wait(wait_s)
+            except subprocess.TimeoutExpired:
+                raise CountersignerError(f"the countersigner (process {pid}) did not stop") from None
+        del _started[pid]
 
 
 def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambda *_: None) -> dict[str, str]:
@@ -399,6 +403,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
                                  "--ssl-keyfile", str(d / "tls.key"), "--ssl-certfile", str(d / "tls.crt")],
                                 env=service_env, cwd=d, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                 start_new_session=True, pass_fds=(held.fileno(),))
+    _started[proc.pid] = proc
     try:
         _wait_healthy(d, proc, url, key)
         (d / STATE).write_text(json.dumps({"pid": proc.pid, "url": url, "key": key, "issuers": allow}))

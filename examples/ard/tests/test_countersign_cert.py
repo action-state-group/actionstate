@@ -177,17 +177,18 @@ def test_a_running_countersigner_on_an_old_certificate_is_restarted_on_a_new_one
 
 def test_kill_returns_only_when_its_child_has_exited(tmp_path, monkeypatch):
     """``ps`` can stop showing the command before the child can be waited for (actionstate#4568): here it stops at once,
-    while the child takes a moment to end after the signal."""
+    while the child takes a moment to end after the signal. Its exit status is kept."""
     slow = ("import signal, sys, time\n"
-            "signal.signal(signal.SIGTERM, lambda *_: (time.sleep(0.5), sys.exit(0)))\n"
+            "signal.signal(signal.SIGTERM, lambda *_: (time.sleep(0.5), sys.exit(17)))\n"
             "print('up', flush=True)\ntime.sleep(30)\n")
     child = subprocess.Popen([sys.executable, "-c", slow], stdout=subprocess.PIPE, text=True)
     try:
         assert child.stdout.readline() == "up\n"
         seen = iter([True])
         monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
+        monkeypatch.setitem(cs._started, child.pid, child)
         cs._kill(tmp_path, child.pid)
-        assert child.poll() is not None
+        assert child.returncode == 17
     finally:
         child.kill()
         child.wait()
