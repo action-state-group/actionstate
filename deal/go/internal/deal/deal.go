@@ -4013,17 +4013,26 @@ func compareAccounts(a, b string) (change accountChange, endingA, endingB string
 	return change, endingA, endingB
 }
 
+// shortAccount is an account as it is said: a sealed number by its last four,
+// and a text no number could be read from as that, with no ending made of it.
+func shortAccount(v string) string {
+	switch {
+	case unreadAccount(v):
+		return "not written as one account number"
+	case accountFingerprint.MatchString(v):
+		return v[:len("ending 0000")]
+	}
+	return v
+}
+
 // shownAccounts are two differing accounts as a difference lists them: a
 // number by its last four, never its digest, and marked when the other side
 // reads the same.
 func shownAccounts(a, b string) (string, string) {
-	short := func(v string) string {
-		if accountFingerprint.MatchString(v) {
-			return v[:len("ending 0000")]
-		}
-		return v
+	x, y := shortAccount(a), shortAccount(b)
+	if unreadAccount(a) || unreadAccount(b) {
+		return x, y
 	}
-	x, y := short(a), short(b)
 	change, endingA, endingB := compareAccounts(a, b)
 	switch {
 	case change == accountSameEnding:
