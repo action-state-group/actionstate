@@ -6166,7 +6166,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     if (!row.owed_terms) return [];
     var d = this.d, self = this, parts = [];
     // A delivery row's names are said in its sentence (actionstate#3808), so they are not listed here a second time.
-    var said = row.delivery ? ["quantity", "unit", "item", "line", "destination_class", "destination_ref"] : [];
+    var said = row.delivery ? ["quantity", "unit", "item", "destination_class", "destination_ref"] : [];
     var terms = row.owed_terms.filter(function (k) { return said.indexOf(k) < 0; });
     if (!terms.length) return [];
     terms.forEach(function (k, i) {
