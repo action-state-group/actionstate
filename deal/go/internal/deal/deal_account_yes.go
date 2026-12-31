@@ -111,6 +111,41 @@ func judgeLeftOpen(events []sealedEvent, a *dealApproval) error {
 	return nil
 }
 
+// asksOpenAccount is whether the check is a payment whose card asks about an
+// account the person left open.
+func (s dealState) asksOpenAccount(events []sealedEvent, check string) bool {
+	_, named := s.accountsAsked[check]
+	verdict, _, _ := checkedCard(events, check)
+	return named && s.accountOpen && verdict.Event.Check != nil && verdict.Event.Check.Action == "pay"
+}
+
+// judgeConfirms holds a yes to a payment that asks about an account left open
+// to the agent saying that the answer covers it: a sentence given before the
+// card, about paying in general, is no answer to that (actionstate#4532).
+func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) error {
+	if len(confirms) > 0 && !slices.Equal(confirms, []string{bankAccountCondition}) {
+		return cli.InputError("--confirms takes only bank_account")
+	}
+	if len(confirms) > 0 && (a.Choice != "proceed" || len(a.LeftOpen) > 0) {
+		return cli.InputError("--confirms bank_account goes only with a yes that includes the account: not with a no, and not with --left-open")
+	}
+	if a.Choice != "proceed" || a.Reason != "" {
+		return nil
+	}
+	state, err := foldDeal(events)
+	if err != nil {
+		return err
+	}
+	if _, named := state.accountsAsked[a.Check]; len(confirms) > 0 && !named {
+		return cli.InputError("--confirms bank_account: this check's card names no bank account to confirm")
+	}
+	if len(confirms) == 0 && state.asksOpenAccount(events, a.Check) {
+		return cli.InputError("the person left this bank account open, and the card asks about it: a general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
+			"Show the card and ask. Only when their answer to it includes the account, record it with --confirms bank_account. Nothing was recorded")
+	}
+	return nil
+}
+
 // accountByPerson is whether the agreed account is the person's own word: they
 // said yes to it, or named it when they asked and have not left it open since.
 func (s dealState) accountByPerson() bool {

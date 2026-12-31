@@ -142,6 +142,20 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 	holds(t, plainReport([]byte(`{"email":{"eml":"report.eml"}}`), run), "Your report is written: report.eml.")
 }
 
+// The command printed for a yes is one that is taken: it confirms an account
+// left open, and says how to leave one open.
+func TestThePrintedYesCarriesTheAccountsAnswer(t *testing.T) {
+	check := `{"verdict":"pause","deal_id":"d","check_id":"c","card":"the card","options":[{"id":"hold","label":"Not now"},{"id":"proceed","label":"Pay"}]`
+	open := plainCheck([]byte(check+`,"account_still_open":"words for the agent alone, not here"}`), run)
+	holds(t, open, "--choice proceed --confirms bank_account")
+	assert.NotContains(t, open, "--choice hold --confirms")
+	assert.NotContains(t, open, "words for the agent")
+	order := plainCheck([]byte(check+`,"account_left_open":"words for the agent alone, not here"}`), run)
+	holds(t, order, "add --left-open bank_account to that yes")
+	assert.NotContains(t, order, "--confirms")
+	assert.NotContains(t, plainCheck([]byte(check+"}"), run), "bank_account")
+}
+
 func TestWrappingKeepsTwoSpacesAsTwo(t *testing.T) {
 	path := "/tmp/a  folder/" + strings.Repeat("x", 70)
 	assert.Contains(t, wrapPlain("Your report is written: "+path+"."), path)

@@ -2061,6 +2061,10 @@ func dealNoteCommand() *cobra.Command {
 				if err := judgeLeftOpen(events, ev.Approval); err != nil {
 					return err
 				}
+				confirms, _ := c.Flags().GetStringSlice("confirms")
+				if err := judgeConfirms(events, ev.Approval, confirms); err != nil {
+					return err
+				}
 				// x-deal-v1: a proposal noted before the list was fixed changes
 				// its limits on a yes, never the list.
 				if l := ev.Approval.Limits; s.v1 && l != nil && !reflect.DeepEqual(l.New.OrderedRepresentations, l.Previous.OrderedRepresentations) {
@@ -2417,6 +2421,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("choice", "", "approval: the option id the user chose, or confirm_limits for an intent note")
 	cmd.Flags().String("said", "", "approval: the user's own words")
 	cmd.Flags().String("shown-options", "", "approval: JSON object of option id to the label the host showed for it, such as {\"hold\":\"Don't buy\",\"proceed\":\"Buy anyway\"}; sealed beside the card's option ids (the card's own labels are the default)")
+	cmd.Flags().StringSlice("confirms", nil, "approval: bank_account, when the person's answer to a payment's card includes the account they had left open; without it that yes is refused")
 	cmd.Flags().StringSlice("left-open", nil, "approval: bank_account, when the person's yes to an order does not clearly include the account its card names. Without it the yes covers that account; with it the first payment asks")
 	cmd.Flags().String("shown-card", "", "approval: a file holding the exact card text the answer was given on, as `deal check` returned it")
 	cmd.Flags().String("platform", "", "platform_approval: the platform whose own approval interaction you observed (a name you choose)")
@@ -3012,6 +3017,11 @@ func dealCheckCommand() *cobra.Command {
 			out["proceed"] = result.Verdict == "pass"
 			out["card"] = result.Card
 			out["options"] = result.Options
+			if state.accountOpen && snap.Action == "pay" && cardNamesAccount(&result, state.checkTerms(snap).Conditions[bankAccountCondition]) {
+				out["account_still_open"] = "the person left this bank account open, and this card asks about it. Nothing they said before this card answers it, such as \"Pay it now if it is in order\": show the card. Only when their answer to it includes the account, record it with: " +
+					"capsulectl --profile " + s.p.Name + " deal note --deal " + dealID + " --kind approval --check " + checked.CapsuleID +
+					" --choice proceed --said \"" + wordsPlaceholder + "\" --shown-card CARD_FILE --confirms bank_account"
+			}
 			if state.leavesAccountOpen(snap, result, result.Card) {
 				// For the agent: without the flag a yes covers the account too.
 				out["account_left_open"] = "a yes to this card also covers the bank account it names. Whenever their answer does not clearly include the account, record it with --left-open bank_account: the account stays in this order, marked open, the invoice is still compared with it, and the first payment asks about it. Do not make a new order or offer without the account"

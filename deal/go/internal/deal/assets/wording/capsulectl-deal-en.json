@@ -89,6 +89,8 @@
     "card.account.replaces": "If you pay, this account replaces the agreed one for this order.",
     "card.account.same": "Both end in {ending}, but they are not the same account.",
     "card.account.unconfirmed": "Account ending {now} is from this order. You haven't confirmed it.",
+    "card.account.unconfirmed.left_open": "Account ending {now} is still open: it is from this order, and you haven't confirmed it.",
+    "card.account.unconfirmed.left_open.seller": "Account ending {now} is still open: it is from the seller's confirmation, and you haven't confirmed it.",
     "card.account.unconfirmed.seller": "Account ending {now} is from the seller's confirmation. You haven't confirmed it.",
     "card.button.cancel": "Cancel",
     "card.button.cancel.anyway": "Cancel anyway",

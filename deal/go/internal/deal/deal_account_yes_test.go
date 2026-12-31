@@ -18,6 +18,7 @@ const (
 	termOnly  = `"payment_term":"30 days from invoice date"`
 	withFirst = termOnly + `,"bank_account":"DE89370400440532013000"`
 	withOther = termOnly + `,"bank_account":"DE02120300000000202051"`
+	stillOpen = "Account ending 3000 is still open: it is from this order, and you haven't confirmed it."
 	unasked   = "Account ending 3000 is from this order. You haven't confirmed it."
 )
 
@@ -98,9 +99,9 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 		signed, neutral bool
 		says            string
 	}{
-		"unsigned": {false, false, unasked},
-		"signed":   {true, false, "Account ending 3000 is from the seller's confirmation. You haven't confirmed it."},
-		"neutral":  {false, true, unasked},
+		"unsigned": {false, false, stillOpen},
+		"signed":   {true, false, "Account ending 3000 is still open: it is from the seller's confirmation, and you haven't confirmed it."},
+		"neutral":  {false, true, stillOpen},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := pausedOrder(t, c.signed, true)
@@ -111,10 +112,22 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 			require.Equal(t, "pause", first["verdict"])
 			assert.Equal(t, 1, strings.Count(first["card"].(string), "haven't confirmed"), "%v", first["card"])
 			assert.Contains(t, first["card"], c.says)
-			approved(t, dealID, first)
+			assert.Contains(t, first["card"], "Pay $60 to the account ending 3000?")
+			assert.Contains(t, first["account_still_open"], "deal note --deal "+dealID+" --kind approval --check "+first["check_id"].(string)+" --choice proceed")
+			assert.Contains(t, first["account_still_open"], "--confirms bank_account")
+			// What the person said about paying in general releases nothing.
+			answer := []string{"note", "--deal", dealID, "--kind", "approval", "--check", first["check_id"].(string), "--choice", "proceed",
+				"--said", "Pay it now if it is in order", "--shown-card", shownCardFile(t, first["card"].(string))}
+			_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, answer...)...)
+			require.ErrorIs(t, err, cli.ErrInput)
+			assert.ErrorContains(t, err, "left this bank account open")
+			_, err = invoke(t, "", "--profile", "deal", "deal", "settle", "--deal", dealID, "--sent", "--check", first["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example")
+			require.Error(t, err, "no yes, no payment")
+			require.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 			again := dealCheckOf(t, dealID, invoicePay(paid))
 			assert.NotContains(t, pausedOn(again), agreedAccountField)
 			assert.NotContains(t, fmt.Sprint(again["card"]), "haven't confirmed")
+			assert.NotContains(t, again, "account_still_open")
 		})
 	}
 }
@@ -161,6 +174,8 @@ func TestAYesToACardNamingTheAccountCoversIt(t *testing.T) {
 	check := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
 	assert.NotContains(t, pausedOn(check), agreedAccountField)
 	assert.NotContains(t, fmt.Sprint(check["card"]), "haven't confirmed")
+	assert.NotContains(t, check, "account_still_open")
+	approved(t, dealID, check) // a plain yes, as before
 	moved := dealCheckOf(t, dealID, invoicePay(withOther+`,"delivery":"express"`))
 	assert.Contains(t, moved["card"], "Agreed: ending 3000. Now: ending 2051.")
 }
@@ -312,6 +327,13 @@ func TestLeftOpenGoesOnlyWithAnOrderThatNamesAnAccount(t *testing.T) {
 	assert.NotContains(t, again, "next")
 	pay := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
 	assert.ErrorContains(t, answer(t, dealID, pay, "proceed", "bank_account"), "only with a yes to an order")
+	confirms := func(check map[string]any, choice, what string) error {
+		_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", choice,
+			"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string)), "--confirms", what)
+		return err
+	}
+	assert.ErrorContains(t, confirms(pay, "proceed", "delivery"), "takes only bank_account")
+	assert.ErrorContains(t, confirms(pay, "hold", "bank_account"), "only with a yes that includes the account")
 }
 
 // The order's account is what the payment is compared with, also where only

@@ -400,6 +400,9 @@ A retail checkout is almost always the second shape.
    haven't decided on the account"), add `--left-open bank_account`: the first
    payment then asks about it. Without it the account counts as confirmed. Go on
    with the same order: the account stays in it, and the invoice is compared with it.
+   The payment's card then asks about the account. "Pay it now if it is in order", or
+   anything else said before that card, does not answer it: ask, and record a yes that
+   includes the account with `--confirms bank_account`.
    When the user picks "Call the number I found" on the card, follow
    [Evidence that arrives later](evidence.md) for that choice.
 9. **The payment, in two calls.** Before handing it to the rail:

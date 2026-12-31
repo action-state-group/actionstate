@@ -284,7 +284,7 @@ func plainCheck(result []byte, run string) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
-	said = append(said, otherSentences(f, said, "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
+	said = append(said, otherSentences(f, said, "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response", "account_left_open", "account_still_open")...)
 	said = append(said, valid+"Deal "+deal+", check "+check+".")
 	switch verdict {
 	case "pause":
@@ -308,7 +308,14 @@ func answering(f plainFields, card, run, deal, check string) []string {
 	var options []struct{ ID, Label string }
 	_ = json.Unmarshal(f["options"], &options)
 	for _, o := range options {
-		said = append(said, "  "+o.Label+":", "    "+command+o.ID)
+		line := command + o.ID
+		if o.ID == "proceed" && f.text("account_still_open") != "" {
+			line += " --confirms bank_account" // the button names the account
+		}
+		said = append(said, "  "+o.Label+":", "    "+line)
+	}
+	if f.text("account_left_open") != "" {
+		said = append(said, "If you say yes to the order but have not decided on its bank account, add --left-open bank_account to that yes.")
 	}
 	if len(options) == 0 {
 		said = append(said, "    "+command+"YOUR_CHOICE")

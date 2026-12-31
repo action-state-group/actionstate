@@ -517,12 +517,15 @@ type cardAccount struct {
 	// open: the person never confirmed the account it is compared with, so no
 	// line calls that one agreed. sellers: the seller signed it.
 	open, sellers bool
-	was, now      string
+	// leftOpen: the person said they had not decided on it.
+	leftOpen bool
+	was, now string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
 	a, ok := s.cardAccountOf(snap, r)
 	agreed := s.agreed.Conditions[bankAccountCondition]
+	a.leftOpen = s.accountOpen
 	a.open = agreed != "" && !s.accountByPerson()
 	a.sellers = s.sellerTerms[bankAccountCondition] == agreed
 	return a, ok
@@ -573,6 +576,9 @@ func (a cardAccount) lines(w cli.Wording) []string {
 	case a.first:
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
 	case a.unconfirmed:
+		if a.leftOpen {
+			return []string{a.line(w, "unconfirmed.left_open")}
+		}
 		return []string{a.line(w, "unconfirmed")}
 	case a.none:
 		return []string{a.line(w, "none")}
