@@ -137,6 +137,11 @@ func accountAskedUnread(asked, proposed dealTerms) bool {
 	return a != "" && b != "" && (unreadAccount(a) || unreadAccount(b))
 }
 
+// askedAccountUnread reports the difference of an asked account not compared.
+func askedAccountUnread(r dealCheckResult) bool {
+	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Text == askedAccountUnreadText })
+}
+
 // accountUnread reports that difference among r's.
 func accountUnread(r dealCheckResult) bool {
 	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Text == accountUnreadText })

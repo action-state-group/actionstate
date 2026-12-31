@@ -203,6 +203,7 @@ var cardReasons = []cardReason{
 	{key: "card.why.agent_picked", rules: []string{ruleAgentPicked}},
 	{key: "card.why.unattributed_pick", rules: []string{ruleUnattributedPick}},
 	{key: "card.why.account_unread", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return accountUnread(r) }},
+	{key: "card.why.asked_account_unread", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return askedAccountUnread(r) }},
 	{key: "card.why.terms_not_compared", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return notComparedWords(r) != "" }},
 	{key: "card.why.terms_changed", rules: []string{"terms_changed"}},
 	{key: "card.why.no_way_back", rules: []string{"recourse_changed"}},
@@ -295,7 +296,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		// cannot do is always said (Sherlock on evidencebook#2981).
 		owed := stop || row.key == "card.why.no_protection" && len(stops) > 0 || held && (row.key == "card.why.rules_ask" && !limitSaidAlready || (row.key == "card.why.limit_failed" || strings.HasPrefix(row.key, "card.why.over_limit")) && unsaid || strings.HasPrefix(row.key, "card.why.over_limit") && ruleLimitFailed(r) || row.key == "card.why.first_dealing")
 		// An unknown refund is always said on a card that asks (Sherlock, #2875).
-		owed = owed || row.key == "card.why.refund_unknown" || row.key == "card.why.terms_not_compared" || row.key == "card.why.account_unread"
+		owed = owed || row.key == "card.why.refund_unknown" || row.key == "card.why.terms_not_compared" || row.key == "card.why.account_unread" || row.key == "card.why.asked_account_unread"
 		if !applies || (skip && !owed) {
 			continue
 		}
@@ -1561,7 +1562,7 @@ func amountWithParts(w cli.Wording, amount int64, terms dealTerms, money func(in
 func notComparedWords(r dealCheckResult) string {
 	var names []string
 	for _, d := range r.Differences {
-		if d.Rule == ruleTermsNotCompared && d.Text != accountUnreadText {
+		if d.Rule == ruleTermsNotCompared && d.Text != accountUnreadText && d.Text != askedAccountUnreadText {
 			names = append(names, agreedWords(strings.TrimPrefix(d.Field, "conditions.")))
 		}
 	}
