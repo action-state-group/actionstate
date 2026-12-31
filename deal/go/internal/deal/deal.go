@@ -1688,6 +1688,12 @@ func dealNoteCommand() *cobra.Command {
 		if keyPath != "" && emailPath == "" {
 			return cli.InputError("--key-record goes with --email: the key record is read for that email's DKIM signature")
 		}
+		// The record's text in place of the file is the usual slip.
+		if keyPath != "" && keyPath != "-" {
+			if _, err := os.Stat(keyPath); err != nil {
+				return cli.InputError("--key-record takes a file that holds the key record's text, not the text itself, and there is no such file. " + keyRecordCall(c, emailPath))
+			}
+		}
 		wrapped, err := wrappedNoteInput(c)
 		if err != nil {
 			return err
@@ -2242,7 +2248,7 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			if deferred != nil && s.v1 {
-				return cli.InputError("the email's sender check could not reach DNS: on an x-deal-v1 deal the email is not held for the tick; note it again when DNS answers")
+				return cli.InputError("the email's sender check could not reach DNS, so nothing was sealed: on an x-deal-v1 deal the email is not held for the tick. Note it again when DNS answers. " + keyRecordCall(c, emailPath))
 			}
 			if deferred != nil {
 				// Nothing is sealed yet, so the receipt has not changed: the
@@ -4133,4 +4139,13 @@ func (s *dealSession) fingerprintState(ctx context.Context, dealID string, event
 		}
 	}
 	return nil
+}
+
+// keyRecordCall is the way on when DNS does not give the sender's key: the
+// same note with the record in a file.
+func keyRecordCall(c *cobra.Command, emailPath string) string {
+	profile, _ := c.Flags().GetString("profile")
+	dealID, _ := c.Flags().GetString("deal")
+	return "With the sender's DKIM key record saved in a file, run `capsulectl --profile " + profile + " deal note --deal " + dealID +
+		" --kind evidence --email " + shellWord(emailPath) + " --key-record KEY_FILE`: KEY_FILE holds the record's text (v=DKIM1; k=...; p=...), and a check against it is marked as supplied, not looked up."
 }

@@ -362,3 +362,29 @@ func TestADeferredEmailWhoseSignatureDoesNotCheckOutIsSealedNotVerified(t *testi
 		})
 	}
 }
+
+// Where DNS does not answer, and where the record's text is passed for the
+// file, the refusal gives the whole call (actionstate#4564).
+func TestARefusedDNSCheckNamesTheKeyRecordCall(t *testing.T) {
+	dealFixture(t)
+	setDealClock(t, "2026-10-03T21:00:00Z")
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	id := openMerchantDeal(t)
+	blockDNS(t)
+	email := filepath.Join(merchantFixture, "confirmation.eml")
+	call := "deal note --deal " + id + " --kind evidence --email " + shellWord(email) + " --key-record KEY_FILE"
+	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", id, "--kind", "evidence", "--email", email, "--key-record", "v=DKIM1; k=rsa; p=AAAA")
+	require.ErrorContains(t, err, "not the text itself")
+	require.ErrorContains(t, err, call)
+}
+
+func TestAV1DNSRefusalNamesTheKeyRecordCall(t *testing.T) {
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	blockDNS(t)
+	email := filepath.Join(merchantFixture, "confirmation.eml")
+	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", h.dealID, "--kind", "evidence", "--email", email)
+	require.ErrorContains(t, err, "could not reach DNS, so nothing was sealed")
+	require.ErrorContains(t, err, "deal note --deal "+h.dealID+" --kind evidence --email "+shellWord(email)+" --key-record KEY_FILE")
+}
