@@ -48,8 +48,9 @@ import wording  # noqa: E402
 #: card does not count a ruling yet (#474, #727). The counts are the card's words, said whole and outside the sentence and
 #: word limits, since agents shortened them to fit and dropped the sample-deal clause and the dispute counts (#925).
 #: Said before a seller's first tool call, which takes minutes and showed nothing meanwhile (actionstate#4527).
-SELLER_FIRST_LINE = ("Before your first tool call write exactly this line, once: \"Reading your shop's records and making "
-                     "your History card. This can take a few minutes.\" ")
+SELLER_FIRST_LINE = ("Before your first tool call write exactly this line, once: \"Reading your shop's records to make your "
+                     "History card, which can take a few minutes.\" It counts toward no sentence limit and no rule below "
+                     "about tools' lines. ")
 SELLER_PROMPT = (SELLER_FIRST_LINE + "Call ard_seller_activity to show me what has happened; its lines include my History card, so call no "
                  "page tool in this first reply. The first sentence you write after the tools return in your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "

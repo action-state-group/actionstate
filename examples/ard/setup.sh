@@ -528,9 +528,12 @@ engine_and_venv_step() {
 # pgrep -f also lists a process that only names that path in its arguments, a person's own shell included: each
 # one's own executable is what counts, as in reset.py (actionstate#4527).
 goose_running() {
-  local pid
+  local pid name
   for pid in $(pgrep -f "Goose.app/Contents/MacOS/Goose" 2>/dev/null); do
-    case "$(ps -ww -o comm= -p "$pid" 2>/dev/null)" in *Goose.app/Contents/MacOS/Goose) return 0 ;; esac
+    name=$(ps -ww -o comm= -p "$pid" 2>/dev/null) || name=""
+    case "$name" in *Goose.app/Contents/MacOS/Goose) return 0 ;; esac
+    # a live process that cannot be named is never taken to be something else
+    if [ -z "$name" ] && kill -0 "$pid" 2>/dev/null; then return 0; fi
   done
   return 1
 }

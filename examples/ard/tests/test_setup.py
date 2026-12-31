@@ -1921,11 +1921,13 @@ def test_the_viewers_words_command_is_installed_at_the_sets_npm_version_and_only
     assert not installs()  # the second run's calls: nothing is installed again
 
 
-@pytest.mark.parametrize(("comm", "running"), [("/Applications/Goose.app/Contents/MacOS/Goose", 0), ("/bin/zsh", 1)])
-def test_only_goose_itself_counts_as_a_running_goose(tmp_path, comm, running):
-    """actionstate#4527: a shell whose command line names Goose's program read as "Goose did not quit"."""
-    _exe(tmp_path / "pgrep", "echo 4242")
-    _exe(tmp_path / "ps", f"echo '{comm}'")
+@pytest.mark.parametrize(("ps", "running"), [("echo /Applications/Goose.app/Contents/MacOS/Goose", 0),
+                                             ("echo /bin/zsh", 1), ("exit 1", 0)])
+def test_only_goose_itself_counts_as_a_running_goose(tmp_path, ps, running):
+    """actionstate#4527: a shell whose command line names Goose's program read as "Goose did not quit". A live
+    process ps cannot name still counts."""
+    _exe(tmp_path / "pgrep", f"echo {os.getpid()}")
+    _exe(tmp_path / "ps", ps)
     text = (HERE / "setup.sh").read_text()
     start = text.index("goose_running() {")
     function = text[start:text.index("\n}\n", start) + 3]
