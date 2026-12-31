@@ -995,7 +995,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 				kept := gateKept.FindAllStringIndex(t, -1)
 				whole := wholeIDSpans(t, src.orderIDs)
 				for _, loc := range gateNumber.FindAllStringIndex(t, -1) {
-					m := t[loc[0]:loc[1]]
+					m, at := t[loc[0]:loc[1]], loc
 					// A date, a time or a money amount is not a secret; a shared
 					// copy shows them. Nor is a number that is an amount the deal
 					// states in the clear ("ask 1900" for a 1900.00 offer).
@@ -1012,8 +1012,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 						if m = strings.Join(f, " "); len(nonDigit.ReplaceAllString(m, "")) < 4 {
 							continue
 						}
+						// Where what is left stands, without the years.
+						first := loc[0] + strings.Index(t[loc[0]:loc[1]], f[0])
+						end := loc[0] + strings.LastIndex(t[loc[0]:loc[1]], f[len(f)-1]) + len(f[len(f)-1])
+						at = []int{first, end}
 					}
-					if !years[m] && !withinAny(loc, whole) && !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
+					if !years[m] && !withinAny(at, whole) && !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
 						addText(m)
 						addText(nonDigit.ReplaceAllString(m, ""))
 					}

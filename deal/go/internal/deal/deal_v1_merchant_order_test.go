@@ -521,11 +521,11 @@ func TestPiecesOfTheOrderNumberDoNotRefuseIt(t *testing.T) {
 	events := func(body string) []sealedEvent {
 		raw := "From: orders@kettle.example\r\nTo: Pat <pat@home.test>\r\nSubject: Your order " + order + "\r\n\r\n" + body + "\r\n"
 		return []sealedEvent{
-			{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Kettle Shop", Domain: "kettle.example"}}}},
+			{Event: dealEvent{At: "2026-10-03T21:14:05Z", Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Kettle Shop", Domain: "kettle.example"}}}},
 			{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte(raw), Parsed: merchantEmailParsed{OrderID: order}}}}},
 		}
 	}
-	for _, body := range []string{"Order " + order + " at Kettle Shop.", "Order " + order + " " + order + ".", "(ORDER " + strings.ToUpper(order) + ")"} {
+	for _, body := range []string{"Order " + order + " at Kettle Shop.", "Order " + order + " " + order + ".", "(ORDER " + strings.ToUpper(order) + ")", "Ordered 2026 " + order + " today."} {
 		assert.NoError(t, v1GateScrubbed(leg, events(body), dealprofile.AudienceAdjudicator), body)
 	}
 	// A longer code that ends in the order number is not the order number.
