@@ -160,6 +160,14 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		if slices.ContainsFunc(failed, func(id string) bool { return !slices.Contains(asked, id) }) {
 			added = append(added, line)
 		}
+		// A paper that names another account can arrive after the yes.
+		line, accounts, err := s.otherPaperAccounts(ctx, dealID, events, state, snap)
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(accounts, func(a string) bool { return !slices.Contains(asked, a) }) {
+			added = append(added, line)
+		}
 	}
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
 		// What the deal's own evaluation reads changed (the counterparty

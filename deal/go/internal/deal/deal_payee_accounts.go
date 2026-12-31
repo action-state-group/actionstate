@@ -100,18 +100,6 @@ func accountsNamed(text string) []string {
 	return out
 }
 
-// otherAccount is the first account text names that is not paid, the
-// normalized number about to be paid. A number that only ends like it is
-// another account.
-func otherAccount(text, paid string) string {
-	for _, n := range accountsNamed(text) {
-		if n != paid {
-			return n
-		}
-	}
-	return ""
-}
-
 // mailDomain is the domain a mail says it is from, checked or not.
 func mailDomain(m *merchantEmail) string {
 	if m.DKIM.FromDomain != "" {
@@ -155,10 +143,10 @@ func mailSays(raw []byte) []string {
 	return texts
 }
 
-// payeeAccounts are the accounts other than paid that the store's errand and
-// unattached papers write and that may be the payee's: a mail from another
-// domain than all of the payee's is left out, and words with no sender count.
-func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, paid string) (_ []paperAccount, err error) {
+// payeeAccounts are the accounts the store's errand and unattached papers
+// write that may be the payee's: a mail from another domain than all of the
+// payee's is left out, and words with no sender count.
+func (s *dealSession) payeeAccounts(ctx context.Context, domains []string) (_ []paperAccount, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT deal_id, local FROM deal_v1_events WHERE deal_id LIKE ? ORDER BY deal_id, n`, dealapi.ErrandPrefix+"%")
 	if err != nil {
 		if strings.Contains(err.Error(), "no such table") {
@@ -191,12 +179,59 @@ func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, paid 
 			}
 			texts = mailSays(ev.Evidence.Email.Raw)
 		}
+		var numbers []string
 		for _, text := range texts {
-			if n := otherAccount(text, paid); n != "" {
-				out = append(out, paperAccount{Errand: id, At: ev.At, Number: n})
-				break
+			for _, n := range accountsNamed(text) {
+				// A mail writes one account in each of its parts.
+				if !slices.Contains(numbers, n) {
+					numbers = append(numbers, n)
+					out = append(out, paperAccount{Errand: id, At: ev.At, Number: n})
+				}
 			}
 		}
 	}
 	return out, rows.Err()
+}
+
+// ruleOtherAccountOnPaper is the difference that asks about a payment to an
+// account when a paper kept outside the deal names another one.
+const ruleOtherAccountOnPaper = "other_account_on_paper"
+
+// otherPaperAccounts says of a pay whose check names an account which other
+// accounts the payee's papers write, and returns each as the check records an
+// account. A number that only ends like the paid one is another account.
+func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, events []sealedEvent, state dealState, snap dealSnapshot) (string, []string, error) {
+	if snap.Terms == nil || snap.Terms.Conditions[bankAccountCondition] == "" {
+		return "", nil, nil
+	}
+	paid := snap.Terms.Conditions[bankAccountCondition]
+	var domains []string
+	for _, d := range []string{shopDomain(state, snap), state.who.Domain} {
+		if d != "" {
+			domains = append(domains, d)
+		}
+	}
+	papers, err := s.payeeAccounts(ctx, domains)
+	if err != nil {
+		return "", nil, err
+	}
+	var named, forms []string
+	for _, p := range papers {
+		terms := &dealTerms{Conditions: map[string]string{bankAccountCondition: p.Number}}
+		if err := s.fingerprintAccount(ctx, dealID, events, terms); err != nil {
+			return "", nil, err
+		}
+		form := terms.Conditions[bankAccountCondition]
+		if form == paid || slices.Contains(forms, form) {
+			continue
+		}
+		forms = append(forms, form)
+		day, _, _ := strings.Cut(p.At, "T")
+		named = append(named, "the account ending "+lastFour(p.Number)+" (kept "+day+")")
+	}
+	if len(named) == 0 {
+		return "", nil, nil
+	}
+	_, ending, _ := compareAccounts(paid, paid)
+	return "This payment goes to the account ending " + ending + ", and a paper kept here from outside this deal names " + strings.Join(named, ", ") + ".", forms, nil
 }

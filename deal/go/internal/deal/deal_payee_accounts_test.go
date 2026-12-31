@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -26,7 +28,14 @@ func TestAnAccountAPaperWritesAfterACueIsReadAndOtherNumbersAreNot(t *testing.T)
 		"iban: be68 5390 0754 7034 BIC: KREDBEBB":         "BE68539007547034",
 		"IBAN BE68 5390 0754 7034 99 more":                "BE68539007547034",
 	} {
-		assert.Equal(t, want, otherAccount(text, paid), text)
+		got := ""
+		for _, n := range accountsNamed(text) {
+			if n != paid {
+				got = n
+				break
+			}
+		}
+		assert.Equal(t, want, got, text)
 	}
 }
 
@@ -38,17 +47,17 @@ func TestEveryErrandsPaperIsReadForAnotherAccount(t *testing.T) {
 	dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account 87654321.", "--deal", chair)
 	dealRun(t, "note", "--from", "shop", "--words", "Remit to account 55554444.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "12345678")
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"})
 		require.NoError(t, err)
 		var numbers []string
 		for _, a := range got {
 			numbers = append(numbers, a.Number)
 		}
 		assert.ElementsMatch(t, []string{"87654321", "55554444"}, numbers)
-		got, err = s.payeeAccounts(t.Context(), nil, "87654321")
+		got, err = s.payeeAccounts(t.Context(), nil)
 		require.NoError(t, err)
-		require.Len(t, got, 1)
-		assert.Equal(t, unattachedID, got[0].Errand)
+		require.Len(t, got, 2)
+		assert.Contains(t, []string{got[0].Errand, got[1].Errand}, unattachedID)
 	})
 }
 
@@ -62,7 +71,7 @@ func TestAMailsOwnWordsAndSenderDecideWhatItNames(t *testing.T) {
 	mailed("billing@shop.example", "Pay to account 87654321.")
 	mailed("billing@other.example", "Pay to account 66665555.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "12345678")
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"})
 		require.NoError(t, err)
 		require.Len(t, got, 1, "%v", got)
 		assert.Equal(t, "87654321", got[0].Number)
@@ -90,4 +99,31 @@ func TestAForwardedMailsRecipientIsNoAccount(t *testing.T) {
 	assert.Contains(t, named, "87654321")
 	assert.Contains(t, named, "55554444")
 	assert.NotContains(t, named, "44443333")
+}
+
+// A pay check asks when an errand's paper names another account, and a paper
+// that arrives after the yes stops the send.
+func TestAnotherAccountOnAPaperPausesTheCheckAndStopsTheSend(t *testing.T) {
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	invoice := func(account string) {
+		dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account "+account+".", "--deal", errand)
+	}
+	invoice("87654321")
+	pay := writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`))
+	withAccount := writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"12345678"}}`, 1))
+	quiet := dealRun(t, "check", "--deal", h.dealID, "--input", pay)
+	assert.NotContains(t, fmt.Sprint(quiet), "outside this deal")
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", withAccount)
+	assert.Equal(t, "pause", out["verdict"])
+	said := fmt.Sprint(out)
+	assert.Contains(t, said, "account ending 5678")
+	assert.Contains(t, said, "account ending 4321")
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", out["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it", "--shown-card", shownCard(t, out["card"].(string)))
+	invoice("55556666")
+	_, err := invoke(t, "", "--profile", "deal", "deal", "settle", "--deal", h.dealID, "--check", out["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "account ending 6666")
 }

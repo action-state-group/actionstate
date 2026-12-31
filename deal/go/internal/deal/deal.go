@@ -3039,6 +3039,17 @@ func dealCheckCommand() *cobra.Command {
 					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
 				}
 			}
+			// A paper filed outside this deal can name another account for
+			// the same payee (actionstate#4567).
+			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+				line, accounts, err := s.otherPaperAccounts(ctx, dealID, events, state, snap)
+				if err != nil {
+					return err
+				}
+				if line != "" {
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleOtherAccountOnPaper, Text: line, Seen: accounts})
+				}
+			}
 			settleCheck(&result, state)
 			result.Snapshot = snapped.CapsuleID
 			// The card, in the profile's words (capsule-cli#344): one tag,

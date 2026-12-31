@@ -423,8 +423,9 @@ type dealDifference struct {
 	Rule     string `json:"rule"`
 	Field    string `json:"field,omitempty"`
 	Text     string `json:"text"`
-	// Seen is, on failed_payment_before, the failed payments the check asked
-	// about, kept locally: differencesBody seals none of it.
+	// Seen is what the check asked about, the failed payments on
+	// failed_payment_before and the accounts on other_account_on_paper, kept
+	// locally: differencesBody seals none of it.
 	Seen []string `json:"seen,omitempty"`
 }
 
