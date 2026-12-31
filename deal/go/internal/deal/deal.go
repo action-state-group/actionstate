@@ -2262,27 +2262,40 @@ func dealNoteCommand() *cobra.Command {
 					return err
 				}
 			}
-			// A yes to a card for both that the payment would not take now is not
-			// sealed at all: the address is not given on it.
-			if twin != nil && ev.Approval.Proceed && (hold != nil || ev.Approval.Reason != "") {
-				return cli.InputError("this card can no longer be answered with a yes: run the checks again")
-			}
-			// The telling's record first: should the second not be written, no yes to
-			// the payment is on record.
-			before := events
-			if twin != nil {
-				told, err := s.seal(ctx, dealID, events, dealEvent{Kind: "approval", Approval: twin})
-				if err != nil {
-					return err
+			// A card for both takes one answer for both acts: a yes the payment
+			// does not apply applies to neither, and one it holds is not sealed.
+			if twin != nil && ev.Approval.Proceed {
+				if hold != nil {
+					return cli.InputError("nothing can be paid on this yet, so this card cannot be answered with a yes")
 				}
-				before = append(slices.Clone(events), told)
+				if ev.Approval.Reason != "" {
+					twin.Reason = ev.Approval.Reason
+				}
 			}
-			se, err := s.seal(ctx, dealID, before, ev)
+			// Should the second record not be written, no yes to the payment is left
+			// on record: a yes is written for the telling first, a no for the payment.
+			first, second := ev, (*dealEvent)(nil)
+			if twin != nil {
+				other := dealEvent{Kind: "approval", Approval: twin}
+				if ev.Approval.Proceed {
+					first, second = other, &ev
+				} else {
+					second = &other
+				}
+			}
+			se, err := s.seal(ctx, dealID, events, first)
 			if err != nil {
-				if twin != nil {
+				return err
+			}
+			if second != nil {
+				next, err := s.seal(ctx, dealID, append(slices.Clone(events), se), *second)
+				if err != nil {
 					return fmt.Errorf("only half of this answer was recorded, so neither act on the card can be done: %w", err)
 				}
-				return err
+				// The command answers with the payment's record.
+				if ev.Approval.Proceed {
+					se = next
+				}
 			}
 			// An agent claim's verdict is its own step, sealed right after it
 			// (a crash between the two is finished by the next command that

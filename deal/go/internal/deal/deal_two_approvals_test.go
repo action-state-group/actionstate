@@ -95,19 +95,24 @@ func TestNoYesOnACardThePaymentNoLongerStandsOn(t *testing.T) {
 	yes := func(check map[string]any) []string {
 		return []string{"note", "--deal", h.dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string))}
 	}
+	other := pay("r2", "")
 	both := pay("r1", `,"disclosing_to":"counterparty","disclosing":["phone"]`)
 	require.Contains(t, both["card"], "and give them your", "%v", both)
 	// Another payment of the whole agreed total goes out after the card.
-	other := pay("r2", "")
 	if other["proceed"] != true {
 		dealRun(t, yes(other)...)
 	}
 	dealRun(t, "settle", "--deal", h.dealID, "--check", other["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	before := storedDealEvents(t, h.dealID)
-	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, yes(both)...)...)
+	answered := dealRun(t, yes(both)...)
+	assert.Equal(t, approvalChanged, answered["reason"], "%v", answered)
+	// Neither act has a yes that applies.
+	after := storedDealEvents(t, h.dealID)
+	require.Len(t, after, len(before)+2)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", h.dealID, "--kind", "disclosure", "--input", writeJSON(t,
+		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
 	require.Error(t, err, out)
-	assert.Contains(t, err.Error(), "run the checks again")
-	assert.Len(t, storedDealEvents(t, h.dealID), len(before))
+	assert.Contains(t, err.Error(), "needs the user's approval first")
 }
 
 // Only the order's seller is told by a pay check: anyone else is checked on
