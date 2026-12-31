@@ -3692,6 +3692,8 @@ async function renderVerificationPage(
   unreadable: readonly string[] = [],
   /** A deal copy that did not verify: its page speaks to the copy's holder (#3983-#3987). */
   refusedDeal = false,
+  /** A report's page, drawn by a report module: it offers no command for a record's contents (#4105). */
+  reportPage = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -3978,6 +3980,12 @@ async function renderVerificationPage(
         record,
         receipt?.shared === true,
         explain,
+        // A plain record's page only: not a receipt or a report.
+        receipt === undefined &&
+          result === undefined &&
+          !reportPage &&
+          tail !== "report" &&
+          !moduleRefused,
       );
       // The lowest level: this record's envelope, its capsule JSON and the
       // ladder of proofs, in the entry every link to the record lands on.
@@ -5460,6 +5468,22 @@ function renderCarriedInput(
   );
 }
 
+// The command that writes a page showing this record's content
+// (actionstate#4105); the words between backticks are drawn as code.
+function howToGetLine(capsuleId: string): HTMLElement {
+  const line = element("p");
+  line.dataset.howToGet = "";
+  receiptWord("receipt_page.content.get_it", { id: capsuleId })
+    .split("`")
+    .forEach((part, i) => {
+      if (i % 2 === 0) return line.append(part);
+      const code = element("code", part);
+      code.className = "cv-mono";
+      line.append(code);
+    });
+  return line;
+}
+
 // A record's entry in the records section: its provenance (times, seal
 // status, log position), each committed member as disclosed or withheld,
 // the capsule it carries, and the records it cites as links to their
@@ -5469,6 +5493,8 @@ function renderRecordEntry(
   record: CitedRecord,
   timesWithheld = false,
   explain = false,
+  /** Say how to get a page showing an absent member: a plain record's page only. */
+  sayHowToGet = false,
 ): HTMLElement {
   const body = element("div");
   body.className = "cv-record-body";
@@ -5498,6 +5524,12 @@ function renderRecordEntry(
     timesWithheld,
   );
   renderCarriedInput(body, record, timesWithheld);
+  const absent =
+    (record.agentInput.state === "withheld" &&
+      record.agentInputDigest !== undefined) ||
+    (record.agentOutput.state === "withheld" &&
+      record.agentOutputDigest !== undefined);
+  if (sayHowToGet && absent) body.append(howToGetLine(capsuleId));
   if (record.cites.length > 0) {
     body.append(element("h5", "Cites"));
     const list = element("ul");
@@ -10486,6 +10518,9 @@ async function drawVerifiedContext(
     otherSideSigned === "failed" ? undefined : otherSideSigned,
     unreadableLines,
     refusedDeal,
+    selected !== undefined &&
+      REPORT_PAGE_MODULES.has(selected.module.manifest.id) &&
+      selected.module.manifest.id !== BUILTIN_MANIFEST_NO_AGGREGATE.id,
   );
   // The finding codes go under this page's own checks section (#3923).
   if (failureCodes !== null) {
