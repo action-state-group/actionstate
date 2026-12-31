@@ -622,7 +622,7 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
         at = local_time(ruled["at"]) if ruled.get("at") else ""
         when = at.split(" ")[0] if at[:1].isdigit() else at  # the date alone; a command's failure stays whole
         line = (f"Not from this seller: you hold a ruling against it (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
-                "Your rules block a seller you hold a ruling against for 180 days.")
+                "The Everyday Rules this demo set up for you block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
         cap = ""

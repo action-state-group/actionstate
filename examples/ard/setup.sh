@@ -525,7 +525,15 @@ engine_and_venv_step() {
 }
 
 # ---- Step 5: Goose Desktop -----------------------------------------------------------------------------------------
-goose_running() { pgrep -f "Goose.app/Contents/MacOS/Goose" >/dev/null 2>&1; }
+# pgrep -f also lists a process that only names that path in its arguments, a person's own shell included: each
+# one's own executable is what counts, as in reset.py (actionstate#4527).
+goose_running() {
+  local pid
+  for pid in $(pgrep -f "Goose.app/Contents/MacOS/Goose" 2>/dev/null); do
+    case "$(ps -ww -o comm= -p "$pid" 2>/dev/null)" in *Goose.app/Contents/MacOS/Goose) return 0 ;; esac
+  done
+  return 1
+}
 quit_goose() {
   goose_running || return 0
   say "  Quitting Goose ..."

@@ -47,8 +47,11 @@ import wording  # noqa: E402
 #: dispute its window's lines show is never read as current (#826), and before any count it says a tool's line that the
 #: card does not count a ruling yet (#474, #727). The counts are the card's words, said whole and outside the sentence and
 #: word limits, since agents shortened them to fit and dropped the sample-deal clause and the dispute counts (#925).
-SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card, so call no "
-                 "page tool in this first reply. The first sentence of your first "
+#: Said before a seller's first tool call, which takes minutes and showed nothing meanwhile (actionstate#4527).
+SELLER_FIRST_LINE = ("Before your first tool call write exactly this line, once: \"Reading your shop's records and making "
+                     "your History card. This can take a few minutes.\" ")
+SELLER_PROMPT = (SELLER_FIRST_LINE + "Call ard_seller_activity to show me what has happened; its lines include my History card, so call no "
+                 "page tool in this first reply. The first sentence you write after the tools return in your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
                  + " " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED
@@ -190,7 +193,7 @@ ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message o
 #: owner's sealed terms file and never asks its owner). Marlowick's is the main window of the seller-perspective video.
 #: Each seller's first reply is its activity, as in scenario A; then it watches (ard_seller_watch, a long poll), so
 #: each event shows in its window as it happens.
-SELLER_B_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
+SELLER_B_PROMPT = (SELLER_FIRST_LINE + "Call ard_seller_activity to show me what has happened; its lines include my History card. Then call "
                    "ard_seller_watch, and call it again each time it returns, until I type to you. After a call whose "
                    "lines show something new, say what happened in one sentence of at most 25 words, from its lines "
                    "only; a call whose only line is \"Nothing has changed.\" "
