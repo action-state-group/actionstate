@@ -186,7 +186,7 @@ def test_kill_returns_only_when_its_child_has_exited(tmp_path, monkeypatch):
         assert child.stdout.readline() == "up\n"
         seen = iter([True])
         monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
-        monkeypatch.setitem(cs._started, child.pid, child)
+        monkeypatch.setitem(cs._started, child.pid, (tmp_path.resolve(), child))
         cs._kill(tmp_path, child.pid)
         assert child.returncode == 17
     finally:
@@ -217,7 +217,7 @@ def _stop_child(tmp_path, monkeypatch, child, ours: bool):
     seen = iter([ours])
     monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
     monkeypatch.setattr(cs.os, "kill", lambda pid, sig: None)
-    monkeypatch.setattr(cs, "_started", {4242: child})
+    monkeypatch.setattr(cs, "_started", {4242: (tmp_path.resolve(), child)})
     cs._kill(tmp_path, 4242, 0.01)
 
 
@@ -231,10 +231,19 @@ def test_a_child_that_outlives_the_kill_is_an_error_and_stays_registered(tmp_pat
     child = _Child(stuck=2)
     with pytest.raises(cs.CountersignerError, match="did not stop"):
         _stop_child(tmp_path, monkeypatch, child, ours=True)
-    assert cs._started == {4242: child}
+    assert cs._started == {4242: (tmp_path.resolve(), child)}
 
 
 def test_a_child_that_had_already_ended_is_waited_for(tmp_path, monkeypatch):
     child = _Child(stuck=0, ended=None)  # ``ps`` no longer shows it and poll() does not yet say it ended
     _stop_child(tmp_path, monkeypatch, child, ours=False)
     assert child.waits == 1 and not child.killed and cs._started == {}
+
+
+def test_a_child_of_another_folder_is_left_alone(tmp_path, monkeypatch):
+    """A copied home's state names the pid of the first folder's countersigner: stopping the copy does not end it."""
+    child = _Child(stuck=1)
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: False)
+    monkeypatch.setattr(cs, "_started", {4242: ((tmp_path / "first").resolve(), child)})
+    cs._kill(tmp_path / "copy", 4242, 0.01)
+    assert child.waits == 0 and not child.killed and 4242 in cs._started

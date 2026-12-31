@@ -337,9 +337,9 @@ def _takes_requests(url: str, cafile: Path) -> bool:
     return False
 
 
-#: The services this process started, by pid: waited for through their own Popen, which keeps the exit status and never
-#: waits for another process that took the number.
-_started: dict[int, subprocess.Popen] = {}
+#: The services this process started, by pid, each with the folder it serves: waited for through their own Popen, which
+#: keeps the exit status and never waits for another process that took the number.
+_started: dict[int, tuple[Path, subprocess.Popen]] = {}
 
 
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
@@ -353,8 +353,9 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
         stop = time.monotonic() + wait_s
         while time.monotonic() < stop and is_ours(d, pid):
             time.sleep(0.2)
-    proc = _started.get(pid)
-    if proc is not None:
+    # Another folder's state may name this pid (a copied home): only the folder it was started for may end it.
+    folder, proc = _started.get(pid, (None, None))
+    if proc is not None and folder == d.resolve():
         # This process started it, so it is the countersigner whatever ``ps`` shows: an ending child can leave the list a
         # moment before it can be waited for (actionstate#4568), and one never waited for stays a zombie.
         try:
@@ -402,7 +403,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
                                  "--ssl-keyfile", str(d / "tls.key"), "--ssl-certfile", str(d / "tls.crt")],
                                 env=service_env, cwd=d, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                 start_new_session=True, pass_fds=(held.fileno(),))
-    _started[proc.pid] = proc
+    _started[proc.pid] = (d, proc)
     try:
         _wait_healthy(d, proc, url, key)
         (d / STATE).write_text(json.dumps({"pid": proc.pid, "url": url, "key": key, "issuers": allow}))
