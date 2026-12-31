@@ -34,8 +34,11 @@ it refuses; a case is never skipped, and a "valid" from that reader fails.
   case holds and then makes the set's own call, and print how many cases of each
   list are not Rust's. They cover the x-deal-v1 fixtures, the `testdata/deal-v1`
   sets the integration tests replay, `testdata/x-deal-v1-mldsa` and
-  `testdata/row-status`. A marker in any other set fails
-  `deal/rust/tests/shared_readers.rs` until its Rust replay requires the refusal.
+  `testdata/row-status`. A marked holder transcript is replayed until Rust
+  refuses a record it seals or a receive Go took. A marker in any other set fails
+  `deal/rust/tests/shared_readers.rs` until its Rust replay requires the refusal,
+  except in a file Rust does not read at all, which that helper names
+  (`NOT_READ`). Nothing requires Rust to read a new shared file.
 - The x-deal-v1 and subject differentials (`test/interop/readers.py`) ask a
   marked case as written, never mutated, and print the count. The row status
   differential draws no input from a shared set.

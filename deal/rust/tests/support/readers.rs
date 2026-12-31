@@ -36,7 +36,13 @@ pub const ENFORCED: &[&str] = &[
     "testdata/deal-v1/own-words/copy.json",
     "testdata/deal-v1/pair-names/vectors.json",
     "testdata/deal-v1/payment/vectors.json",
-    "testdata/deal-v1/records/",
+    "testdata/deal-v1/records/admit-no-card.json",
+    "testdata/deal-v1/records/admit-rows.json",
+    "testdata/deal-v1/records/challenge-by.json",
+    "testdata/deal-v1/records/deal-id-presence.json",
+    "testdata/deal-v1/records/dispute-fields.json",
+    "testdata/deal-v1/records/settle-counterparty-class.json",
+    "testdata/deal-v1/records/settle-rail.json",
     "testdata/deal-v1/report/vectors.json",
     "testdata/deal-v1/report-bundle/vectors.json",
     "testdata/deal-v1/report-verify/vectors.json",
@@ -51,6 +57,14 @@ pub const ENFORCED: &[&str] = &[
     "testdata/subject/vectors.json",
     "testdata/x-deal-v1-mldsa/payment.json",
     "testdata/x-deal-v1-mldsa/vectors.json",
+];
+
+/// Shared files Rust has no replay of at all, so there is nothing in Rust to
+/// refuse with: a marker there is only counted. A file any Rust test reads never
+/// belongs here.
+pub const NOT_READ: &[&str] = &[
+    "testdata/deal-v1/referee/vectors.json",
+    "testdata/deal-v1/report-verify/backup.json",
 ];
 
 pub fn repo() -> PathBuf {
@@ -83,7 +97,9 @@ pub fn refused(set: &str, name: &str, got: Result<(), String>) {
 
 /// Past the test harness's capture, so a passing run shows it.
 pub fn say(line: &str) {
-    writeln!(std::io::stderr(), "{line}").unwrap();
+    std::io::stderr()
+        .write_all(format!("{line}\n").as_bytes())
+        .unwrap();
 }
 
 pub fn count_line(set: &str, marked: usize, total: usize) -> String {
@@ -96,24 +112,50 @@ pub fn read_normally(set: &str, case: &Value) -> bool {
     if rust_reads(set, case) {
         return true;
     }
-    let name = case["name"]
-        .as_str()
-        .or_else(|| case["fixture"].as_str())
-        .unwrap_or("(unnamed)");
-    refused(set, name, read(set, case));
+    refused(set, name(case), read(set, case));
     false
 }
 
 /// The cases a replay runs as usual; the others are held to a refusal. Prints
 /// how many those are.
 pub fn listed(set: &str, cases: &[Value]) -> Vec<Value> {
-    let out: Vec<Value> = cases
-        .iter()
-        .filter(|c| read_normally(set, c))
-        .cloned()
-        .collect();
+    listed_by(set, cases, |c| read(set, c))
+}
+
+/// [`listed`] for a set whose reading is the test's own, as a replay is.
+pub fn listed_by(
+    set: &str,
+    cases: &[Value],
+    read: impl Fn(&Value) -> Result<(), String>,
+) -> Vec<Value> {
+    let mut out = Vec::new();
+    for c in cases {
+        if rust_reads(set, c) {
+            out.push(c.clone());
+        } else {
+            refused(set, name(c), read(c));
+        }
+    }
     say(&count_line(set, cases.len() - out.len(), cases.len()));
     out
+}
+
+pub fn name(case: &Value) -> &str {
+    case["name"]
+        .as_str()
+        .or_else(|| case["fixture"].as_str())
+        .unwrap_or("(unnamed)")
+}
+
+/// Holds a set to its number of cases: exactly `n` with nothing marked. A
+/// marked case is either one of the `n` or one added for the other readers.
+pub fn assert_count(set: &str, cases: &[Value], n: usize) {
+    let marked = cases.iter().filter(|c| !rust_reads(set, c)).count();
+    assert!(
+        (n..=n + marked).contains(&cases.len()),
+        "{set}: {} cases, {marked} of them not Rust's, want {n}",
+        cases.len()
+    );
 }
 
 /// [`read_normally`] for a set whose case is the whole file `set`.
@@ -141,8 +183,15 @@ fn ok<T, E: std::fmt::Display>(got: Result<T, E>) -> Result<(), String> {
     got.map(|_| ()).map_err(|e| e.to_string())
 }
 
-fn unhex(v: &Value) -> Result<Vec<u8>, String> {
-    hex::decode(v.as_str().ok_or("not hex text")?).map_err(|e| e.to_string())
+// A case the harness cannot put to Rust panics: only Rust's own reading is a
+// refusal.
+fn member<'a>(v: &'a Value, key: &str) -> &'a Value {
+    v.get(key)
+        .unwrap_or_else(|| panic!("the case has no {key:?}: {v}"))
+}
+
+fn unhex(v: &Value) -> Vec<u8> {
+    hex::decode(v.as_str().expect("hex text")).expect("hex text")
 }
 
 /// Every x-deal-v1 record held anywhere in `v` passes the record checks.
@@ -163,8 +212,8 @@ fn decode(v: &Value) -> Result<v1::Record, String> {
 
 fn fixture(c: &Value) -> Result<(), String> {
     let record = match c.get("record_text") {
-        Some(t) => t.as_str().ok_or("record_text")?.as_bytes().to_vec(),
-        None => text(&c["record"]),
+        Some(t) => t.as_str().expect("record_text").as_bytes().to_vec(),
+        None => text(member(c, "record")),
     };
     let check = c["check"].as_str().unwrap_or("record");
     if check == "record" {
@@ -176,10 +225,9 @@ fn fixture(c: &Value) -> Result<(), String> {
     let r = v1::decode(&record).map_err(|e| e.to_string())?;
     let with = repo()
         .join(FIXTURES)
-        .join(c["with"].as_str().ok_or("with")?);
-    let with: Value = serde_json::from_slice(&fs::read(with).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
-    let with = decode(&with["record"])?;
+        .join(member(c, "with").as_str().expect("with"));
+    let with: Value = serde_json::from_slice(&fs::read(with).expect("with")).expect("with");
+    let with = decode(member(&with, "record"))?;
     match check {
         "agreement" => ok(v1::check_agreement(
             &r,
@@ -194,13 +242,13 @@ fn fixture(c: &Value) -> Result<(), String> {
 
 fn payment(input: &Value) -> Result<(), String> {
     ok(v1::payment_check(&v1::PaymentInput {
-        offer: text(&input["offer"]),
-        offer_digest: typed(&input["offer_digest"])?,
-        acceptor_key: typed(&input["acceptor_key"])?,
-        row: typed(&input["row"])?,
-        legs: input["legs"]
+        offer: text(member(input, "offer")),
+        offer_digest: typed(member(input, "offer_digest"))?,
+        acceptor_key: typed(member(input, "acceptor_key"))?,
+        row: typed(member(input, "row"))?,
+        legs: member(input, "legs")
             .as_array()
-            .ok_or("legs")?
+            .expect("legs")
             .iter()
             .map(text)
             .collect(),
@@ -226,33 +274,44 @@ fn sharing(c: &Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Rust's reading of one case of `set`: every record it holds is checked, then
-/// the set's own call is made. A set with no call here and no record Rust
-/// refuses panics: nothing was read.
+/// The records a case hands to a call that takes them already checked: its
+/// inputs, never what it expects back.
+fn input_records(c: &Value) -> Result<(), String> {
+    ["books", "journal", "acts", "offer", "input"]
+        .iter()
+        .try_for_each(|key| records(&c[*key]))
+}
+
+/// Rust's reading of one case of `set`: the records among its inputs are
+/// checked, then the set's own call is made. A set with no call here and no
+/// input record Rust refuses panics: nothing was read.
 pub fn read(set: &str, c: &Value) -> Result<(), String> {
     if set.starts_with(FIXTURES) {
         return fixture(c);
     }
-    records(c)?;
+    input_records(c)?;
     let rel = set.strip_prefix("testdata/").unwrap_or(set);
     let (dir, file) = rel.rsplit_once('/').unwrap_or(("", rel));
     match (dir, file) {
         ("row-status", _) => {
-            let input = row_status::parse_input(&text(&c["input"])).map_err(|e| e.to_string())?;
+            let input =
+                row_status::parse_input(&text(member(c, "input"))).map_err(|e| e.to_string())?;
             if file == "late.json" {
                 ok(row_status::compute_late(&input))
             } else {
                 ok(row_status::compute(&input))
             }
         }
-        ("deal-v1/start", "books.json") => {
-            ok(v1::start_from_books(&typed::<v1::StartBooks>(&c["books"])?))
-        }
-        ("deal-v1/start", _) => ok(v1::start(&typed::<v1::StartInput>(&c["input"])?)),
-        ("deal-v1/status", _) => ok(v1::build_status(&typed::<v1::StatusBooks>(&c["books"])?)),
+        ("deal-v1/start", "books.json") => ok(v1::start_from_books(&typed::<v1::StartBooks>(
+            member(c, "books"),
+        )?)),
+        ("deal-v1/start", _) => ok(v1::start(&typed::<v1::StartInput>(member(c, "input"))?)),
+        ("deal-v1/status", _) => ok(v1::build_status(&typed::<v1::StatusBooks>(member(
+            c, "books",
+        ))?)),
         ("deal-v1/report", _) => {
-            let books: v1::ReportBooks = typed(&c["books"])?;
-            let copy = &c["copy"];
+            let books: v1::ReportBooks = typed(member(c, "books"))?;
+            let copy = member(c, "copy");
             let s = |k: &str| copy[k].as_str().unwrap_or("").to_string();
             let copy = v1::ReportCopy {
                 audience: s("audience"),
@@ -271,7 +330,7 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
                 }),
                 None => None,
             };
-            ok(v1::verify_sent(&text(&c["pair"]), ctx.as_ref()))
+            ok(v1::verify_sent(&text(member(c, "pair")), ctx.as_ref()))
         }
         ("deal-v1/authorization", _) => {
             let list = |k: &str| -> Result<Vec<v1::Record>, String> {
@@ -280,15 +339,15 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
             ok(v1::check_authorizations(&list("journal")?, &list("acts")?))
         }
         ("deal-v1/report-verify", _) => ok(v1::verify_report(
-            &unhex(&c["report"])?,
-            &unhex(&c["first"])?,
+            &unhex(member(c, "report")),
+            &unhex(member(c, "first")),
         )),
         ("deal-v1/report-bundle", _) => ok(v1::verify_report_bundle(
-            &unhex(&c["report"])?,
-            &text(&c["extension"]),
+            &unhex(member(c, "report")),
+            &text(member(c, "extension")),
         )),
         ("deal-v1/pair-names", _) => {
-            let pair = unhex(&c["pair"])?;
+            let pair = unhex(member(c, "pair"));
             if c["kind"] == "sent" {
                 ok(v1::verify_sent(&pair, None))
             } else {
@@ -299,7 +358,7 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
             Some(input) => payment(input),
             // A book pair as written, or the parts of one in hex.
             None if c["pair"].is_object() => ok(v1::verify_book(&text(&c["pair"]))),
-            None => ok(v1::verify_book(&unhex(&c["pair"])?)),
+            None => ok(v1::verify_book(&unhex(member(c, "pair")))),
         },
         ("deal-v1/records", _) => match c.get("context") {
             Some(ctx) => ok(v1::check_sealed(&text(&c["record"]), typed(ctx)?)),
@@ -330,16 +389,14 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
         )),
         ("x-deal-v1-mldsa", "payment.json") => payment(c),
         ("x-deal-v1-mldsa", _) => {
-            let pair = text(&c["pair"]);
+            let pair = text(member(c, "pair"));
             match c["kind"].as_str() {
                 Some("sent") => ok(v1::verify_sent(&pair, None)),
                 Some("book") => ok(v1::verify_book(&pair)),
                 Some("report") => ok(v1::verify_report(&pair, &text(&c["first"]))),
-                other => Err(format!("unknown kind {other:?}")),
+                other => panic!("unknown kind {other:?}"),
             }
         }
-        // A transcript is read record by record, above.
-        ("deal-v1/holder", "transcripts.json") => Ok(()),
         _ => panic!("{set}: a marked case here needs a Rust read in support/readers.rs"),
     }
 }

@@ -21,20 +21,22 @@ def lacking(case, sides):
 
 
 def refusal(answer):
-    """Whether an answer line of a differential side is a refusal: an error or a
-    stage, never "ok", a value or "skip"."""
-    if answer.startswith(('{"error"', '{"stage"')) or answer == '{"valid":false}':
+    """Whether an answer line of a differential side is a refusal: an error, a
+    stage (alone, or a list with its text) or "not valid", never "ok", a value or
+    "skip"."""
+    if answer.startswith(('{"error"', '{"stage"', '[')) or answer == '{"valid":false}':
         return True
     return answer.startswith('"') and answer not in ('"ok"', '"skip"')
 
 
 def check(marked, answers):
     """What is wrong with the answers to the marked cases. marked holds
-    (name, case, indices): the answers each side gave about that case. A side
-    the case lists answers as Go does; a side it does not list refuses at least
+    (name, case, indices) or (name, case, indices, want): the answers each side
+    gave about that case. A side the case lists answers as Go does, or gives
+    want where the vector states it; a side it does not list refuses at least
     one of them; no side skips one."""
     wrong = []
-    for name, case, indices in marked:
+    for name, case, indices, *want in marked:
         lacks = lacking(case, answers)
         for side, got in sorted(answers.items()):
             mine = [got[i] for i in indices]
@@ -43,6 +45,8 @@ def check(marked, answers):
             elif side in lacks:
                 if not any(refusal(a) for a in mine):
                     wrong.append(f"{name}: its readers do not list {side}, and {side} accepts it: {mine[0][:200]}")
+            elif want and mine[0] != want[0]:
+                wrong.append(f"{name}: want {want[0]}, {side} answers {mine[0][:200]}")
             elif mine != [answers["go"][i] for i in indices]:
                 wrong.append(f"{name}: {side} and go disagree")
     return wrong

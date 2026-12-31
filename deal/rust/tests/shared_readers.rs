@@ -63,6 +63,24 @@ fn a_refusal_that_says_nothing_fails() {
     readers::refused(RECORDS, "made-up", Err(String::new()));
 }
 
+/// What a case expects back is not read: only Go's answer holds it.
+#[test]
+#[should_panic(expected = "Rust accepts it")]
+fn a_record_in_the_expected_output_is_not_a_refusal() {
+    let mut c = case(true, Some(json!(["go"])));
+    c["expect"] = json!({"record": record(false)});
+    readers::listed(RECORDS, &[c]);
+}
+
+#[test]
+#[should_panic(expected = "the case has no")]
+fn a_case_the_harness_cannot_put_to_rust_fails() {
+    readers::read_normally(
+        "testdata/deal-v1/status/vectors.json",
+        &json!({"name": "made-up", "readers": ["go"]}),
+    );
+}
+
 #[test]
 #[should_panic(expected = "needs a Rust read")]
 fn a_marked_case_of_an_unread_set_fails() {
@@ -112,6 +130,20 @@ fn a_marker_is_found_at_each_place_a_case_stands() {
     }
 }
 
+#[test]
+fn a_case_added_for_the_other_readers_keeps_the_count() {
+    let (all, added) = (case(true, None), case(false, Some(json!(["go"]))));
+    readers::assert_count(RECORDS, &[all.clone()], 1);
+    readers::assert_count(RECORDS, &[all.clone(), added.clone()], 1);
+    readers::assert_count(RECORDS, &[added], 1);
+}
+
+#[test]
+#[should_panic(expected = "want 1")]
+fn an_unmarked_case_added_breaks_the_count() {
+    readers::assert_count(RECORDS, &[case(true, None), case(true, None)], 1);
+}
+
 /// Every shared set, so a marked case is never run as an ordinary one.
 #[test]
 fn every_marked_case_is_in_an_enforced_set() {
@@ -137,7 +169,7 @@ fn every_marked_case_is_in_an_enforced_set() {
         let enforced = readers::ENFORCED
             .iter()
             .any(|e| set == *e || (e.ends_with('/') && set.starts_with(e)));
-        if n > 0 && !enforced {
+        if n > 0 && !enforced && !readers::NOT_READ.contains(&set.as_str()) {
             loose.push(set);
         }
     }

@@ -26,8 +26,8 @@ class Readers(unittest.TestCase):
 
     def test_refusals(self):
         for answer in ('{"error":true}', '{"stage":"schema"}', '"schema"', '"refused"', '["record","why"]',
-                       '{"valid":false}'):
-            self.assertEqual(readers.refusal(answer), answer != '["record","why"]', answer)
+                       '["agreement","why"]', '{"valid":false}'):
+            self.assertTrue(readers.refusal(answer), answer)
         for answer in ('"ok"', '"skip"', '{"rows":[]}', '{"key_id":"k","report":{}}'):
             self.assertFalse(readers.refusal(answer), answer)
 
@@ -48,6 +48,12 @@ class Readers(unittest.TestCase):
         self.assertIn("disagree", readers.check(marked(GO_AND_PYTHON), {
             "go": ['"ok"'], "python": ['"schema"'], "rust": ['"schema"']})[0])
         self.assertIn("skips", readers.check(marked(GO_AND_PYTHON), {"go": ['"ok"'], "rust": ['"skip"']})[0])
+
+    def test_a_listed_side_gives_what_the_vector_states(self):
+        stated = [("made-up", GO_AND_PYTHON, range(1), '"ok"')]
+        refused = {"go": ['"refused"'], "python": ['"refused"'], "rust": ['"refused"']}
+        self.assertEqual(len(readers.check(stated, refused)), 2)
+        self.assertEqual(readers.check(stated, {"go": ['"ok"'], "python": ['"ok"'], "rust": ['"refused"']}), [])
 
     def test_the_count_is_printed(self):
         out = io.StringIO()

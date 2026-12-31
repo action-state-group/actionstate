@@ -124,9 +124,8 @@ AGAINST = [
 ]
 
 
-def against(r):
-    check, path, with_path, held_path = r.choice(
-        [a for a in AGAINST if all(every_side_has(json.loads((FIXTURES / p).read_text())) for p in a[1:] if p)])
+def against(r, pairs):
+    check, path, with_path, held_path = r.choice(pairs)
     rec = json.loads((FIXTURES / path).read_text())["record"]
     other = json.loads((FIXTURES / with_path).read_text())["record"]
     held = json.loads((FIXTURES / held_path).read_text()).get("record_id", "") if held_path else ""
@@ -184,12 +183,16 @@ def mutate_books(r, books):
 def requests(r, n):
     recs, status, report = fixtures(), cases("status/vectors.json"), cases("report/vectors.json")
     verify, bundles = verify_reports(), bundle_cases()
+    pairs = [a for a in AGAINST if all(every_side_has(json.loads((FIXTURES / p).read_text())) for p in a[1:] if p)]
     out = []
     for _ in range(n):
         kind = r.random()
         if kind < 0.1:
-            out.append(against(r))
+            if pairs:
+                out.append(against(r, pairs))
         elif kind < 0.5:
+            if not recs:
+                continue
             rec = copy.deepcopy(r.choice(recs))
             for _ in range(r.randint(0, 3)):
                 rec = mutate(r, rec)
@@ -199,18 +202,25 @@ def requests(r, n):
             else:
                 out.append({"kind": "check", "record": json.dumps(rec)})
         elif kind < 0.6:
+            if not verify:
+                continue
             payload, first = copy.deepcopy(r.choice(verify))
             for _ in range(r.randint(0, 3)):
                 payload = mutate_report(r, payload)
             out.append({"kind": "verify_report", "payload": payload, "first": first})
         elif kind < 0.7:
-            out.append(bundle(r, bundles))
+            if bundles:
+                out.append(bundle(r, bundles))
         elif kind < 0.85:
+            if not status:
+                continue
             books = copy.deepcopy(r.choice(status)["books"])
             for _ in range(r.randint(0, 2)):
                 mutate_books(r, books)
             out.append({"kind": "status", "books": books})
         else:
+            if not report:
+                continue
             c = copy.deepcopy(r.choice(report))
             books = c["books"]
             for _ in range(r.randint(0, 2)):
@@ -348,13 +358,13 @@ def fixture_request(d):
 
 
 def marked_cases():
-    """The shared cases some side does not have, each its name, its case and the
-    requests that ask it as written."""
+    """The shared cases some side does not have, each its name, its case, the
+    requests that ask it as written and, where the vector states it, the answer."""
     out = []
 
-    def add(name, case, request):
+    def add(name, case, request, *want):
         if not every_side_has(case):
-            out.append((name, case, [request(case), *held_records(case)]))
+            out.append((name, case, [request(case), *held_records(case.get("books"))], *want))
 
     for f in sorted(FIXTURES.rglob("*.json")):
         d = json.loads(f.read_text())
@@ -365,15 +375,15 @@ def marked_cases():
     for c in all_cases("report/vectors.json"):
         add("report " + c["name"], c, lambda c: {"kind": "report", "books": c["books"], "copy": c["copy"]})
     for c in all_cases("report-verify/vectors.json"):
-        if "key_id" in c["want"]:
-            add("report-verify " + c["name"], c,
-                lambda c: dict(zip(("kind", "payload", "first"), ("verify_report", *verify_input(c)))))
+        # The sealed report as written, not one sealed again from its payload.
+        add("report-verify " + c["name"], c, lambda c: {
+            "kind": "verify_pair", "reader": "report", "record": bytes.fromhex(c["report"]).decode(),
+            "first": bytes.fromhex(c["first"]).decode()}, '"ok"' if "key_id" in c["want"] else '"refused"')
     for c in all_cases("report-bundle/vectors.json"):
-        if "key_id" in c["want"]:
-            add("report-bundle " + c["name"], c, lambda c: {
-                "kind": "verify_report_bundle", "report": c["report"], "extension": json.dumps(c["extension"])})
+        add("report-bundle " + c["name"], c, lambda c: {
+            "kind": "verify_report_bundle", "report": c["report"], "extension": json.dumps(c["extension"])})
     for c in mldsa_cases():
-        add("mldsa " + c["name"], c, pair_request)
+        add("mldsa " + c["name"], c, pair_request, '"ok"' if c.get("valid") else '"refused"')
     return out
 
 
@@ -390,10 +400,10 @@ def main():
     signed = signed_pairs()
     reqs = [q for _, q, _ in signed] + requests(random.Random(a.seed), a.n)
     marked = []
-    for name, case, asked in marked_cases():
-        marked.append((name, case, range(len(reqs), len(reqs) + len(asked))))
+    for name, case, asked, *want in marked_cases():
+        marked.append((name, case, range(len(reqs), len(reqs) + len(asked)), *want))
         reqs += asked
-    as_written = {i for _, _, indices in marked for i in indices}
+    as_written = {i for _, _, indices, *_ in marked for i in indices}
     lines = [json.dumps(q) for q in reqs]
     sides = {"go": a.go, "rust": a.rust}
     if a.python:

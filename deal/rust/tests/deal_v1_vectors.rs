@@ -533,10 +533,7 @@ fn payment_vectors() {
     let has = |list: &str| -> Vec<bool> {
         let cases = json[list].as_array().unwrap();
         readers::listed(&set, cases);
-        cases
-            .iter()
-            .map(|c| readers::rust_reads(&set, c))
-            .collect()
+        cases.iter().map(|c| readers::rust_reads(&set, c)).collect()
     };
     for (c, _) in raw.payment.iter().zip(has("payment")).filter(|(_, h)| *h) {
         let input = v1::PaymentInput {
@@ -965,7 +962,8 @@ fn report_opening_is_buildable_from_outside() {
 /// Ed25519, ML-DSA-65 and ML-DSA-87 verify or are refused as stated.
 #[test]
 fn mldsa_pair_vectors() {
-    assert_eq!(all("../x-deal-v1-mldsa/vectors.json").len(), 40);
+    let mldsa = "../x-deal-v1-mldsa/vectors.json";
+    readers::assert_count(&set(mldsa), &all(mldsa), 40);
     for c in vectors("../x-deal-v1-mldsa/vectors.json") {
         let name = c["name"].as_str().unwrap();
         let pair = serde_json::to_vec(&c["pair"]).unwrap();

@@ -345,14 +345,19 @@ fn book_dump(book: &capsule_evidence_store::shelf::ShelfBook) -> Value {
     Value::Array(out)
 }
 
+const SET: &str = "testdata/deal-v1/holder/transcripts.json";
+
+/// The transcripts Rust has; the others are replayed and must end in a refusal.
 fn load() -> Vec<Value> {
+    readers::listed_by(SET, &all(), |c| replay(c, true))
+}
+
+/// Every transcript, marked or not.
+fn all() -> Vec<Value> {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testdata/deal-v1/holder/transcripts.json");
     let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
-    readers::listed(
-        "testdata/deal-v1/holder/transcripts.json",
-        v["transcripts"].as_array().unwrap(),
-    )
+    v["transcripts"].as_array().unwrap().clone()
 }
 
 fn same(got: &Value, want: &Value, at: &str) {
@@ -363,7 +368,18 @@ fn same(got: &Value, want: &Value, at: &str) {
     );
 }
 
-fn replay(case: &Value) {
+/// Rust's refusal of a record a marked transcript seals.
+fn unread(marked: bool, record: &Value, at: &str) -> Result<(), String> {
+    match v1::check(&jcs(record).unwrap()) {
+        Err(e) if marked => Err(format!("{at}: {e}")),
+        _ => Ok(()),
+    }
+}
+
+/// Replays `case` as Go recorded it. A `marked` one, which Rust does not have,
+/// returns where Rust refuses what Go took: a sealed record it does not read, or
+/// a receive whose outcome differs by a refusal. Any other difference panics.
+fn replay(case: &Value, marked: bool) -> Result<(), String> {
     let name = case["name"].as_str().unwrap();
     let root = tempfile::tempdir().unwrap();
     let mut parties: BTreeMap<String, Party> = BTreeMap::new();
@@ -396,6 +412,7 @@ fn replay(case: &Value) {
         match op {
             "reopen" => p.reopen(),
             "send_offer" => {
+                unread(marked, &step["record"], &at)?;
                 p.tick();
                 let members: BTreeMap<String, Value> = step["members"]
                     .as_object()
@@ -415,6 +432,7 @@ fn replay(case: &Value) {
                 assert_eq!(hex::encode(pair), step["out"].as_str().unwrap(), "{at}");
             }
             "seal" => {
+                unread(marked, &step["record"], &at)?;
                 p.tick();
                 let book = p.shelf.open(step["log"].as_str().unwrap()).unwrap();
                 let mut e = entry_of(&step["record"]);
@@ -553,11 +571,29 @@ fn replay(case: &Value) {
                     .get("proof")
                     .filter(|v| !v.is_null())
                     .map(|v| serde_json::from_value(v.clone()).unwrap());
-                let got = match p.shelf.receive(record.as_deref(), proof.as_ref()) {
-                    Ok(res) => outcome(&res, false),
-                    Err(e) => outcome(&e.result, true),
+                let (got, why) = match p.shelf.receive(record.as_deref(), proof.as_ref()) {
+                    Ok(res) => {
+                        let got = outcome(&res, false);
+                        let why = res
+                            .record
+                            .as_ref()
+                            .and_then(|r| r.refused.as_ref())
+                            .map(|r| format!("{r:?}"))
+                            .or_else(|| {
+                                res.proof
+                                    .as_ref()
+                                    .and_then(|p| p.refused.as_ref())
+                                    .map(|r| format!("{r:?}"))
+                            });
+                        (got, why)
+                    }
+                    Err(e) => (outcome(&e.result, true), Some(e.to_string())),
                 };
-                same(&got, &nulls(&step["out"]), &at);
+                let want = nulls(&step["out"]);
+                match why {
+                    Some(why) if marked && got != want => return Err(format!("{at}: {why}")),
+                    _ => same(&got, &want, &at),
+                }
             }
             "can_act" => {
                 let i_ = &step["in"];
@@ -621,15 +657,21 @@ fn replay(case: &Value) {
             other => panic!("unknown op {other}"),
         }
     }
+    Ok(())
 }
 
 #[test]
 fn holder_transcripts_replay_as_go_recorded_them() {
-    let cases = load();
-    assert_eq!(cases.len(), 46);
+    let cases = all();
+    readers::assert_count(SET, &cases, 46);
+    let rust = load();
     let mut replayed = 0;
     let mut skipped: Vec<String> = Vec::new();
     for case in &cases {
+        // Held to its refusal by load.
+        if !rust.contains(case) {
+            continue;
+        }
         let name = case["name"].as_str().unwrap().to_string();
         assert_eq!(
             needs_book_members(case),
@@ -640,11 +682,11 @@ fn holder_transcripts_replay_as_go_recorded_them() {
             skipped.push(name);
             continue;
         }
-        replay(case);
+        replay(case, false).unwrap();
         replayed += 1;
     }
     assert_eq!(skipped, EXPECTED_SKIPS);
-    assert_eq!(replayed, cases.len() - EXPECTED_SKIPS.len());
+    assert_eq!(replayed, rust.len() - EXPECTED_SKIPS.len());
 }
 
 /// The buyer's side of `refunds-of-counted-records`: the other side's records
@@ -658,5 +700,39 @@ fn the_buyers_report_lists_only_the_refunds_it_counts() {
     let steps = case["steps"].as_array_mut().unwrap();
     steps.retain(|s| s["party"] == "buyer");
     assert!(steps.iter().any(|s| s["op"] == "report"));
-    replay(&case);
+    replay(&case, false).unwrap();
+}
+
+/// The first transcript with a receive Go took, and that step's index.
+fn with_a_taken_receive() -> (Value, usize) {
+    all()
+        .into_iter()
+        .filter(|c| !needs_book_members(c))
+        .find_map(|c| {
+            let at = c["steps"].as_array().unwrap().iter().position(|s| {
+                s["op"] == "receive"
+                    && s["pair"].is_string()
+                    && s["out"]["error"] == false
+                    && s["out"]["record"]["refused"] == false
+            })?;
+            Some((c, at))
+        })
+        .expect("a transcript with a receive")
+}
+
+#[test]
+fn a_marked_transcript_rust_refuses_at_a_receive_passes() {
+    let (mut case, at) = with_a_taken_receive();
+    case["readers"] = json!(["go", "python"]);
+    // A pair Rust does not read, where Go's recorded outcome takes it.
+    case["steps"][at]["pair"] = json!(hex::encode("{}"));
+    assert!(readers::listed_by(SET, &[case], |c| replay(c, true)).is_empty());
+}
+
+#[test]
+#[should_panic(expected = "Rust accepts it")]
+fn a_marked_transcript_rust_replays_fails() {
+    let (mut case, _) = with_a_taken_receive();
+    case["readers"] = json!(["go", "python"]);
+    readers::listed_by(SET, &[case], |c| replay(c, true));
 }

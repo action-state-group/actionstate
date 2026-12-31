@@ -267,7 +267,7 @@ def requests(rng, n):
     out = [{"kind": "verify", "bundle": json.dumps(base[name], separators=(",", ":"))} for name in names]
     marked = {name for name, _, _ in marked_cases()}
     mutable = [name for name in names if name not in marked]
-    while len(out) < n:
+    while mutable and len(out) < n:
         b = copy.deepcopy(base[rng.choice(mutable)])
         for _ in range(rng.choice([1, 1, 1, 2, 3])):
             if b.get("form") == "projection":

@@ -313,7 +313,10 @@ fn settle_counterparty_class_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in &readers::listed("testdata/deal-v1/records/settle-counterparty-class.json", cases) {
+    for c in &readers::listed(
+        "testdata/deal-v1/records/settle-counterparty-class.json",
+        cases,
+    ) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&text);
@@ -447,7 +450,9 @@ fn challenge_by_is_refused_by_the_frozen_port() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in &readers::listed("testdata/deal-v1/records/challenge-by.json", cases) {
+    // The count; every case is still held to the schema stage below.
+    readers::listed("testdata/deal-v1/records/challenge-by.json", cases);
+    for c in cases {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let err = v1::check(&text).expect_err(name);
