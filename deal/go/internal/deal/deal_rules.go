@@ -1939,6 +1939,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// an attribute the user's; the user's own words alone never do, and only
 	// keep it from being said to be the agent's pick.
 	r.Asked, r.Picked = attributeProvenance(intent.Asked, proposed)
+	// An account that was not compared is not one the person is said to have
+	// asked for.
+	if accountAskedUnread(intent.Asked, proposed) {
+		r.Asked = slices.DeleteFunc(r.Asked, func(a dealcheck.MaterialityAttribute) bool { return a.Field == "conditions."+bankAccountCondition })
+	}
 	if s.pickerUnknown {
 		r.Picked, r.Unattributed = s.splitDelegated(r.Picked)
 	} else {
