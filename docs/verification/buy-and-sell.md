@@ -22,7 +22,12 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 `~/ard-demo` here and below is where the demo's files are unless `ARD_DEMO_DIR` is set: then they are in the folder it names, so read `~/ard-demo` as `$ARD_DEMO_DIR`.
 
 Then follow [The testbed](https://github.com/action-state-group/actionstate/blob/main/examples/ard/RUNBOOK.md#the-testbed-every-role-in-one-step)
-from step 7, and Runs 1 to 16, as written. Simulated money only. When done:
+from step 7, and Runs 1 to 16, as written. Simulated money only.
+
+The windows are quarter size, so a long reply can show only its first lines: click the window and scroll to the end
+before you type.
+
+When done:
 
 ```bash
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py down)
