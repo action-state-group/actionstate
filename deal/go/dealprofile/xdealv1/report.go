@@ -146,7 +146,7 @@ type ReportCopy struct {
 	Nonce    string
 	Referee  string
 	AsOf     string
-	Text     map[string]any
+	Text     map[string]any //nolint:antislop // the producer's own report object: the profile fixes no member of it
 	Full     bool
 }
 
@@ -180,7 +180,7 @@ type Report struct {
 	NotCounted []ReportNotCounted `json:"not_counted,omitempty"`
 	RestsOn    ReportRestsOn      `json:"rests_on"`
 	StatusFact *ReportFact        `json:"status_fact"`
-	Text       map[string]any     `json:"report"`
+	Text       map[string]any     `json:"report"` //nolint:antislop // ReportCopy.Text, the producer's own object
 	// Readiness is a dispute copy's rows, on that audience alone.
 	Readiness *ReportReadiness `json:"readiness,omitempty"`
 	// Replacement is a later offer that names this deal's agreement as the

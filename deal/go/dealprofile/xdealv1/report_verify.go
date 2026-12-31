@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"time"
 
@@ -72,7 +71,7 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	if err := strictUnmarshal(report, &p); err != nil || p.Record == nil || p.AgentInput == nil {
 		return bad("not a report pair {record, agent_input}: %v", err)
 	}
-	if err := exactObject(report, reflect.TypeOf(p), false, "the pair"); err != nil {
+	if err := exactAs(report, p, false, "the pair"); err != nil {
 		return bad("not a report pair {record, agent_input}: %v", err)
 	}
 	capsule, id, keyID, err := verifyCapsule(StageReport, p.Record, p.PublicKey)

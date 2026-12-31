@@ -141,7 +141,7 @@ func plainCheckpoint(raw []byte) ([]byte, error) {
 
 // committedInput is the capsule's agent_input_digest, its members looked up
 // by their exact names, as the other readers look them up.
-func committedInput(capsule map[string]any) any {
+func committedInput(capsule map[string]any) any { //nolint:antislop // the decoded Capsule its id is computed over; the member may hold any value
 	attestation, _ := capsule["model_attestation"].(map[string]any)
 	compute, _ := attestation["compute_attestation"].(map[string]any)
 	return compute["agent_input_digest"]

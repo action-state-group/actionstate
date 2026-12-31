@@ -3,17 +3,14 @@
   "nomonkeypatch": 72
  },
  "deal/go/dealprofile/xdealv1": {
-  "noanyreturn": 1,
-  "nomonkeypatch": 5,
-  "noreflect": 2,
-  "nountypedmap": 4
+  "nomonkeypatch": 5
  },
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 18,
   "noanyreturn": 10,
-  "nomonkeypatch": 245,
+  "nomonkeypatch": 244,
   "noreflect": 5,
-  "nountypedmap": 406,
+  "nountypedmap": 405,
   "safetyassert": 71
  },
  "deal/go/test/interop/caller-sealed": {
