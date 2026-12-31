@@ -517,6 +517,10 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 		return cardAccount{}, false
 	}
 	agreed := s.agreed.Conditions[bankAccountCondition]
+	// No ending of a text no account is read from is shown to check against.
+	if unreadAccount(agreed) {
+		return cardAccount{}, false
+	}
 	if accountNotCompared(s, snap) {
 		_, was, _ := compareAccounts(agreed, agreed)
 		return cardAccount{none: true, was: was}, was != ""
@@ -527,7 +531,7 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{first: true, now: now}, now != ""
 	}
-	if unreadAccount(agreed) || unreadAccount(named) {
+	if unreadAccount(named) {
 		return cardAccount{}, false
 	}
 	if agreed == "" || named == "" || agreed == named {
