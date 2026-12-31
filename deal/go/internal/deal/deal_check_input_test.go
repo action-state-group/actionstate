@@ -237,3 +237,32 @@ func TestEveryEntryOfTheInputIsJudgedAlone(t *testing.T) {
 	assert.Equal(t, map[string]string{"bank_account": ""}, snap.Terms.Conditions)
 	assert.Nil(t, snap.AmountMinor)
 }
+
+// A bank's name in the account's place is an input to correct on the order
+// check and on the payment check, not a changed account to ask the person
+// about. The account itself, "" and the very words agreed are none.
+func TestABanksNameIsNoAccount(t *testing.T) {
+	id := invoiceDeal(t)
+	order := func(account string) string {
+		return `{"action":"commit","amount_minor":6000,"recourse":{"rail":"invoice","refundable":true},"terms":{"item":"lamp","price_minor":6000,"currency":"USD","conditions":{"bank_account":"` + account + `"}}}`
+	}
+	pay := func(account string) string {
+		return strings.Replace(order(account), `"commit",`, `"pay","payment_ref":"INV-7","authorized_max_minor":6000,`, 1)
+	}
+	before := steps(t, id)
+	for in, paper := range map[string]string{order("First Example Bank"): "the seller's confirmation states", pay("First Example Bank"): "the invoice states"} {
+		err := v1Err(t, "check", "--deal", id, "--input", writeJSON(t, in))
+		assert.Contains(t, err, "is not an account number")
+		assert.Contains(t, err, paper)
+		assert.True(t, strings.HasSuffix(err, correctableInput), err)
+		assert.NotContains(t, err, "First Example")
+	}
+	assert.Equal(t, before, steps(t, id))
+	for _, account := range []string{agreedAccount, ""} {
+		dealCheckOf(t, id, order(account))
+		dealCheckOf(t, id, pay(account))
+	}
+	words := dealState{agreed: dealTerms{Conditions: map[string]string{bankAccountCondition: "the usual one"}}}
+	same := dealSnapshot{Action: "commit", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "The usual one"}}}
+	assert.Empty(t, wrongInCheck(same, []byte(`{}`), words, nil, true))
+}

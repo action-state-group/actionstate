@@ -369,8 +369,20 @@ func wrongInCheck(snap dealSnapshot, raw []byte, state dealState, events []seale
 		}
 		refused(checkAccountInput(t))
 	}
-	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) == "" {
+	agreed := strings.TrimSpace(state.agreed.Conditions[bankAccountCondition])
+	switch {
+	case agreed == "" && snap.Action == "pay":
 		refused(checkStatedAccount(snap, state, state.wayToPay().Rail))
+	case snap.Terms != nil && (snap.Action == "pay" || snap.Action == "commit"):
+		// A bank's name would read as a change of the account.
+		v := strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition])
+		if v != "" && !isAccountValue(v) && !strings.EqualFold(v, agreed) {
+			paper := "invoice"
+			if snap.Action == "commit" {
+				paper = "seller's confirmation"
+			}
+			add(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the ` + paper + ` states, or "" when it names none`)
+		}
 	}
 	if snap.Who != nil && snap.Who.DomainAgeDays != nil {
 		add(websiteAgeInCheck)
