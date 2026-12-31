@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -76,6 +77,10 @@ func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
 	assert.Contains(t, v1Err(t, call(out, request)...), "names a new file")
 	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(4000)), "--intent", writeJSON(t, request)), "--opening")
 
+	taken := filepath.Join(t.TempDir(), "offer.json")
+	require.NoError(t, os.WriteFile(taken+".agreement", []byte("x"), 0o600))
+	assert.Contains(t, v1Err(t, call(taken, request)...), "offer.json.agreement exists")
+	assert.NoFileExists(t, taken)
 	stopped := filepath.Join(t.TempDir(), "offer.json")
 	refusal := v1Err(t, call(stopped, `{"verbatim":""}`)...)
 	var id, offer string

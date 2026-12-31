@@ -1,0 +1,4 @@
+- `deal offer` can record and agree an order in one call: with `--intent` and `--opening` it goes on to seal the request, and with `--pack` the admission and the agreement. Refused part way, it names the commands left (actionstate#4515).
+- The person's yes can come with the send or with the next check, and is recorded first.
+- A written report page makes the checkpoint it needs.
+- No longer refused: an invoice or bank transfer payment that states no authorized maximum.

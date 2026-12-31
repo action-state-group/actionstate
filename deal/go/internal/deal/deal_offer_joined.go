@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -44,6 +46,15 @@ func joinOffer(cmd *cobra.Command) {
 				continue
 			}
 			if _, err := cli.ReadInput(path); err != nil {
+				return err
+			}
+		}
+		// The agreement's file is refused before anything is sealed, as --out
+		// is: found later, the agreement would be sealed and not written.
+		if file := out + ".agreement"; pack != "" {
+			if _, err := os.Lstat(file); err == nil {
+				return cli.InputError(file + " exists: --out names a new file, and the agreement is written beside it")
+			} else if !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}
 		}
