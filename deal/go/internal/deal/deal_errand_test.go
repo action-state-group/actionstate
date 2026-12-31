@@ -146,9 +146,8 @@ func TestAShopsEmailIsFiledWithItsSenderCheckedAndTheSenderIsOnlyAHint(t *testin
 	assert.Equal(t, map[string]any{"sender_checked": false}, last["email"])
 }
 
-// A mail that is not UTF-8 is committed to as it came; a sender checked under
-// a key that was handed in is not a checked sender.
-func TestAShopsEmailIsBoundByItsBytesAndASuppliedKeyChecksNoSender(t *testing.T) {
+// A mail that is not UTF-8 is committed to as it came.
+func TestAShopsEmailIsBoundByItsBytes(t *testing.T) {
 	newV1Side(t)
 	raw := []byte("From: a@shop.example\r\nSubject: caf\xe9\r\n\r\nbody \xff\r\n")
 	path := filepath.Join(t.TempDir(), "latin1.eml")
@@ -172,11 +171,6 @@ func TestAShopsEmailIsBoundByItsBytesAndASuppliedKeyChecksNoSender(t *testing.T)
 		require.NoError(t, err)
 		assert.Contains(t, string(payload), want)
 	})
-
-	supplied := dealRun(t, "note", "--from", "shop", "--email", filepath.Join(merchantFixture, "confirmation.eml"),
-		"--key-record", filepath.Join(merchantFixture, "key-record.txt"), "--deal", id)
-	noted := supplied["noted"].([]any)
-	assert.Equal(t, false, noted[len(noted)-1].(map[string]any)["email"].(map[string]any)["sender_checked"])
 }
 
 // A mail another domain signed passes DKIM and checks no sender of its own, so

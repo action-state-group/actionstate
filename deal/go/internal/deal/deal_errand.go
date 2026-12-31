@@ -78,7 +78,7 @@ type errandAnswer struct {
 func noteErrand(c *cobra.Command) (err error) {
 	var other []string
 	c.Flags().Visit(func(f *pflag.Flag) {
-		if c.LocalNonPersistentFlags().Lookup(f.Name) != nil && !slices.Contains([]string{"from", "words", "input", "deal", "email", "key-record", "dmarc-record"}, f.Name) {
+		if c.LocalNonPersistentFlags().Lookup(f.Name) != nil && !slices.Contains([]string{"from", "words", "input", "deal", "email"}, f.Name) {
 			other = append(other, "--"+f.Name)
 		}
 	})
@@ -88,13 +88,11 @@ func noteErrand(c *cobra.Command) (err error) {
 	from, _ := c.Flags().GetString("from")
 	words, _ := c.Flags().GetString("words")
 	emailPath, _ := c.Flags().GetString("email")
-	keyPath, _ := c.Flags().GetString("key-record")
-	dmarcPath, _ := c.Flags().GetString("dmarc-record")
 	said := strings.TrimSpace(words)
 	inputPath, _ := c.Flags().GetString("input")
 	var stated *statedOffer
 	if inputPath != "" {
-		if from != "shop" || words != "" || emailPath != "" || keyPath != "" || dmarcPath != "" {
+		if from != "shop" || words != "" || emailPath != "" {
 			return cli.InputError("--input is what the shop stated, alone: it goes with --from shop and --deal")
 		}
 		if id, _ := c.Flags().GetString("deal"); id == "" {
@@ -115,8 +113,6 @@ func noteErrand(c *cobra.Command) (err error) {
 		return cli.InputError("--from must be person or shop")
 	case emailPath != "" && from != "shop":
 		return cli.InputError("--email goes with --from shop")
-	case emailPath == "" && (keyPath != "" || dmarcPath != ""):
-		return cli.InputError("--key-record and --dmarc-record go with --email")
 	case emailPath != "" && words != "":
 		return cli.InputError("--words and --email are two things, and a call records one")
 	case emailPath == "" && (said == "" || said == wordsPlaceholder):
@@ -132,7 +128,7 @@ func noteErrand(c *cobra.Command) (err error) {
 	if emailPath != "" {
 		var deferred *keysUnreachableError
 		ev.Evidence = &dealEvidence{About: "a paper from the shop", Source: "merchant_email"}
-		if err := attachEmail(ev.Evidence, emailPath, keyPath, dmarcPath); err != nil && !errors.As(err, &deferred) {
+		if err := readNotedEmail(c.Context(), ev.Evidence, emailPath); err != nil && !errors.As(err, &deferred) {
 			return err
 		}
 		if deferred != nil {
