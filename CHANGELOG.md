@@ -2214,7 +2214,7 @@ What a `deal report` row says when the offer names no key of the shop's now says
   sends no `agent_effort` is not checked; one that sends it with no notes is not met, and one that says
   `journal_unreadable` is not evaluable. `capsulectl deal` shows no reason for its failure.
 
-- The EU AI Act pack 0.5.8: the Art 50 row says who can recompute it and that a copy without the transcript cannot (actionstate-site#447); the Art 4 row states the duty as amended from 27 Jul 2026 by Regulation (EU) 2026/1744 (#1822); the airline rows' page text no longer says "compiled" (#3273) and their rules bar changing the flights of a basic-economy reservation rather than any modification, so a cabin change before a flight is flown is allowed (#3059). The judge pin moves: a report sealed under 0.5.7 is skipped by a 0.5.8 rollup until that day is rerun.
+- The EU AI Act pack 0.5.8: the Art 50 row says who can recompute it and that a copy without the transcript cannot; the Art 4 row states the duty as amended from 27 Jul 2026 by Regulation (EU) 2026/1744 (#1822); the airline rows' page text no longer says "compiled" (#3273) and their rules bar changing the flights of a basic-economy reservation rather than any modification, so a cabin change before a flight is flown is allowed (#3059). The judge pin moves: a report sealed under 0.5.7 is skipped by a 0.5.8 rollup until that day is rerun.
 
 - The quickstart's set-up names the repository actionstate, says that its version check line is about the book plugin,
   and no longer lists the plugins it does not install. Its runbook downloads from actionstate and drops old version
@@ -2655,7 +2655,7 @@ The `x-deal-report/v0` entry now reads `pass` or `fail`, with `read_by` `capsule
 
 - Under the published selling rules, a buyer's History card raises their limit only when it shows history; a card that shows none counts as no card (#3586).
 
-On a phone, the Outcomes report shows its Result section again: what Met, Missed and Could not decide mean, and the conversations behind each (actionstate-site#482).
+On a phone, the Outcomes report shows its Result section again: what Met, Missed and Could not decide mean, and the conversations behind each.
 
 - The evidence report page says each time in words in UTC ("Oct 15, 2026, 19:35 UTC") and keeps the sealed value on the element (#2291).
 - A day record reads `generated_at` with Evidence Result v0 section 4.3's grammar, so a lower-case `t` or `z` is accepted and non-ASCII digits are refused (#1797).

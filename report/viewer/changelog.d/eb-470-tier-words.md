@@ -1,0 +1,1 @@
+- An EU AI Act obligations row whose reports differ in who is to decide the rule reads "two ways of deciding", with what the two ways are, in place of "tier differs across reports".

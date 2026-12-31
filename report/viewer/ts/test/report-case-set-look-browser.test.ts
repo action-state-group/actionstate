@@ -1877,7 +1877,7 @@ describe.skipIf(executablePath === undefined)(
       }
     }, 120_000);
 
-    // actionstate-site#235: the frame guard compares computed styles, so a
+    // The frame guard compares computed styles, so a
     // length in viewport units in the report's own rules changed with the
     // window and refused the report when its height changed mid-render (a
     // wrapper page reflowing around the iframe).

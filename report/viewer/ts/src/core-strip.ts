@@ -1153,7 +1153,7 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
  * the frame check takes its first look: every rule that can touch what the check measures lives here, none in a
  * module stylesheet. Every colour is a --rpt-* token (REPORT_TOKENS_CSS), every rule is under the case-set scope.
  * No length the check measures is in viewport units: it compares computed values, so one would change when the
- * window's height does mid-render and refuse the report (actionstate-site#235). The bands bleed by a fixed 9999px.
+ * window's height does mid-render and refuse the report. The bands bleed by a fixed 9999px.
  */
 function caseSetCoreCss(): string {
   const B = REPORT_SCOPE;
