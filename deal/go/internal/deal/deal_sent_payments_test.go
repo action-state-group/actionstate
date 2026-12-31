@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 
@@ -18,7 +19,7 @@ func TestASentPaymentIsSaidBySettlementAndList(t *testing.T) {
 	out := dealRun(t, "settlement", "--deal", h.dealID)
 	said, _ := out["payments_sent"].([]any)
 	require.Len(t, said, 1, "%v", out)
-	assert.Regexp(t, `^A payment of \$45 to .+ is recorded as sent on [A-Z][a-z]{2} \d+, \d{4}; its result is not recorded yet, so do not send it again\.$`, said[0])
+	assert.Regexp(t, `^A payment of \$45 to .+ is recorded as sent on [A-Z][a-z]{2} \d+, \d{4}; its result is not recorded yet\. Check the payment service or account it was sent from before sending it again\.$`, said[0])
 
 	list, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
 	require.NoError(t, err, list)
@@ -28,13 +29,24 @@ func TestASentPaymentIsSaidBySettlementAndList(t *testing.T) {
 	assert.Contains(t, plain, h.dealID+": A payment of $45")
 }
 
-// A payment recorded as failed is not said as sent.
+// A payment recorded as failed is not said as sent, and is said as failed
+// where no row shows it.
 func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 	h, check := buyerChecked(t, v1LnHash)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "failed", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	dealRun(t, "tick", "--unless-scheduled")
-	assert.Nil(t, dealRun(t, "settlement", "--deal", h.dealID)["payments_sent"])
+	out := dealRun(t, "settlement", "--deal", h.dealID)
+	assert.NotContains(t, fmt.Sprint(out["payments_sent"]), "recorded as sent")
+	withSession(t, func(s *dealSession) {
+		said, err := s.paymentsSent(t.Context(), h.dealID, false)
+		require.NoError(t, err)
+		require.Len(t, said, 1)
+		assert.Regexp(t, `^A send of \$45 to .+ is recorded as failed\.$`, said[0])
+		said, err = s.paymentsSent(t.Context(), h.dealID, true)
+		require.NoError(t, err)
+		assert.Empty(t, said)
+	})
 }
 
 // "Recorded as sent" needs a send whose step reads, or a settled result's

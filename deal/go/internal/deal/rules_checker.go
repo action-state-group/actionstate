@@ -495,7 +495,7 @@ func earlierWhere(sent, dealID string) string {
 	case sent == "" || dealID == "":
 		return ""
 	case sent == dealID:
-		return ", earlier in this deal"
+		return ", in this deal"
 	}
 	return ", in another deal"
 }

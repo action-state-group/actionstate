@@ -1,4 +1,5 @@
 - `deal settlement` and `deal list` say first when a payment is recorded as sent, also before the deal has started (#4564).
 - The earlier act a rules pause names is said to be in this deal when it is (#4564).
-- A refused email DNS check gives the whole `--key-record` call (#4564).
+- A refused email DNS check on an x-deal-v1 deal says the email was not filed (#4564).
+- A send recorded as failed is said so where no payment row shows it (#4564).
 - A trail line that opens with a warning mark keeps it on the receipt page.

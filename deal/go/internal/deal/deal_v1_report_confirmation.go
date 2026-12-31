@@ -187,7 +187,7 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 	}
 	for _, n := range supplied {
 		if n < len(lines) {
-			lines[n] = strings.TrimSuffix(lines[n], ".") + "; the sender was checked with a key we were given, not looked up."
+			lines[n] = strings.TrimSuffix(lines[n], ".") + "; the sender was checked with a key given in a file, not looked up, so the sender is not confirmed."
 		}
 	}
 	return lines

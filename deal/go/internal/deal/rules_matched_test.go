@@ -215,7 +215,7 @@ func TestAKeptRunDoesNotAskForTheMatch(t *testing.T) {
 func TestAnEarlierActOfThisDealIsNotCalledAnothers(t *testing.T) {
 	at := time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 	paid := dealAct{Action: "pay"}
-	assert.Equal(t, "The earlier one, earlier in this deal: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("deal-a", "deal-a")))
+	assert.Equal(t, "The earlier one, in this deal: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("deal-a", "deal-a")))
 	assert.Equal(t, "The earlier one, in another deal: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("deal-b", "deal-a")))
 	assert.Equal(t, "The earlier one: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("", "deal-a")))
 }

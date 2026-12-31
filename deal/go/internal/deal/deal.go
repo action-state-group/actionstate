@@ -15,7 +15,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -1689,12 +1688,6 @@ func dealNoteCommand() *cobra.Command {
 		if keyPath != "" && emailPath == "" {
 			return cli.InputError("--key-record goes with --email: the key record is read for that email's DKIM signature")
 		}
-		// The record's text in place of the file is the usual slip.
-		if keyPath != "" && keyPath != "-" {
-			if _, err := os.Stat(keyPath); err != nil && (errors.Is(err, fs.ErrNotExist) || inlineKeyRecord(keyPath)) {
-				return cli.InputError("--key-record takes a file that holds the key record's text, not the text itself, and there is no such file. " + keyRecordCall(c, emailPath))
-			}
-		}
 		wrapped, err := wrappedNoteInput(c)
 		if err != nil {
 			return err
@@ -2249,7 +2242,7 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			if deferred != nil && s.v1 {
-				return cli.InputError("the email's sender check could not reach DNS, so nothing was sealed: on an x-deal-v1 deal the email is not held for the tick. Note it again when DNS answers. " + keyRecordCall(c, emailPath))
+				return cli.InputError("the email's sender check could not reach DNS, so nothing was sealed and the email was not filed: on an x-deal-v1 deal it is not held for the tick. Note it again when DNS answers.")
 			}
 			if deferred != nil {
 				// Nothing is sealed yet, so the receipt has not changed: the
@@ -4140,30 +4133,4 @@ func (s *dealSession) fingerprintState(ctx context.Context, dealID string, event
 		}
 	}
 	return nil
-}
-
-// inlineKeyRecord reports an argument that is a key record's text.
-func inlineKeyRecord(v string) bool {
-	return strings.Contains(v, "v=DKIM1") || (strings.Contains(v, ";") && strings.Contains(v, "p="))
-}
-
-// keyRecordCall is the way on when DNS does not give the sender's key: the
-// same note with the record in a file.
-func keyRecordCall(c *cobra.Command, emailPath string) string {
-	profile, _ := c.Flags().GetString("profile")
-	dealID, _ := c.Flags().GetString("deal")
-	rest := ""
-	for _, name := range []string{"input", "dmarc-record"} {
-		if v, _ := c.Flags().GetString(name); v != "" {
-			rest += " --" + name + " " + shellWord(v)
-		}
-	}
-	// An id as the store writes it needs no quoting.
-	for _, id := range []*string{&profile, &dealID} {
-		if strings.Trim(*id, "abcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
-			*id = shellWord(*id)
-		}
-	}
-	return "With the sender's DKIM key record saved in a file, run `capsulectl --profile " + profile + " deal note --deal " + dealID +
-		" --kind evidence --email " + shellWord(emailPath) + rest + " --key-record KEY_FILE`: KEY_FILE holds the record's text (v=DKIM1; k=...; p=...), and a check against it is marked as supplied, not looked up."
 }

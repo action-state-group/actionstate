@@ -63,18 +63,21 @@ func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly 
 			}
 		}
 		status := results[p.leg]
-		if status == dealapi.LegFailed {
+		// Listed rows show a failed result; without them it would look like none.
+		if status == dealapi.LegFailed && openOnly {
 			continue
 		}
 		what := spokenMoney(p.amount, p.currency) + to
 		switch {
+		case status == dealapi.LegFailed:
+			said = append(said, "A send of "+what+on+" is recorded as failed.")
 		// A settled record shows the send even where the step does not read.
 		case (p.leg == "" && !read) || (p.leg != "" && status != dealapi.LegSettled):
 			said = append(said, "A send of "+what+" was started"+on+"; its result isn't known. Check the payment service or account it was sent from before sending it again.")
 		case p.leg == "":
-			said = append(said, "A payment of "+what+" is recorded as sent"+on+"; its result is not recorded yet, so do not send it again.")
+			said = append(said, "A payment of "+what+" is recorded as sent"+on+"; its result is not recorded yet. Check the payment service or account it was sent from before sending it again.")
 		case !openOnly:
-			said = append(said, "A payment of "+what+" is recorded as sent"+on+"; its result is recorded.")
+			said = append(said, "A payment of "+what+" is recorded as sent"+on+" and as settled.")
 		}
 	}
 	return said, nil
