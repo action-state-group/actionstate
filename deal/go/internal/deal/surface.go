@@ -47,6 +47,7 @@ func cutSurface(root *cobra.Command) {
 			parent.RemoveCommand(child)
 		}
 	}
+	nameAsked(deal)
 	for name, shown := range surfaceShown {
 		if c := childNamed(deal, name); c != nil {
 			cutFlags(c, strings.Fields(shown), strings.Fields(surfaceAsked[name]))
@@ -90,5 +91,8 @@ func cutFlags(c *cobra.Command, shown, asked []string) {
 	c.ResetFlags()
 	for _, f := range kept {
 		c.Flags().AddFlag(f)
+	}
+	if len(asked) > 0 {
+		onlyWhenNamed(c, asked)
 	}
 }

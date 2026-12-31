@@ -1,7 +1,9 @@
 package deal
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -65,4 +67,42 @@ func TestCountTheBuyersSet(t *testing.T) {
 	}
 	require.Error(t, childNamed(dealRoot(cut), "note").Flags().Parse([]string{"--opening", "x"}))
 	assert.Nil(t, childNamed(dealRoot(cut), "agree"))
+}
+
+func TestAnAskedForOptionIsTakenOnlyAfterAnAnswerNamedIt(t *testing.T) {
+	dealFixture(t)
+	root := func() *cobra.Command {
+		c := cli.NewPluginCommand(DealMetadata, DealCommands()...)
+		cutSurface(c)
+		return c
+	}
+	run := func(args ...string) (string, error) {
+		c := root()
+		var out bytes.Buffer
+		c.SetOut(&out)
+		c.SetErr(&out)
+		c.SetArgs(append([]string{"--profile", "deal"}, args...))
+		err := c.Execute()
+		return out.String(), err
+	}
+	_, err := run("settle", "--deal", "deal-x", "--no-order", "x")
+	require.ErrorContains(t, err, "only after an answer named it")
+
+	// A command whose refusal names the option for this deal lets it through.
+	named := &cobra.Command{Use: "say", RunE: func(c *cobra.Command, _ []string) error {
+		fmt.Fprintln(c.OutOrStdout(), `{"next": "settle --no-order REASON"}`)
+		return nil
+	}}
+	named.Flags().String("deal", "", "")
+	c := root()
+	nameAsked(named)
+	c.AddCommand(named)
+	c.SetOut(io.Discard)
+	c.SetArgs([]string{"--profile", "deal", "say", "--deal", "deal-x"})
+	require.NoError(t, c.Execute())
+	_, err = run("settle", "--deal", "deal-x", "--no-order", "x")
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "only after an answer named it")
+	_, err = run("settle", "--deal", "deal-y", "--no-order", "x")
+	require.ErrorContains(t, err, "only after an answer named it")
 }
