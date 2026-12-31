@@ -2814,7 +2814,7 @@ func closeDeal(s dealState, in dealCloseInput) dealCloseResult {
 	}
 	if in.Delivered != nil {
 		for _, d := range termFieldDiffs(s.agreed, *in.Delivered) {
-			// A text no account is read from is not a different delivery
+			// A text no account is read from is not a different thing received
 			// (actionstate#4513).
 			if d.key == "conditions."+bankAccountCondition && (unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(in.Delivered.Conditions[bankAccountCondition])) {
 				r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: ruleTermsNotCompared, Field: d.key, Text: accountUnreadText})
