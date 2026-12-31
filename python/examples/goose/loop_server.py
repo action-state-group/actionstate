@@ -411,8 +411,8 @@ def loop_deal_close(deal_id: str, status: str, out_path: str) -> str:
 @_tool
 def loop_deal_report(deal_id: str, out_path: str, wait_seconds: int = 0) -> str:
     """Write this node's report of the deal as an Evidence Bundle (``deal report --bundle``) to ``out_path``.
-    A report rests on a checkpoint: with ``wait_seconds`` the tool waits for the cadence tick that covers the
-    deal (a tick is due about every 5 minutes). Give a new path each time, since an existing file is refused: never
+    A report rests on a checkpoint. With no witness and no host the report makes it itself; otherwise, with
+    ``wait_seconds``, the tool waits for the cadence tick that covers the deal (due about every 5 minutes). Give a new path each time, since an existing file is refused: never
     rename or move a file the user already has without asking them first."""
     done = node().report(deal_id, _path(out_path), float(wait_seconds))
     return _out(ok=True, step="06", **done)
