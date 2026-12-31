@@ -152,7 +152,22 @@ func oneChain(records map[string]json.RawMessage) error {
 			agreement = ref.Digest
 		}
 	}
+	// The relations a record states itself: the record before it (at position 2,
+	// the agreement), which must sit one place earlier where it is carried.
+	position := map[string]uint64{}
 	for seq, b := range at {
+		position[b.RecordID] = seq
+	}
+	for seq, b := range at {
+		if prev := b.Record.Block.Prev; prev != nil {
+			ref := b.Record.Block.AgreementRef
+			if seq == 2 && ref != nil && prev.Digest != ref.Digest {
+				return fmt.Errorf("%s does not follow its agreement", b.RecordID)
+			}
+			if where, ok := position[prev.Digest]; ok && where != seq-1 {
+				return fmt.Errorf("%s does not follow the record at position %d", b.RecordID, where)
+			}
+		}
 		if last, ok := at[seq-1]; ok && !follows(last, b) {
 			return fmt.Errorf("%s does not follow %s", b.RecordID, last.RecordID)
 		}
