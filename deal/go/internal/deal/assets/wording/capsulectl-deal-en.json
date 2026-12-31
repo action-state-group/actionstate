@@ -67,6 +67,7 @@
     "card.account.call": "Before you pay, call {payee} on a number you already had. Do not use a number from this invoice or from the message it came with.",
     "card.account.call.check": "To check the account, call {payee} on a number you already had. Do not use a number from this invoice or from the message it came with.",
     "card.account.ending": "the bank account ending {ending}",
+    "card.account.ending_only": "This order has a full number ending {ending}. This invoice gives only the same ending.",
     "card.account.first": "No bank account was agreed for this order, so I could not compare this one (ending {ending}).",
     "card.account.full": "This order said only \"ending {ending}\". This invoice gives a full number with the same ending.",
     "card.account.head": "The bank account is not the one agreed for this order.",

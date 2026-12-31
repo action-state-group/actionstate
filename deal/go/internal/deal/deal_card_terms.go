@@ -519,7 +519,10 @@ type cardAccount struct {
 	open, sellers bool
 	// leftOpen: the person said they had not decided on it.
 	leftOpen bool
-	was, now string
+	// endingOnly: the order's account, left open, is a full number and the
+	// payment gives only the same ending.
+	endingOnly bool
+	was, now   string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
@@ -554,7 +557,8 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		return cardAccount{}, false
 	}
 	change, was, now := compareAccounts(agreed, named)
-	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
+	endingOnly := s.accountOpen && change == accountsAsWritten && was != "" && was == now
+	return cardAccount{change: change, endingOnly: endingOnly, was: was, now: now}, endingOnly || change != accountsAsWritten
 }
 
 // line is one sentence about the account it is compared with, in the words for
@@ -595,6 +599,8 @@ func (a cardAccount) accountLines(w cli.Wording) []string {
 		return []string{a.line(w, "unconfirmed")}
 	case a.none:
 		return []string{a.line(w, "none")}
+	case a.endingOnly:
+		return []string{a.line(w, "head.unknown"), w.Line("card.account.ending_only", cli.V{"ending": a.now})}
 	case a.change == accountSameEnding:
 		return []string{a.line(w, "head"), w.Line("card.account.same", cli.V{"ending": a.now})}
 	case a.change == accountFullNumber:

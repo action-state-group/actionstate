@@ -180,6 +180,29 @@ func TestAnEndingAndANumberAreNotCalledDifferent(t *testing.T) {
 	}
 }
 
+// The payment's card asks about the account left open in both directions.
+func TestTheCardAsksWhereOnlyTheEndingsCompare(t *testing.T) {
+	const ending = termOnly + `,"bank_account":"ending 3000"`
+	for _, c := range []struct{ order, invoice, says, asks string }{
+		{withFirst, ending, "This order has a full number ending 3000. This invoice gives only the same ending.", "Pay $60 to the account ending 3000?"},
+		{ending, withFirst, "This order said only \"ending 3000\". This invoice gives a full number with the same ending.", "Pay $60 to this account?"},
+	} {
+		dealID := pausedOrderTo(t, c.order, false, true)
+		check := dealCheckOf(t, dealID, invoicePay(c.invoice+`,"delivery":"express"`))
+		assert.Contains(t, check["card"], "I cannot tell whether this is the bank account on this order.\n"+c.says+
+			"\nYou left the account on this order (ending 3000) open.\n")
+		assert.Contains(t, check["card"], c.asks)
+		assert.Contains(t, check["account_still_open"], "it can't be told")
+		yesNeedsConfirming(t, dealID, check)
+	}
+
+	// An account confirmed on the order is asked about as before.
+	dealID := pausedOrderTo(t, withFirst, false, false)
+	check := dealCheckOf(t, dealID, invoicePay(ending+`,"delivery":"express"`))
+	assert.NotContains(t, check["card"], "I cannot tell")
+	assert.NotContains(t, check, "account_still_open")
+}
+
 // The payment itself waits for that yes, and goes with it.
 func TestAPaymentToAnAccountLeftOpenIsSentOnlyOnTheYes(t *testing.T) {
 	const ending = termOnly + `,"bank_account":"ending 3000"`
