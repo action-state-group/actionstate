@@ -81,7 +81,7 @@ func accountStart(value string) int {
 	start := 0
 	for i, r := range value {
 		switch {
-		case unicode.IsSpace(r) || r == ',' || r == ':':
+		case unicode.IsSpace(r) || r == ',':
 			start = i + len(string(r))
 		case unicode.IsNumber(r):
 			return start
