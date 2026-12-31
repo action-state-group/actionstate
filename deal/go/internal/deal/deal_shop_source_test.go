@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -26,6 +27,7 @@ type linkShop struct {
 	pages map[string]string // what stands at a path with its query
 	moved map[string]string // where a path with its query sends the reader on
 	text  string            // the body of a redirect
+	types map[string]string // the type of a page that is not HTML
 }
 
 func (w *linkShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
@@ -50,7 +52,7 @@ func (w *linkShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		_, _ = rw.Write([]byte(w.text))
 		return
 	}
-	rw.Header().Set("Content-Type", "text/html; charset=UTF-8")
+	rw.Header().Set("Content-Type", cli.FirstNonEmpty(w.types[at], "text/html; charset=UTF-8"))
 	w.say(rw, 200, "<!DOCTYPE html><html><body>"+page+"</body></html>")
 }
 
@@ -167,8 +169,8 @@ func TestAPurchaseByTheShopsOwnAddresses(t *testing.T) {
 			abouts := shopAbouts(t, dealID)
 			assert.Contains(t, abouts[0], ", read without the cart's cookies, "+c.found+addressDigest(c.start))
 			assert.Contains(t, abouts[len(abouts)-1], "address found on a page of this shop, answer ")
-			assert.True(t, strings.HasSuffix(abouts[len(abouts)-1], addressDigest(refundPage)))
-			const told = "I opened 1 page of this shop at an address I found neither on its pages nor in your words."
+			assert.Contains(t, abouts[len(abouts)-1], addressDigest(refundPage)+", answer ")
+			const told = "I opened 1 page of this shop. Its address came neither from the shop's pages nor from you. Ask me which page and why before you say yes."
 			assert.Equal(t, strings.Contains(c.found, "not in"), strings.Contains(textOfAny(t, check), told), "%v", check)
 
 			id := check["check_id"].(string)
@@ -181,10 +183,24 @@ func TestAPurchaseByTheShopsOwnAddresses(t *testing.T) {
 			dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the shop", "--bundle", copied)
 			for _, query := range []string{"article=", "doc=refunds", "put=1"} {
 				assert.NotContains(t, bodies, query)
-				assert.NotContains(t, string(mustRead(t, copied)), query)
+				assert.NotContains(t, decodedDeep(string(mustRead(t, copied))), query)
 			}
 		})
 	}
+}
+
+// decodedDeep is data with what its base64 runs hold, at any depth.
+func decodedDeep(data string) string {
+	out := data
+	for _, run := range refundEncodedRun.FindAllString(data, -1) {
+		for _, enc := range []*base64.Encoding{base64.RawURLEncoding, base64.RawStdEncoding} {
+			if raw, err := enc.DecodeString(strings.TrimRight(run, "=")); err == nil {
+				out += "\n" + decodedDeep(string(raw))
+				break
+			}
+		}
+	}
+	return out
 }
 
 func textOfAny(t *testing.T, v any) string {
@@ -387,21 +403,42 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
 		require.ErrorContains(t, err, "no longer match what was sealed")
 	})
-	t.Run("altered kept page", func(t *testing.T) {
-		w, hold, dealID := linkDeal(t)
-		withSession(t, func(s *dealSession) {
-			h, err := s.shopHoldOf(hold)
-			require.NoError(t, err)
-			a, err := h.readAnswer(1)
-			require.NoError(t, err)
-			a.Page = storeA + "/account/"
-			require.NoError(t, h.keep(testContext(t), a))
+	for name, c := range map[string]struct {
+		alter   func(*shopAnswer)
+		address string
+	}{
+		"altered page address": {func(a *shopAnswer) { a.Page = storeA + "/account/" }, "/account/see?article=42"},
+		"altered type":         {func(a *shopAnswer) { a.ContentType = "text/html" }, "/hidden"},
+		"source taken off":     {func(a *shopAnswer) { a.Found, a.Page = "", "" }, itemPage},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newLinkShop(t)
+			w.types = map[string]string{"/plain": "text/plain"}
+			w.pages["/plain"] = `<a href="/hidden">x</a>`
+			w.pages["/"] += `<a href="/plain">y</a>`
+			hold := shopOpened(t, storeA)
+			fetchAt(t, hold, "/")
+			fetchAt(t, hold, "/plain")
+			dealID := shopAgreeAt(t, hold, storeA, shopTerms, 2)
+			w.refusedAt(t, hold, "/hidden")
+			withSession(t, func(s *dealSession) {
+				h, err := s.shopHoldOf(hold)
+				require.NoError(t, err)
+				for n := 1; n <= 2; n++ {
+					a, err := h.readAnswer(n)
+					require.NoError(t, err)
+					c.alter(a)
+					require.NoError(t, h.keep(testContext(t), a))
+				}
+			})
+			w.refusedAt(t, hold, c.address)
+			assert.Len(t, shopAbouts(t, dealID), 2, "an altered page is not sealed as another")
 		})
-		before := len(w.requests)
-		_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, "/account/see?article=42")
-		require.Error(t, err)
-		assert.Empty(t, w.since(before))
-		assert.Len(t, shopAbouts(t, dealID), 1, "the altered page is not sealed as another")
+	}
+	t.Run("a mail's step with a message added", func(t *testing.T) {
+		mailed := dealEvent{Kind: "evidence", Message: &dealMessage{From: "counterparty", Text: "hello"},
+			Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte(plainMail + storeA + cancelLink)}}}
+		assert.True(t, paperHolds(mailed, storeA+cancelLink))
 	})
 	t.Run("words in another step", func(t *testing.T) {
 		h := &shopHold{shopState: shopState{Origin: storeA}}

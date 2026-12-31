@@ -46,13 +46,19 @@ const (
 const shopReadHow = "read without the cart's cookies, "
 
 // source is how a page was read and where its address was found, the detail of
-// the answer's step: the sealed record commits to it. The digest is of the
-// full address, whose query stands nowhere in the record.
+// the answer's step: the sealed record commits to it, with the answer's number
+// and the type its links are read by. The digest is of the full address, whose query stands nowhere in the record.
 func (a *shopAnswer) source() string {
 	if a.Found == "" { // no page read, or kept before this was recorded
 		return ""
 	}
-	return shopReadHow + a.Found + ", sha256:" + digestBytesHex([]byte(a.Page))
+	return fmt.Sprintf("%s%s, sha256:%s, answer %d as %s", shopReadHow, a.Found, digestBytesHex([]byte(a.Page)), a.N, cli.FirstNonEmpty(a.media(), "no type"))
+}
+
+// media is the declared type a page's links are read by.
+func (a *shopAnswer) media() string {
+	media, _, _ := mime.ParseMediaType(a.ContentType)
+	return media
 }
 
 // shopAsked is the deal's last step when the person was to be asked about an
@@ -109,14 +115,14 @@ func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSess
 	case h.inWords(events, address):
 		return shopFoundWords, nil
 	}
-	return "", cli.InputError(not + "this address is no link on a page this tool read here, and it isn't in the person's words recorded in this deal." + shopAskThem)
+	return "", cli.InputError(not + "this address isn't a link on any page this tool read from this shop, and it isn't in the person's words recorded in this deal." + shopAskThem)
 }
 
 // askedBack is the answer for an address that stands in a filed paper: the
 // person's words count only where they came after they were to be asked.
 func (h *shopHold) askedBack(ctx context.Context, ds *dealSession, events []sealedEvent, address, why string) (string, error) {
 	if ds == nil || len(events) == 0 {
-		return "", cli.InputError(why + " It can be read once this purchase's deal is recorded, the folder is tied to it (deal shop seal) and the person has sent you the address itself. Never read the shop's page in another way")
+		return "", cli.InputError(why + " Ask the person. It can be read once this purchase's deal is recorded, the folder is tied to it (deal shop seal) and the person has sent you the address itself. Never read the shop's page in another way")
 	}
 	key := digestBytesHex([]byte(address))
 	asked, ok := h.Asked[key]
@@ -241,7 +247,7 @@ func (a *shopAnswer) links(h *shopHold, address string) bool {
 			}
 		}
 	}
-	media, _, _ := mime.ParseMediaType(a.ContentType)
+	media := a.media()
 	if media == "application/json" || strings.HasSuffix(media, "+json") {
 		return inJSON(a.body)
 	}
@@ -393,16 +399,14 @@ func paperHolds(e dealEvent, address string) bool {
 			return err == nil && looseAddress(got) == want
 		})
 	}
-	switch {
-	case e.Message != nil && e.Message.From == "counterparty":
-		return in(e.Message.Text)
-	case e.Evidence == nil:
-	case e.Evidence.Email != nil:
-		return slices.ContainsFunc(mailTexts(e.Evidence.Email.Raw), in)
-	case e.Evidence.Wrapped != nil && !shopAbout.MatchString(e.Evidence.About):
-		return slices.ContainsFunc(mailTexts(e.Evidence.Wrapped.Object), in)
+	// Everything the step holds is looked at, also where its kind has no such
+	// member: a hit only asks a question.
+	if e.Message != nil && e.Message.From == "counterparty" && in(e.Message.Text) {
+		return true
 	}
-	return false
+	f := e.Evidence
+	return f != nil && (f.Email != nil && slices.ContainsFunc(mailTexts(f.Email.Raw), in) ||
+		f.Wrapped != nil && !(shopAbout.MatchString(f.About) && strings.HasPrefix(f.Wrapped.Type, "shop.")) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
 }
 
 // looseAddress is one form for the ways to write an address that ask a shop

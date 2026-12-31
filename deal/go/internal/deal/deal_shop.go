@@ -204,9 +204,9 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		}
 		// A page the deal holds under this number, and not as the folder has it,
 		// is no new answer.
-		if a.Found != "" && slices.ContainsFunc(events, func(se sealedEvent) bool {
+		if a.Type == shopTypePage && slices.ContainsFunc(events, func(se sealedEvent) bool {
 			e := se.Event.Evidence
-			return e != nil && e.Wrapped != nil && strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N))
+			return e != nil && e.Wrapped != nil && (strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N)) || strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)))
 		}) {
 			damaged = append(damaged, a.N)
 			continue
@@ -416,7 +416,7 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	if len(doc.Items) > 0 && !doc.testPayment() {
 		out.Result, out.Check = shopDifferent, check
-		out.Next = "this shop doesn't offer the simulated payment " + wooTestMethod + " for this cart, and this tool orders with no other. Nothing was ordered or paid. Make no offer, tell the person that you can't place this order, and stop"
+		out.Next = "this shop doesn't offer the simulated payment " + wooTestMethod + " for this cart, and this tool only places orders with a simulated payment. Nothing was ordered or paid. Make no offer, tell the person that you can't place this order and that this is why, and stop"
 		if err := cli.Output(c, out); err != nil {
 			return err
 		}
