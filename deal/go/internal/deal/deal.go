@@ -1197,6 +1197,10 @@ func runDealFor(c *cobra.Command, needDeal, pay bool, fn func(ctx context.Contex
 				ctx = dealapi.ForPayment(ctx)
 			}
 			events, opened, verr := s.useV1Note(ctx, dealID, kind, raw, opening)
+			// Before "already open": such a deal has no opening to be.
+			if verr == nil && !opened && len(events) > 0 && events[0].Event.Open == nil {
+				return errNoOpening
+			}
 			if verr == nil && !opened && opening != nil {
 				return cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open")
 			}
@@ -1986,9 +1990,6 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			open := events[0].Event.Open
-			if open == nil {
-				return errNoOpening
-			}
 			switch kind {
 			case "message":
 				if ev.Message.Channel == "" {
