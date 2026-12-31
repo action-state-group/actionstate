@@ -2888,18 +2888,18 @@ When `capsulectl verify --bundle` hands it a file (`CAPSULECTL_VERIFY_FORWARDED`
 - A payment check with another bank account than the agreed one no longer lists that account as what the agent picked; the pause for the change stays ([#4289](https://github.com/action-state-group/actionstate/issues/4289)).
 - A name of fewer than five letters noted as given to the seller refuses the agreed address only where it stands as a word of its own: "Al" no longer blocks a payment to "Calder Yard" ([#4288](https://github.com/action-state-group/actionstate/issues/4288)).
 
-- **deal: an edited limit, intent or approval of this deal is caught** (actionstate#4319). A
+- **deal: a limit, intent or approval is compared with what was sealed** (actionstate#4319). A
   check, an approval answer, an agreement and a settle compare them with what was sealed before
-  using them; where they no longer match, or a sealed record is missing with no trace of its
-  removal, nothing goes ahead, except as said here. A record you removed yourself stops the deal it
+  using them; where they find that they no longer match, or that a sealed record is missing
+  with no trace of its removal, they stop, except as said here. A record you removed yourself stops the deal it
   belongs to and no other. A missing record that can't be told to any deal stops no agreed deal:
   while it is missing each check asks, and its card and the agreement name it. After a record is
   lost, a payment is still sent only when all of these hold: the call is part of a payment (its
   check, your answer, the send, or recording its outcome); the record was lost outside the store
   with no trace, not changed; it is certainly another deal's; and no payments are being totalled.
   Every other use still refuses, and a new deal can't be received or agreed, as before this change.
-  A sealed record that was changed stops payments on every deal until it is fixed, and the refusal
-  says so.
+  When the check finds that a sealed record was changed, it stops payments on every deal until it
+  is fixed, and the refusal says so.
   Not yet covered: a running total (a total of your earlier payments), offers, agreements, the way
   to pay, the shop, and an older copy of your records put back.
 
@@ -3004,9 +3004,9 @@ leaf, which a journal on a new log has; a proof that names no leaf is still read
   with settled payments only, is in no record, card or copy, and **does not
   pause** the payment.
 
-### Added: a deal says which of two equal payments it is making, and makes no third
+### Added: a deal says which of two equal payments it is making, and stops a third at the check
 
-- When the agreed offer lists the same payment twice (a deposit of $40 and a balance of $40), the payment card says "Payment 1 of 2, $40. $40 is left after this." and then "Balance, $40. This is the last payment.", or that an earlier one was started and its result is not known. A payment that matches no unpaid one in the offer is stopped, and no yes goes past it; `deal settle --sent` counts again. (#3898)
+- When the agreed offer lists the same payment twice (a deposit of $40 and a balance of $40), the payment card says "Payment 1 of 2, $40. $40 is left after this." and then "Balance, $40. This is the last payment.", or that an earlier one was started and its result is not known. The check stops a payment that matches no unpaid one in the offer and says so; `deal settle --sent` counts again. (#3898)
 - The rules checker of such a payment is given the agreed offer, so the Everyday Rules 0.4.1 ask for each listed payment, the first included. (#3898)
 
 ## v0.27.0 (2026-12-12)
