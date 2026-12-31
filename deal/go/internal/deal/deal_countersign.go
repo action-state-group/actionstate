@@ -60,11 +60,11 @@ func dealNotCountersigned() dealCountersignView {
 // agreement: on a copy with one it would leave that signature out.
 const dealOwnSealText = " It stands on the agent's own seal and any witness signature this file carries."
 
-// dealNotCountersignedOn is the line on the copy b.
-func dealNotCountersignedOn(b map[string]interface{}) dealCountersignView {
+// dealNotCountersignedOn is the line on a copy with or without the other
+// side's signed agreement (otherHalf).
+func dealNotCountersignedOn(otherHalf bool) dealCountersignView {
 	view := dealNotCountersigned()
-	exts, _ := b["extensions"].(map[string]interface{})
-	if _, half := exts[xdealv1.CounterpartyHalfExtension]; !half {
+	if !otherHalf {
 		view.Text += dealOwnSealText
 	}
 	return view
@@ -74,9 +74,11 @@ func dealNotCountersignedOn(b map[string]interface{}) dealCountersignView {
 // resolving signers in directory, and states the rung. An invalid entry (a
 // signature or digest that does not verify) refuses: it is never rendered.
 func dealCountersignVerify(ctx context.Context, b map[string]interface{}, directory string, p cli.Profile) (dealCountersignView, error) {
+	exts, _ := b["extensions"].(map[string]interface{})
+	_, otherHalf := exts[xdealv1.CounterpartyHalfExtension]
 	entries, _ := b["countersignatures"].([]interface{})
 	if len(entries) == 0 {
-		return dealNotCountersignedOn(b), nil
+		return dealNotCountersignedOn(otherHalf), nil
 	}
 	if directory == "" {
 		return dealCountersignView{}, cli.InputError("the bundle carries countersignatures: --directory is required (a countersigner directory URL or file you choose) to resolve who signed")
@@ -108,7 +110,7 @@ func dealCountersignVerify(ctx context.Context, b map[string]interface{}, direct
 	case "unverified":
 		view.Finding = "unverified"
 	default:
-		return dealNotCountersignedOn(b), nil
+		return dealNotCountersignedOn(otherHalf), nil
 	}
 	view.Text = strings.Join(lines, " ")
 	view.Note = "Checked by capsulectl when this page was written, against the directory " + directory + ". " + dealCountersignCheckYourself

@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
@@ -118,9 +119,14 @@ func TestDealReceiptIsNotCountersignedByDefault(t *testing.T) {
 // The second sentence is left out on a copy that carries the other side's
 // signed agreement (actionstate#4305).
 func TestNotCountersignedLeavesOutTheOwnSealBesideTheOtherHalf(t *testing.T) {
-	assert.Equal(t, dealNotCountersignedText+dealOwnSealText, dealNotCountersignedOn(map[string]interface{}{}).Text)
+	text := func(b map[string]interface{}) string {
+		view, err := dealCountersignVerify(context.Background(), b, "", cli.Profile{})
+		require.NoError(t, err)
+		return view.Text
+	}
+	assert.Equal(t, dealNotCountersignedText+dealOwnSealText, text(map[string]interface{}{}))
 	two := map[string]interface{}{"extensions": map[string]interface{}{xdealv1.CounterpartyHalfExtension: map[string]interface{}{}}}
-	assert.Equal(t, dealNotCountersignedText, dealNotCountersignedOn(two).Text)
+	assert.Equal(t, dealNotCountersignedText, text(two))
 }
 
 // TestDealCountersignAttachesAndRendersTheSigner: an existing countersignature
