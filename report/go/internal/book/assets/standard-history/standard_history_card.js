@@ -1203,8 +1203,10 @@
     return el(doc, "p", { class: "cv-muted", "data-sh-signature": "line" }, [words("signature.line", { key: s.key.slice(0, 12) })]);
   }
 
-  // A window that holds no deal says so once (total.none): no line or row of "0 of 0" beside it (actionstate#4461).
+  // No line or row of "0 of 0" (actionstate#4461). A window that holds no deal says so once (total.none). A window
+  // whose deals are all left out still says how many were not counted, and nothing counted over the counted ones.
   function noDeals(c) { return c.in_window.of === 0; }
+  function noCounted(c) { return !c.in_window.counted; }
 
   function drawCard(doc, m) {
     var c = m.card, o = c.outcomes, v = who(m);
@@ -1246,10 +1248,10 @@
     ].concat(total, [
       noDeals(c) ? null : el(doc, "p", { class: "cv-muted", "data-sh-not-counted-line": "true" }, [countsAll(c.derivation) ? counted("card.counted.v5", c.in_window.of, { of: c.in_window.of }) : words("card.not_counted", { n: c.in_window.not_counted, of: c.in_window.of })]),
       // SH 14: the shop purchases count is shown beside the outcomes, as the recording party's statement.
-      countsAll(c.derivation) && !noDeals(c) ? el(doc, "p", { class: "cv-muted", "data-sh-shop-preauth": "true" }, [counted("counts.shop_preauth.v5", c.shop_preauth.of, { n: c.shop_preauth.count, of: c.shop_preauth.of })]) : null,
+      countsAll(c.derivation) && !noCounted(c) ? el(doc, "p", { class: "cv-muted", "data-sh-shop-preauth": "true" }, [counted("counts.shop_preauth.v5", c.shop_preauth.of, { n: c.shop_preauth.count, of: c.shop_preauth.of })]) : null,
       // SH 18.3: beside their total; no outside record is never said as a failed payment.
-      c.outside_payment ? el(doc, "p", { class: "cv-muted", "data-sh-outside-payment": "true" }, [words("deals.outside_payment." + v, { settled: c.outside_payment.settled_outside, none: c.outside_payment.no_outside_record, of: c.outside_payment.of })]) : null,
-    ], noDeals(c) && !(c.returns && c.returns.of) ? [] : kindLines(doc, c, v), [
+      c.outside_payment && c.outside_payment.of ? el(doc, "p", { class: "cv-muted", "data-sh-outside-payment": "true" }, [words("deals.outside_payment." + v, { settled: c.outside_payment.settled_outside, none: c.outside_payment.no_outside_record, of: c.outside_payment.of })]) : null,
+    ], kindLines(doc, c, v), [
       statement,
     ], v3 ? drawV3Lines(doc, m, v) : [], [
       drawWitness(doc, m),
@@ -1274,7 +1276,7 @@
       m.own ? drawSay(doc, c) : null,
     ];
     var l1 = drilldown(doc, words("heading.everything"), [el(doc, "div", { class: "cv-sh__cols" }, [
-      noDeals(c) ? null : drawRoles(doc, c, v), drawSizes(doc, m), noDeals(c) ? null : drawHappened(doc, c, v), drawDisputes(doc, c, v), drawCounts(doc, c, v), drawDoesnt(doc, m),
+      noCounted(c) ? null : drawRoles(doc, c, v), drawSizes(doc, m), noCounted(c) ? null : drawHappened(doc, c, v), drawDisputes(doc, c, v), drawCounts(doc, c, v), drawDoesnt(doc, m),
     ])], false, { "data-sh-level": "L1" });
     return [el(doc, "div", { class: "cv-sh" }, [el(doc, "div", { class: "cv-sh__cols" }, l0)]), l1];
   }
@@ -1297,7 +1299,7 @@
       lines.push(el(doc, "p", { class: "cv-muted", "data-sh-not-honoured": "true" }, [counted("v3.not_honoured", c.not_honoured.of, { n: c.not_honoured.count, of: c.not_honoured.of })]));
     }
     lines.push(el(doc, "p", { class: "cv-muted", "data-sh-coverage": "true" }, [coverageLine(m)]));
-    if (!noDeals(c)) lines.push(el(doc, "p", { class: "cv-muted", "data-sh-local-times": "true" }, [counted(c.derivation === DERIVATION_4 || countsAll(c.derivation) ? "v4.local_times" : "v3.local_times", c.local_times.of, { n: c.local_times.count, of: c.local_times.of })]));
+    if (!noCounted(c)) lines.push(el(doc, "p", { class: "cv-muted", "data-sh-local-times": "true" }, [counted(c.derivation === DERIVATION_4 || countsAll(c.derivation) ? "v4.local_times" : "v3.local_times", c.local_times.of, { n: c.local_times.count, of: c.local_times.of })]));
     return lines;
   }
 
@@ -1401,9 +1403,10 @@
   // disputes section is (drawDisputes), so the two never disagree.
   function openDisputes(doc, c) {
     if (!SIDES.some(function (side) { return c.disputes[side].of; })) return null;
-    var open = SIDES.reduce(function (n, side) { return n + c.disputes[side].by_outcome.open; }, 0);
-    var key = !open ? "disputes.open.none" : open === 1 ? "disputes.open.one" : "disputes.open.many";
-    return el(doc, "p", { class: "cv-muted", "data-sh-open-disputes": "true" }, [words(key, { n: open })]);
+    // Summed as BigInt: each side may reach 2^53-1.
+    var open = SIDES.reduce(function (n, side) { return n + big(c.disputes[side].by_outcome.open); }, big(0));
+    var key = !open ? "disputes.open.none" : open === big(1) ? "disputes.open.one" : "disputes.open.many";
+    return el(doc, "p", { class: "cv-muted", "data-sh-open-disputes": "true" }, [words(key, { n: String(open) })]);
   }
 
   // SH 15.3, 15.4: what a /6 card counts by kind, one sentence per line with every count beside its total (the viewer's
@@ -1431,6 +1434,17 @@
       more.push(line("unanswered", "deals.unanswered", { count: u.count, waiting: u.waiting, of: u.of }),
         line("agreed-forums", "deals.agreed_forums", { of: f.of, auto: f.auto, network: f.network, rail: f.rail, external: f.external, none: f.none }));
     }
+    // With no counted deal, only a line that still counts something is drawn: a return counts by its own time (SH 15.3).
+    var counts = function (name) {
+      if (name.indexOf("returns") === 0) return r.of > 0;
+      if (name === "condition-claims") return c.disputes.raised.of > 0 || cc.of > 0;
+      if (name === "rulings") return SIDES.some(function (side) { return c.disputes[side].of; });
+      if (name === "deliveries") return d.of > 0;
+      if (name === "kind-not-stated") return k.of > 0;
+      if (name === "unanswered") return c.unanswered.of > 0;
+      if (name === "agreed-forums") return c.agreed_forums.of > 0;
+      return false;
+    };
     // Where the disputes section says none are recorded (drawDisputes), no line beside it counts them.
     var recorded = SIDES.some(function (side) { return c.disputes[side].of; });
     var dispute = ["condition-claims", "rulings", "claim-final", "unanswered"];
@@ -1441,7 +1455,10 @@
       line("condition-claims", "deals.condition_claims", { raised: c.disputes.raised.of, claims: cc.of, lost: cc.lost }),
       line("deliveries", "deals.deliveries", { of: d.of, confirmed_by_buyer: d.confirmed_by_buyer, seller_only: d.seller_only, other: d.other }),
       line("kind-not-stated", "deals.kind_not_stated", { count: k.count, of: k.of }, false),
-    ].concat(more).filter(function (node) { return recorded || !has(dispute, node.getAttribute("data-sh-kind-line")); });
+    ].concat(more).filter(function (node) {
+      var name = node.getAttribute("data-sh-kind-line");
+      return (recorded || !has(dispute, name)) && (!noCounted(c) || counts(name));
+    });
   }
 
   function drawCounts(doc, c, v) {
@@ -1450,7 +1467,7 @@
       noDeals(c) ? null : countsAll(c.derivation)
         ? el(doc, "p", { "data-sh-counted": "true" }, [words("counts.counted.v5", { of: c.in_window.of })])
         : el(doc, "p", { "data-sh-not-counted": "true" }, [words(c.derivation === DERIVATION_3 ? "counts.not_counted.v3" : "counts.not_counted." + v, { n: c.in_window.not_counted, of: c.in_window.of })]),
-      c.derivation === DERIVATION_3 ? el(doc, "p", { "data-sh-not-counted-reasons": "true" }, [words("counts.not_counted.reasons", { of: c.not_counted.of, shop: c.not_counted.shop_preauth, left_out: c.not_counted.no_witness_time })]) : null,
+      c.derivation === DERIVATION_3 && !noDeals(c) ? el(doc, "p", { "data-sh-not-counted-reasons": "true" }, [words("counts.not_counted.reasons", { of: c.not_counted.of, shop: c.not_counted.shop_preauth, left_out: c.not_counted.no_witness_time })]) : null,
       c.class_missing.count ? el(doc, "p", { "data-sh-class-missing": "true" }, [counted("counts.class_missing", c.class_missing.of, { n: c.class_missing.count, of: c.class_missing.of })]) : null,
       el(doc, "p", {}, [words("counts.not_on." + v)]),
     ], { "data-sh-section": "counts" });
