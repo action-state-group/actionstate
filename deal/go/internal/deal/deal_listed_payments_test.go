@@ -267,11 +267,14 @@ func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
 	// The same second as the agreement counts as before it: check later.
 	time.Sleep(1100 * time.Millisecond)
 	own := setLog("deal/" + strings.Repeat("0", 32))
-	held := b.check(4000)
+	// Another item than the agreed one, so the check asks as well as holds.
+	b.n++
+	held := dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"another lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x"}`, b.n)))
+	require.Equal(t, "pause", held["verdict"], "%v", held)
 	assert.Equal(t, false, held["proceed"], "%v", held)
-	if held["verdict"] != "pass" {
-		b.yes(held)
-	}
+	said, err := answer(t, b.dealID, held["check_id"].(string), "Yes, pay it", shownCard(t, held["card"].(string)))
+	require.NoError(t, err)
+	assert.Equal(t, false, said["proceed"], "%v", said)
 	assert.Error(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"))
 	setLog(own)
 	assert.ErrorContains(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"), "It is now: Payment 1 of 2, $40. $40 is left after this.")
