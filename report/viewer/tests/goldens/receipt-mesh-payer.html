@@ -506,6 +506,8 @@ body.cv-kit { margin: 0; }
 /* Stamps on a line (#713 step 3): 56px discs, a line from one disc's centre to the next behind them (the discs are opaque, so it
    shows only between them), solid up to the last stamp reached and dashed after, and the state word under the name. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: min(0.5rem, 2.5vw); }
+/* Two stamps (a copy signed by the agent only has no both-sides stamp) sit in two columns, centred, not in two of three (#4442). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle { position: relative; }
 /* A label that says what a copy lacks runs to several lines: the three stamps then share their rows, so the second lines stay level (#4394). */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> [data-long-label]) > .cv-rcpt-circle, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> [data-long-label]) .cv-rcpt-circle__button { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
@@ -540,7 +542,7 @@ body.cv-kit { margin: 0; }
 /* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
 @container (max-width: 15rem) {
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { grid-template-columns: minmax(0, 1fr); }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { display: none; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); }
 }

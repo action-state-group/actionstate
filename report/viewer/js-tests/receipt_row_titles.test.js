@@ -38,7 +38,7 @@ const HALF = "Whether the two halves match";
 
 describe.each(Object.entries(COPIES))("the other half on the %s copy", (_, { bundle, says }) => {
   it.each([
-    ["no answer", {}, ["not_checked", HALF, "Not checked here: this page has no comparison of the two halves."]],
+    ["no answer", {}, ["not_checked", "No signed agreement from the other side in this copy", null]],
     ["a checkpoint the page could not check", { counterparty_half: "verified", counterparty_half_page: "checkpoint_not_checked" },
       ["not_checked", HALF, "Not checked here: this page couldn't check the signature on the checkpoint in their half."]],
     ["a failed one", { counterparty_half: "failed" }, ["failed", HALF, "Failed: this check did not pass."]],
@@ -103,17 +103,17 @@ describe.each(Object.entries(COPIES))("the stamps on the %s copy", (_, { bundle,
   };
 
   it.each([
-    ["no answer", {}, "Not checked here."],
+    ["no answer", {}, "Not checked here.", "Other side: not in this copy"],
     ["a failed half", { counterparty_half: "failed" }, `The ${holder}'s verifier reported: the check did not pass.`],
     ["a half the page failed", { counterparty_half: "verified", counterparty_half_page: "fail" }, "Checked here: the check did not pass."],
     ["a half with a bad signature", { counterparty_half: "verified", counterparty_half_page: "fail", counterparty_half_lines: { signature: "fail" } }, "Checked here: at least one does not verify."],
     ["halves that differ", { counterparty_half: "verified", counterparty_half_page: "fail", counterparty_half_lines: { signature: "pass", same: "fail" } }, "Checked here: the two sides do not match."],
     ["a reported half", { counterparty_half: "verified" }, "Reported, not checked here."],
     ["a half the page checked", { counterparty_half: "verified", counterparty_half_page: "pass" }, "Checked here: both verify."],
-  ])("are named for what they are about, and say what was found: %s", async (_, assurance, expected) => {
+  ])("are named for what they are about, and say what was found: %s", async (_, assurance, expected, name = "Signatures of both sides") => {
     const drawn = await stamps(assurance);
-    expect(drawn[0]).toEqual(["Signatures of both sides", expected]);
-    for (const [name] of drawn) expect(["Signatures of both sides", "Witness time-stamp", "Countersignature"]).toContain(name);
+    expect(drawn[0]).toEqual([name, expected]);
+    for (const [drawnName] of drawn) expect([name, "Witness time-stamp", "Countersignature"]).toContain(drawnName);
   });
 });
 
