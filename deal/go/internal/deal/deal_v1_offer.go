@@ -60,8 +60,8 @@ The members of --input (a member this list does not name is refused):
                the one its 'deal seller add' printed for you), or null when it
                keeps no signed records
   terms        what is offered, with at least one of these members: item (text), quantity
-               (a whole number, 1 or more), price_minor and deposit_minor (whole amounts in
-               minor units: cents for USD), currency, when, place, conditions (an object of
+               (a whole number, 1 or more), price_minor (the price of ONE piece, not of the
+               order) and deposit_minor (both whole amounts in minor units: cents for USD), currency, when, place, conditions (an object of
                text values whose names are lower-case words such as delivery_date), handover
                ("in_person" or "shipped", a seller's term)
   pack_digest  the digest (64 lower-case hex characters) of the admission pack you ask the other
@@ -146,6 +146,9 @@ func dealOfferCommand() *cobra.Command {
 				if err = checkAccountInput(&dealTerms{Conditions: body.Terms.Conditions}); err != nil {
 					return err
 				}
+			}
+			if err = refuseTotalAsPrice(&body); err != nil {
+				return err
 			}
 			if !offerRecipient(body.To) {
 				return cli.InputError("to must be the other side's key, the public_key its `deal init` printed, or null when it keeps no signed records")
