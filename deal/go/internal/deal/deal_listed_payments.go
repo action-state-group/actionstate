@@ -50,11 +50,23 @@ func listedRows(prop *xdealv1.ProposeBody) []listedDue {
 	return rows
 }
 
-// listsTwice is whether rows hold a payment of this amount two or more times.
+// paidCurrency is the currency a payment of the deal is sealed and sent in: the
+// check's own, else the one the deal opened with (checkBody in deal_profile.go),
+// else the offer's.
+func paidCurrency(events []sealedEvent, pay *dealSnapshot, offer *xdealv1.ProposeBody) string {
+	opened := ""
+	if len(events) > 0 && events[0].Event.Open != nil {
+		opened = events[0].Event.Open.Terms.Currency
+	}
+	return cli.FirstNonEmpty(snapshotCurrency(pay, opened), offer.Terms.Currency)
+}
+
+// listsTwice is whether rows hold a payment of this amount two or more times,
+// its currency written alike, as the engine compares it.
 func listsTwice(rows []listedDue, amount int64, currency string) bool {
 	n := 0
 	for _, r := range rows {
-		if r.is(amount, currency) {
+		if r.amount == amount && r.currency == currency {
 			n++
 		}
 	}
@@ -81,11 +93,11 @@ func (s *dealSession) listedPayment(ctx context.Context, dealID string, events [
 	if !slices.ContainsFunc(rows, func(r listedDue) bool { return listsTwice(rows, r.amount, r.currency) }) {
 		return "", "", nil
 	}
-	if err := s.fillListed(ctx, d, dealID, events, offer.Terms.Currency, self, rows); err != nil {
+	if err := s.fillListed(ctx, d, dealID, events, offer, self, rows); err != nil {
 		return "", "", err
 	}
 	w, _ := cli.ActiveWording(s.p)
-	said, stop = sayListed(w, rows, *snap.AmountMinor, snapshotCurrency(&snap, offer.Terms.Currency))
+	said, stop = sayListed(w, rows, *snap.AmountMinor, paidCurrency(events, &snap, offer))
 	return said, stop, nil
 }
 
@@ -95,7 +107,7 @@ func (s *dealSession) listedPayment(ctx context.Context, dealID string, events [
 // no leg is not known either. A refund takes none; a payment made as a remedy
 // takes one like any other, since its send does not say that it is one. Neither a
 // check's yes nor anything the seller says takes a row.
-func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, events []sealedEvent, currency, self string, rows []listedDue) error {
+func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, events []sealedEvent, offer *xdealv1.ProposeBody, self string, rows []listedDue) error {
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
 		return err
@@ -143,7 +155,7 @@ func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, 
 		if closed && (status == "" || status == legFailed) {
 			continue
 		}
-		cur := snapshotCurrency(pay, currency)
+		cur := paidCurrency(events, pay, offer)
 		if i := slices.IndexFunc(rows, func(r listedDue) bool { return !r.taken && r.is(*pay.AmountMinor, cur) }); i >= 0 {
 			rows[i].taken, rows[i].unknown = true, status != legSettled
 		}
@@ -156,9 +168,13 @@ func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, 
 func sayListed(w cli.Wording, rows []listedDue, amount int64, currency string) (said, stop string) {
 	of, paid, open := 0, 0, 0
 	left, unpaid, sameCurrency := int64(0), 0, true
-	var listed []string
+	var listed, unknown []string
 	for _, r := range rows {
-		listed = append(listed, spokenMoney(r.amount, r.currency))
+		money := spokenMoney(r.amount, r.currency)
+		listed = append(listed, money)
+		if r.taken && r.unknown && !slices.Contains(unknown, money) {
+			unknown = append(unknown, money)
+		}
 		if r.is(amount, currency) {
 			of++
 			if r.taken && r.unknown {
@@ -196,11 +212,11 @@ func sayListed(w cli.Wording, rows []listedDue, amount int64, currency string) (
 	} else {
 		lines = append(lines, w.Line("card.listed.part", v))
 	}
-	if open > 0 {
-		lines = append(lines, w.Line("card.listed.earlier_unknown", v))
+	for _, money := range unknown {
+		lines = append(lines, w.Line("card.listed.earlier_unknown", cli.V{"amount": money}))
 	}
 	switch {
-	case last && open == 0:
+	case last && len(unknown) == 0:
 		lines = append(lines, w.Line("card.listed.last", v))
 	case !last && sameCurrency:
 		lines = append(lines, w.Line("card.listed.left", v))

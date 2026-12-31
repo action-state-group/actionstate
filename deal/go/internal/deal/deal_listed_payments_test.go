@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -207,6 +208,23 @@ func TestOtherOffersSayNothingOfListedPayments(t *testing.T) {
 	}
 }
 
+// A check that names no currency is of the one the deal opened with, as it is
+// sealed and sent, also when the accepted offer is in another.
+func TestListedPaymentCurrency(t *testing.T) {
+	events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Terms: dealTerms{Currency: "USD"}}}}}
+	offer := &xdealv1.ProposeBody{}
+	offer.Terms.Currency = "EUR"
+	assert.Equal(t, "USD", paidCurrency(events, &dealSnapshot{}, offer))
+	assert.Equal(t, "GBP", paidCurrency(events, &dealSnapshot{Terms: &dealTerms{Currency: "GBP"}}, offer))
+	assert.Equal(t, "EUR", paidCurrency(nil, &dealSnapshot{}, offer))
+
+	eur := listedDue{4000, "EUR", false, false}
+	w, _ := cli.ActiveWording(cli.Profile{})
+	_, stop := sayListed(w, []listedDue{eur, eur}, 4000, "USD")
+	assert.Contains(t, stop, "lists no payment of $40")
+	assert.False(t, listsTwice([]listedDue{{4000, "USD", false, false}, {4000, "usd", false, false}}, 4000, "USD"), "the engine compares the code as written")
+}
+
 // What is said, over the rows and what they hold.
 func TestSayListed(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
@@ -220,6 +238,7 @@ func TestSayListed(t *testing.T) {
 		"three, one not known":   {[]listedDue{open, free, free}, "Payment 2 of 3, $40. " + unknown1 + " $40 is left after this.", ""},
 		"three paid":             {[]listedDue{paid, paid, paid}, "", "I won't pay: this offer lists 3 payments of $40 and all are paid."},
 		"another currency left":  {[]listedDue{paid, free, {2000, "EUR", false, false}}, "Payment 2 of 2, $40.", ""},
+		"another one not known":  {[]listedDue{paid, free, usd(2000, true, true)}, "Balance, $40. An earlier $20 payment was started and I don't know yet whether it went through.", ""},
 		"the same in lower case": {[]listedDue{{4000, "usd", true, false}, free}, "Balance, $40. This is the last payment.", ""},
 	} {
 		said, stop := sayListed(w, c.rows, 4000, "USD")
