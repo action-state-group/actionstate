@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -43,6 +44,24 @@ func TestOneQuestionForTheAddressAndTheOrder(t *testing.T) {
 	assert.Equal(t, approval["capsule_id"], paid["authorized_by"], "the pay check's record covers the payment: %v", paid)
 	assert.Equal(t, "that approval already covered an earlier step", tell()["reason"])
 	assert.Equal(t, "that approval already covered an earlier step", pay(12000)["reason"])
+}
+
+// A card for both on a payment that nothing is agreed for still asks, and
+// neither the check nor the yes says to proceed.
+func TestACardForBothKeepsThePaymentsHold(t *testing.T) {
+	h := namesParties(t)
+	offerFile := filepath.Join(t.TempDir(), "offer.json")
+	h.offerer.act(t)
+	res := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(offerTo(h.acceptor.party.signer), `"role": "buyer"`, `"role": "seller"`, 1)), "--out", offerFile)
+	h.dealID, h.offer = res["deal_id"].(string), res["offer"].(string)
+	h.acceptor.act(t)
+	dealRun(t, "receive", offerFile)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, strings.Replace(v1BuyerIntent, "5000", "7000", 1)), "--opening", writeJSON(t, v1Opening))
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput,
+		`,"payment_ref":"`+strings.Repeat("ab", 32)+`","disclosing_to":"counterparty","disclosing":["phone"]`)))
+	require.Contains(t, check["card"], "and give them your", "%v", check["card"])
+	assert.Equal(t, false, check["proceed"], "%v", check)
+	assert.Contains(t, check["next"], "Nothing is agreed yet", "%v", check)
 }
 
 // Only the order's seller is told by a pay check: anyone else is checked on
