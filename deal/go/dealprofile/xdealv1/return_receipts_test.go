@@ -51,7 +51,7 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 		}, "prefix"},
 		"past the counted prefix": {func(r *Report) { r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 1} }, "prefix"},
 		"at a fork": {func(r *Report) {
-			r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, ForkAt: 2}
+			r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, Last: id, ForkAt: 2}
 		}, "prefix"},
 		"another log":  {func(r *Report) { r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: "deal/other", Counted: 2} }, "prefix"},
 		"not counted":  {func(r *Report) { r.NotCounted = []ReportNotCounted{{RecordID: id}} }, "not_counted"},
@@ -70,8 +70,14 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 	branch.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, Last: id, ForkAt: 1}
 	assert.NoError(t, branch.check(id, receipt, none))
 
+	// Two carried receipts must be able to sit in one chain.
+	assert.NoError(t, oneChain(map[string]json.RawMessage{id: receipt}))
+	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, "0000": receipt}), "both at position")
+	next, nextPair := seal(&PerformBody{Act: ActReturnReceivedUsed, Observed: "carrier_scan", Statements: []StatementItem{}})
+	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, next: nextPair}), "does not follow")
+
 	// The two below sit later in their book.
-	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 5}
+	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 6}
 	statement, pair := seal(&StatementBody{Statements: statements(item("delivered", ValueMet))})
 	assert.ErrorContains(t, c.check(statement, pair, none), "not a seller's receipt")
 	returned, pair := seal(&PerformBody{Act: ActReturnUnused, Observed: "carrier_scan", Statements: []StatementItem{}})

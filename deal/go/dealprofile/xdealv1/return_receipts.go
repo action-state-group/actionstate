@@ -129,6 +129,29 @@ func HeldReturnReceipts(ctx context.Context, shelf *evidencebook.Shelf, r Report
 	return json.Marshal(out)
 }
 
+// oneChain is why the carried records cannot all be of one chain: two at one
+// position, or neighbours where the later does not follow the earlier. No
+// chain is carried, so records further apart are not compared.
+func oneChain(records map[string]json.RawMessage) error {
+	at := map[uint64]BookRead{}
+	for _, id := range slices.Sorted(maps.Keys(records)) {
+		b, err := VerifyBook(records[id])
+		if err != nil {
+			return err
+		}
+		if other, ok := at[uint64(b.Seq)]; ok {
+			return fmt.Errorf("%s and %s are both at position %d", other.RecordID, id, b.Seq)
+		}
+		at[uint64(b.Seq)] = b
+	}
+	for seq, b := range at {
+		if last, ok := at[seq-1]; ok && !follows(last, b) {
+			return fmt.Errorf("%s does not follow %s", b.RecordID, last.RecordID)
+		}
+	}
+	return nil
+}
+
 // VerifyReturnReceipts checks the carried receipts ext against the copy they
 // are in: report and section as VerifyReportBundle reads them. It returns the
 // record ids, in order. A copy whose extension fails is invalid.
@@ -169,6 +192,9 @@ func VerifyReturnReceipts(report, section, ext []byte) ([]string, error) {
 		if err := c.check(id, carried.Records[id], x.Book.ReliedOn); err != nil {
 			return bad("%v", err)
 		}
+	}
+	if err := oneChain(carried.Records); err != nil {
+		return bad("%v", err)
 	}
 	return ids, nil
 }
