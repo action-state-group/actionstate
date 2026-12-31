@@ -403,7 +403,10 @@ func TestEachSellersStoreIsCountedAndCheckpointedByItself(t *testing.T) {
 		stores, err := s.profileStores(t.Context())
 		require.NoError(t, err)
 		require.Len(t, stores, 3)
-		other = stores[2].p.Connection.Database
+		// The sellers' stores come in the order of their random folder names.
+		i := slices.IndexFunc(stores, func(st *dealSession) bool { return st.label == "Kestrel" })
+		require.Positive(t, i)
+		other = stores[i].p.Connection.Database
 		own, err := s.ownHistory(t.Context(), "", counterpartyKeys(dealWho{Domain: "kettle.example"}, ""))
 		require.NoError(t, err)
 		assert.EqualValues(t, 2, own.Exchanges)
