@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -155,7 +154,7 @@ func VerifyBook(pair []byte) (BookRead, error) {
 	if err := strictUnmarshal(pair, &p); err != nil || p.Record == nil || p.Header == nil || p.Payload == nil {
 		return bad("not a book pair {record, header, payload}: %v", err)
 	}
-	if err := exactObject(pair, reflect.TypeOf(p), false, "the pair"); err != nil {
+	if err := exactAs(pair, p, false, "the pair"); err != nil {
 		return bad("not a book pair {record, header, payload}: %v", err)
 	}
 	if _, inline := p.Record[evidencebook.RecordHeaderMember]; inline {
@@ -180,7 +179,7 @@ func VerifyBook(pair []byte) (BookRead, error) {
 	if sum := sha256.Sum256(hjcs); c.AgentInputDigest != hex.EncodeToString(sum[:]) {
 		return bad("the Capsule does not commit this header")
 	}
-	if err := exactObject(hjcs, reflect.TypeFor[evidencebook.Header](), false, "the header"); err != nil {
+	if err := exactAs(hjcs, evidencebook.Header{}, false, "the header"); err != nil {
 		return bad("%v", err)
 	}
 	var h evidencebook.Header

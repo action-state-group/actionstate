@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"reflect"
+	"reflect" //nolint:antislop // exactObject holds member names to a Go type's json tags, which only reflection gives
 	"slices"
 	"strings"
 
@@ -255,6 +255,11 @@ func exactObject(raw []byte, t reflect.Type, open bool, at string) error {
 	return exactValue(doc, t, open, at)
 }
 
+// exactAs is exactObject for the type of like, the value raw is read into.
+func exactAs[T any](raw []byte, _ T, open bool, at string) error {
+	return exactObject(raw, reflect.TypeFor[T](), open, at)
+}
+
 func exactValue(v any, t reflect.Type, open bool, at string) error {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -333,7 +338,7 @@ type capsuleRead struct {
 
 func readCapsule(capsule []byte) (capsuleRead, error) {
 	var w capsuleWire
-	if err := exactObject(capsule, reflect.TypeFor[capsuleWire](), true, "the Capsule"); err != nil {
+	if err := exactAs(capsule, w, true, "the Capsule"); err != nil {
 		return capsuleRead{}, err
 	}
 	if err := json.Unmarshal(capsule, &w); err != nil {

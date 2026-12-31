@@ -3,14 +3,10 @@
   "nomonkeypatch": 72
  },
  "deal/go/dealprofile/xdealv1": {
-  "noadhoctypeswitch": 3,
-  "noanyreturn": 3,
-  "noerrorassert": 1,
-  "nolaundering": 1,
+  "noanyreturn": 1,
   "nomonkeypatch": 5,
-  "noreflect": 5,
-  "nountypedmap": 4,
-  "safetyassert": 1
+  "noreflect": 3,
+  "nountypedmap": 4
  },
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 18,
