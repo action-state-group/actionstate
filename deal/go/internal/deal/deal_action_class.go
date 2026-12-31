@@ -185,7 +185,9 @@ func checkAuthorizedMax(snap dealSnapshot, dealRail string) error {
 	if snap.Recourse != nil && snap.Recourse.Rail != "" {
 		rail = snap.Recourse.Rail
 	}
-	if railsWithoutRecourse[normRail(rail)] {
+	// A bank transfer or an invoice is pushed by the payer: it takes what is
+	// sent and no more.
+	if railsWithoutRecourse[normRail(rail)] || namesAnAccount(rail) {
 		return nil
 	}
 	return cli.InputError(needsAuthorizedMax(rail))
