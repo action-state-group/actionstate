@@ -991,8 +991,9 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			// and every letter-and-digit run holding four digits.
 			numbers := func(t string) {
 				kept := gateKept.FindAllStringIndex(t, -1)
+				whole := wholeIDSpans(t, src.orderIDs)
 				for _, loc := range gateNumber.FindAllStringIndex(t, -1) {
-					m := t[loc[0]:loc[1]]
+					m, at := t[loc[0]:loc[1]], loc
 					// A date, a time or a money amount is not a secret; a shared
 					// copy shows them. Nor is a number that is an amount the deal
 					// states in the clear ("ask 1900" for a 1900.00 offer).
@@ -1009,8 +1010,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 						if m = strings.Join(f, " "); len(nonDigit.ReplaceAllString(m, "")) < 4 {
 							continue
 						}
+						// Where what is left stands, without the years.
+						first := loc[0] + strings.Index(t[loc[0]:loc[1]], f[0])
+						end := loc[0] + strings.LastIndex(t[loc[0]:loc[1]], f[len(f)-1]) + len(f[len(f)-1])
+						at = []int{first, end}
 					}
-					if !years[m] && !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
+					if !years[m] && !withinAny(at, whole) && !withinAny(loc, kept) && !gateDate.MatchString(m) && !gateAmount.MatchString(m) && !public[m] {
 						addText(m)
 						addText(nonDigit.ReplaceAllString(m, ""))
 					}
@@ -1031,7 +1036,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			if without != t {
 				numbers(without)
 			}
-			for _, m := range gateRun.FindAllString(t, -1) {
+			whole := wholeIDSpans(t, src.orderIDs)
+			for _, loc := range gateRun.FindAllStringIndex(t, -1) {
+				m := t[loc[0]:loc[1]]
+				if withinAny(loc, whole) {
+					continue
+				}
 				if len(nonDigit.ReplaceAllString(m, "")) >= 4 && !isDigits(m) {
 					addText(m)
 				}
@@ -1059,6 +1069,24 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		}
 	}
 	return out, words, placeWords
+}
+
+func wholeIDSpans(t string, ids []string) (out [][]int) {
+	for _, id := range ids {
+		if id = strings.TrimSpace(foldText(id)); id == "" {
+			continue
+		}
+		re := regexp.MustCompile(`(?i)(?:^|[^\pL\pN_-])(` + regexp.QuoteMeta(id) + `)(?:$|[^\pL\pN_-])`)
+		for at := 0; at < len(t); {
+			m := re.FindStringSubmatchIndex(t[at:])
+			if m == nil {
+				break
+			}
+			out = append(out, []int{at + m[2], at + m[3]})
+			at += m[3]
+		}
+	}
+	return out
 }
 
 // gateWordDigits are the number words the gate reads as digits.
