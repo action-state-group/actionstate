@@ -41,6 +41,7 @@ func TestAFileThatIsNoAnswerDoesNotReplaceACard(t *testing.T) {
 	_, err = admitWithCard(t, dealID, "--card", writeJSON(t, `{"a":1}`))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "showed a History card for this order")
+	assert.Contains(t, err.Error(), "Ask the shop for the signed answer")
 }
 
 // The owner's texts name both cards, and none calls the second "full history".

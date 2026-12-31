@@ -228,6 +228,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		card, err = s.shownCard(ctx, facts, events, shown)
 	}
 	if err != nil {
+		if cardNotRead {
+			// A card shown before still holds; the caller has just tried to
+			// pass one, so say which file that must be.
+			return cardNotReadRefusal(err)
+		}
 		return err
 	}
 	// A card not tied to the buyer says nothing about them: a sale is decided
@@ -650,6 +655,15 @@ func (f retailDealFacts) key(key string) string {
 		return businessKeyPrefix + key
 	}
 	return key
+}
+
+// cardNotReadRefusal is a refusal that also says the file passed was no card.
+func cardNotReadRefusal(err error) error {
+	var refusal *rulesRefusal
+	if !errors.As(err, &refusal) {
+		return err
+	}
+	return &rulesRefusal{error: cli.Hint(refusal.error, cardNotReadLine), reason: refusal.reason + " " + cardNotReadLine}
 }
 
 // shownCardWhy is what a refusal adds about the card the shop showed, "" when
