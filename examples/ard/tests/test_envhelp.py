@@ -121,6 +121,7 @@ def test_the_ln_pay_local_hint_is_the_folders_install_everywhere(monkeypatch, tm
     with pytest.raises(pay.RailError, match="examples/ard/ln-pay-local"):
         pay.from_env("local")
     assert any(envhelp.folders.shown(envhelp.LN_PAY_LOCAL_INSTALL) in w for w in envhelp.problems("run", "local")[1])
+    assert any(envhelp.LN_PAY_LOCAL_PATH in w for w in envhelp.problems("run", "local")[1])
 
 
 def test_print_needs_no_wallet_and_writes_placeholders(tmp_path):
@@ -148,7 +149,9 @@ def test_print_needs_no_wallet_and_writes_placeholders(tmp_path):
 def test_the_ln_pay_local_install_is_the_runbooks():
     # #320 review: the recovery command is the RUNBOOK's install, of a crate the demo's folder holds
     ard = Path(__file__).resolve().parent.parent
-    assert envhelp.LN_PAY_LOCAL_INSTALL in (ard / "RUNBOOK.md").read_text()
+    runbook = (ard / "RUNBOOK.md").read_text()
+    assert envhelp.LN_PAY_LOCAL_INSTALL in runbook
+    assert envhelp.LN_PAY_LOCAL_PATH in runbook.split(envhelp.LN_PAY_LOCAL_INSTALL)[0]
     assert envhelp.LN_PAY_LOCAL_INSTALL.split("/examples/ard/")[1].split()[0] == "ln-pay-local"
     assert (ard / "ln-pay-local" / "Cargo.lock").is_file()
 

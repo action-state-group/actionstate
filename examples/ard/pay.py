@@ -255,10 +255,11 @@ def from_env(name: str) -> Rail:
             raise RailError("the local rail needs " + ", ".join(missing))
         program = os.environ.get("ARD_PAY_LOCAL") or shutil.which("ln-pay-local")
         if not program:
-            from envhelp import LN_PAY_LOCAL_INSTALL
+            from envhelp import LN_PAY_LOCAL_INSTALL, LN_PAY_LOCAL_PATH
 
             raise RailError(f"the local rail needs the ln-pay-local program: install it from the demo's folder "
-                            f"({folders.shown(LN_PAY_LOCAL_INSTALL)}), or set ARD_PAY_LOCAL")
+                            f"({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
+                            f"and if it is installed already, run {LN_PAY_LOCAL_PATH}; or set ARD_PAY_LOCAL")
         return LocalRail(program, wallets["ARD_WALLET_BUYER"], wallets["ARD_WALLET_SELLER"])  # type: ignore[arg-type]
     raise RailError(f"unknown rail {name!r}")
 

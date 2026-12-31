@@ -354,7 +354,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens, and where it said "Not countersigned" it now says "Countersigned by the demo's countersigner at" a time, "through record N of N" (both numbers the same), and that its directory entry does not list it as independent of the parties, which is expected.
+**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens. Where it said "Not countersigned", it now says "Countersigned by the demo's countersigner at" and a time. It then says "through record N of N": the deal's records are numbered, and the same number twice means the signature covers all of them. It also says that the countersigner's entry in the public list of countersigners does not mark it as independent of the buyer and the seller. That is expected here.
 
 ### Shut down and reset (after Run 16)
 
@@ -466,11 +466,12 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 1. Install ln-pay-local, a small command-line wallet on Lexe's Lightning SDK (run it again after each set-up, which updates the program with the demo's files; if there is no such folder, run set-up again first):
 
    ```
+   export PATH="$HOME/.cargo/bin:$PATH"
    cargo install --path $HOME/ard-demo/evidencebook-skills/examples/ard/ln-pay-local --locked
    ln-pay-local --help
    ```
 
-   **Expect:** one usage line starting `{"error": "usage: ln-pay-local init`. If the shell says the command is not found, run the block again. (Set-up with `--real-rail` installs Rust.)
+   **Expect:** one usage line starting `{"error": "usage: ln-pay-local init`. The first line of the block puts Cargo's program folder on your PATH, for this terminal. If the shell says `ln-pay-local: command not found`, run that line, then `ln-pay-local --help`; if the build itself failed, its message says why. (Set-up with `--real-rail` installs Rust.)
 2. Make a buyer and a seller wallet. **Each registers a wallet account with Lexe and writes its private seed into its folder, unencrypted: back the folder up, never print or share it.**
 
    ```
@@ -490,6 +491,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
 - Step 2: also set the wallets and the payment program in every terminal:
 
   ```
+  export PATH="$HOME/.cargo/bin:$PATH"
   export ARD_WALLET_BUYER=$HOME/ard-wallets/buyer ARD_WALLET_SELLER=$HOME/ard-wallets/seller \
     ARD_PAY_LOCAL=$(command -v ln-pay-local)
   ```

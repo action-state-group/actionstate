@@ -15,6 +15,8 @@ import folders
 
 #: How to install ln-pay-local: the copy in the demo's own folder (the RUNBOOK's "Real rail, once" step).
 LN_PAY_LOCAL_INSTALL = "cargo install --path $HOME/ard-demo/evidencebook-skills/examples/ard/ln-pay-local --locked"
+#: Puts Cargo's program folder on PATH: an install alone does not where Rust came without rustup.
+LN_PAY_LOCAL_PATH = 'export PATH="$HOME/.cargo/bin:$PATH"'
 
 
 @dataclass(frozen=True)
@@ -99,7 +101,7 @@ def problems(command: str | None, rail: str = "fake") -> tuple[list[Var], list[s
     if rail == "local" and command in ("run", "windows") and not os.environ.get("ARD_PAY_LOCAL") \
             and not shutil.which("ln-pay-local"):
         wrong.append(f"ln-pay-local is not on the PATH: install it from the demo's folder ({folders.shown(LN_PAY_LOCAL_INSTALL)}), "
-                     "or set ARD_PAY_LOCAL to the binary")
+                     f"and if it is installed already, run {LN_PAY_LOCAL_PATH}; or set ARD_PAY_LOCAL to the binary")
     return missing, wrong
 
 
