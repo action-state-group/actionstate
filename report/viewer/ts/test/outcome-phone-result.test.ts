@@ -10,7 +10,7 @@ import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { CASES, sealed } from "./helpers/contract-report-cases.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
-// actionstate-site#482: a phone reader sees what Met, Missed and Could not
+// A phone reader sees what Met, Missed and Could not
 // decide mean for a conversation and opens the conversations behind each.
 const executablePath = [
   process.env.AAC_CHROMIUM_PATH,

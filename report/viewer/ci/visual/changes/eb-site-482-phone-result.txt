@@ -1,4 +1,4 @@
-# actionstate-site#482: a phone shows the Outcomes report's Result section on a case-set page, so these 393 px pages gain it.
+# A phone shows the Outcomes report's Result section on a case-set page, so these 393 px pages gain it.
 report-airline-week-all-393-light
 report-airline-week-case-set-393-dark
 report-airline-week-case-set-393-light
