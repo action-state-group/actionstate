@@ -2453,6 +2453,7 @@
       // not an object is no opening, so the page says the seller is not named instead of refusing the copy.
       opening: own(book, "opening") && isMap(get(book, "opening")) ? get(book, "opening") : null,
       words: words !== null,
+      said: words,
       replacement: own(book, "replacement") && replacementBook(get(book, "replacement")),
       records: own(book, "records") ? bookPairs(get(book, "records"), "records") : null,
       received: null,
@@ -2677,6 +2678,7 @@
     });
     var offer = holderOffer(steps, book, v.assurance.deal_offer);
     var seller = sellerOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
+    var asked = askedOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
     var held = keep ? heldOrders(v.assurance.held_orders) : [];
     var model = {
       deal_id: or(str(get(content, "deal_id")), ""),
@@ -2750,6 +2752,7 @@
       quantity: offer === null ? null : offer.quantity,
       price: offer === null ? null : offer.price,
       offer_terms: offer === null ? [] : offer.terms,
+      asked: asked,
       log_id: str(get(map(get(content, "deal_checkpoint")), "log_id")),
       checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
       proof_file: proofFile(v.bundle),
@@ -2995,6 +2998,27 @@
       name: sourced(name, { checked: "seller_opening", path: "/name" }),
       domain: sourced(domain, { checked: "seller_opening", path: "/domain" }),
     };
+  }
+  // What the buyer asked for (actionstate#4506), from the holder's own words (book.words, the holder's own copy only):
+  // the line whose record is the intent the holder's sealed agreement cites, and only when its words open to the
+  // commitment that intent seals. The limit is the one that intent notes, with its currency; without both, none is said.
+  function askedOf(steps, book, agreementId) {
+    var agree = steps.find(function (s) { return s.record === agreementId && vof(s.kind) === "agree" && s.intent_ref !== null; });
+    if (book.said === null || !agree || vof(agree.role) !== "buyer") return null;
+    var lines = seq(get(book.said, "lines"));
+    for (var i = 0; i < lines.length; i++) {
+      var record = get(lines[i], "record"), opening = seq(get(lines[i], "openings"))[0];
+      if (!isMap(record) || !isMap(opening) || str(get(opening, "member")) !== "verbatim_commitment" || recordDigest(record) !== agree.intent_ref) continue;
+      var body = map(get(record, "body")), text = str(get(opening, "text"));
+      if (text === null || text.trim() === "" || checkOpening(str(get(body, "verbatim_commitment")), get(opening, "nonce"), text) !== "opened") return null;
+      var base = "/extensions/x-deal-v1/book/words/lines/" + i;
+      var minor = int(get(body, "max_total_minor")), currency = str(get(map(get(body, "asked")), "currency"));
+      return {
+        words: sourced(text, { bundle: base + "/openings/0/text" }),
+        limit: minor === null || currency === null ? null : { minor: sourced(minor, { bundle: base + "/record/body/max_total_minor" }), currency: sourced(currency, { bundle: base + "/record/body/asked/currency" }) },
+      };
+    }
+    return null;
   }
   // The holder's role, from the agreement in the holder's own book only. Another side's agreement states that side's
   // role, and where the copy does not open the holder's own, the role is not known (#3243).
@@ -6859,6 +6883,18 @@
 
   // An offer field this page may show: the copy's own, or one capsulectl gave beside it only on the holder's own page.
   // The hero and the trust line's "As offered" answer both read it, so neither claims an offer the page left out.
+  P.askedBlock = function (asked) {
+    var d = this.d, limit = asked.limit, money = null;
+    if (limit !== null) {
+      money = derivedNode(d, "money", FORMATS.owed({ amount_minor: limit.minor.value, currency: limit.currency.value }), [limit.minor.src, limit.currency.src]);
+    }
+    return d.el("div", { "data-asked": "" }, [
+      this.p(w("deal.asked.title"), { class: "cv-rcpt-sub" }),
+      this.p(w("deal.asked.words", { words: this.val(asked.words.value, asked.words.src, "text") }), { "data-asked-words": "" }),
+      money === null ? null : this.p(w("deal.asked.limit", { amount: money }), { "data-asked-limit": "" }),
+      this.note(w("deal.asked.noted")),
+    ]);
+  };
   P.offerShown = function (model, v) { return v !== null && (v.src.report !== "deal_offer" || this.ownPage(model)); };
   // A failed copy's first screen (#557): the plain statement, the cause of each failure, the next step. No amount, item,
   // seal or settled word: nothing the page draws there rests on a record that did not verify.
@@ -8098,6 +8134,7 @@
     var own = this.ownPage(model);
     var count = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
     var head = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
+    if (own && !drawShared && model.asked) head.push(this.askedBlock(model.asked));
     // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
     // Sealed steps and private notes are counted apart (#3401): a held order is the holder's own note, never a sealed record.
     var sealed = w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count });

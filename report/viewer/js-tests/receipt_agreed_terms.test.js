@@ -52,3 +52,38 @@ describe("the agreement's box lists what the offer agreed", () => {
     for (const whole of ["sha256-" + "a".repeat(64), "3700 0400", "delivery_schedule"]) expect(text).not.toContain(whole);
   });
 });
+
+// "Asked to buy" (actionstate#4506) tops "What happened": the buyer's own words that open to the intent the sealed
+// agreement cites, and the limit that intent notes. Words that do not open are not said.
+describe("asked to buy", () => {
+  const copy = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "testdata", "deal-v1", "own-words", "copy.json"), "utf8"));
+  const line = () => copy.extensions["x-deal-v1"].book.words.lines.find((l) => l.openings[0].member === "verbatim_commitment");
+  const block = async (change, redraw = () => {}) => {
+    const bundle = structuredClone(copy);
+    change(bundle.extensions["x-deal-v1"].book.words.lines);
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", { audience: "keep", verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }) });
+    const context = { bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    expect(await module.canRender(context)).toBe(true);
+    const model = await module.buildModel(context);
+    redraw(model);
+    const host = renderInto(lib, module, model, "L2");
+    return [host.L0, host.L1, host.L2].map((r) => r.querySelector("[data-asked]")).find((n) => n !== null) ?? null;
+  };
+
+  it("says the person's words and their limit", async () => {
+    const said = await block(() => {});
+    expect(said.textContent).toContain("Asked to buy");
+    expect(said.querySelector("[data-asked-words]").textContent).toBe(`“${line().openings[0].text}”`);
+    // This vector's intent notes no currency beside its amount, so no limit is said.
+    expect(said.querySelector("[data-asked-limit]")).toBeNull();
+  });
+  it("says a limit noted with its currency", async () => {
+    const at = { bundle: "/records" };
+    const said = await block(() => {}, (model) => { model.asked.limit = { minor: { value: 4500, src: at }, currency: { value: "USD", src: at } }; });
+    expect(said.querySelector("[data-asked-limit]").textContent).toBe("Limit: $45.00");
+  });
+  it("says nothing where the words do not open to what was sealed", async () => {
+    expect(await block((lines) => { lines.find((l) => l.openings[0].member === "verbatim_commitment").openings[0].text += " and more"; })).toBeNull();
+  });
+});
