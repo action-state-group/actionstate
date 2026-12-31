@@ -552,8 +552,11 @@ func wrongDisclosing(snap dealSnapshot) (out []string) {
 	}
 	switch share := strings.HasPrefix(snap.Action, "share_"); {
 	case paysAndTells(snap, "share_contact"):
-		if snap.DisclosingTo != "counterparty" || snap.Recipient != nil {
+		if snap.DisclosingTo != "counterparty" {
 			out = append(out, `a pay check that discloses tells the order's seller only: "disclosing_to": "counterparty"; check a telling to anyone else on its own`)
+		}
+		if snap.Recipient != nil {
+			out = append(out, `a pay check that discloses takes no "recipient": leave it out`)
 		}
 	case !share && (snap.DisclosingTo != "" || snap.Recipient != nil):
 		out = append(out, "disclosing_to and recipient go with a share check")

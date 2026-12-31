@@ -62,6 +62,10 @@ func TestAPayCheckTellsOnlyTheSeller(t *testing.T) {
 		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
 		require.Error(t, err, "%s: %s", in, out)
 	}
+	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t,
+		`{"action":"pay","amount_minor":12000,"disclosing_to":"counterparty","recipient":{"phone":"+1 555 010 9999"},"disclosing":["phone"]}`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `takes no "recipient"`, "the member to remove is named")
 }
 
 // storedDealEvents are the records sealed for a deal.
