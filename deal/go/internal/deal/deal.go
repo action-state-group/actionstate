@@ -127,9 +127,11 @@ type dealSession struct {
 	decides    string
 	badRecords map[string]bool
 	uncompared []string
-	// journalRead, while set, is the journal as one read of it found it, for a
-	// read of many deals that writes nothing of its own (accountNotice).
+	// journalRead and namedRead, while set, are the journal and the records the
+	// deals' steps name as one read found them, for a read of many deals
+	// (accountNotice). An append of a pending record reads the journal again.
 	journalRead map[string]sealedRecord
+	namedRead   map[string]string
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.

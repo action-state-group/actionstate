@@ -65,7 +65,7 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 	}
 	defer func() {
 		for _, store := range stores {
-			store.journalRead = nil
+			store.journalRead, store.namedRead = nil, nil
 		}
 	}()
 	compared := 0
@@ -78,6 +78,9 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 		}
 		// The journal is read once for all the store's deals, not once each.
 		if store.journalRead, err = store.sealedJournal(ctx); err != nil {
+			return ""
+		}
+		if store.namedRead, err = store.namedRecords(ctx); err != nil {
 			return ""
 		}
 		for _, deal := range deals {
