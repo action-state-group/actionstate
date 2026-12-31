@@ -151,6 +151,16 @@ describe("a payment this page cannot match to the offer", () => {
     expect(note(el)).toBe(UNMATCHED);
   });
 
+  it("a payment whose book is not known is nobody's", async () => {
+    const el = await page("seller", "keep", (steps) => {
+      const kept = without(steps);
+      for (const s of kept) if (s["leg"]) (s["book"] as Obj)["value"] = null;
+      return kept;
+    });
+    expect(headline(el)).not.toMatch(/buyer recorded/u);
+    expect(note(el)).toBeUndefined();
+  });
+
   it("the buyer's own page has a payment line, not nothing due", async () => {
     const el = await page("buyer", "keep", (steps) =>
       steps.filter((s) => !(s["leg"] && !ownBook(s))),

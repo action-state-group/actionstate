@@ -33,7 +33,7 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 	require.NoError(t, err)
 	report := Report{
 		DealID: read.Record.Block.DealID, Audience: dealprofile.AudienceKeep,
-		RestsOn: ReportRestsOn{Counterparty: &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2}},
+		RestsOn: ReportRestsOn{Counterparty: &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, Last: id}},
 	}
 	c, ok, err := receiptsOf(report, holder)
 	require.NoError(t, err)
@@ -46,6 +46,9 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 		edit func(r *Report)
 		want string
 	}{
+		"another record at the last counted position": {func(r *Report) {
+			r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, Last: "0000"}
+		}, "prefix"},
 		"past the counted prefix": {func(r *Report) { r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 1} }, "prefix"},
 		"at a fork": {func(r *Report) {
 			r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, ForkAt: 2}
@@ -62,8 +65,13 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 		assert.ErrorContains(t, other.check(id, receipt, none), change.want, name)
 	}
 
+	// A book forked at its first record is counted on a named branch.
+	branch := c
+	branch.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 2, Last: id, ForkAt: 1}
+	assert.NoError(t, branch.check(id, receipt, none))
+
 	// The two below sit later in their book.
-	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 4}
+	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 5}
 	statement, pair := seal(&StatementBody{Statements: statements(item("delivered", ValueMet))})
 	assert.ErrorContains(t, c.check(statement, pair, none), "not a seller's receipt")
 	returned, pair := seal(&PerformBody{Act: ActReturnUnused, Observed: "carrier_scan", Statements: []StatementItem{}})

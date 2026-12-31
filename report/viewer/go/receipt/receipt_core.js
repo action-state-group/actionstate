@@ -6985,7 +6985,7 @@
     var settled = function (s) { return vof(s.leg).status === "settled"; };
     if (mine.some(settled)) return null;
     var want = model.role === "seller" ? "payer" : "payee";
-    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) !== "holder" && vof(s.leg).leg.indexOf(want) === 0 && settled(s); });
+    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "other" && vof(s.leg).leg.indexOf(want) === 0 && settled(s); });
     if (!theirs.length) return null;
     var side = "." + model.role, many = theirs.length > 1;
     var money = many ? null : this.rawMoney(theirs[0], want === "payee" ? "received" : "amount");
@@ -7012,7 +7012,7 @@
       return self.d.el("span", {}, parts);
     };
     if (model.role !== "seller") return null;
-    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) !== "holder" && vof(s.leg).leg.indexOf("payer") === 0; });
+    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) === "other" && vof(s.leg).leg.indexOf("payer") === 0; });
     var done = theirs.filter(settled);
     if (!done.length) {
       return theirs.some(function (s) { return vof(s.leg).status === "failed"; }) ? { text: this.say(model, "deal.top.by_other.as_failed.seller"), note: note(null) } : null;

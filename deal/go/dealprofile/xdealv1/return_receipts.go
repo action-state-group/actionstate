@@ -74,7 +74,10 @@ func (c returnReceipts) check(id string, pair []byte, relied map[string]json.Raw
 		return fmt.Errorf("%s is of deal %q, not the report's", id, b.Record.Block.DealID)
 	case b.KeyID != c.key:
 		return fmt.Errorf("%s is not signed by the agreement's counterparty_key", id)
-	case b.LogID != theirs.LogID || b.Seq > theirs.Counted || theirs.ForkAt > 0 && b.Seq >= theirs.ForkAt:
+	// A book forked at its first record is counted on the branch the holder's
+	// agreement names (ForkAt 1 with records counted); at the last counted
+	// position only Last is in the prefix.
+	case b.LogID != theirs.LogID || b.Seq > theirs.Counted || theirs.ForkAt > 1 && b.Seq >= theirs.ForkAt || b.Seq == theirs.Counted && id != theirs.Last:
 		return fmt.Errorf("%s is not in the counterparty's prefix the report rests on", id)
 	case !ok || buyers:
 		return fmt.Errorf("%s is not a seller's receipt of a return", id)
@@ -100,15 +103,25 @@ func HeldReturnReceipts(ctx context.Context, shelf *evidencebook.Shelf, r Report
 	if err != nil {
 		return nil, err
 	}
-	theirs, _, err := countedWith(ctx, shelf, held, c.key, r.RestsOn.Counterparty.LogID)
-	if err != nil {
-		return nil, err
+	// The prefix the sealed report rests on is the chain that ends at Last,
+	// whichever branch of a forked book that is.
+	byDigest := map[string]evidencebook.HeldRecord{}
+	for _, h := range held {
+		if h.SenderKey == c.key && h.LogID == r.RestsOn.Counterparty.LogID {
+			byDigest[h.Digest] = h
+		}
 	}
 	out := ReturnReceipts{Records: map[string]json.RawMessage{}}
-	for _, t := range theirs {
-		if c.check(t.rec.RecordID, t.pair, book.ReliedOn) == nil {
-			out.Records[t.rec.RecordID] = t.pair
+	for id := r.RestsOn.Counterparty.Last; id != ""; {
+		h, ok := byDigest[id]
+		if !ok {
+			break
 		}
+		if c.check(id, h.Record, book.ReliedOn) == nil {
+			out.Records[id] = h.Record
+		}
+		delete(byDigest, id) // ends a chain that returns on itself
+		id = h.Prev
 	}
 	if len(out.Records) == 0 {
 		return nil, nil
