@@ -748,9 +748,14 @@ jobs:
         id: shellcheck
         if: ${{ matrix.witness == 'local' && !cancelled() && steps.shellcheck-install.outcome == 'success' }}
         run: bash .github/scripts/use-shellcheck.sh --check
+      - name: UCP's validator and the release schemas, each at a pinned commit
+        # test_ucp_*.py skip their schema checks where these are missing, so this step fails rather than let them skip
+        id: ucp
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' }}
+        run: bash .github/scripts/use-ucp-schema.sh
       - name: the demo's tests
         # the same in both legs: run once; gated on the build and the pinned shellcheck, as they need no capsule-anchor
-        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' && steps.ucp.outcome == 'success' }}
         run: |
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \
