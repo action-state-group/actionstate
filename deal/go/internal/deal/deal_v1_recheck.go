@@ -60,12 +60,16 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// Counted on the whole deal as it is now, not on what the check read
 	// (actionstate#3898).
 	said, stop, err := s.listedPayment(ctx, dealID, events, *events[si].Event.Snapshot, checkDigest)
+	since := false
+	if err == nil && stop == "" && said != nil {
+		since, err = s.listedSentSince(ctx, dealID, events, events[ci].Digest, *events[si].Event.Snapshot, checkDigest)
+	}
 	switch {
 	case err != nil:
 		return err
 	case stop != "":
 		return cli.InputError(stop + " Nothing was sent")
-	case said != nil && (orig.Listed != nil && *said != *orig.Listed || orig.Listed == nil && s.checkedBeforeAgreed(ctx, dealID, events[ci].Event.At)):
+	case said != nil && (since || orig.Listed != nil && *said != *orig.Listed || orig.Listed == nil && s.checkedBeforeAgreed(ctx, dealID, events[ci].Event.At)):
 		now := ""
 		if *said != "" {
 			now = " It is now: " + *said

@@ -37,6 +37,7 @@ type sealedPayment struct {
 	n        int64 // the act step
 	recordID string
 	at       time.Time
+	seq      uint64 // the "payment sent" record's place in the journal
 
 	check, action, currency, refType, ref string
 	amount                                int64
@@ -397,6 +398,7 @@ func (s *dealSession) sealedPayments(ctx context.Context, dealID string, h *hist
 				if !p.differs && (ev.Act.AmountMinor == nil || row.leg != "") {
 					p.differs = (ev.Act.AmountMinor == nil) != s.sealedFailed(ctx, dealID, p.check)
 				}
+				p.seq = r.seq
 				d.payments = append(d.payments, p)
 				continue
 			}

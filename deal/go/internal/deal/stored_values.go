@@ -69,8 +69,10 @@ type sealedRecord struct {
 	content                []byte
 	// committed is the log's own time of the record.
 	committed string
-	changed   bool
-	err       error
+	// seq is the record's place in the journal, 0 for one not yet appended.
+	seq     uint64
+	changed bool
+	err     error
 }
 
 // sealedJournal is the journal's records by payload digest.
@@ -88,7 +90,7 @@ func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecor
 	}
 	for _, r := range records {
 		for _, c := range r.Header.PayloadCommitments {
-			rec := sealedRecord{id: r.RecordID, committed: r.Header.CommittedAt}
+			rec := sealedRecord{id: r.RecordID, seq: r.Seq, committed: r.Header.CommittedAt}
 			payload, err := j.ResolvePayload(ctx, r.RecordID, c)
 			var gone *evidencebook.UnavailableError
 			switch {

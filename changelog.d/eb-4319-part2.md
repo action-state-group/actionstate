@@ -1,8 +1,8 @@
-- **deal: a payment check holds earlier records to what was sealed** (actionstate#4319). Something
+- **deal: a payment check compares more with what was sealed** (actionstate#4319). Something
   other than capsulectl that can change the records on your computer could make a later payment
-  miss a question or a limit. Offers, agreements, admission decisions, earlier payments, refunds
-  and other deals are now compared before they are used. A changed record never makes a shop one
-  you have dealt with before. The bank account notice holds more of what it reads to the sealed
+  miss a question or a limit. More of offers, agreements, admission decisions, earlier payments,
+  refunds and other deals is now compared before it is used. A record found changed does not make a
+  shop one you have dealt with before. The bank account notice holds more of what it reads to the sealed
   records; it can still be wrong where records on your computer were changed. Where a running total needs a payment that can't be shown, nothing
   is paid. A way to pay recorded two ways is asked about, on the stricter one. An older copy of all
   your records put back is not seen. A payment amount on one deal that no longer reads as a number

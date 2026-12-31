@@ -396,13 +396,17 @@ func TestALimitLoweredAfterTheCheckHoldsTheSend(t *testing.T) {
 // person's is theirs, the rules' own is the default.
 func TestTheLimitOverOnlyTogetherIsSaidAsWhoseItIs(t *testing.T) {
 	for whose, pin := range map[string]func(){
-		"your $60":        func() { pinEverydayLimits(t, 6000, 1000000) },
-		"the default $25": func() { pinChecker(t, map[string]any{"command": []string{everydayEngine(t), "guard", "check"}}) },
+		"your $60":         func() { pinEverydayLimits(t, 6000, 1000000) },
+		"the default $200": func() { pinChecker(t, map[string]any{"command": []string{everydayEngine(t), "guard", "check"}}) },
 	} {
-		h := everydayBuyer(t)
+		// The person's own cap is above the default, so the default is the
+		// lower limit where no limits of theirs are pinned.
+		h := agreedBoth(t, everydayOffer)
+		h.buyer.act(t)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 400 dollars","max_total_minor":40000}`), "--opening", writeJSON(t, v1Opening))
 		pin()
 		payOn(t, h.dealID, orderPayCheck(t, h.dealID, 2000, "d6"))
-		amount := map[string]int{"your $60": 4001, "the default $25": 1000}[whose]
+		amount := map[string]int{"your $60": 4001, "the default $200": 18001}[whose]
 		assert.Contains(t, overLimit(orderPayCheck(t, h.dealID, amount, "d7")), ", over "+whose+" per-order limit.")
 	}
 }
