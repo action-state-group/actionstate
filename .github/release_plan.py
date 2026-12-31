@@ -673,16 +673,21 @@ def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
         elif path.rsplit("/", 1)[-1] == "go.mod":
             have = dict(go_requires((blob(repo, main, path) or b"").decode()))
             for module, at in go_requires((blob(repo, tag, path) or b"").decode()):
-                if module.startswith(OWN_MODULE) and semver_key(have.get(module, "")) < semver_key(at):
+                if not module.startswith(OWN_MODULE):
+                    continue
+                ours, released = semver_key(have.get(module, "").removeprefix("v")), semver_key(at.removeprefix("v"))
+                if ours is None or released is None or ours < released:
                     missing.append(f"{path}: {module} {at}")
+        elif path.rsplit("/", 1)[-1] == "CHANGELOG.md":
+            # The release's entries, its hand-added headings and notes included: a preparation made on main folds
+            # the same fragments but has none of those.
+            have_lines = set((blob(repo, main, path) or b"").splitlines())
+            added = set((blob(repo, tag, path) or b"").splitlines()) - set((blob(repo, cut, path) or b"").splitlines())
+            if added - have_lines:
+                missing.append(f"{path} (the release's entries)")
     if missing:
         return [f"{tag} was released from a branch that is not merged back into {main}: " + "; ".join(missing)]
     return []
-
-
-def semver_key(version: str) -> tuple[int, int, int]:
-    found = re.match(r"v(\d+)\.(\d+)\.(\d+)", version)
-    return (int(found[1]), int(found[2]), int(found[3])) if found else (0, 0, 0)
 
 
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
@@ -1498,9 +1503,9 @@ def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
         return [f"{sha} is not on {main_ref} or a release/v<V> branch"]
     if on_release:
         return on_release
-    problems = []
     version = (int(named[2]), int(named[3]), int(named[4]))
     dotted = ".".join(map(str, version))
+    problems = check_merged_back(repo, dotted, main_ref)  # before a tag that cannot be moved
     if version[0] >= 2:  # a /vN module path: the proxy check below would ask for the wrong module
         problems.append(f"{tag}: major {version[0]} needs a new module path, which this workflow does not release")
     if release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
@@ -1659,8 +1664,9 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
         if args.release:
             problems += check_main(repo, commit, args.main)
             problems += macos_bash3_problems(regs.github, commit)
-            problems += check_merged_back(repo, args.version, args.main)
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
+            if not names:
+                problems += check_merged_back(repo, version, args.main)
             problems += tags_elsewhere(repo, packages, version, commit, rc)
             if not names:  # a rehearsal builds no program
                 problems += check_engine_pins(repo, packages, commit)

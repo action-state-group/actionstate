@@ -2026,3 +2026,18 @@ def test_a_version_raised_by_hand_does_not_pass_for_a_merge_back(release_branch)
     (repo / version).parent.mkdir(parents=True, exist_ok=True)
     write(version, '{"version": "1.2.0"}', "raised by hand")
     assert "changelog.d/a.md" in rp.check_merged_back(repo, "1.2.0", "main")[0]
+
+
+def test_a_merge_back_needs_the_releases_changelog_lines_and_module_pins(release_branch):
+    repo, git, write, _ = release_branch
+    git("checkout", "-q", "-B", "release/v1.1.0", "main")
+    module = "github.com/action-state-group/actionstate/deal/go"
+    write("go.mod", f"require {module} v1.1.0\n", "pin")
+    write("CHANGELOG.md", "## 1.1.0, noted by hand\n", "prepare")
+    git("tag", "actionstate/v1.1.0")
+    git("checkout", "-q", "main")
+    found = rp.check_merged_back(repo, "1.2.0", "main")[0]
+    assert "CHANGELOG.md" in found and f"{module} v1.1.0" in found  # main has neither the file nor the pin
+    git("merge", "-q", "--squash", "release/v1.1.0")
+    git("commit", "-qm", "merge back")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []
