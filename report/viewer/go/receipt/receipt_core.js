@@ -2279,6 +2279,15 @@
       return (typeof v === "number" || typeof v === "boolean" || (typeof v === "string" && v !== "" && !/^(sha256:)?[0-9a-f]{64}$/.test(v)));
     });
   }
+  // What a delivery row says it owes (x-deal-v1 PROFILE section 5, actionstate#3808): how many, in what unit, and to
+  // which kind of place under the label the two sides use. null where the row states no quantity with its unit.
+  function deliveryOf(owed) {
+    var quantity = int(get(owed, "quantity")), unit = str(get(owed, "unit"));
+    if (quantity === null || quantity < 1 || unit === null || unit === "") return null;
+    var to = str(get(owed, "destination_class")), ref = str(get(owed, "destination_ref"));
+    var item = str(get(owed, "item"));
+    return { quantity: quantity, unit: unit, item: item === "" ? null : item, to: to && ref ? { kind: to, ref: ref } : null };
+  }
   function dealRow(raw) {
     if (!isMap(raw)) throw new Unavailable("a row of the v1 report is not an object");
     var r = raw;
@@ -2322,6 +2331,7 @@
     }
     return {
       id: id,
+      delivery: deliveryOf(map(get(r, "owed"))),
       owed_by: or(str(get(r, "owed_by")), ""),
       // Whether this is a payment row (xdealv1 PaymentRows): recomputed, and owing exactly {amount_minor, currency}.
       payment_row: get(r, "check") !== "not_recomputed" && owesMoney(map(get(r, "owed"))),
@@ -4301,6 +4311,13 @@
       return m !== null ? "ending " + m[1] : cutNumbers(s, 6);
     },
     no_account: function (v) { return cutNumbers(String(v).trim(), 9); },
+    // The day of an instant as the record writes it, in words: "Friday, January 8, 2027" (actionstate#3808).
+    long_day: function (v) {
+      var date = new Date(v);
+      var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      return days[date.getUTCDay()] + ", " + months[date.getUTCMonth()] + " " + date.getUTCDate() + ", " + date.getUTCFullYear();
+    },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
     // A record id, digest or key as its short form ("record.short").
@@ -6095,13 +6112,37 @@
   P.owedBeside = function (row) {
     if (!row.owed_terms) return [];
     var d = this.d, self = this, parts = [];
-    row.owed_terms.forEach(function (k, i) {
+    // A delivery row's names are said in its sentence (actionstate#3808), so they are not listed here a second time.
+    var said = row.delivery ? ["quantity", "unit", "item", "line", "destination_class", "destination_ref"] : [];
+    var terms = row.owed_terms.filter(function (k) { return said.indexOf(k) < 0; });
+    if (!terms.length) return [];
+    terms.forEach(function (k, i) {
       if (i) parts.push(", ");
       var src = at(row.src, "/owed/" + k);
       if (k === "amount_minor") parts.push(self.val(row.owed, at(row.src, "/owed"), "owed"));
       else parts.push(derivedNode(d, "key_words", k.replace(/_/g, " "), [src]), " ", self.val(row.owed_values[k], src, "token"));
     });
     return [d.el("span", { "data-owed-terms": "" }, [" ("].concat(parts, [")"]))];
+  };
+  // The delivery row's sentence (actionstate#3808): agreed only where the agreement is in place, else offered.
+  P.deliveryLine = function (row, model) {
+    var owed = row.delivery;
+    if (!owed) return [];
+    var self = this, from = function (name) { return at(row.src, "/owed/" + name); };
+    var start = vof(model.agreement);
+    var lead = start && start.state === "started" ? "agreed" : "offered";
+    var values = { quantity: self.val(owed.quantity, from("quantity"), "text"), unit: self.val(owed.unit, from("unit"), "trim") };
+    var item = owed.item !== null ? self.val(owed.item, from("item"), "trim") : this.offerShown(model, model.item) ? this.val(model.item.value, model.item.src, "trim") : null;
+    if (item !== null) values.item = item;
+    var parts = [w("deal.delivery." + lead + (item === null ? "" : ".item"), values)];
+    if (owed.to) {
+      var known = ["home", "business_premises", "receiving_desk", "pickup_point", "other"].indexOf(owed.to.kind) >= 0;
+      var to = { ref: self.val(owed.to.ref, from("destination_ref"), "trim") };
+      if (!known) to.place = self.val(owed.to.kind, from("destination_class"), "trim");
+      parts.push(w("deal.delivery.to." + (known ? owed.to.kind : "unknown"), to));
+    }
+    parts.push(validUtcTime(row.due) ? w("deal.delivery.due", { day: self.val(row.due, at(row.src, "/due"), "long_day") }) : w("deal.delivery.end"));
+    return [this.d.el("p", { "data-delivery-line": lead }, [].concat.apply([], parts.map(function (x) { return [].concat(x); })))];
   };
   P.sideWord = function (side, src) { return this.d.el("span", { class: "cv-receipt-word", "data-side": side }, [this.token("deal.side", side, src)]); };
   P.dealHeadline = function (model) {
@@ -6343,7 +6384,7 @@
       out.push(d.el("details", { class: "td-term", "data-td-term": row.id }, [
         d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))].concat(self.owedBeside(row))), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
           d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, model.shop_unsigned && shownStatus(model, row) === "waiting" ? [] : [self.statusLabel(model, row)])]),
-        d.el("div", { class: "td-rb" }, twice.concat([self.fields(facts)], paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
+        d.el("div", { class: "td-rb" }, self.deliveryLine(row, model).concat(twice, [self.fields(facts)], paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
       ]));
     });
     out.push(this.note(w(this.ownPage(model) ? "deal.rows.note.shown" : "deal.rows.note.shown.report")));
@@ -10487,6 +10528,8 @@
     offerTerms: offerTerms,
     // The buyer's request and its limit (actionstate#4506), unit-tested in js-tests.
     requestOf: requestOf,
+    // A report row as the drawer reads it (actionstate#3808), unit-tested in js-tests.
+    dealRow: dealRow,
     // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
     // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
     reportOf: function (capsuleId, raw) { return report(capsuleId, raw); },

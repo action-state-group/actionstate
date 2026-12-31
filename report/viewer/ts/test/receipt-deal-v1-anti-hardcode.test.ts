@@ -217,6 +217,9 @@ describe("the formatters a value's text comes from", () => {
     expect(f["account_ending"]!("Acme Ltd, 12-34-56 1234 5678")).toBe("Acme Ltd, ending 5678");
     expect(f["no_account"]!("40 on 2027-01-05, 60 on 2027-01-12")).toBe("40 on 2027-01-05, 60 on 2027-01-12");
   });
+  it("long_day: the instant's own day in words", () => {
+    expect(f["long_day"]!("2027-01-08T23:59:59Z")).toBe("Friday, January 8, 2027");
+  });
   it("account_ending: the last four only, however the account was recorded", () => {
     expect(f["account_ending"]!("ending 5432 sha256-00")).toBe("ending 5432");
     expect(f["account_ending"]!("DE89 3700 0400 4400 5432 19")).toBe("ending 3219");
@@ -338,6 +341,7 @@ describe("the formatters a value's text comes from", () => {
       "json",
       "json_timeless",
       "kit",
+      "long_day",
       "no_account",
       "observed",
       "outcome",
