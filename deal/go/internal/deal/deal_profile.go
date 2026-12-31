@@ -279,7 +279,7 @@ func scanPastToldPlace(payload []byte, events []sealedEvent, ev dealEvent) error
 	if err != nil {
 		return err
 	}
-	if err := dealprofile.Check(json.RawMessage(payload), nil); err != nil {
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), nil, knownShopTerms(payload, events)); err != nil {
 		return err
 	}
 	others := slices.Clone(events)

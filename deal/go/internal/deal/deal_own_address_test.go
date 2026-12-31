@@ -165,3 +165,17 @@ func TestAMissingAccountIsNamedWithTheOthers(t *testing.T) {
 	snap.Terms = &dealTerms{Conditions: map[string]string{bankAccountCondition: ""}}
 	assert.Len(t, missingFromCheck(snap, agreed, true), 2, "none named by the invoice is stated")
 }
+
+// The shop's own article number stays readable past a told address too
+// (actionstate#4389), and digits that are not the shop's stay refused.
+func TestAToldAddressKeepsTheShopsOwnNumber(t *testing.T) {
+	const sku = "48213375"
+	_, id := skuDeal(t, newTestShop(t), sku, sku)
+	approveCheck(t, id, dealCheckOf(t, id, shareTheAddress))
+	dealRun(t, "note", "--deal", id, "--kind", "disclosure", "--input", writeJSON(t, `{"fields":[{"class":"address","value":"`+toldAddress+`"}]}`))
+	pay := strings.Replace(strings.Replace(shopPay, "LAMP-1", sku, 1), `"terms":{`, `"terms":{"place":"`+toldAddress+`",`, 1)
+	require.Contains(t, pay, toldAddress)
+	other := strings.Replace(pay, `"shop_sku"`, `"call_us_at": "`+sku+`", "shop_sku"`, 1)
+	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", id, "--input", writeJSON(t, other)), "raw phone number in terms.conditions.call_us_at")
+	assert.NoError(t, dealRunErr(t, "check", "--deal", id, "--input", writeJSON(t, pay)))
+}
