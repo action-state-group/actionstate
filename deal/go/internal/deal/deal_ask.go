@@ -145,7 +145,7 @@ func readAskPaper(raw []byte) (askPaper, error) {
 		case "bank_account":
 			text(k, &p.Account)
 			if _, ok := accountText(p.Account); p.Account != "" && !ok {
-				unread = append(unread, "bank_account (the account number alone, or \"ending\" and its last four digits)")
+				unread = append(unread, "bank_account (the account number alone)")
 			}
 		case "order_number":
 			text(k, &p.OrderNumber)
@@ -315,6 +315,7 @@ func runDealAsk(c *cobra.Command) (err error) {
 			if offer != nil && offer.CounterTo != nil {
 				terms = overlayTerms(terms, *offerDealTerms(offer))
 			}
+			terms = withOfferRows(terms, offer)
 		}
 		answer.Agreed = at != ""
 		answer.AgreedOn, _, _ = strings.Cut(at, "T")
@@ -337,7 +338,7 @@ func runDealAsk(c *cobra.Command) (err error) {
 		answer.Next = "capsulectl --profile " + p.Name + " deal check --ask --deal ID --input " + shellWord(path)
 	}
 	answer.Say = sayAsk(c, answer)
-	return json.NewEncoder(c.OutOrStdout()).Encode(answer)
+	return cli.Output(c, answer)
 }
 
 // askDeals reads every purchase of every store, finished ones too.
@@ -446,7 +447,7 @@ func (s *dealSession) askCompare(ctx context.Context, d askDeal, agreed dealTerm
 		}
 		amount, otherMark = &n, other
 	}
-	total, _ := orderTotal(agreed.PriceMinor, agreed.Quantity)
+	total := statedTotal(agreed)
 	paperTotal, agreedTotal := "", ""
 	if amount != nil {
 		paperTotal = formatMoney(*amount, currency)
@@ -465,6 +466,8 @@ func (s *dealSession) askCompare(ctx context.Context, d askDeal, agreed dealTerm
 		add("amount", paperTotal, agreedTotal, askNotCompared)
 	case *amount == *total:
 		add("amount", paperTotal, agreedTotal, askMatches)
+	case otherAgreedAmount(agreed, *amount):
+		add("amount", paperTotal, agreedTotal, askNotCompared)
 	default:
 		add("amount", paperTotal, agreedTotal, askDiffers)
 	}

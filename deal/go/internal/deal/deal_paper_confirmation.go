@@ -63,6 +63,7 @@ func parseNoteReading(value string) (*noteReading, error) {
 	if !ok {
 		return nil, cli.InputError("--read-as is not a reading: it is " + readingShape + "; each field is " + readingFieldWords + ", terms is " + readingTermsWords + ", and words is your own")
 	}
+	r.Words = maskAccounts(r.Words)
 	return &r, nil
 }
 
@@ -87,7 +88,7 @@ func pictureLine(text paperText) string {
 // about a noted mail.
 func confirmationHolds(events []sealedEvent, e dealEvidence, text paperText, a paperAnswer) bool {
 	m := e.Email
-	if m == nil || m.KeySource != "dns" || a.Answer == paperDiffers || a.FollowsDiffers || !signedByShop(m.DKIM, dealShop(events)) {
+	if m == nil || m.KeySource != "dns" || a.Answer == paperDiffers || a.FollowsDiffers || a.amountUnsure || !signedByShop(m.DKIM, dealShop(events)) {
 		return false
 	}
 	if !text.readable || text.layer || text.attached > text.pictures+text.unloaded || text.senderUnread || text.shownMore || text.files > 0 || text.pictures+text.unloaded > 0 && text.words < minWordsBesidePictures {

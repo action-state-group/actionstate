@@ -67,9 +67,12 @@ type dealWho struct {
 // dealTerms are what, how much and when. Money is integer minor units (cents):
 // sealed payloads never carry floats.
 type dealTerms struct {
-	Item         string            `json:"item,omitempty"`
-	Quantity     int64             `json:"quantity,omitempty"`
-	PriceMinor   *int64            `json:"price_minor,omitempty"`
+	Item       string `json:"item,omitempty"`
+	Quantity   int64  `json:"quantity,omitempty"`
+	PriceMinor *int64 `json:"price_minor,omitempty"`
+	// owed is the total an offer states in its rows, read where it is used and
+	// never sealed.
+	owed         *int64
 	DepositMinor *int64            `json:"deposit_minor,omitempty"`
 	Currency     string            `json:"currency,omitempty"`
 	When         string            `json:"when,omitempty"`
@@ -1400,6 +1403,12 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// person says yes on a card that named it: no later paper or
 			// reading closes it (actionstate#4515).
 			if p := e.Evidence.Paper; p != nil {
+				// A record changed beside its step settles nothing.
+				if !paperSealedAs(e.Evidence) {
+					changed := *p
+					changed.Answer, changed.Open = paperNotCompared, []string{"bank_account", "amount"}
+					p = &changed
+				}
 				// What was written when the paper arrived, or while the agent had
 				// given no reading, stands only until it is read.
 				if p.Answer != paperArrived {

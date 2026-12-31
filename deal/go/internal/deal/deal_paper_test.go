@@ -21,8 +21,8 @@ func paperFile(t *testing.T, body string) string {
 // "Same" needs the value plainly in the file, and no second one of its kind.
 func TestSameIsSaidOnlyOfOnePlainValue(t *testing.T) {
 	amounts := func(text string) []bool {
-		equal, unequal, loose := paperAmounts(text, 500, "USD", "A-77")
-		return []bool{equal, len(unequal) > 0, loose}
+		read := paperAmounts(text, 500, nil, "USD", "A-77")
+		return []bool{read.equal, len(read.wrongTotal)+len(read.wrongUnit)+len(read.unsure) > 0, read.loose}
 	}
 	assert.Equal(t, []bool{true, false, false}, amounts("Order A-77 of 2026-12-31: pay $5.00 to account 11112222."))
 	assert.Equal(t, []bool{true, false, false}, amounts("5,00 USD"))
@@ -31,8 +31,8 @@ func TestSameIsSaidOnlyOfOnePlainValue(t *testing.T) {
 	}
 	assert.Equal(t, []bool{false, true, false}, amounts("5.00 EUR"))
 	assert.True(t, amounts("Amount due: -$5.00.")[2], "a negative amount")
-	equal, _, loose := paperAmounts("Order 99. Pay $599 to account 11112222.", 500, "USD", "99")
-	assert.False(t, equal && !loose)
+	other99 := paperAmounts("Order 99. Pay $599 to account 11112222.", 500, nil, "USD", "99")
+	assert.False(t, other99.equal && !other99.loose)
 	_, other := paperAccounts("Account 11112222. Pay $5.00, 99998888")
 	assert.True(t, other)
 	_, other = paperAccounts("account 11112222, new 99.99.88.88")
@@ -65,7 +65,9 @@ func TestSameIsSaidOnlyOfOnePlainValue(t *testing.T) {
 // not a match, and the payment then asks the person, whatever comes later.
 func TestAPaperThatDoesNotFitAsksAtThePayment(t *testing.T) {
 	h := placeDealOffering(t, func(key string) string {
-		return strings.Replace(offerWithConditions(`{"bank_account": "11112222"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 500`, 1)
+		offer := strings.Replace(offerWithConditions(`{"bank_account": "11112222"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 500`, 1)
+		// The buyer's row owes the listed price.
+		return strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 500`, 1)
 	})
 	ask := func(body, reading string) map[string]any {
 		return dealRun(t, "check", "--paper", paperFile(t, body), "--about-to", "pay", "--deal", h.dealID, "--reading", writeJSON(t, reading))
@@ -104,7 +106,9 @@ func TestAPaperThatDoesNotFitAsksAtThePayment(t *testing.T) {
 // picture does.
 func TestAPaperWithNoFigureAsksNothing(t *testing.T) {
 	h := placeDealOffering(t, func(key string) string {
-		return strings.Replace(offerWithConditions(`{"bank_account": "11112222"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 500`, 1)
+		offer := strings.Replace(offerWithConditions(`{"bank_account": "11112222"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 500`, 1)
+		// The buyer's row owes the listed price.
+		return strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 500`, 1)
 	})
 	ask := func(about, body, reading string) map[string]any {
 		args := []string{"check", "--paper", paperFile(t, body), "--about-to", about, "--deal", h.dealID}

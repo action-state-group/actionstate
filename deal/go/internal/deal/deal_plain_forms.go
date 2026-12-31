@@ -584,6 +584,9 @@ func plainOffer(result []byte, run string) string {
 		return ""
 	}
 	// A note is set only for an offer that names no key.
+	if f.text("note") != "" && len(f["agreement"]) > 0 {
+		return "The offer is written to " + file + " and agreed. It stays with you: there is nothing to send, since the other side keeps no signed records of its own."
+	}
 	if f.text("note") != "" {
 		return "The offer is written to " + file + ". It stays with you: the other side keeps no signed records of its own. " +
 			"Once your admission decision and intent are sealed, agree to it yourself:\n    capsulectl" + strings.TrimPrefix(run, "capsulectl") + " agree " + f.text("offer")

@@ -2079,6 +2079,7 @@ func dealNoteCommand() *cobra.Command {
 					return s.listFixed()
 				}
 			case "approval":
+				ev.Approval.Check = checkStep(events, ev.Approval.Check)
 				if err := judgeApproval(events, ev.Approval); err != nil {
 					return err
 				}
@@ -2473,6 +2474,22 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().Int64("amount-minor", 0, "platform_approval: the amount the displayed text stated, in minor units")
 	cmd.Flags().String("currency", "", "platform_approval: the currency of --amount-minor (default: the deal's)")
 	return cmd
+}
+
+// checkStep is the step of the check that ref names: itself, or the check of
+// the record whose digest it is.
+func checkStep(events []sealedEvent, ref string) string {
+	for _, record := range events {
+		if record.Digest != ref || ref == "" {
+			continue
+		}
+		for _, se := range slices.Backward(events) {
+			if se.Event.Check != nil && se.Event.Check.Snapshot == record.CapsuleID {
+				return se.CapsuleID
+			}
+		}
+	}
+	return ref
 }
 
 // judgeApproval binds an answer to one sealed check. It proceeds only when the
@@ -3204,7 +3221,7 @@ func dealCheckCommand() *cobra.Command {
 	cmd.Flags().String(saidFlag, "", "With --approve: the person's own words")
 	cmd.Flags().String(shownCardFlag, "", "With --approve: a file holding the exact card text they answered")
 	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
-	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail or text file; others are not read): kept, compared and answered. With --about-to and --reading")
+	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail, a text file, or a PDF, of which only the text layer is read: it can show a difference, never that something is the same): kept, compared and answered. With --about-to and --reading")
 	cmd.Flags().String(aboutToFlag, "", "With --paper: pay, agree or ship, what you are about to do")
 	cmd.Flags().String(readingFlag, "", "With --paper: what you read from it, as JSON (seller, amount, currency, bank_account, order_number, date, quantity)")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")

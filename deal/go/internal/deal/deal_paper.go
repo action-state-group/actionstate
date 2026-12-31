@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -24,6 +25,7 @@ import (
 
 	"encoding/base64"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 	"golang.org/x/net/html"
@@ -119,8 +121,11 @@ type paperAnswer struct {
 	Fields         []paperField    `json:"fields"`
 	Next           []string        `json:"next"`
 	FollowsDiffers bool            `json:"follows_differs,omitempty"`
-	Recorded       bool            `json:"recorded"`
-	ReadBy         string          `json:"change_to_terms,omitempty"`
+	// amountUnsure is that the paper states an amount that could not be told
+	// apart from the agreed total: the mail is asked about.
+	amountUnsure bool
+	Recorded     bool   `json:"recorded"`
+	ReadBy       string `json:"change_to_terms,omitempty"`
 }
 
 // paperField is one field's result. A difference shows the record's value and
@@ -213,6 +218,7 @@ func runDealPaper(c *cobra.Command) error {
 func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID string, events []sealedEvent, aboutTo, name string, raw, reading []byte, paper askPaper,
 	noted *dealEvidence, readAs *noteReading) (paperAnswer, []sealedEvent, error) {
 	none := paperAnswer{}
+	reading = maskReading(reading)
 	sum := sha256.Sum256(raw)
 	answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
 	// Written down before it is read, unless this paper was already read
@@ -321,6 +327,70 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	return answer, events, nil
 }
 
+// maskReading is the agent's reading as it is kept and said, in one canonical
+// form: an account it states, under its own name or inside any other value, by
+// its last four only. The paper itself is kept as it arrived.
+func maskReading(raw []byte) []byte {
+	var values map[string]any
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if len(raw) == 0 || d.Decode(&values) != nil {
+		return raw
+	}
+	account := fmt.Sprint(cmp.Or(values[bankAccountCondition], any("")))
+	for name, v := range values {
+		text, ok := v.(string)
+		switch {
+		case name == bankAccountCondition && v != nil:
+			values[name] = paperLastFour(fmt.Sprint(v))
+		case ok:
+			if account != "" {
+				text = strings.ReplaceAll(text, account, paperLastFour(account))
+			}
+			values[name] = maskAccounts(text)
+		}
+	}
+	out, err := json.Marshal(values)
+	if err != nil {
+		return nil
+	}
+	return out
+}
+
+// maskAccounts shows each account written in text by its last four only.
+func maskAccounts(text string) string {
+	accounts, _ := paperAccounts(text)
+	for _, a := range accounts {
+		text = strings.ReplaceAll(text, a, paperLastFour(a))
+	}
+	return text
+}
+
+// paperSealedAs reports that a paper's record is the one its step committed
+// to: what was read and answered is not changed beside the step that says it.
+func paperSealedAs(e *dealEvidence) bool {
+	p := *e.Paper
+	if e.Detail == paperArrived {
+		return p.Answer == paperArrived && slices.Contains(p.Open, "bank_account") && slices.Contains(p.Open, "amount")
+	}
+	at := strings.LastIndex(e.Detail, " sha256:")
+	if at < 0 {
+		return false
+	}
+	digest := e.Detail[at+len(" sha256:"):]
+	p.Bytes, p.step = nil, ""
+	if len(p.Reading) > 0 {
+		canonical, err := canonicalJSON(p.Reading)
+		if err != nil {
+			return false
+		}
+		p.Reading = canonical
+	}
+	committed, err := json.Marshal(p)
+	sum := sha256.Sum256(committed)
+	return err == nil && digest == hex.EncodeToString(sum[:])
+}
+
 // askNext is what follows an answer the person is asked about.
 var askNext = []string{"ask the person, showing what differs or was not compared", "stop"}
 
@@ -389,7 +459,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 	name, _ := c.Flags().GetString(paperFlag)
 	text := readPaperText(name, raw)
 	result := map[string]string{}
-	order := []string{"bank_account", "amount", "order_number", "quantity", "sender"}
+	order := []string{"bank_account", "amount", "order_number", "quantity", "currency", "when", "sender"}
 	shown := map[string]paperField{}
 	differ := func(field, why string, values paperField) {
 		result[field] = paperDiffers
@@ -400,6 +470,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		was.Read = cli.FirstNonEmpty(was.Read, values.Read)
 		shown[field] = was
 	}
+	terms = withOfferRows(terms, offer)
 	view := askDeal{askDealRef: askDealRef{DealID: a.DealID}, events: events, state: state, store: s}
 	// What the agent read can only add a difference.
 	if a.Reading != nil {
@@ -463,6 +534,8 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				differ("bank_account", "the account is not the one of an earlier deal with this seller", paperField{Record: "an earlier deal's account", Mail: paperLastFour(accounts[0])})
 			case askMatches:
 				a.Why = append(a.Why, "no account was agreed here; it is the account of an earlier deal with this seller")
+			case earlierUnread:
+				a.Why = append(a.Why, "no account was agreed here, and not every earlier deal could be read")
 			default:
 				a.Why = append(a.Why, "no account was agreed here: it is seen for the first time")
 			}
@@ -470,18 +543,27 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		if whole && agreedOne && len(accounts) == 1 && !others {
 			same("bank_account")
 		}
-		total, _ := orderTotal(terms.PriceMinor, terms.Quantity)
+		total, unit := agreedAmounts(terms, offer)
 		order := terms.Conditions["order_number"]
 		if order != "" && textHasToken(text.text, order) && whole {
 			same("order_number")
 		}
 		if total != nil {
-			equal, others, loose := paperAmounts(text.text, *total, terms.Currency, order)
-			unequal := len(others) > 0
+			read := paperAmounts(text.text, *total, unit, terms.Currency, order)
 			switch {
-			case unequal && !equal:
-				differ("amount", "the paper itself states another amount, or another currency, than agreed", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(others, ", ")})
-			case whole && equal && !unequal && !loose:
+			case len(read.wrongUnit) > 0:
+				differ("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
+			case len(read.wrongTotal) > 0 && !read.equal:
+				differ("amount", "the paper itself states another total, or another currency, than agreed", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(read.wrongTotal, ", ")})
+			case len(read.unsure) > 0 && !read.equal:
+				// Which amount it is cannot be told: never called different,
+				// and never passed without asking.
+				a.amountUnsure = true
+				a.Why = append(a.Why, "the paper states an amount that is not the agreed total, and does not say clearly what it is an amount of")
+			case read.equal && (len(read.wrongTotal) > 0 || read.over):
+				a.amountUnsure = true
+				a.Why = append(a.Why, "the paper states the agreed total and another amount beside it")
+			case whole && read.equal && len(read.unsure) == 0 && !read.loose:
 				same("amount")
 			}
 		}
@@ -550,7 +632,7 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 	if err != nil {
 		return "", err
 	}
-	deals, _, err := s.askDeals(ctx, p)
+	deals, unread, err := s.askDeals(ctx, p)
 	s.askOnly = false
 	if err != nil {
 		return "", err
@@ -561,10 +643,26 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 		same := slices.ContainsFunc(d.sellerNames(), func(n string) bool {
 			return n != "" && slices.ContainsFunc(names, func(m string) bool { return askName(m) == askName(n) })
 		})
-		if d.DealID == dealID || !same || d.state.agreed.Conditions[bankAccountCondition] == "" {
+		if d.DealID == dealID || !same {
 			continue
 		}
-		values, err := d.store.askCompare(ctx, d, d.state.agreed, askPaper{Account: paper.Account})
+		agreed := d.state.agreed
+		if v1, err := d.store.isV1Deal(ctx, d.DealID); err != nil {
+			return "", err
+		} else if v1 {
+			_, at, _, offer := d.store.offerAgreedTo(ctx, d.DealID)
+			d.store.askOnly = false
+			if at == "" {
+				continue
+			}
+			if offer != nil && offer.CounterTo != nil {
+				agreed = overlayTerms(agreed, *offerDealTerms(offer))
+			}
+		}
+		if agreed.Conditions[bankAccountCondition] == "" {
+			continue
+		}
+		values, err := d.store.askCompare(ctx, d, agreed, askPaper{Account: paper.Account})
 		d.store.askOnly = false
 		if err != nil {
 			return "", err
@@ -578,8 +676,14 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 			}
 		}
 	}
+	if result == "" && len(unread) > 0 {
+		result = earlierUnread
+	}
 	return result, nil
 }
+
+// earlierUnread is that no earlier account was found, with records unread.
+const earlierUnread = "unread"
 
 // senderCheck compares a mail's From and Reply-To, as the program reads them,
 // with the address the deal knows the seller by.
@@ -1103,10 +1207,68 @@ var (
 	blankSpaces = regexp.MustCompile(`[^\S\n]+`)
 )
 
-// paperAmounts reads the amounts the text writes with a currency beside them.
-// equal says one is the agreed total, unequal that one is not; loose says the
-// text holds another number, which could be an amount too.
-func paperAmounts(text string, total int64, agreedCurrency, orderNumber string) (equal bool, unequal []string, loose bool) {
+// agreedAmounts are the order's total and, where the two can differ, its unit
+// price. The total is what the offer states in its rows; only an offer with no
+// such rows has its price times its quantity for one.
+func agreedAmounts(terms dealTerms, offer *xdealv1.ProposeBody) (total, unit *int64) {
+	total = statedTotal(withOfferRows(terms, offer))
+	if terms.PriceMinor != nil && total != nil && *terms.PriceMinor != *total {
+		unit = terms.PriceMinor
+	}
+	return total, unit
+}
+
+// statedTotal is what the order comes to: what the offer's rows owe where that
+// is more than the listed price times quantity, as with tax or shipping in it;
+// the listed total otherwise, since rows may owe a part only.
+func statedTotal(terms dealTerms) *int64 {
+	total, _ := orderTotal(terms.PriceMinor, terms.Quantity)
+	if terms.owed != nil && (total == nil || *terms.owed > *total) {
+		return terms.owed
+	}
+	return total
+}
+
+// otherAgreedAmount reports that n is the listed total or what the rows owe,
+// where neither is the stated total: which of them a paper means is not told.
+func otherAgreedAmount(terms dealTerms, n int64) bool {
+	listed, _ := orderTotal(terms.PriceMinor, terms.Quantity)
+	return listed != nil && *listed == n || terms.owed != nil && *terms.owed == n
+}
+
+// withOfferRows adds to the terms the total the offer states in its rows.
+func withOfferRows(terms dealTerms, offer *xdealv1.ProposeBody) dealTerms {
+	if offer != nil {
+		if owed, currency, mixed := buyerRows(offer); owed != nil && !mixed {
+			terms.owed, terms.Currency = owed, cli.FirstNonEmpty(terms.Currency, currency)
+		}
+	}
+	return terms
+}
+
+var (
+	// Words that say an amount is for one of the things ordered.
+	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
+	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
+	// Words that say an amount is what the order comes to.
+	totalBefore = regexp.MustCompile(`(?i)\b(total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
+	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?))[^0-9]*$`)
+)
+
+// amountsRead is what the amounts a paper writes with a currency say: whether
+// one is the agreed total, those called a total or a unit price that are
+// another, those whose kind the words do not say, and whether the text holds
+// another number, which could be an amount too.
+type amountsRead struct {
+	equal                         bool
+	wrongTotal, wrongUnit, unsure []string
+	loose                         bool
+	// over says an amount larger than the total, which no part of it is,
+	// stands in the text.
+	over bool
+}
+
+func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNumber string) (read amountsRead) {
 	currency := strings.ToUpper(agreedCurrency)
 	text = paperDate.ReplaceAllString(plainForm(text), " ")
 	accounts, _ := paperAccounts(text)
@@ -1134,17 +1296,35 @@ func paperAmounts(text string, total int64, agreedCurrency, orderNumber string) 
 				continue
 			}
 			n, ok := figureMinor(text[figure[0]:figure[1]], currencyDecimals(code))
-			if code == currency && ok && n == total {
-				equal = true
-			} else {
-				unequal = append(unequal, strings.TrimSpace(mark+" "+text[figure[0]:figure[1]]))
+			same := code == currency && ok
+			// The words on the amount's own line say what it is.
+			before := text[strings.LastIndexByte(text[:at[0]], '\n')+1 : at[0]]
+			written := strings.TrimSpace(mark + " " + text[figure[0]:figure[1]])
+			if same && n > total && !partTotal.MatchString(before) {
+				read.over = true
+			}
+			switch {
+			case unitBefore.MatchString(before) || unitAfter.MatchString(text[at[1]:]):
+				if unit != nil && !(same && n == *unit) {
+					read.wrongUnit = append(read.wrongUnit, written)
+				} else if unit == nil && !(same && n == total) {
+					read.unsure = append(read.unsure, written)
+				}
+			case same && n == total:
+				read.equal = true
+			case unit != nil && same && n == *unit:
+			case totalBefore.MatchString(before) && !partTotal.MatchString(before):
+				read.wrongTotal = append(read.wrongTotal, written)
+			default:
+				read.unsure = append(read.unsure, written)
 			}
 			for j := figure[0]; j < figure[1]; j++ {
 				rest[j] = ';'
 			}
 		}
 	}
-	return equal, unequal, anyDigits.Match(rest)
+	read.loose = anyDigits.Match(rest)
+	return read
 }
 
 // figureMinor reads a figure written either way (1.234,56 and 1,234.56) in the
@@ -1152,7 +1332,7 @@ func paperAmounts(text string, total int64, agreedCurrency, orderNumber string) 
 func figureMinor(f string, decimals int) (int64, bool) {
 	f = strings.ReplaceAll(f, "'", "")
 	whole, frac := f, ""
-	if i := strings.LastIndexAny(f, ".,"); i >= 0 && len(f)-i-1 != 3 {
+	if i := strings.LastIndexAny(f, ".,"); i >= 0 && (len(f)-i-1 != 3 || decimals == 3 && f[i] == '.' && strings.Count(f, ".") == 1) {
 		whole, frac = f[:i], f[i+1:]
 	}
 	if len(frac) > decimals {
