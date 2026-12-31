@@ -2,6 +2,7 @@ package deal
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"strings"
 	"testing"
@@ -86,4 +87,22 @@ func TestAPDFNeverSaysSame(t *testing.T) {
 	assert.Equal(t, "reading_fits_paper_not_checked", agreed["answer"], "%v", agreed)
 	assert.NotContains(t, fmt.Sprint(agreed["fields"]), "same_as_agreed")
 	assert.Contains(t, fmt.Sprint(agreed["why"]), "text layer")
+}
+
+// One mail with a PDF attached is one call: the PDF's difference is found, and
+// nothing of such a mail is said to be the same.
+func TestAMailWithAPDFIsOneCall(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "11112222"}`))
+	ask := func(account string) map[string]any {
+		mail := "From: a@shop.example\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: text/plain\r\n\r\nAccount 11112222\r\n" +
+			"--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
+			base64.StdEncoding.EncodeToString(makePDF("Account "+account)) + "\r\n--b--\r\n"
+		return dealRun(t, "check", "--paper", paperFile(t, mail), "--about-to", "agree", "--deal", h.dealID)
+	}
+	other := ask("99998888")
+	assert.Equal(t, "differs", other["answer"], "%v", other)
+	agreed := ask("11112222")
+	assert.NotContains(t, fmt.Sprint(agreed["fields"]), "same_as_agreed")
+	got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: application/pdf\r\n\r\n%PDF-broken"))
+	assert.Positive(t, got.attached)
 }

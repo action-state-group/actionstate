@@ -563,6 +563,7 @@ func readPaperText(name string, raw []byte) paperText {
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
 	out.readable = body != "" || htmlText != ""
 	out.attached = parts.unread
+	out.layer = parts.layers > 0
 	return out
 }
 
@@ -571,7 +572,12 @@ func readPaperText(name string, raw []byte) paperText {
 type mailText struct {
 	plain, marked, files []string
 	unread               int
+	// layers counts the attached PDFs whose text layer is among files.
+	layers int
 }
+
+// maxMailPDFs is the most attached PDFs of one mail that are read.
+const maxMailPDFs = 3
 
 func (t *mailText) read(contentType, encoding, disposition string, body io.Reader, depth int) bool {
 	media, params, err := mime.ParseMediaType(cli.FirstNonEmpty(contentType, "text/plain"))
@@ -591,7 +597,8 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 		}
 	}
 	attached := strings.HasPrefix(strings.ToLower(strings.TrimSpace(disposition)), "attachment")
-	if media != "text/plain" && media != "text/html" {
+	isPDF := media == "application/pdf" || media == "application/octet-stream"
+	if media != "text/plain" && media != "text/html" && !isPDF {
 		// A picture or a file may say what the text does not; a signature
 		// says nothing of the order.
 		if !strings.HasSuffix(media, "signature") {
@@ -611,6 +618,15 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 	octets, err := io.ReadAll(body)
 	if err != nil {
 		return false
+	}
+	if isPDF {
+		if text, ok := pdfText(octets); ok && t.layers < maxMailPDFs && bytes.HasPrefix(octets, []byte("%PDF")) {
+			t.files = append(t.files, text)
+			t.layers++
+		} else {
+			t.unread++
+		}
+		return true
 	}
 	if media == "text/plain" {
 		if attached {
