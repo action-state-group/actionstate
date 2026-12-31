@@ -42,7 +42,7 @@ func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 func TestASendThatCannotBeShownIsNotSaidAsSent(t *testing.T) {
 	for name, damage := range map[string]string{
 		"a result whose record is not in the book": `UPDATE deal_v1_sends SET leg_digest='gone' WHERE deal_id=?`,
-		"a step that cannot be read":               `UPDATE deal_v1_events SET local='null' WHERE deal_id=? AND n=(SELECT event_n FROM deal_v1_sends WHERE deal_id=deal_v1_events.deal_id)`,
+		"an open send whose step cannot be read":   `UPDATE deal_v1_events SET local='null' WHERE deal_id=? AND n=(SELECT event_n FROM deal_v1_sends WHERE deal_id=deal_v1_events.deal_id)`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, check := buyerChecked(t, v1LnHash)
