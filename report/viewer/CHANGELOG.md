@@ -83,6 +83,14 @@ here. The format follows
 
 - The History view design note names the demo's sellers by their coined names (Aldermoss Badge Works, Kestrelwick Badge Works).
 
+### Fixed
+
+- A page whose file carries only a record's content digests now says so beside the count of disclosed
+  members, and a plain record's page names the `capsulectl disclose` command that writes a page
+  showing the content (actionstate#4105).
+
+- On a phone, the line under a conversation in the Outcomes report, which says which rules were not met, is shown whole.
+
 ## ts 0.43.1 (2026-12-22)
 
 The first npm release from `action-state-group/actionstate`, tagged `report/viewer/ts/v0.43.1`. Changes to the viewer since 0.43.0:

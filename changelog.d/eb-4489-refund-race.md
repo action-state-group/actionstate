@@ -1,1 +1,0 @@
-- **One leg is no longer refunded twice by two sends at once** (actionstate#4489): the transaction that stores a refund send refuses it when another send refunding the same payment was stored after it was judged.

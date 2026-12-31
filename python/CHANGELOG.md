@@ -22,6 +22,8 @@ capsule-evidencebook-deal: the personal-data scan no longer refuses a model refe
   - `agent_action_capsule.standard_history` is gone from `agent-action-capsule` 0.27; its `derive_card` and `check_card` are in `actionstate_deal.standard_history_card`, in the package `actionstate-deal`.
   - If a MySQL or PostgreSQL log is shared, upgrade every program that reads or writes it together: `checkpointed-local-log` 0.21 can give a log there a state that earlier releases cannot load.
 
+- **deal** (#4283): `actionstate_deal.v1` reads an approval notice as Go does: the record, its sent pair, its admission and `match_notice`.
+
 ## 0.1.0 (2026-12-10)
 
 The first release on PyPI. 0.1.0 requires `agent-action-capsule` 0.20, `checkpointed-local-log` 0.10, `capsule-emit`

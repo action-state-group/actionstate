@@ -1,1 +1,0 @@
-- The share check reads more of what is typed into a copy.

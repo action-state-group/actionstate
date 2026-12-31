@@ -1,1 +1,0 @@
-- `deal verify`: the History card block reports not fully checked or failed; the pass result it could never reach is gone (#4356).

@@ -1,2 +1,0 @@
-- `deal check` no longer refuses an order, payment, cancel or share check that names the delivery address as `terms.place` once `deal note --kind disclosure` recorded that address as given; the address anywhere else in the check still refuses it, and the refusal names the member that holds the text ([#4288](https://github.com/action-state-group/actionstate/issues/4288)).
-- `deal check` names every missing member of a payment or share check in one message ([#4289](https://github.com/action-state-group/actionstate/issues/4289)).

@@ -1,1 +1,0 @@
-- The terms report page (`terms run`) can save the record it carries; `terms verify` still accepts pages written by released versions.
