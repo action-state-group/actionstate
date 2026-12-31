@@ -568,13 +568,12 @@ the checked one (`xdealv1.CheckActs`, evidencebook#711). This slice builds on §
 and on §12's local event list.
 
 1. **One path for every act.** `deal perform` and `deal settle` build the record body and the
-   settlement member. Then, inside `sealBookV1`'s `Validate`, which runs on the finished record and
-   again after an `ErrBusy` rebuild, they run:
+   settlement member. Then `Store.sealAct` runs, inside `BookRecord.Validate`, which runs on the finished
+   record and again after an `ErrBusy` rebuild:
    - the first-act gate (`Store.gate`), on every first act whatever the flags, refusing unless
-     `Allowed`, and printing `Unguarded` when the counterparty has no layer (u611). Its
-     `commitmentShelfLog` is the shelf log of the counterparty's published evidence commitment (its
-     card), when the holder holds one. `CanAct` refuses when that differs from the log the
-     agreement names (`receive.go:747`). Empty when none is held, which skips that comparison;
+     `Allowed`, and printing `Unguarded` when the counterparty has no layer (u611).
+     `Store.gate` holds no published evidence commitment, so it passes no `CommitmentShelfLog`
+     and `CanAct`'s comparison with the log the agreement names is skipped;
    - `xdealv1.CheckActs` over `v1DealJournal` and the deal's earlier acts with their members, so
      the act's final `at` is the one checked, and a used approval and a changed amount are refused;
    - `settlement.StructureFailures` on the member, refusing any failure.

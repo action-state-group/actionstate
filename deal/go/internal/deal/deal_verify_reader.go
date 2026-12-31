@@ -45,7 +45,7 @@ import (
 // passes none itself), so every check of a deal copy goes through
 // dealBundleVerdict, nestedBundleVerdict, dealCopyPageGate,
 // dealDisclosureRecord, CheckDealStandaloneReport or the `verify` verb
-// (all of which assess the copy with newDealReader).
+// (all of which assess the copy with a dealReader).
 
 // dealReaderName is the reader's name, reported as read_by.
 const dealReaderName = "capsulectl-deal"
