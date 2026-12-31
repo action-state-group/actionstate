@@ -1170,11 +1170,6 @@ func (o dealOpen) validate() error {
 			return err
 		}
 	}
-	// Opened at the first ask, the way to pay may not be known yet: both or
-	// neither.
-	if (o.Recourse.Rail == "") != (o.Recourse.Refundable == nil) {
-		return cli.InputError("recourse needs the payment rail and whether it is refundable (or, at the first ask, neither)")
-	}
 	return nil
 }
 
@@ -1893,6 +1888,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
+	// What was said of refunds on another way to pay is not said of this one.
+	recourse = recourse.onItsRail()
 	rail := normRail(recourse.Rail)
 	add := func(q, rule, field, text string) {
 		r.Differences = append(r.Differences, dealDifference{Question: q, Rule: rule, Field: field, Text: text})
@@ -1935,6 +1932,13 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// A term the seller sets is not the agent's pick (actionstate#4506).
 	r.Picked, r.Unattributed = unpickSellerTerms(r.Picked, r.Unattributed)
+	// Another account than the agreed one is said by the pause for the change
+	// alone (actionstate#4289).
+	if snap.Action == "pay" && r.otherAccount {
+		r.Unattributed = slices.DeleteFunc(r.Unattributed, func(a dealcheck.MaterialityAttribute) bool {
+			return a.Field == "conditions."+bankAccountCondition
+		})
+	}
 	// A picked account is said by its last four, never its digest (#3827).
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {

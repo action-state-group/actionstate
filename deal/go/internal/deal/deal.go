@@ -2594,11 +2594,9 @@ func dealCheckCommand() *cobra.Command {
 			return err
 		}
 		var snap dealSnapshot
-		if err = cli.DecodeJSONAs("--input", raw, &snap); err != nil {
-			return err
-		}
-		if err = checkStatedQuantity(raw); err != nil {
-			return err
+		undecoded, err := decodeCheckInput(raw, &snap)
+		if err != nil {
+			return refuseInput(c, "", inputToCorrect(cli.SafeError(err)))
 		}
 		if snap.Terms != nil {
 			writeTermTimes(c.ErrOrStderr(), snap.Terms.Conditions)
@@ -2619,11 +2617,21 @@ func dealCheckCommand() *cobra.Command {
 			return err
 		}
 		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
-			if state, err := foldDeal(events); err == nil {
-				// One missing member keeps its own refusal below.
-				if missing := missingFromCheck(snap, state, s.v1); len(missing) > 1 {
-					return cli.InputError("a " + snap.Action + " check needs " + strings.Join(missing, "; "))
+			// The members of the input are held to their rules here, all at
+			// once. What the deal itself does not allow is refused below, in
+			// its own words.
+			state, err := foldDeal(events)
+			if err != nil {
+				return err
+			}
+			known := snap.Action == representAction || slices.Contains(dealPointsOfNoReturn[events[0].Event.Open.Type], snap.Action)
+			if known && !dealFinallyClosed(events) && (state.leg || snap.Action == representAction) {
+				if err := checkInputRefusal(snap, raw, undecoded, state, events, s.v1); err != nil {
+					return refuseInput(c, dealID, err)
 				}
+			}
+			if undecoded != "" {
+				return cli.InputError(undecoded)
 			}
 			if s.v1 {
 				if err := v1CheckInput(&snap); err != nil {
@@ -2633,7 +2641,7 @@ func dealCheckCommand() *cobra.Command {
 					return err
 				}
 			} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
-				return cli.InputError("payment_ref goes on an x-deal-v1 deal's pay check; this deal is an x-deal-v0 deal")
+				return cli.InputError(paymentRefOnV0)
 			}
 			if dealFinallyClosed(events) {
 				return cli.InputError(closedDealRefusal)
@@ -2689,9 +2697,6 @@ func dealCheckCommand() *cobra.Command {
 					return err
 				}
 			}
-			if err := checkFee(snap.Action, snap.FeeMinor); err != nil {
-				return err
-			}
 			// One deal per errand: a check is about the leg in force, so it
 			// needs a counterparty, and a pay needs the way it is paid.
 			legState, err := foldDeal(events)
@@ -2701,68 +2706,14 @@ func dealCheckCommand() *cobra.Command {
 			if !legState.leg && snap.Action != representAction {
 				return cli.InputError("no merchant is in play on this errand yet: seal the user's pick or switch (deal note --kind intent with who) or your choice under their delegation (deal note --kind chose with who) before checking")
 			}
-			rail := legState.wayToPay().Rail
-			if snap.Recourse != nil && snap.Recourse.Rail != "" {
-				rail = snap.Recourse.Rail
-			}
-			if snap.Action == "pay" && rail == "" {
-				return cli.InputError(`a pay check needs the way it is paid: "recourse": {"rail": ..., "refundable": ...}`)
-			}
-			if err := checkStatedAccount(snap, legState, rail); err != nil {
-				return err
-			}
-			if err := checkAuthorizedMax(snap, legState.wayToPay().Rail); err != nil {
-				return err
-			}
-			if err := checkCounterpartyClass(snap, events); err != nil {
-				return err
-			}
 			if err := normalizeTerms(snap.Terms); err != nil {
 				return err
-			}
-			// Only what the buyer accepts and the commit that rests on it say
-			// how the item reaches them.
-			if err := sellersHandover(dealRole(events), snap.Action == offerAction || snap.Action == "commit", snap.Terms); err != nil {
-				return err
-			}
-			if snap.Who != nil && snap.Who.DomainAgeDays != nil {
-				return cli.InputError("record the website's age as evidence, not in the check")
-			}
-			if snap.Action == "share_contact" && len(snap.Disclosing) == 0 {
-				return cli.InputError(`a share_contact check needs "disclosing": the class of every field about to be given, for example ["name","email","address"]`)
 			}
 			if len(snap.Disclosing) > 0 {
 				for i := range snap.Disclosing {
 					snap.Disclosing[i] = strings.ToLower(strings.TrimSpace(snap.Disclosing[i]))
 				}
-				action, err := disclosureAction(snap.Disclosing)
-				if err != nil {
-					return err
-				}
 				snap.Disclosing = sortedClasses(snap.Disclosing)
-				if action != snap.Action {
-					return cli.InputError("disclosing " + strings.Join(snap.Disclosing, ", ") + " goes with action " + action)
-				}
-			}
-			// Every share check says who receives it; nothing defaults to the
-			// counterparty, so an approval always names the party it is for.
-			if strings.HasPrefix(snap.Action, "share_") {
-				switch snap.DisclosingTo {
-				case "":
-					return cli.InputError(`a share check needs "disclosing_to": "counterparty" (the deal's counterparty), "platform" (a marketplace, booking site or mail relay, with a recipient) or "other" (with a recipient)`)
-				case "counterparty":
-					if snap.Recipient != nil {
-						return cli.InputError(`recipient goes with "disclosing_to": "platform" or "other"; a telling to the counterparty is about the deal's own counterparty`)
-					}
-				case "platform", "other":
-					if snap.Recipient == nil || len(recipientKeys(snap.DisclosingTo, *snap.Recipient, "")) == 0 {
-						return cli.InputError(`"disclosing_to": "` + snap.DisclosingTo + `" needs a recipient with a phone, email, profile id, reply address or website, so the approval names who it is for`)
-					}
-				default:
-					return cli.InputError(`disclosing_to must be counterparty, platform or other`)
-				}
-			} else if snap.DisclosingTo != "" || snap.Recipient != nil {
-				return cli.InputError(`disclosing_to and recipient go with a share check`)
 			}
 			if checkNamesPayee(snap, dealRole(events)) {
 				// The check names the payee it is about, so an action can be
@@ -2860,7 +2811,7 @@ func dealCheckCommand() *cobra.Command {
 				events = append(events, sealed)
 			}
 			// -> diff
-			state, err := foldDeal(events)
+			state, err = foldDeal(events)
 			if err != nil {
 				return err
 			}
@@ -2977,6 +2928,10 @@ func dealCheckCommand() *cobra.Command {
 			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
 				return err
 			}
+			if coverage.unpaid() {
+				// The opening's rail is not what this checkout shows.
+				cardState.open.Recourse, cardState.recourse, cardState.agreedRecourse = dealRecourse{}, dealRecourse{}, dealRecourse{}
+			}
 			card := checkCard(words, cardState, snap, result, events)
 			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
 				return err
@@ -2985,6 +2940,13 @@ func dealCheckCommand() *cobra.Command {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.
 				card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
+			}
+			if result.Verdict == "pause" {
+				sep := " "
+				if words := strings.Fields(card.GoodToKnow); len(words) > 0 && strings.Contains(words[len(words)-1], "://") {
+					sep = "\n" // no word follows a link on its line
+				}
+				card.GoodToKnow = strings.TrimSpace(card.GoodToKnow + sep + coverage.rulesLine(words))
 			}
 			if failedBefore != "" {
 				card.Why = append([]string{failedBefore}, card.Why...)

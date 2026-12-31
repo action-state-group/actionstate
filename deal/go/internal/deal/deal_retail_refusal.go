@@ -182,6 +182,20 @@ func sayRulesRefusal(c *cobra.Command, p cli.Profile, err error) error {
 	return err
 }
 
+// railWouldAdmit is whether how the order is paid is not recorded and is the
+// one thing in the way: with the answer the rules need, they admit it.
+func railWouldAdmit(p *admission.Pack, in admission.Inputs, business bool) bool {
+	if in.Payment.Rail != nil {
+		return false
+	}
+	rail := admission.RailCard
+	if business {
+		rail = admission.RailInvoice
+	}
+	in.Payment.Rail = &rail
+	return admission.Evaluate(p, in).AdmitsDeal
+}
+
 // refusedOrderReason says why the rules do not admit an order: every row that
 // decided it, so the person does not clear one and then meet the next, and
 // what they can do only when it is the one thing in the way (Sherlock, #1715).
@@ -224,16 +238,29 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 					map[string]string{"amount": amount, "limit": wireMoney(l.Amount, l.Currency), "owed": order.offerOwes})
 			}
 		case "refundable-card":
+			// What is missing is said as missing (actionstate#4502). A shop
+			// silent on refunds comes first: no answer on the rail helps then.
+			key, next := "retail.refused.refundable_card", "retail.refused.next.refundable_card"
+			switch rail, refundable := order.Payment.Rail, order.Payment.Refundable; {
+			case refundable == nil && (rail == nil || normRail(*rail) == "card"):
+				key = "retail.refused.no_refund_word"
+			case refundable != nil && *refundable && rail == nil:
+				key, next = "retail.refused.no_rail", ""
+			}
 			// The thresholds are the pack's (see checkoutCauses).
 			switch order.Currency {
 			case "USD":
-				add("retail.refused.refundable_card", "retail.refused.next.refundable_card", map[string]string{"threshold": "$10"})
+				add(key, next, map[string]string{"threshold": "$10"})
 			case "BTC":
-				add("retail.refused.refundable_card", "retail.refused.next.refundable_card", map[string]string{"threshold": "10,000 sat"})
+				add(key, next, map[string]string{"threshold": "10,000 sat"})
 			default:
-				add("retail.refused.refundable_card_in", "retail.refused.next.refundable_card", map[string]string{"currency": order.Currency})
+				add(key+"_in", next, map[string]string{"currency": order.Currency})
 			}
 		case "invoice-with-term":
+			if order.Payment.Rail == nil {
+				add("retail.refused.no_rail_term", "", nil)
+				continue
+			}
 			add("retail.refused.invoice_with_term", "retail.refused.next.invoice", nil)
 		case "card-verified", cardFreshRow, "disputes-against":
 			if cardSaid || card == nil || card.Reason == "" {

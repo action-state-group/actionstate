@@ -1,12 +1,16 @@
 package deal
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
 )
 
 // dealTaxonomyVersion is the action-class taxonomy a new deal record's
@@ -184,25 +188,114 @@ func checkAuthorizedMax(snap dealSnapshot, dealRail string) error {
 	if railsWithoutRecourse[normRail(rail)] {
 		return nil
 	}
-	name := railName(rail)
-	if name == "" {
-		name = "an unstated rail"
-	}
-	return cli.InputError("a pay by " + name + " must state authorized_max_minor: the most the payment may take, as the approval or the card hold shows it (the same as amount_minor when no larger maximum is shown)")
+	return cli.InputError(needsAuthorizedMax(rail))
 }
 
-// missingFromCheck are the members a check input has to state and does not, each
-// with what it is, so that one refusal names them all (actionstate#4289).
-func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []string) {
+// needsAuthorizedMax refuses a payment by rail that states no maximum. A rail
+// that is not a known one is not repeated: it is whatever the caller wrote.
+func needsAuthorizedMax(rail string) string {
+	name, known := railNames[normRail(rail)]
+	switch {
+	case strings.TrimSpace(rail) == "":
+		name = "an unstated rail"
+	case !known && slices.Contains([]string{"invoice", "simulated", "wallet"}, normRail(rail)):
+		name = normRail(rail)
+	case !known:
+		name = "the rail stated"
+	}
+	return "a pay by " + name + " must state authorized_max_minor: the most the payment may take, as the approval or the card hold shows it (the same as amount_minor when no larger maximum is shown)"
+}
+
+// railSource is where the rail comes from, said wherever one is asked for: an
+// agent told only that it is missing fills in a guess (actionstate#4502).
+const (
+	railSource     = "only as the shop's page or the person states it: when neither does, ask the person, never fill it in"
+	wayToPayMember = `"recourse": {"rail": ..., "refundable": ...}, the rail ` + railSource + `, and refundable only as the checkout or the shop's terms state it, else left out`
+)
+
+// The refusals of a single missing or misplaced member of a check's input.
+const (
+	needsWayToPay     = `a pay check needs the way it is paid: ` + wayToPayMember
+	needsDisclosing   = `a share_contact check needs "disclosing": the class of every field about to be given, for example ["name","email","address"]`
+	needsDisclosingTo = `a share check needs "disclosing_to": "counterparty" (the deal's counterparty), "platform" (a marketplace, booking site or mail relay, with a recipient) or "other" (with a recipient)`
+	websiteAgeInCheck = "record the website's age as evidence, not in the check"
+	paymentRefOnV0    = "payment_ref goes on an x-deal-v1 deal's pay check; this deal is an x-deal-v0 deal"
+)
+
+// correctableInput ends every refusal of a check's input that came before the
+// check was recorded, and no other text: by it an agent tells an
+// input it can correct from a pause, the payment gate or a refusal to seal
+// (actionstate#4289).
+const correctableInput = " No check was recorded. This is an input to correct."
+
+// missingMember is one member a check's input lacks: alone is the refusal when
+// nothing else is at fault, brief its words beside others.
+type missingMember struct{ alone, brief string }
+
+// checkInputRefusal refuses a check whose input misses members or has wrong
+// ones, all in one message, or returns nil. It reads only the input and the
+// deal, and repeats no text of the input that is not a word of the format.
+// undecoded is what the input's reading already found, or "".
+func checkInputRefusal(snap dealSnapshot, raw []byte, undecoded string, state dealState, events []sealedEvent, v1 bool) error {
+	missing, wrong := missingFromCheck(snap, state, v1), wrongInCheck(snap, raw, state, events, v1)
+	if undecoded != "" {
+		wrong = append([]string{undecoded}, wrong...)
+	}
+	switch {
+	case len(missing)+len(wrong) == 0:
+		return nil
+	case len(wrong) == 0 && len(missing) == 1:
+		return inputToCorrect(missing[0].alone)
+	case len(missing) == 0 && len(wrong) == 1:
+		return inputToCorrect(wrong[0])
+	}
+	var text []string
+	if len(missing) > 0 {
+		briefs := make([]string, len(missing))
+		for i, m := range missing {
+			briefs[i] = m.brief
+		}
+		text = append(text, "a "+snap.Action+" check needs "+strings.Join(briefs, "; ")+".")
+	}
+	if len(wrong) > 0 {
+		for i, w := range wrong {
+			wrong[i] = strings.TrimSuffix(w, ".")
+		}
+		text = append(text, "Wrong as given: "+strings.Join(wrong, "; ")+".")
+	}
+	return inputToCorrect(strings.Join(text, " "))
+}
+
+// inputToCorrect is a refusal of the input itself.
+func inputToCorrect(why string) error {
+	return cli.InputError(strings.TrimSuffix(why, ".") + "." + correctableInput)
+}
+
+// refuseInput prints the result of a refusal checkInputRefusal or
+// decodeCheckInput made and returns it. The core's own error object would tell
+// the agent to hold and give it a sentence for the person; this one is the
+// agent's to correct, and is silent.
+func refuseInput(c *cobra.Command, dealID string, err error) error {
+	result := map[string]any{"proceed": false, "error": cli.SafeError(err), "retryable": true}
+	if dealID != "" {
+		result["deal_id"] = dealID
+	}
+	return errors.Join(cli.Output(c, result), err)
+}
+
+// missingFromCheck are the members a check input has to state and does not.
+func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []missingMember) {
+	add := func(alone, brief string) { out = append(out, missingMember{alone, brief}) }
 	if strings.HasPrefix(snap.Action, "share_") {
 		if snap.Action == "share_contact" && len(snap.Disclosing) == 0 {
-			out = append(out, `"disclosing", the class of every field about to be given, such as ["name","address"]`)
+			add(needsDisclosing, `"disclosing", the class of every field about to be given, such as ["name","address"]`)
 		}
 		if snap.DisclosingTo == "" {
-			out = append(out, `"disclosing_to", who receives them: "counterparty", "platform" or "other"`)
+			add(needsDisclosingTo, `"disclosing_to", who receives them: "counterparty", "platform" or "other"`)
 		}
 		if namedRecipient(snap.DisclosingTo) && (snap.Recipient == nil || len(recipientKeys(snap.DisclosingTo, *snap.Recipient, "")) == 0) {
-			out = append(out, `"recipient", who they are: a phone, email, profile id, reply address or website`)
+			add(`"disclosing_to": "`+snap.DisclosingTo+`" needs a recipient with a phone, email, profile id, reply address or website, so the approval names who it is for`,
+				`"recipient", who they are: a phone, email, profile id, reply address or website`)
 		}
 		return out
 	}
@@ -214,18 +307,248 @@ func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []string
 		rail = snap.Recourse.Rail
 	}
 	if rail == "" {
-		out = append(out, `the way it is paid: "recourse": {"rail": ..., "refundable": ...}`)
+		add(needsWayToPay, "the way it is paid: "+wayToPayMember)
 	}
 	if v1 && strings.TrimSpace(snap.PaymentRef) == "" && !snap.PaymentRefAfterPayment {
-		out = append(out, `"payment_ref", the reference fixed before paying, such as the invoice's order number, or "payment_ref_after_payment": true when none is shown yet`)
+		add(needsPaymentRef, `"payment_ref", the reference fixed before paying, such as the invoice's order number, or "payment_ref_after_payment": true when none is shown yet`)
 	}
 	if snap.AuthorizedMaxMinor == nil && !railsWithoutRecourse[normRail(rail)] {
-		out = append(out, `"authorized_max_minor", the most the payment may take, the same as amount_minor when no larger maximum is shown`)
+		add(needsAuthorizedMax(rail), `"authorized_max_minor", the most the payment may take, the same as amount_minor when no larger maximum is shown`)
 	}
 	// With an account agreed, the one thing checkStatedAccount refuses is a
 	// check that states none.
-	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) != "" && checkStatedAccount(snap, state, rail) != nil {
-		out = append(out, `"terms.conditions.bank_account", the account the invoice states, or "" when it names none`)
+	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) != "" {
+		if err := checkStatedAccount(snap, state, rail); err != nil {
+			add(cli.SafeError(err), `"terms.conditions.bank_account", the account the invoice states, or "" when it names none`)
+		}
+	}
+	return out
+}
+
+// wrongInCheck are the members a check input states and may not, or not so.
+func wrongInCheck(snap dealSnapshot, raw []byte, state dealState, events []sealedEvent, v1 bool) (out []string) {
+	add := func(s string) { out = append(out, s) }
+	refused := func(err error) {
+		if err != nil {
+			add(cli.SafeError(err))
+		}
+	}
+	refused(checkStatedQuantity(raw))
+	switch {
+	case !v1:
+		if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
+			add(paymentRefOnV0)
+		}
+	case snap.Action == offerAction, snap.Action == "pay" && strings.TrimSpace(snap.PaymentRef) == "" && !snap.PaymentRefAfterPayment:
+		// An offer is another command, and a missing reference is named above.
+	case snap.Action == "pay":
+		given := snap
+		refused(v1CheckInput(&given))
+	default:
+		// Each of the two is at fault by itself here.
+		ref, after := snap, snap
+		ref.PaymentRefAfterPayment, after.PaymentRef = false, ""
+		refused(v1CheckInput(&ref))
+		refused(v1CheckInput(&after))
+	}
+	refused(checkFee(snap.Action, snap.FeeMinor))
+	if snap.AuthorizedMaxMinor != nil {
+		refused(checkAuthorizedMax(snap, state.wayToPay().Rail))
+	}
+	refused(checkCounterpartyClass(snap, events))
+	if t := snap.Terms; t != nil {
+		handover := strings.ToLower(strings.TrimSpace(t.Handover))
+		if handover != "" && !slices.Contains(dealHandovers, handover) {
+			add("terms.handover must be in_person or shipped")
+		} else {
+			refused(sellersHandover(dealRole(events), snap.Action == offerAction || snap.Action == "commit", &dealTerms{Handover: handover}))
+		}
+		bad := 0
+		for k := range t.Conditions {
+			if !tokenPattern.MatchString(k) {
+				bad++
+			}
+		}
+		if bad > 0 {
+			add(fmt.Sprintf("condition names must be lowercase words joined by _: %d in terms.conditions are not", bad))
+		}
+		refused(checkAccountInput(t))
+	}
+	agreed := strings.TrimSpace(state.agreed.Conditions[bankAccountCondition])
+	switch {
+	case agreed == "" && snap.Action == "pay":
+		refused(checkStatedAccount(snap, state, state.wayToPay().Rail))
+	case snap.Terms != nil && (snap.Action == "pay" || snap.Action == "commit"):
+		// A bank's name would read as a change of the account.
+		v := strings.TrimSpace(snap.Terms.Conditions[bankAccountCondition])
+		if v != "" && !isAccountValue(v) && !strings.EqualFold(v, agreed) {
+			paper := "invoice"
+			if snap.Action == "commit" {
+				paper = "seller's confirmation"
+			}
+			add(`the bank account named is not an account number; "terms.conditions.bank_account" takes the number the ` + paper + ` states, or "" when it names none`)
+		}
+	}
+	if snap.Who != nil && snap.Who.DomainAgeDays != nil {
+		add(websiteAgeInCheck)
+	}
+	return append(out, wrongDisclosing(snap)...)
+}
+
+// decodeCheckInput reads a check's input. Every member this command does not
+// know and every value of the wrong type, at any depth, is named in undecoded
+// and left out of snap. Anything else wrong with the JSON is the error.
+func decodeCheckInput(raw []byte, snap *dealSnapshot) (undecoded string, err error) {
+	first := cli.DecodeJSONAs("--input", raw, snap)
+	if first == nil {
+		return "", nil
+	}
+	if !json.Valid(raw) || members(raw) == nil {
+		return "", first
+	}
+	var found inputFaults
+	rest, _ := found.keep(raw, func(v string) string { return v }, "")
+	*snap = dealSnapshot{}
+	if len(found.unknown)+len(found.mistyped)+found.unnamed == 0 || json.Unmarshal(rest, snap) != nil {
+		return "", first
+	}
+	faults := found.mistyped
+	if found.unnamed > 0 {
+		found.unknown = append(found.unknown, fmt.Sprintf("%d whose name is not a field's", found.unnamed))
+	}
+	if len(found.unknown) > 0 {
+		faults = append(faults, "--input has a field this command does not accept: "+strings.Join(found.unknown, ", ")+" (run the command with --help to see the fields it accepts)")
+	}
+	return strings.Join(faults, "; "), nil
+}
+
+// inputFaults are the members of a check's input that dealSnapshot cannot read.
+type inputFaults struct {
+	unknown  []string // paths
+	unnamed  int      // unknown ones whose name is no plain word: it may be a value put in the wrong place
+	mistyped []string // what each takes
+}
+
+// readsAsInput is the decoder's own answer on a whole input.
+func readsAsInput(input string) error {
+	dec := json.NewDecoder(strings.NewReader(input))
+	dec.DisallowUnknownFields()
+	return dec.Decode(&dealSnapshot{})
+}
+
+// members are the members of a JSON object, nil for any other value.
+func members(v json.RawMessage) (object map[string]json.RawMessage) {
+	if json.Unmarshal(v, &object) != nil {
+		return nil
+	}
+	return object
+}
+
+// keep is v without the members the input cannot take there; ok is whether v
+// itself is of the type it takes. The decoder decides each: in puts a value at
+// v's place in an input that holds nothing else.
+func (f *inputFaults) keep(v json.RawMessage, in func(string) string, at string) (kept json.RawMessage, ok bool) {
+	if readsAsInput(in(string(v))) == nil {
+		return v, true
+	}
+	var list []json.RawMessage
+	object := members(v)
+	switch {
+	case object != nil && readsAsInput(in("{}")) == nil:
+		var out []string
+		// Any name is taken where names are the person's own, as in conditions:
+		// such a name is shown only when it is a plain word. A field's name is known.
+		anyName := readsAsInput(in(`{"no_field_has_this_name":null}`)) == nil
+		for _, k := range slices.Sorted(maps.Keys(object)) {
+			name, _ := json.Marshal(k)
+			member := func(v string) string { return in("{" + string(name) + ":" + v + "}") }
+			path := inputPath(at, k)
+			if anyName && !showableName(k) {
+				path = "a member of " + at
+			}
+			if readsAsInput(member("null")) == nil {
+				if e, ok := f.keep(object[k], member, path); ok {
+					out = append(out, string(name)+":"+string(e))
+				}
+			} else if showableName(k) {
+				f.unknown = append(f.unknown, path)
+			} else {
+				f.unnamed++
+			}
+		}
+		return json.RawMessage("{" + strings.Join(out, ",") + "}"), true
+	case json.Unmarshal(v, &list) == nil && list != nil && readsAsInput(in("[]")) == nil:
+		var out []string
+		for i, e := range list {
+			if e, ok := f.keep(e, func(v string) string { return in("[" + v + "]") }, fmt.Sprintf("%s[%d]", at, i)); ok {
+				out = append(out, string(e))
+			}
+		}
+		return json.RawMessage("[" + strings.Join(out, ",") + "]"), true
+	}
+	f.mistyped = append(f.mistyped, at+" is of the wrong type: it takes "+jsonTypeName(readsAsInput(in(string(v)))))
+	return nil, false
+}
+
+func inputPath(at, name string) string { return strings.TrimPrefix(at+"."+name, ".") }
+
+// showableName is whether an unknown member's name may be shown.
+func showableName(k string) bool { return tokenPattern.MatchString(k) && !manyDigits.MatchString(k) }
+
+// jsonTypeName is the JSON a member takes, in words, from the decoder's refusal
+// of what it was given.
+func jsonTypeName(err error) string {
+	wrong, ok := errors.AsType[*json.UnmarshalTypeError](err)
+	if !ok {
+		return "another kind of value"
+	}
+	switch wrong.Type.Kind().String() {
+	case "string":
+		return "text in quotes"
+	case "bool":
+		return "true or false, without quotes"
+	case "slice":
+		return "a list, in [ ]"
+	case "struct", "map":
+		return "an object, in { }"
+	case "int", "int64":
+		return "a whole number, without quotes"
+	}
+	return "another kind of value"
+}
+
+// wrongDisclosing is what is wrong in the classes a check is about to give and
+// in who receives them.
+func wrongDisclosing(snap dealSnapshot) (out []string) {
+	unknown := 0
+	var classes []string
+	for _, c := range snap.Disclosing {
+		c = strings.ToLower(strings.TrimSpace(c))
+		if _, ok := disclosureClasses[c]; !ok {
+			unknown++
+			continue
+		}
+		classes = append(classes, c)
+	}
+	if unknown > 0 {
+		out = append(out, fmt.Sprintf("disclosing names a class that is not one of name, phone, email, home_address, address, pickup_location, pickup_area, other_contact, credential, verification_code, payment_card, id_document (%d here): it takes the class of each field, never its value", unknown))
+	}
+	if len(classes) > 0 {
+		action, err := disclosureAction(classes)
+		switch {
+		case err != nil:
+			out = append(out, cli.SafeError(err))
+		case action != snap.Action:
+			out = append(out, "disclosing "+strings.Join(sortedClasses(classes), ", ")+" goes with action "+action)
+		}
+	}
+	switch share := strings.HasPrefix(snap.Action, "share_"); {
+	case !share && (snap.DisclosingTo != "" || snap.Recipient != nil):
+		out = append(out, "disclosing_to and recipient go with a share check")
+	case share && snap.DisclosingTo == "counterparty" && snap.Recipient != nil:
+		out = append(out, `recipient goes with "disclosing_to": "platform" or "other"; a telling to the counterparty is about the deal's own counterparty`)
+	case share && snap.DisclosingTo != "" && snap.DisclosingTo != "counterparty" && !namedRecipient(snap.DisclosingTo):
+		out = append(out, "disclosing_to must be counterparty, platform or other")
 	}
 	return out
 }

@@ -311,7 +311,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if !dec.AdmitsDeal {
 		result := admissionResult(dealID, ev, dec.Verdict, "")
 		w, _ := cli.ActiveWording(s.p)
-		result["requirement"], result["reason"] = retailRequirement, refusedOrderReason(packWords(w, isBusinessPack(p)), dec, facts.wire, card)
+		reason := refusedOrderReason(packWords(w, isBusinessPack(p)), dec, facts.wire, card)
+		if railWouldAdmit(evaluated, in, isBusinessPack(p)) {
+			reason += " " + w.Line("retail.refused.next.no_rail", nil)
+		}
+		result["requirement"], result["reason"] = retailRequirement, reason
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
@@ -1107,8 +1111,13 @@ type retailCoverage struct {
 	ev *dealAdmission
 	// skipped is what the check could not compare; noPayment is set on a check
 	// that is not a payment, which says only that.
-	skipped    []string
-	noPayment  bool
+	skipped   []string
+	noPayment bool
+	// said is what the shop said about refunds: at this checkout, else when
+	// the order was admitted.
+	said *bool
+	// whole is the hold's text when the missing way to pay is all it is about.
+	whole      string
 	rail       string
 	refundable *bool
 	limit      *retailLimit
@@ -1238,7 +1247,9 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
 	}
 	// The checkout names no payment term: the one sealed at admission stands.
-	in.Payment = retailPayment{Term: in.Payment.Term}
+	admitted := in.Payment
+	cov.said = admitted.Refundable
+	in.Payment = retailPayment{Term: admitted.Term}
 	if r := snap.Recourse; r != nil {
 		if r.Rail != "" {
 			rail := r.Rail
@@ -1247,6 +1258,13 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		}
 		in.Payment.Refundable = r.Refundable
 		cov.refundable = r.Refundable
+		if r.Refundable != nil {
+			cov.said = r.Refundable
+		} else if admitted.Rail != nil && normRail(*admitted.Rail) == normRail(r.Rail) {
+			// Silent at the checkout: what was said of the same way to pay, for
+			// the person to read. The rules read the checkout's own words.
+			cov.refundable = admitted.Refundable
+		}
 	}
 	if len(cov.changes) > 0 {
 		return cov
@@ -1281,10 +1299,12 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		}
 	}
 	// The term sealed at admission stands, so only the rail can fail here.
-	if failed["invoice-with-term"] {
+	// A payment said not to be refundable is no refundable card whatever the rail.
+	unpaid := checkout.Payment.Rail == nil && (cov.business() || cov.said == nil || *cov.said)
+	if failed["invoice-with-term"] && !unpaid {
 		cov.hold(w, "retail.change.not_invoice", nil, "retail.next.card")
 	}
-	card := failed["refundable-card"]
+	card := failed["refundable-card"] && !unpaid
 	if failed["buyer-limit"] {
 		switch l := cov.limit; {
 		case l == nil:
@@ -1302,6 +1322,14 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 			}
 			cov.hold(w, key, map[string]string{"amount": checkout.Amount + " " + checkout.Currency, "limit": l.Amount + " " + l.Currency}, next)
 		}
+	}
+	if unpaid && (failed["refundable-card"] || failed["invoice-with-term"]) {
+		// Nobody said how it is paid: that is missing, not another payment.
+		cov.whole = "retail.hold.no_rail"
+		if !cov.business() && cov.said == nil {
+			cov.whole = "retail.hold.no_rail_refund" // no answer of the person's helps
+		}
+		cov.hold(w, "retail.change.no_rail", nil, "retail.next.other")
 	}
 	if card {
 		// The pack admits a payment that is not a refundable card only
@@ -1330,6 +1358,9 @@ func (cov *retailCoverage) business() bool {
 // paid, and the advice for its cause.
 func (cov *retailCoverage) holdText(w cli.Wording) string {
 	w = packWords(w, cov.business())
+	if cov.whole != "" && len(cov.changes) == 1 {
+		return w.Line(cov.whole, nil)
+	}
 	return w.Line("retail.hold", map[string]string{"changes": strings.Join(cov.changes, "; "), "next": w.Line(cov.next, nil)})
 }
 
@@ -1452,6 +1483,20 @@ func (cov *retailCoverage) notCovering(w cli.Wording) *dealDifference {
 	return &dealDifference{Question: "asked", Rule: ruleAdmissionNotCovering, Text: cov.holdText(w)}
 }
 
+// unpaid is whether the checkout of an admitted order names no way it is paid.
+func (cov *retailCoverage) unpaid() bool {
+	return cov != nil && !cov.noPayment && cov.rail == ""
+}
+
+// rulesLine names the rules a payment was admitted under, "" where the
+// admission does not cover it.
+func (cov *retailCoverage) rulesLine(w cli.Wording) string {
+	if cov == nil || len(cov.changes) > 0 || cov.noPayment || cov.limit == nil {
+		return ""
+	}
+	return resolveBitcoin(packWords(w, cov.business()).Line("retail.pay.limit", map[string]string{"limit": wireMoney(cov.limit.Amount, cov.limit.Currency)}))
+}
+
 // payLines are what a passing pay check on a retail deal tells the person
 // before they pay: the payment type and whether it is refundable, the limit
 // the admission used and, when no card was received, the point 6 sentence.
@@ -1467,13 +1512,19 @@ func (cov *retailCoverage) payLines(w cli.Wording) []string {
 		return said
 	}
 	w = packWords(w, cov.business())
-	refundable := w.Line("retail.pay.not_refundable", nil)
-	if cov.refundable != nil && *cov.refundable {
-		refundable = w.Line(refundableKey(cov.rail, "retail.pay.refundable"), nil)
+	// Silence on refunds is said as that, never as a no (actionstate#4502).
+	key := "retail.pay.refund_not_stated"
+	switch {
+	case cov.refundable == nil:
+	case *cov.refundable:
+		key = refundableKey(cov.rail, "retail.pay.refundable")
+	default:
+		key = "retail.pay.not_refundable"
 	}
+	refundable := w.Line(key, nil)
 	lines := []string{w.Line("retail.pay.payment", map[string]string{"rail": railWords(w, cov.rail), "refundable": refundable})}
-	if cov.limit != nil {
-		lines = append(lines, w.Line("retail.pay.limit", map[string]string{"limit": cov.limit.Amount + " " + cov.limit.Currency}))
+	if rules := cov.rulesLine(w); rules != "" {
+		lines = append(lines, rules)
 	}
 	if line := admittedNoCard(w, cov.ev); line != "" {
 		lines = append(lines, line)

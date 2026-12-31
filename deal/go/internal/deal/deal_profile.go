@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -287,23 +289,56 @@ func scanPastToldPlace(payload []byte, events []sealedEvent, ev dealEvent) error
 		if se.Event.Disclosure == nil {
 			continue
 		}
+		// A disclosed value is looked for here, however short, though a short
+		// one only as words of its own ("Al" is not in "Calder"): the address
+		// no longer refuses the place they are in.
 		d := *se.Event.Disclosure
-		d.Fields = slices.DeleteFunc(slices.Clone(d.Fields), func(f dealDisclosureField) bool {
-			return placeClasses[f.Class] && told[itemFold.String(strings.TrimSpace(f.Value))]
-		})
-		others[i].Event.Disclosure = &d
-		// However short: the address no longer refuses the place they are in.
+		var long []dealDisclosureField // the scan below looks for these as well
 		for _, f := range d.Fields {
-			if v := strings.TrimSpace(f.Value); v != "" && strings.Contains(itemFold.String(place), itemFold.String(v)) {
+			v := strings.TrimSpace(f.Value)
+			if placeClasses[f.Class] && told[itemFold.String(v)] {
+				continue
+			}
+			if v != "" && holdsWords(place, v) {
 				return &dealprofile.StageError{Stage: dealprofile.StagePersonalData, Detail: "raw local-store identifier at $.body.terms.place"}
 			}
+			if utf8.RuneCountInString(v) >= 5 {
+				long = append(long, f)
+			}
 		}
+		d.Fields = long
+		others[i].Event.Disclosure = &d
 	}
 	alone := map[string]any{"body": map[string]any{"terms": map[string]any{"place": place}}}
 	if err := dealprofile.CheckText(alone, dealLocalValues(others, ev)); err != nil {
 		return err
 	}
 	return scanPastOwnRefundLink(rest, events, ev)
+}
+
+// holdsWords reports whether text holds value in any letter case; a value of
+// fewer than five letters only where no letter or digit adjoins it.
+func holdsWords(text, value string) bool {
+	long := utf8.RuneCountInString(value) >= 5 // before folding, which can add letters
+	text, value = itemFold.String(text), itemFold.String(value)
+	if long {
+		return strings.Contains(text, value)
+	}
+	word := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) }
+	for at := 0; ; {
+		i := strings.Index(text[at:], value)
+		if i < 0 {
+			return false
+		}
+		start, end := at+i, at+i+len(value)
+		before, _ := utf8.DecodeLastRuneInString(text[:start])
+		after, _ := utf8.DecodeRuneInString(text[end:])
+		if !word(before) && !word(after) {
+			return true
+		}
+		_, size := utf8.DecodeRuneInString(text[start:])
+		at = start + size
+	}
 }
 
 // placeClasses are the classes of a disclosed value that is a place.

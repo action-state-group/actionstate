@@ -6,7 +6,7 @@ The tool keeps each page exactly as the shop sent it to this tool, and seals it 
 
 ## Its pages: every shop
 
-1. **Rules first** (Purchase step 1). With no rules pack, stop there and open nothing.
+1. **Rules first** (Purchase step 1). With no rules pack, stop there and open nothing. Where that step needs to know how the order is paid, steps 2 and 3's reading comes before the offer.
 2. **Open a folder and read.** One folder for each shop you look at:
 
    ```sh

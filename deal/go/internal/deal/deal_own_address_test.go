@@ -93,6 +93,14 @@ func TestAToldAddressElsewhereStillRefusesTheCheck(t *testing.T) {
 	// the member name "body" too.
 	shortName := strings.Replace(placePay, `"place":"`, `"place":"Bo, `, 1)
 	assert.Contains(t, v1Err(t, "check", "--deal", id, "--input", writeJSON(t, shortName)), refusal+"place:")
+	approveCheck(t, id, dealCheckOf(t, id, strings.Replace(shareTheAddress, `["address"]`, `["name"]`, 1)))
+	dealRun(t, "note", "--deal", id, "--kind", "disclosure", "--input", writeJSON(t, `{"fields":[{"class":"name","value":"Ade"}]}`))
+	dealCheckOf(t, id, placePay) // "Made Up Street" only has its letters
+	// Two letters of three bytes each are a short name too.
+	approveCheck(t, id, dealCheckOf(t, id, strings.Replace(shareTheAddress, `["address"]`, `["address","name"]`, 1)))
+	dealRun(t, "note", "--deal", id, "--kind", "disclosure", "--input", writeJSON(t, `{"fields":[{"class":"address","value":"\u5c71\u7530\u753a 14"},{"class":"name","value":"\u5c71\u7530"}]}`))
+	dealCheckOf(t, id, strings.Replace(placePay, toldAddress, "\u5c71\u7530\u753a 14", 1))
+	assert.Contains(t, v1Err(t, "check", "--deal", id, "--input", writeJSON(t, strings.Replace(placePay, toldAddress, "\u5c71\u7530, \u5c71\u7530\u753a 14", 1))), refusal+"place:")
 	sameWord := strings.Replace(placePay, `"place":"`+toldAddress, `"place":"Madison`, 1)
 	assert.Contains(t, v1Err(t, "check", "--deal", id, "--input", writeJSON(t, sameWord)), refusal+"place:", "also a contact detail")
 	dealCheckOf(t, id, placePay)

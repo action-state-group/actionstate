@@ -774,7 +774,7 @@ key (` + "`deal pack approve`" + `). Withdraw it with ` + "`deal pack withdraw`"
 on your deny list with ` + "`deal pack deny`" + `.`,
 		Args: cli.NoArgs,
 	}
-	cmd.AddCommand(dealPackApproveCommand(), dealPackWithdrawCommand(), dealPackDenyCommand(), dealPackGetCommand())
+	cmd.AddCommand(dealPackApproveCommand(), dealPackWithdrawCommand(), dealPackDenyCommand(), dealPackGetCommand(), dealPackStatusCommand())
 	return cmd
 }
 
