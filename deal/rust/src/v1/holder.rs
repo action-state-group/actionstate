@@ -555,7 +555,7 @@ impl ReceiveProfile {
                                     theirs.kind == KIND_AGREEMENT
                                         && theirs.offer == a.offer
                                         && theirs.role != a.role
-                                        && same_agreed_deal(theirs, &a)
+                                        && same_agreed_deal(theirs, a)
                                 })
                         })
                 }));
