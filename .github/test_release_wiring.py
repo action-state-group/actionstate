@@ -420,3 +420,9 @@ def test_the_engine_tag_workflow_writes_one_tag_after_the_check_and_the_approval
     assert text.count("git/refs") == 1 and "git push" not in text
     # The inputs reach a shell only as environment variables, never spliced into a script.
     assert [line.strip() for line in text.splitlines() if "inputs." in line] == ["TAG: ${{ inputs.tag }}", "SHA: ${{ inputs.sha }}"]
+
+
+def test_the_release_branch_check_runs_mains_checker_on_pull_requests_into_release_branches():
+    text = (GITHUB / "workflows" / "release-branch.yml").read_text()
+    assert 'branches: ["release/v*"]' in text and "ref: main" in text
+    assert 'release_plan.py release-pr --base "origin/$BASE" --head "$HEAD_SHA"' in text

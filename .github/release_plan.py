@@ -627,6 +627,8 @@ def release_pull_request_problems(repo: Path, base: str, head: str, main: str) -
     named = re.fullmatch(r"(?:origin/)?release/v(\d+\.\d+\.\d+)", base)
     if not named:
         return [f"{base!r} is not a release/v<V> branch"]
+    if release.git(repo, "merge-base", "--is-ancestor", base, head).returncode != 0:
+        return [f"{head[:12]} does not hold the tip of {base}: rebase the pull request on it"]
     message = release.git(repo, "show", "-s", "--format=%B", head).stdout
     made = release.git(repo, "-c", "user.name=check", "-c", "user.email=check@invalid", "-c", "commit.gpgsign=false",
                        "commit-tree", f"{head}^{{tree}}", "-p", base, "-m", message)
