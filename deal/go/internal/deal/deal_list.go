@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -53,6 +54,9 @@ type dealListing struct {
 	CounterpartyKey string `json:"counterparty_key,omitempty"`
 	PaymentRows     *int   `json:"payment_rows,omitempty"`
 	OutcomeAsOf     string `json:"outcome_as_of,omitempty"`
+	// PaymentsSent says each payment recorded as sent on a v1 deal that is
+	// not settled (actionstate#4564).
+	PaymentsSent []string `json:"payments_sent,omitempty"`
 	// SettledNote is said beside a settled v1 deal, and CheckpointNote
 	// explains not_checkpointed (Sherlock2, #733).
 	SettledNote string `json:"settled_note,omitempty"`
@@ -207,6 +211,14 @@ func dealListCommand() *cobra.Command {
 				return json.NewEncoder(c.OutOrStdout()).Encode(list)
 			}
 		}
+		// A payment already sent is said before the rows.
+		for _, l := range list {
+			for _, said := range l.PaymentsSent {
+				if _, err = fmt.Fprintln(c.ErrOrStderr(), l.DealID+": "+said); err != nil {
+					return err
+				}
+			}
+		}
 		for _, l := range list {
 			fp := "-"
 			if l.CounterpartyFingerprint != nil {
@@ -237,7 +249,7 @@ func dealListCommand() *cobra.Command {
 func sayListings(w cli.Wording, list []dealListing) {
 	for i := range list {
 		if list[i].Version == dealVersionV1 {
-			list[i].Say = v1ListingSay(w, list[i])
+			list[i].Say = strings.Join(append(slices.Clone(list[i].PaymentsSent), v1ListingSay(w, list[i])), " ")
 			continue
 		}
 		list[i].Say = listingSay(w, list[i], list[i].events)

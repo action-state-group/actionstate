@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -120,6 +121,17 @@ func runV1Settlement(c *cobra.Command) (err error) {
 		// Before the deal starts the report lists no rows: say so, rather
 		// than an empty list that reads as no payment rows.
 		out["rows_note"] = "the deal has not started (" + snap.Report.Start.State + "), so its rows are not listed yet"
+	}
+	// Listed rows carry a recorded result; without them every send is said.
+	sent, err := s.paymentsSent(ctx, dealID, snap.Report.RowsState == xdealv1.RowsListed)
+	if err != nil {
+		return err
+	}
+	if len(sent) > 0 {
+		out["payments_sent"] = sent
+		if note, ok := out["rows_note"].(string); ok {
+			out["rows_note"] = strings.Join(sent, " ") + " " + note
+		}
 	}
 	return cli.Output(c, out)
 }

@@ -1,0 +1,3 @@
+- `deal settlement` and `deal list` say first when a payment is recorded as sent, also before the deal has started (#4564).
+- The earlier act a rules pause names is said to be in this deal when it is (#4564).
+- A refused email DNS check gives the whole `--key-record` call (#4564).
