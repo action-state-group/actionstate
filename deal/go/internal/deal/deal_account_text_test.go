@@ -1,7 +1,6 @@
 package deal
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -101,10 +100,11 @@ func TestAnUnreadAccountStaysPrivateAndUncompared(t *testing.T) {
 	// Another member of a step may not write the account either.
 	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"memo":"123456AB"}}}`)), "bank account")
 
-	unread := accountForm(make([]byte, 32), "123456AB") + unreadAccountMark
-	// The same digest read and unread is not the same account.
-	assert.False(t, strings.EqualFold(unread, accountForm(make([]byte, 32), "123456AB")))
-	paid := accountForm(make([]byte, 32), "12345678")
+	// The same digest read and unread is not the same account, even where the
+	// ending reads as the mark's own letters.
+	same := accountForm(make([]byte, 32), "123456XXXX")
+	unread := same + unreadAccountMark
+	paid := same
 	terms := func(v string) dealTerms { return dealTerms{Conditions: map[string]string{bankAccountCondition: v}} }
 	delivered := terms(paid)
 	r := closeDeal(dealState{agreed: terms(unread)}, dealCloseInput{Status: "received", Delivered: &delivered})
