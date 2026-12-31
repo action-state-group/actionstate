@@ -839,8 +839,8 @@
     {
       "name": "seller_refund_cancel_fee_sent_refused",
       "error_kind": "ErrInput",
-      "error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 is a cancel that states a cancellation fee, and the record does not say who bears it, so the refund owed is not known and no refund is sent for it (evidencebook#743)",
-      "safe_error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 is a cancel that states a cancellation fee, and the record does not say who bears it, so the refund owed is not known and no refund is sent for it (evidencebook#743)"
+      "error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 states a cancellation fee, and the record does not say who bears it: no accepted cancel request says the buyer cancelled, so no refund is sent for it. If the buyer asked, have them send a cancel request, accept it, then check the cancel again. Or refund in full: check the cancel again with no fee (evidencebook#743)",
+      "safe_error": "--check dc656e253c0606102892270e41f0e289a03c645cdda14294946f711d250d5da1 states a cancellation fee, and the record does not say who bears it: no accepted cancel request says the buyer cancelled, so no refund is sent for it. If the buyer asked, have them send a cancel request, accept it, then check the cancel again. Or refund in full: check the cancel again with no fee (evidencebook#743)"
     },
     {
       "name": "seller_refund_cancel_fee_answered_amount_not_checked_note",

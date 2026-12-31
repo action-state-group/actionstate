@@ -991,13 +991,29 @@ and returns per act the record digests the person signs. A settle's leg travels 
 holding the Capsules uses it. Where both the leg and the check carry them, the leg's asset code
 equals the check's `currency`, and its settled amount equals the check's `amount_minor`; on a
 `cancel` check that states no `amount_minor` and no `fee_minor` (or `fee_minor` 0), a refund leg's settled amount equals
-its `cancelled_amount_minor` (a seller's outgoing cancel records the amount there); with a
-`fee_minor` other than 0, who bears the fee is not recorded, so no amount is held, and `CheckActs`
-says so (`AmountNotHeld`). A payer leg
+its `cancelled_amount_minor` (a seller's outgoing cancel records the amount there). A payer leg
 settles its `amount`, and a payee leg settles `received` plus `receive_fee`; a payee leg that states no `receive_fee` is refused (0
 when none was taken). Amounts compare as
 integers at the larger scale, with `amount_minor` read at the currency's minor units. A checked
-amount in a currency with no known minor units is refused. The record digests the person signs:
+amount in a currency with no known minor units is refused.
+
+**A cancellation fee** (actionstate#743). On a `cancel` check with a `fee_minor` other than 0,
+`amount_minor` (or `cancelled_amount_minor`) is the amount before the fee, and this paragraph, not
+the equality above, says what its refund is held to. The buyer bears the fee only when the buyer
+cancelled. Two records show that, and both must be held: the buyer's `cancel_request`, and the
+seller's statement that names it with `answer` `accepted` (section 5), sealed no later than the
+check. No member says who cancelled. With both held, the refund owed is the amount before the fee
+less `fee_minor`, and nothing when the fee is at least as large. A producer sends no second
+refund with a fee on the same accepted request; a reader does not check this. A refund of less than
+is owed is refused, and so is one above the amount before the fee. One in between is not a fault: a
+reader shows what was refunded and what was owed. Without both records, a producer sends no refund on that check: the seller has the buyer send
+the request, accepts it and checks the cancel again, or refunds in full on a check with no fee. A
+reader that finds such a refund holds it to `amount_minor` where the check states it, and otherwise
+to no amount, which `CheckActs` says (`AmountNotHeld`). A check with no fee (no `fee_minor`, or 0)
+refunds in full whoever cancelled, and does not show who did: nothing says from it that the seller
+cancelled.
+
+The record digests the person signs:
 
 - the approval, when it is the person's own (approver `user` or `agent_card`): the person's
   signature over the approval's record digest. The record's Capsule is signed by the holder's

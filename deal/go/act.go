@@ -296,7 +296,11 @@ func (s *Store) Authorize(ctx context.Context, dealID string, earlier []xdealv1.
 	for _, r := range earlier {
 		ins = append(ins, xdealv1.ActIn{Record: r})
 	}
-	ins = append(ins, xdealv1.ActIn{Record: act, Settlement: settlement})
+	lessFee, err := s.lessFee(ctx, dealID, act)
+	if err != nil {
+		return nil, err
+	}
+	ins = append(ins, xdealv1.ActIn{Record: act, Settlement: settlement, LessFee: lessFee})
 	auths, err := xdealv1.CheckActsGaps(view.Records, view.Gaps, ins)
 	if err != nil {
 		return nil, &NotAuthorizedError{Err: err}

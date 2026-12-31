@@ -639,6 +639,13 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 			if p, err = sendRef(in, check); err != nil {
 				return nil, err
 			}
+			// Said before the money goes, so that a check whose amount was
+			// written after the fee is seen (actionstate#743).
+			if line := refundSum(in.reverses, check); line != "" && send == nil {
+				if _, err := fmt.Fprintln(c.ErrOrStderr(), line); err != nil {
+					return nil, err
+				}
+			}
 			if err := refuseRealMoneyOnSimulated(events, in.check, p.Type); err != nil {
 				return nil, err
 			}
@@ -801,6 +808,22 @@ func statusHint(dealID, check, reverses, refType string) string {
 		h += " (on x402, the transaction)"
 	}
 	return h
+}
+
+// refundSum is the sum a refund less a cancellation fee is, as "refund: $100.00
+// less the $10.00 fee = $90.00"; "" for any other send.
+func refundSum(reverses string, cb *xdealv1.CheckBody) string {
+	if reverses == "" || cb.Action != "cancel" || cb.FeeMinor == nil || *cb.FeeMinor == 0 {
+		return ""
+	}
+	amount := cb.AmountMinor
+	if amount == nil {
+		amount = cb.CancelledAmountMinor
+	}
+	if amount == nil {
+		return ""
+	}
+	return fmt.Sprintf("refund: %s less the %s fee = %s", formatMoney(*amount, cb.Currency), formatMoney(*cb.FeeMinor, cb.Currency), formatMoney(*amount-*cb.FeeMinor, cb.Currency))
 }
 
 // settleAnswered is `deal settle --status`: package deal's Store.Settle

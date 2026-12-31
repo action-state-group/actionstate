@@ -18,6 +18,10 @@ Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break
   `--reverses LEG` repeated on it (without it the command looks for what you received). When the
   money goes back to the card, give `--rail card` with `--status settled`: the
   dispute check counts no other refund.
+  On a cancel check with a `fee_minor`, give the amount before the fee. The fee
+  is taken off only when the buyer's `cancel_request` is held and accepted
+  before the check; otherwise no refund is sent on that check: have the buyer
+  send the request, accept it and check again, or refund in full with no fee.
 - **A refund the user receives** is a payee leg that reverses the user's own
   payment: `deal settle --deal ID --reverses LEG --received N --receive-fee N
   --status settled --payment-ref-type TYPE --payment-ref REF --out

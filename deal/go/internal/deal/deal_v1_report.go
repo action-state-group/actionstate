@@ -452,6 +452,19 @@ func runV1Report(c *cobra.Command) (err error) {
 		return err
 	}
 	notes = v1RowStateNotes(notes, snap.Report.Rows, snap.Report.RestsOn.Counterparty != nil, snap.Payments, snap.PaymentsNotRun)
+	// A refund above what was owed (actionstate#743): beside the report, and
+	// on the page.
+	wording, _ := cli.ActiveWording(p)
+	if share == dealprofile.AudienceKeep || share == dealprofile.AudienceCounterparty {
+		lines, err := s.refundOwedLines(ctx, wording, dealID)
+		if err != nil {
+			return err
+		}
+		if len(lines) > 0 {
+			result["refund_notes"] = lines
+			approvalNotes = append(approvalNotes, lines...)
+		}
+	}
 	if agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
 		sellerRowNotes(notes)
 	}

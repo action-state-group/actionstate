@@ -432,6 +432,7 @@
     "report.private": "PRIVATE: your own copy.",
     "report.private_half": "Your half (private)",
     "report.private_half_note": "This page is only for you. To share, send the composed bundle, not this page.",
+    "report.refund_above_owed": "refunded {refunded}, {owed} was owed",
     "report.title": "Receipt report",
     "report.view_details": "View details",
     "retail.admitted.no_card": "Admitted under your retail rules. This shop showed no History card, so its record was not checked.",

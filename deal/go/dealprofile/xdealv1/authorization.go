@@ -28,9 +28,9 @@ type ActAuthorization struct {
 	Act, Check, Verdict, Approval Record
 	// AmountNotHeld says why the act's settled amount was not held to its
 	// check, "" when it was or there was none to hold: on a cancel check
-	// that states a fee_minor other than 0 and no amount_minor, who bears the fee is not
-	// recorded, so the refund owed is not known (evidencebook#719,
-	// Sherlock2). A caller shows it, never as a match.
+	// that states a fee_minor other than 0 and no amount_minor, with no
+	// accepted cancel request, who bears the fee is not recorded, so the
+	// refund owed is not known (evidencebook#719, actionstate#743). A caller shows it, never as a match.
 	AmountNotHeld string
 	// ApprovalDigest is the approval's record digest, SHA-256 over its JCS
 	// bytes. It covers the approval's approves ref (the verdict's digest,
@@ -114,6 +114,12 @@ func CheckAuthorizations(journal, acts []Record) ([]ActAuthorization, error) {
 type ActIn struct {
 	Record     Record
 	Settlement json.RawMessage
+	// LessFee says the holder holds the buyer's cancel request and its own
+	// statement accepting it: a refund leg on a cancel check that states a
+	// fee may then settle from the check's amount less that fee up to that
+	// amount (actionstate#743). It does not count refunds: that one request
+	// covers one of them is the sender's to hold.
+	LessFee bool
 }
 
 // CheckActs is CheckAuthorizations, and also x-deal-v0's rule 5 on the
@@ -161,10 +167,16 @@ func CheckActs(journal []Record, ins []ActIn) ([]ActAuthorization, error) {
 		if want := kind.checkAction(); cb.Action != want {
 			return nil, bad("the act differs from the one checked: a %s rests on a %q check, not %q", kind, want, cb.Action)
 		}
-		if err := settledAmountMatches(ins[i].Settlement, settleLeg(act), cb); err != nil {
+		held, notHeld := cb, ""
+		var atMost *int64
+		if ins[i].LessFee && hasFee(cb) {
+			held, atMost = lessItsFee(cb)
+		} else {
+			notHeld = amountNotHeld(ins[i].Settlement, cb)
+		}
+		if err := settledAmountHeld(ins[i].Settlement, settleLeg(act), held, atMost); err != nil {
 			return nil, bad("%v", err)
 		}
-		notHeld := amountNotHeld(ins[i].Settlement, cb)
 		vi, ok := w.verdictOf[ci]
 		if !ok {
 			return nil, bad("its check has no verdict")
@@ -707,6 +719,12 @@ func nonceOf(r Record) string {
 // receive_fee is refused. A member carrying the other leg's amount field is
 // refused.
 func settledAmountMatches(member json.RawMessage, leg string, cb *CheckBody) error {
+	return settledAmountHeld(member, leg, cb, nil)
+}
+
+// settledAmountHeld is settledAmountMatches; with atMost, the settled amount
+// may be from the checked one up to atMost, in the same minor units.
+func settledAmountHeld(member json.RawMessage, leg string, cb *CheckBody, atMost *int64) error {
 	if cb == nil {
 		return nil
 	}
@@ -769,13 +787,17 @@ func settledAmountMatches(member json.RawMessage, leg string, cb *CheckBody) err
 	if !ok {
 		return fmt.Errorf("the checked amount's currency %s has no known minor units, so the settled amount cannot be held to it", parts[0].AssetCode)
 	}
-	checked := new(big.Int).SetInt64(*checkedMinor)
+	checked, top := new(big.Int).SetInt64(*checkedMinor), new(big.Int).SetInt64(*checkedMinor)
+	if atMost != nil {
+		top.SetInt64(*atMost)
+	}
 	if checkScale > scale {
 		sum.Mul(sum, pow10(checkScale-scale))
 	} else {
 		checked.Mul(checked, pow10(scale-checkScale))
+		top.Mul(top, pow10(scale-checkScale))
 	}
-	if sum.Cmp(checked) != 0 {
+	if sum.Cmp(checked) < 0 || sum.Cmp(top) > 0 {
 		return fmt.Errorf("the settled amount differs from the checked amount in %s: a new check is needed", parts[0].AssetCode)
 	}
 	return nil
@@ -795,6 +817,22 @@ func checkedAmount(cb *CheckBody) *int64 {
 		return cb.CancelledAmountMinor
 	}
 	return cb.AmountMinor
+}
+
+// lessItsFee is cb as a refund leg is held to it when the buyer cancelled: at
+// least the amount less the fee, and at most the amount before the fee. A
+// refund between the two is no fault (actionstate#743).
+func lessItsFee(cb *CheckBody) (*CheckBody, *int64) {
+	full := cb.AmountMinor
+	if full == nil {
+		full = cb.CancelledAmountMinor
+	}
+	if full == nil {
+		return cb, nil
+	}
+	net, less := *cb, *full-*cb.FeeMinor
+	net.AmountMinor, net.FeeMinor = &less, nil
+	return &net, full
 }
 
 // hasFee says a check states a fee other than zero (fee_minor 0 is no fee).
