@@ -302,7 +302,9 @@ jobs:
     # The nightly runs every case under the race detector; two cases alone take
     # about ten minutes there, and its shard jobs ran 7-17 minutes, up to the push
     # runs' 15-minute go test timeout (seven nightly runs in a row failed).
-    timeout-minutes: ${{ github.event_name == 'schedule' && 40 || 20 }}
+    # Pull request race shards reached the former 20 minutes on a slower runner
+    # (runs 52897285249 and 52898176547 cancelled them), so 30.
+    timeout-minutes: ${{ github.event_name == 'schedule' && 40 || 30 }}
     env:
       CAPSULE_TEST_RACE_TIMEOUT: ${{ github.event_name == 'schedule' && '35m' || '15m' }}
       CAPSULE_TEST_RACE_FULL: ${{ github.event_name == 'schedule' && '1' || '' }}
