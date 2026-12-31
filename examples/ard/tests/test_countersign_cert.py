@@ -235,6 +235,6 @@ def test_a_child_that_outlives_the_kill_is_an_error_and_stays_registered(tmp_pat
 
 
 def test_a_child_that_had_already_ended_is_waited_for(tmp_path, monkeypatch):
-    child = _Child(stuck=0, ended=0)
+    child = _Child(stuck=0, ended=None)  # ``ps`` no longer shows it and poll() does not yet say it ended
     _stop_child(tmp_path, monkeypatch, child, ours=False)
     assert child.waits == 1 and not child.killed and cs._started == {}

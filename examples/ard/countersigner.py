@@ -343,7 +343,6 @@ _started: dict[int, subprocess.Popen] = {}
 
 
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
-    signalled = False
     for sig in (signal.SIGTERM, signal.SIGKILL):
         if not is_ours(d, pid):
             break
@@ -351,14 +350,13 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
             os.kill(pid, sig)
         except ProcessLookupError:
             break
-        signalled = True
         stop = time.monotonic() + wait_s
         while time.monotonic() < stop and is_ours(d, pid):
             time.sleep(0.2)
     proc = _started.get(pid)
-    # A child that had already ended is waited for too, or it stays a zombie.
-    if proc is not None and (signalled or proc.poll() is not None):
-        # ``ps`` can stop showing its command a moment before it can be waited for (actionstate#4568).
+    if proc is not None:
+        # This process started it, so it is the countersigner whatever ``ps`` shows: an ending child can leave the list a
+        # moment before it can be waited for (actionstate#4568), and one never waited for stays a zombie.
         try:
             proc.wait(wait_s)
         except subprocess.TimeoutExpired:

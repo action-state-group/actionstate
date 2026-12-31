@@ -234,6 +234,7 @@ def test_a_start_that_fails_after_the_service_is_up_leaves_nothing_running(tmp_p
         cs.start(d, [maya], say=lambda *_: None)
     first = fake_start[0]
     assert first.poll() is not None and not (d / cs.STATE).exists() and cs.running(d) is None
+    assert first.pid not in cs._started
     monkeypatch.setattr(cs, "_name_directory", lambda d, parties: None)
     assert cs.start(d, [maya], say=lambda *_: None)["ARD_COUNTERSIGN_KEY"] == "ab" * 32
     assert cs.running(d)["pid"] == fake_start[1].pid
