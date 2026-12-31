@@ -125,7 +125,7 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 		"paid_account_notes":["Paid to a different account than agreed."],"admitted_note":"Paid without a passing check.",
 		"rules_approval_note":"Your approval is recorded in chat only.","terms_pack_note":"Disputes close in two days.",
 		"row_notes":["This row was not recomputed here."],"scope":"Only what this agent did itself.",
-		"grade":{"countersign":{"finding":"directory_unreadable"}},
+		"countersign":{"finding":"not_countersigned"},"grade":{"countersign":{"finding":"unchecked","entries":[{"unchecked_reason":"directory_unreadable"}]}},
 		"report":{"rows":[{"id":"paid_as_agreed","status":"agreed","value":"met","ruling":{"independence":"shared_operator"}}]}`
 	for name, form := range map[string]string{
 		"summary": plainReport([]byte("{"+result+"}"), run),
@@ -134,7 +134,7 @@ func TestAWarningNoFormNamesIsStillOnTheScreen(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			holds(t, form, "Paid to a different account than agreed.", "Paid without a passing check.", "Your approval is recorded in chat only.",
 				"Disputes close in two days.", "This row was not recomputed here.", "Only what this agent did itself.",
-				"Countersignature: directory unreadable", "Independence of the ruling: shared operator", "This is a demo.")
+				"Countersignature: unchecked", "Countersignature not checked: directory unreadable", "Not countersigned: no other party", "Independence of the ruling: shared operator", "This is a demo.")
 		})
 	}
 	holds(t, plainReport([]byte("{"+result+"}"), run), "The seller asked for: a lamp please", "paid as agreed: agreed, met")

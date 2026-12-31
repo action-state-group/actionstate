@@ -288,8 +288,9 @@ func otherSentences(f plainFields, said []string, skip ...string) []string {
 			fields := fieldsOf(v)
 			for _, k := range slices.Sorted(maps.Keys(fields)) {
 				// A finding or a ruling's independence is a code.
-				if code := fields.text(k); (k == "finding" || k == "independence") && code != "not_countersigned" && code != "" {
-					line := map[string]string{"finding": "Countersignature", "independence": "Independence of the ruling"}[k] +
+				if code := fields.text(k); (k == "finding" || k == "independence" || k == "unchecked_reason") && code != "not_countersigned" && code != "" {
+					line := map[string]string{"finding": "Countersignature", "independence": "Independence of the ruling",
+						"unchecked_reason": "Countersignature not checked"}[k] +
 						": " + strings.ReplaceAll(code, "_", " ")
 					if !strings.Contains(held, line) {
 						held += " " + line
@@ -402,11 +403,19 @@ func plainReport(result []byte, run string) string {
 		if tracking := share["tracking_numbers_included"]; string(tracking) == "true" {
 			said = append(said, "This copy includes tracking numbers.")
 		}
-		said = append(said, listed("Held orders", f["held_orders"]))
+		said = append(said, listed("Held orders", f["held_orders"]), notCountersigned(f))
 		// The older readers' notice is already on the screen, from stderr.
 		said = append(said, otherSentences(f, said, append(reportSkipped, "say", "share", "reader_notice", "held_orders")...)...)
 	}
 	return plainLines(append(said, restLine)...)
+}
+
+// notCountersigned says it for a result that carries the finding and no words.
+func notCountersigned(f plainFields) string {
+	if c := f.object("countersign"); c.text("finding") == "not_countersigned" && c.text("text") == "" {
+		return "Not countersigned: no other party has signed this record."
+	}
+	return ""
 }
 
 // reportSkipped are the report's fields a summary does not read sentences from:
@@ -459,9 +468,7 @@ func reportSummary(f plainFields, run string) []string {
 		said = append(said, "Not settled yet.")
 	}
 	said = append(said, listed("Held orders", f["held_orders"]), listed("Open cancel-by and due dates", f["deadlines"]), listed("Cancellations", f["cancellations"]))
-	if f.object("countersign").text("finding") == "not_countersigned" && f.object("countersign").text("text") == "" {
-		said = append(said, "Not countersigned: no other party has signed this record.")
-	}
+	said = append(said, notCountersigned(f))
 	said = append(said, otherSentences(f, said, append(reportSkipped, "anomalies", "did", "held_orders", "deadlines", "cancellations", "late")...)...)
 	return append(said, "This is read from the records on this computer.",
 		"Next: write the page to read it:", "    "+run+" report --deal "+deal+" --html report.html")
