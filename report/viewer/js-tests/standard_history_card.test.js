@@ -311,7 +311,11 @@ describe("negative: undecided is never drawn as agreed", () => {
         continue;
       }
       expect(total.textContent).toBe(`${o.held} of ${o.of}`);
-      if (!o.did_not_hold) expect(p.host.L0.querySelector('[data-outcome="did_not_hold"]').textContent).toBe("None is counted as failed.");
+      if (!o.did_not_hold) {
+        const none = p.host.L0.querySelector('[data-outcome="did_not_hold"]');
+        expect(none.textContent).toBe("None is counted as failed.");
+        expect(none.querySelector(".cv-sh__dot")).toBeNull();
+      }
       if (o.did_not_hold || o.undecided) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
       else expect(undecided).toBeNull();
     }
