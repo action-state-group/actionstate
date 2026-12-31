@@ -45,6 +45,8 @@ type Send struct {
 	// Notice is the body of the approval notice this send gives the seller
 	// (SendIn.Notice), kept with the send; "" when it gives none.
 	Notice json.RawMessage
+	// judged is checked as the send is stored (stillAlone); nil for a payment.
+	judged *judged
 }
 
 // SendOf is the deal's send on check; nil when there is none.
@@ -380,7 +382,7 @@ func (s *Store) SendPayment(ctx context.Context, dealID string, in SendIn) (Paym
 			}
 		}
 	}
-	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding, Notice: notice},
+	evidence, err := s.storeSend(ctx, dealID, in.Producer, Send{DealID: dealID, Check: in.Check, AmountMinor: p.amount, Currency: p.currency, RefType: ref.Type, Ref: ref.Value, RefJSON: refJSON, Reverses: in.Reverses, Binding: binding, Notice: notice, judged: judgedRefunds(p.a.book, in.Reverses)},
 		func(f StepFacts) (json.RawMessage, string, error) {
 			if in.Step == nil {
 				return nil, "", nil
@@ -472,6 +474,13 @@ func (s *Store) storeSend(ctx context.Context, dealID string, producer any, v Se
 		dealID, v.Check, n, v.AmountMinor, v.Currency, v.RefType, v.Ref, string(v.RefJSON), v.Reverses, string(v.Binding), string(v.Notice)); err != nil {
 		return "", errors.Join(err, tx.Rollback())
 	}
+	// Judged again where no other send can come between: of two refunds of a
+	// leg sent at once, the one stored second is refused.
+	if v.judged != nil {
+		if err := v.judged.stillAlone(ctx, tx, dealID, v.Check); err != nil {
+			return "", errors.Join(err, tx.Rollback())
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return "", err
 	}
@@ -502,6 +511,65 @@ func (s *Store) storeSend(ctx context.Context, dealID string, producer any, v Se
 	return digest, s.stepAppended(ctx, dealID, n)
 }
 
+func errRefundInFlight(target string) error {
+	return coded(CodeSettleRefunded, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again", target)
+}
+
+// judged is the book a refund send was judged against: the leg it refunds,
+// that leg's chain, and every record the book held.
+type judged struct {
+	target       string
+	chain, known map[string]bool
+}
+
+// judgedRefunds is nil for a send that reverses nothing.
+func judgedRefunds(book []xdealv1.Record, target string) *judged {
+	if target == "" {
+		return nil
+	}
+	known := map[string]bool{}
+	for _, r := range book {
+		// A record with no digest is one no send can name.
+		if d, err := xdealv1.Digest(r); err == nil {
+			known[d] = true
+		}
+	}
+	return &judged{target: target, chain: legChain(book, target), known: known}
+}
+
+// stillAlone refuses the send on own when the deal holds another refund send
+// whose leg the judged book did not hold, and which refunds the same chain
+// (refused as already refunded) or a leg that book did not hold either (not
+// sent).
+func (j *judged) stillAlone(ctx context.Context, tx *sql.Tx, dealID, own string) error {
+	rows, err := tx.QueryContext(ctx, `SELECT check_digest, reverses, leg_digest FROM deal_v1_sends WHERE deal_id=? AND reverses<>''`, dealID)
+	if err != nil {
+		return err
+	}
+	same, unread := false, false
+	for rows.Next() {
+		var check, reverses, leg string
+		if err := rows.Scan(&check, &reverses, &leg); err != nil {
+			return errors.Join(err, rows.Close())
+		}
+		if check != own && !j.known[leg] {
+			same = same || j.chain[reverses]
+			unread = unread || !j.known[reverses]
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	switch {
+	case same:
+		return errRefundInFlight(j.target)
+	case unread:
+		// It may be a later observation of this payment: the book read next holds it.
+		return fieldError("reverses", " "+j.target+": another refund was sent in this deal while this one was being judged, so this one was not sent")
+	}
+	return nil
+}
+
 // payerRefundTaken refuses a new refund send of a leg that is already being
 // refunded: always while another send that reverses any leg of its chain is
 // in flight, and otherwise unless after says this is another refund.
@@ -523,7 +591,7 @@ func (s *Store) payerRefundTaken(ctx context.Context, a *actDeal, target, after 
 		return err
 	}
 	if inFlight {
-		return coded(CodeSettleRefunded, "", "leg "+target+" is already refunded: a later observation of that refund names it in Supersedes, and a failed refund leaves the leg free to refund again", target)
+		return errRefundInFlight(target)
 	}
 	standing, err := s.standingRefunds(ctx, a, target, xdealv1.LegPayer)
 	if err != nil {
