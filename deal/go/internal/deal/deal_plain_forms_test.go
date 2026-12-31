@@ -187,6 +187,18 @@ func TestADeniedCheckNamesTheRefusingLimitOnce(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(ours, "$3"), ours)
 	assert.NotContains(t, ours, "$5 per-order limit")
 
+	// Two limits of one amount: the card says the amount once, so each rule
+	// is still named.
+	two := refused(`{"id":"spend#per_purchase","check":"caps/1","verdict":"fail","disposition":"deny","reason":"the amount is over the per-purchase limit you set","limit":300,"value":454},
+		{"id":"spend#7d","check":"caps/1","verdict":"fail","disposition":"deny","reason":"the 7-day total with this purchase is over the 7-day limit you set","limit":300,"value":454}`)
+	assert.Contains(t, two, "Your rule spend#per_purchase:")
+	assert.Contains(t, two, "Your rule spend#7d:")
+
+	week := refused(`{"id":"spend#7d","check":"caps/1","verdict":"fail","disposition":"deny","reason":"the 7-day total with this purchase is over the 7-day limit","limit":300,"value":454}`)
+	assert.Contains(t, week, "Why I stopped: it takes you over $3")
+	assert.NotContains(t, week, "over the default $3")
+	assert.NotContains(t, week, "Your rule spend#7d:")
+
 	foreign := refused(`{"id":"per-purchase","check":"caps/1","verdict":"fail","reason":"over the per-purchase limit you set","limit":25,"value":50}`)
 	assert.NotContains(t, foreign, "within your $5 per-order limit")
 	assert.Contains(t, foreign, "Your rule per-purchase: over the per-purchase limit you set.")

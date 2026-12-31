@@ -240,7 +240,7 @@ func plainCheck(result []byte, run string) string {
 			return ""
 		}
 		if verdict == "deny" {
-			card = refusalOnce(card)
+			card = refusalOnce(card, exceededLimits(f))
 		}
 		said = append(said, card)
 		// cli.PlainForm appends the checker's findings, numbers and all.
@@ -402,39 +402,66 @@ func failedRules(f plainFields, card string) []string {
 		if words == "" {
 			words = finding.text("reason")
 		}
-		if finding.text("verdict") == "fail" && words != "" && !saidByCard(finding, card) {
+		if finding.text("verdict") == "fail" && words != "" && !saidByCard(finding, card, exceededLimits(f)) {
 			out = append(out, "Your rule "+finding.text("id")+": "+words+".")
 		}
 	}
 	return out
 }
 
-// stoppedLine starts the refusal card's reason.
-const stoppedLine = "Why I stopped: it's over"
+// refusalWhy is the refusal card's reason line, and refusalAmount that it says
+// an amount.
+var (
+	refusalWhy    = regexp.MustCompile(`(?m)^\s*Why I stopped: .*\bover\b.*$`)
+	refusalAmount = regexp.MustCompile(`\d`)
+)
 
-// saidByCard reports that the refusal card already names this finding: a
-// spending limit of our own rules, which the card says in money.
-func saidByCard(finding plainFields, card string) bool {
+// factsWithin and factsOver are a limit among a card's facts: one that passed,
+// and one that did not, the person's or the rules' default.
+var (
+	factsWithin = regexp.MustCompile(` · within your [^·\n]*limit`)
+	factsOver   = regexp.MustCompile(` · over (?:your|the default) [^·\n]*limit`)
+)
+
+// exceededLimits is how many of the result's findings are spending limits of
+// our own rules that were exceeded.
+func exceededLimits(f plainFields) int {
+	var findings []dealRulesFinding
+	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
+	n := 0
+	for _, finding := range findings {
+		if _, _, _, over := exceededLimit(finding); over {
+			n++
+		}
+	}
+	return n
+}
+
+// saidByCard reports that the refusal card's reason already names this
+// finding: the one limit that was exceeded, said there in money.
+func saidByCard(finding plainFields, card string, exceeded int) bool {
 	b, _ := json.Marshal(finding)
 	var f dealRulesFinding
-	if json.Unmarshal(b, &f) != nil {
+	if exceeded != 1 || json.Unmarshal(b, &f) != nil {
 		return false
 	}
 	_, _, _, over := exceededLimit(f)
-	return over && strings.Contains(card, stoppedLine)
+	return over && refusalAmount.MatchString(refusalWhy.FindString(card))
 }
 
-// cardLimit is a limit among a card's facts.
-var cardLimit = regexp.MustCompile(` · (?:within|over) your [^·\n]*limit`)
-
-// refusalOnce leaves the limits out of a refusal card's facts where its reason
-// line names the limit that refused: one that passed reads as the refusing one
-// beside it, and the refusing one would stand twice.
-func refusalOnce(card string) string {
-	if !strings.Contains(card, stoppedLine) {
+// refusalOnce leaves out of a refusal card's facts the limit that passed, which
+// reads as the refusing one beside its reason, and the refusing one where the
+// reason names it alone.
+func refusalOnce(card string, exceeded int) string {
+	why := refusalWhy.FindString(card)
+	if why == "" {
 		return card
 	}
-	return cardLimit.ReplaceAllString(card, "")
+	card = factsWithin.ReplaceAllString(card, "")
+	if exceeded <= 1 && refusalAmount.MatchString(why) {
+		card = factsOver.ReplaceAllString(card, "")
+	}
+	return card
 }
 
 // repeatsFinding reports that a difference is one of this computer's findings
