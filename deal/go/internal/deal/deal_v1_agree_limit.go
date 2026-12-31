@@ -425,17 +425,27 @@ func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency st
 }
 
 // refuseTotalAsPrice refuses an offer of several pieces whose price per piece
-// is what the buyer pays for all of them: the order's total typed where the
-// price of one goes (actionstate#4515). Any other difference between the two
-// is the offer's to make (a discount, tax, a fee).
+// is what the buyer's rows owe for all of them: the order's total typed where
+// the price of one goes (actionstate#4515). Any other difference between the
+// two is the offer's to make (a discount, tax, delivery, a fee), and an offer
+// whose rows owe no amount states no total to compare.
 func refuseTotalAsPrice(prop *xdealv1.ProposeBody) error {
-	total, owed, currency := rowsUnderListed(prop)
-	if owed == nil || statedQuantity(prop.Terms.Quantity) < 2 || *owed != *prop.Terms.PriceMinor {
+	// Compared before the multiplication, which a figure this wrong can take
+	// past any amount.
+	owed, currency, mixed := buyerRows(prop)
+	q, price := statedQuantity(prop.Terms.Quantity), prop.Terms.PriceMinor
+	if mixed || owed == nil || price == nil || q < 2 || *owed != *price || *price == 0 ||
+		prop.Terms.DepositMinor != nil && *owed == *prop.Terms.DepositMinor {
 		return nil
 	}
-	return cli.InputError(fmt.Sprintf("terms.price_minor is the price of one piece and terms.quantity is %d, which comes to %s, but terms_rows has the buyer pay %s: "+
-		"that is the figure given as the price of one. Put the price of one piece in terms.price_minor, or the total in terms_rows and in no price",
-		statedQuantity(prop.Terms.Quantity), formatMoney(*total, currency), formatMoney(*owed, currency)))
+	currency = strings.ToUpper(currency)
+	comesTo := "more than any amount"
+	if total, ok := orderTotal(price, q); ok && total != nil {
+		comesTo = spokenMoney(*total, currency)
+	}
+	return cli.InputError(fmt.Sprintf("terms.price_minor is the price of one piece and terms.quantity is %d, which comes to %s, but the buyer's terms_rows owe %s: "+
+		"that is the figure given as the price of one. Put the price of one piece in terms.price_minor, or the total in terms_rows and no price_minor",
+		q, comesTo, spokenMoney(*owed, currency)))
 }
 
 // offerOwesField marks the promised_ask difference raised for an offer whose

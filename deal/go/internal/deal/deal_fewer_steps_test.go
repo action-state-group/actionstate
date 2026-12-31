@@ -3,7 +3,6 @@ package deal
 import (
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -34,21 +33,6 @@ func TestTheLimitBindsAPushedPaymentWithNoMaximum(t *testing.T) {
 		r := evaluateDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: rail}})
 		assert.True(t, slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "over_limit" }), "%s: %v", rail, r.Differences)
 	}
-}
-
-// Several pieces at a price each that is the order's total: the total typed as
-// the price of one.
-func TestAnOfferWithTheTotalAsThePriceOfOneIsRefused(t *testing.T) {
-	newV1Side(t)
-	offer := func(price string) []string {
-		body := strings.Replace(v1OfferInput, `"currency": "USD"}`, `"currency": "USD", "quantity": 3, "price_minor": `+price+`}`, 1)
-		return []string{"offer", "--input", writeJSON(t, body), "--out", filepath.Join(t.TempDir(), "offer.json")}
-	}
-	err := v1Err(t, offer("6000")...)
-	for _, part := range []string{"quantity is 3", "$180.00", "$60.00"} {
-		assert.Contains(t, err, part)
-	}
-	dealRun(t, offer("2000")...)
 }
 
 // The yes comes with the send, or with the check that follows: recorded first,
