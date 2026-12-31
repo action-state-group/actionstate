@@ -179,7 +179,11 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 	if offer, err := s.offerByDigest(ctx, d.OfferDigest); err != nil || offer == nil {
 		return nil, cmp.Or(err, fmt.Errorf("deal %s: its offer is not held", dealID))
 	}
-	events, err := s.v1Events(ctx, dealID)
+	// Only records that verify are read (actionstate#4496). What the read
+	// finds of an earlier deal is not the deciding deal's to keep.
+	bad, uncompared := s.badRecords, s.uncompared
+	events, err := s.verifiedEvents(ctx, dealID)
+	s.badRecords, s.uncompared = bad, uncompared
 	if err != nil {
 		return nil, err
 	}

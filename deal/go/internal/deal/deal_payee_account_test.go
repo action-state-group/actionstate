@@ -154,6 +154,34 @@ func TestNoAccountNoticeWithoutAReadablePaidAccount(t *testing.T) {
 	}
 }
 
+// The notice reads only records that verify (actionstate#4496).
+func TestTheAccountNoticeReadsOnlyRecordsThatVerify(t *testing.T) {
+	newV1Side(t)
+	first := anotherPurchase(t, kettle)
+	payTo(t, first, accountCheck(t, first, firstIBAN), legSettled)
+	var sealed string
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), first)
+		require.NoError(t, err)
+		for _, se := range events {
+			if snap := se.Event.Snapshot; snap != nil && snap.Terms != nil {
+				sealed = snap.Terms.Conditions[bankAccountCondition]
+			}
+		}
+	})
+	require.True(t, accountFingerprint.MatchString(sealed), "%q", sealed)
+	last := "0"
+	if strings.HasSuffix(sealed, last) {
+		last = "1"
+	}
+	execStore(t, `UPDATE deal_v1_events SET local=replace(local,?,?) WHERE deal_id=? AND instr(local,?)>0`,
+		sealed, sealed[:len(sealed)-1]+last, first, sealed)
+	for _, account := range []string{firstIBAN, otherIBAN} {
+		next := accountCheck(t, anotherPurchase(t, kettle), account)
+		assert.NotContains(t, next, "account_notice", "%s", account)
+	}
+}
+
 // With a history holding another account the check decides as it does with an
 // empty one: no account agreed still pauses on account_not_agreed, with the
 // sentence beside the card, and an agreed account never paid adds no pause.
