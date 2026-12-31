@@ -1855,3 +1855,51 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     assert all("no engine/go pin" in p for p in problems)
     assert rp.check_engine_pins(tmp_path, packages, "f" * 40) != []  # a tree that cannot be read is not an absent engine
     assert rp.check_engine_pins(tmp_path, {}, "HEAD") == []
+
+
+# ---------------------------------------------------------------- a fix carried to a release branch (actionstate#4485)
+
+
+@pytest.fixture
+def release_branch(tmp_path: Path):
+    """main with a fix on it, and release/v1 cut before the fix."""
+    repo = tmp_path / "rb"
+    repo.mkdir()
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                               *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(name: str, text: str, message: str) -> str:
+        (repo / name).write_text(text)
+        git("add", name)
+        git("commit", "-qm", message)
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q", "-b", "main")
+    write("a.py", "one\ntwo\n", "base")
+    git("branch", "release/v1")
+    fix = write("a.py", "one\nfixed\n", "fix")
+    git("checkout", "-q", "release/v1")
+    return repo, git, write, fix
+
+
+def test_a_picked_fix_is_accepted(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    assert rp.fix_problems(repo, git("rev-parse", "HEAD"), "main") == []
+
+
+@pytest.mark.parametrize("text", ["one\nfixed\nextra\n", "one\n  fixed\n"])  # more lines; other indentation only
+def test_an_adapted_fix_is_refused(release_branch, text):
+    repo, _, write, fix = release_branch
+    commit = write("a.py", text, f"fix\n\n(cherry picked from commit {fix})")
+    assert "differs" in rp.fix_problems(repo, commit, "main")[0]
+
+
+def test_a_commit_that_names_no_fix_of_main_is_refused(release_branch):
+    repo, git, write, fix = release_branch
+    plain = write("a.py", "one\nfixed\n", "the same change, typed again")
+    assert "names 0 commits" in rp.fix_problems(repo, plain, "main")[0]
+    elsewhere = write("b.py", "x\n", f"fix\n\n(cherry picked from commit {plain})")
+    assert "is not a commit of main" in rp.fix_problems(repo, elsewhere, "main")[0]

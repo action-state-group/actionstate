@@ -599,6 +599,38 @@ def check_main(repo: Path, commit: str, main: str) -> list[str]:
     return []
 
 
+# A protected release branch (actionstate#4485): after the cut from main, each commit is one fix from main, unchanged,
+# and names it as `git cherry-pick -x` writes it. The content is compared, never the message alone.
+PICKED_FROM = re.compile(r"(?m)^\(cherry picked from commit ([0-9a-f]{40})\)$")
+
+
+def patch_id(repo: Path, commit: str) -> str:
+    """The id of the commit's change against its first parent: line numbers aside, byte for byte."""
+    diff = subprocess.run(["git", "diff-tree", "-p", "--binary", "--full-index", "--no-renames", f"{commit}^", commit],
+                          cwd=repo, check=True, capture_output=True).stdout
+    out = subprocess.run(["git", "patch-id", "--verbatim"], cwd=repo, check=True, capture_output=True,
+                         input=b"commit " + commit.encode() + b"\n" + diff).stdout.split()
+    return out[0].decode() if out else ""
+
+
+def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
+    """Why ``commit``, on a release branch, is not one fix of ``main`` carried over unchanged; empty when it is."""
+    short = commit[:12]
+    parents = release.git(repo, "rev-list", "--parents", "-n", "1", commit).stdout.split()[1:]
+    if len(parents) != 1:
+        return [f"{short}: not a commit with one parent"]
+    named = PICKED_FROM.findall(release.git(repo, "show", "-s", "--format=%B", commit).stdout)
+    if len(named) != 1:
+        return [f"{short}: names {len(named)} commits of {main}; a fix names exactly one (git cherry-pick -x)"]
+    source = named[0]
+    if release.git(repo, "merge-base", "--is-ancestor", source, main).returncode != 0:
+        return [f"{short}: {source[:12]} is not a commit of {main}"]
+    change = patch_id(repo, commit)
+    if not change or change != patch_id(repo, source):
+        return [f"{short}: its change differs from that of {source[:12]}, which it names"]
+    return []
+
+
 def crate_name_problems(packages: dict, regs: Registries, version: str, rc: int | None, today: str) -> tuple[list[str], list[str]]:
     """2.5: a crate awaiting its owner's first publish must show its name free the same day; a name that
     already carries this repository's crate (its `repository` field) is left to the source check, so a re-run
