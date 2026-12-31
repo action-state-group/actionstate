@@ -1691,7 +1691,7 @@ func dealNoteCommand() *cobra.Command {
 		}
 		// The record's text in place of the file is the usual slip.
 		if keyPath != "" && keyPath != "-" {
-			if _, err := os.Stat(keyPath); err != nil && (errors.Is(err, fs.ErrNotExist) || strings.Contains(keyPath, "p=")) {
+			if _, err := os.Stat(keyPath); err != nil && (errors.Is(err, fs.ErrNotExist) || inlineKeyRecord(keyPath)) {
 				return cli.InputError("--key-record takes a file that holds the key record's text, not the text itself, and there is no such file. " + keyRecordCall(c, emailPath))
 			}
 		}
@@ -4142,6 +4142,11 @@ func (s *dealSession) fingerprintState(ctx context.Context, dealID string, event
 	return nil
 }
 
+// inlineKeyRecord reports an argument that is a key record's text.
+func inlineKeyRecord(v string) bool {
+	return strings.Contains(v, "v=DKIM1") || (strings.Contains(v, ";") && strings.Contains(v, "p="))
+}
+
 // keyRecordCall is the way on when DNS does not give the sender's key: the
 // same note with the record in a file.
 func keyRecordCall(c *cobra.Command, emailPath string) string {
@@ -4154,8 +4159,10 @@ func keyRecordCall(c *cobra.Command, emailPath string) string {
 		}
 	}
 	// An id as the store writes it needs no quoting.
-	if strings.Trim(dealID, "abcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
-		dealID = shellWord(dealID)
+	for _, id := range []*string{&profile, &dealID} {
+		if strings.Trim(*id, "abcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
+			*id = shellWord(*id)
+		}
 	}
 	return "With the sender's DKIM key record saved in a file, run `capsulectl --profile " + profile + " deal note --deal " + dealID +
 		" --kind evidence --email " + shellWord(emailPath) + rest + " --key-record KEY_FILE`: KEY_FILE holds the record's text (v=DKIM1; k=...; p=...), and a check against it is marked as supplied, not looked up."
