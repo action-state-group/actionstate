@@ -300,9 +300,20 @@ describe("negative: undecided is never drawn as agreed", () => {
       }
       expect(p.host.L0.querySelectorAll(".cv-tone--positive")).toHaveLength(0);
       const total = p.host.L0.querySelector('[data-sh-total="held"]');
-      if (o.of) expect(total.textContent).toBe(`${o.held} of ${o.of}`);
+      if (!o.of) continue;
       const undecided = p.host.L0.querySelector('[data-outcome="undecided"]');
-      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
+      if (!o.held && !o.did_not_hold) {
+        // Nothing settled: no "0 of N went as agreed".
+        expect(total).toBeNull();
+        const line = p.host.L0.querySelector(".cv-sh__headline").textContent;
+        expect(line).not.toMatch(/went as agreed|0 of/);
+        expect(line).toMatch(/(None|It) is (not )?settled yet\.$/);
+        continue;
+      }
+      expect(total.textContent).toBe(`${o.held} of ${o.of}`);
+      if (!o.did_not_hold) expect(p.host.L0.querySelector('[data-outcome="did_not_hold"]').textContent).toBe("None is counted as failed.");
+      if (o.did_not_hold || o.undecided) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
+      else expect(undecided).toBeNull();
     }
   });
   it("sets the agreed total apart from its dot, as the other counts are (0.47.0 hand run)", () => {
@@ -311,11 +322,11 @@ describe("negative: undecided is never drawn as agreed", () => {
       if (held) expect(held.nextSibling.textContent).toBe(" ");
     }
   });
-  it("a card where nothing held draws 0 as agreed and its undecided deals as undecided", () => {
+  it("a card with nothing settled says how many deals there are and that none is settled", () => {
     const p = everyPage(l).find((x) => x.c.name === "all-undecided-own" && x.depth === "L1");
-    expect(p.host.L0.querySelector('[data-sh-total="held"]').textContent).toBe("0 of 2");
-    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 are not settled yet.");
-    expect(p.host.L0.querySelectorAll(".cv-sh__dot--held")).toHaveLength(1);
+    expect(p.host.L0.querySelector('[data-sh-total="none-settled"]').textContent).toBe("2 deals where you had to come through. None is settled yet.");
+    expect(p.host.L0.querySelector(".cv-sh__headline .cv-sh__dot").className).toBe("cv-sh__dot cv-sh__dot--undecided");
+    expect(p.host.L0.querySelectorAll(".cv-sh__headline .cv-sh__dot--held")).toHaveLength(0);
     expect([...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.lastChild.textContent)).toEqual([
       "2 \u00b7 2 not settled yet",
     ]);
