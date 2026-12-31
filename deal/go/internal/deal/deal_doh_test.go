@@ -58,6 +58,7 @@ func newDoHStub(t *testing.T, records map[string]string) *dohStub {
 	}))
 	t.Cleanup(d.srv.Close)
 	t.Setenv(dohEnv, d.url())
+	allowLookups(t)
 	old := dohClient
 	client := d.srv.Client()
 	client.CheckRedirect = old.CheckRedirect

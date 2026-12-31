@@ -1067,7 +1067,7 @@ const (
 
 func dealCommands() *cobra.Command {
 	deal := &cobra.Command{Use: "deal", Short: "Seal a deal's baseline and check every point of no return against it", Long: "Seal a deal's baseline and check every point of no return against it.\n\nNew deals are x-deal-v1, which start with `deal offer`. `deal close` and `deal terms-result` are for x-deal-v0 deals opened before; no new x-deal-v0 deal can be started."}
-	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealShopCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
+	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealEmailLookupCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealShopCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
 	registerDealPlainForms(deal)
 	// A deal profile's copies: asked for, answered, composed.
 	deal.AddCommand(dealEvidenceCommands()...)
@@ -1900,6 +1900,9 @@ func dealNoteCommand() *cobra.Command {
 			// Captured before the deal is locked: the key records are read
 			// from DNS now, as close to receipt as the agent can make it.
 			// When DNS cannot be reached the capture is deferred, not refused.
+			if err := mayLookUp(c, keyPath != ""); err != nil {
+				return err
+			}
 			if err := attachEmail(ev.Evidence, emailPath, keyPath, dmarcPath); err != nil && !errors.As(err, &deferred) {
 				return err
 			}

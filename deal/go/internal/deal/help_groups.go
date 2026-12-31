@@ -76,6 +76,7 @@ var dealHelpGroup = map[string]string{
 	"set-version":          "expert",
 	"pin":                  "expert", // the user's policy pins: materiality, legacy checker
 	"doctor":               "expert",
+	"email-lookup":         "expert", // the person's one answer about looking up senders
 	"rules-verdict":        "expert",
 	"rules-verdict seal":   "record",
 	"rules-verdict policy": "expert", // chooses the setting, or shows it

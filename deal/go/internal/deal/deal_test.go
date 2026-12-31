@@ -39,6 +39,7 @@ func dealFixture(t *testing.T) string {
 	out, err := invoke(t, "", "deal", "init", "--profile", "deal", "--dir", dir, "--no-witness", "--materiality", neutralMateriality)
 	require.NoError(t, err, out)
 	legacyV0(t)
+	allowLookups(t)
 	return dir
 }
 

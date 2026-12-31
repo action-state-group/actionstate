@@ -18,6 +18,12 @@ signature.
 capsulectl --profile deal deal note --deal ID --kind evidence --email confirmation.eml
 ```
 
+The first time, the command files nothing and prints a question: whether the
+sender's domain may be looked up on the internet. Put it to the person word for
+word, keep their answer with the command it prints, and after a yes run the
+note again. The answer holds for every deal; after a no, don't ask again by
+yourself.
+
 This seals the raw message on this device, reads the signing domain's DKIM
 key from DNS **now**, and seals that key with it; the next cadence tick
 checkpoints it. Do it promptly: DKIM keys are
