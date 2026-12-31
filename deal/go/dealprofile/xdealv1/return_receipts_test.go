@@ -92,8 +92,14 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 	_, farPair := h.seller.seal(h.sellerLog, far)
 	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, "0002": farPair}), "does not follow the record at position")
 
+	seq++
+	early := gateAct(seq, &PerformBody{Act: ActReturnReceivedUsed, Observed: "carrier_scan", Statements: []StatementItem{}})
+	early.Block.Prev, early.Block.AgreementRef, early.Block.Seen = &agreed, &agreed, NullOf[string]()
+	_, earlyPair := h.seller.seal(h.sellerLog, early)
+	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{"0003": earlyPair}), "does not follow its agreement")
+
 	// The two below sit later in their book.
-	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 8}
+	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 9}
 	statement, pair := seal(&StatementBody{Statements: statements(item("delivered", ValueMet))})
 	assert.ErrorContains(t, c.check(statement, pair, none), "not a seller's receipt")
 	returned, pair := seal(&PerformBody{Act: ActReturnUnused, Observed: "carrier_scan", Statements: []StatementItem{}})

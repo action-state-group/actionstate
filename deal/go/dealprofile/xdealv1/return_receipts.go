@@ -162,7 +162,8 @@ func oneChain(records map[string]json.RawMessage) error {
 	for seq, b := range at {
 		if prev := b.Record.Block.Prev; prev != nil {
 			ref := b.Record.Block.AgreementRef
-			if seq == 2 && ref != nil && prev.Digest != ref.Digest {
+			// Position 2 follows the agreement, and no later position does.
+			if seq > 1 && ref != nil && (seq == 2) != (prev.Digest == ref.Digest) {
 				return fmt.Errorf("%s does not follow its agreement", b.RecordID)
 			}
 			if where, ok := byDigest[prev.Digest]; ok && where != seq-1 {
