@@ -1231,6 +1231,10 @@ func validPartyRole(role string) error {
 	return nil
 }
 
+// errNoOpening refuses a note or a check on a deal whose only step is an act:
+// both are read against the opening (actionstate#4455).
+var errNoOpening = cli.InputError("this deal has no opening, only an act recorded on it, so it takes no note and no check. Nothing was recorded")
+
 // dealRole is the side of the deal the user is on, from the deal's opening:
 // buyer when the deal records none.
 func dealRole(events []sealedEvent) string {

@@ -1986,6 +1986,9 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			open := events[0].Event.Open
+			if open == nil {
+				return errNoOpening
+			}
 			switch kind {
 			case "message":
 				if ev.Message.Channel == "" {
@@ -2717,6 +2720,9 @@ func dealCheckCommand() *cobra.Command {
 				return err
 			}
 			open := events[0].Event.Open
+			if open == nil {
+				return errNoOpening
+			}
 			if snap.Posting != nil {
 				return cli.InputError(saleStepsRetired)
 			}
