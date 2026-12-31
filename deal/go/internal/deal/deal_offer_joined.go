@@ -2,6 +2,8 @@ package deal
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,6 +32,11 @@ type joinedOffer struct {
 	DealID string `json:"deal_id"`
 	Offer  string `json:"offer"`
 	File   string `json:"file"`
+	// Digests are of the files each finished step was made from: a later run
+	// with other ones is another order, or goes through the steps again.
+	OfferedFrom   string `json:"offered_from,omitempty"`
+	RequestedFrom string `json:"requested_from,omitempty"`
+	AnsweredWith  string `json:"answered_with,omitempty"`
 	// Requested is set once the request is sealed.
 	Requested bool `json:"requested,omitempty"`
 	// Answer is what the run that finished printed; a later run prints it.
@@ -78,14 +85,47 @@ func joinOffer(cmd *cobra.Command) {
 			if err := json.Unmarshal(written.Bytes(), &done); err != nil {
 				return err
 			}
+			input, _ := c.Flags().GetString("input")
+			if done.OfferedFrom, err = digestOfFiles(input); err != nil {
+				return err
+			}
 			if err := keepJoined(marker, done); err != nil {
 				return err
 			}
 		default:
 			return err
 		}
+		input, _ := c.Flags().GetString("input")
+		offered, err := digestOfFiles(input)
+		if err != nil {
+			return err
+		}
+		requested, err := digestOfFiles(intent, opening)
+		if err != nil {
+			return err
+		}
+		if offered != done.OfferedFrom || done.Requested && requested != done.RequestedFrom {
+			return cli.InputError(out + " holds the order of deal " + done.DealID + ", made from another --input, --intent or --opening: nothing was recorded. Give the same files to go on with it, or another --out for another order")
+		}
 		return finishJoinedOffer(c, done, marker, intent, opening, pack, out)
 	}
+}
+
+// digestOfFiles is one digest of the named files' octets; "" names no file.
+func digestOfFiles(paths ...string) (string, error) {
+	h := sha256.New()
+	for _, path := range paths {
+		var raw []byte
+		if path != "" {
+			var err error
+			if raw, err = cli.ReadInput(path); err != nil {
+				return "", err
+			}
+		}
+		fmt.Fprintf(h, "%d:", len(raw))
+		h.Write(raw)
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func keepJoined(marker string, done joinedOffer) error {
@@ -97,7 +137,11 @@ func keepJoined(marker string, done joinedOffer) error {
 }
 
 func finishJoinedOffer(c *cobra.Command, done joinedOffer, marker, intent, opening, pack, out string) error {
-	if done.Answer != nil {
+	answeredWith, err := digestOfFiles(pack)
+	if err != nil {
+		return err
+	}
+	if done.Answer != nil && done.AnsweredWith == answeredWith {
 		return cli.Output(c, done.Answer)
 	}
 	result := map[string]any{"deal_id": done.DealID, "offer": done.Offer, "file": done.File}
@@ -110,6 +154,10 @@ func finishJoinedOffer(c *cobra.Command, done joinedOffer, marker, intent, openi
 			return stopped("the request", err)
 		}
 		done.Requested = true
+		var derr error
+		if done.RequestedFrom, derr = digestOfFiles(intent, opening); derr != nil {
+			return derr
+		}
 		if err := keepJoined(marker, done); err != nil {
 			return err
 		}
@@ -148,7 +196,7 @@ func finishJoinedOffer(c *cobra.Command, done joinedOffer, marker, intent, openi
 		}
 	}
 	result["recorded"] = recorded
-	done.Answer = result
+	done.Answer, done.AnsweredWith = result, answeredWith
 	if err := keepJoined(marker, done); err != nil {
 		return err
 	}
@@ -174,7 +222,16 @@ func runBeside(c *cobra.Command, name string, args []string, flags map[string]st
 			return nil, err
 		}
 	}
+	// The arguments as cobra holds them: the store of an offer is found by
+	// its first one.
+	if err := other.Flags().Parse(append([]string{"--"}, args...)); err != nil {
+		return nil, err
+	}
 	if err := other.RunE(other, args); err != nil {
+		// What it printed says why, and the next step.
+		if _, werr := c.OutOrStdout().Write(out.Bytes()); werr != nil {
+			return nil, errors.Join(err, werr)
+		}
 		return nil, err
 	}
 	answer := map[string]any{}

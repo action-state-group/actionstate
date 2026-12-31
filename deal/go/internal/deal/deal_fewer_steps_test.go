@@ -91,6 +91,9 @@ func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
 	again := dealRun(t, call(request)...)
 	assert.Equal(t, done["deal_id"], again["deal_id"])
 	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(4000)), "--intent", writeJSON(t, request)), "--opening")
+	// Another order, or another request, is not taken for this one.
+	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(3000)), "--out", out, "--intent", writeJSON(t, request), "--opening", opening), "another --out")
+	assert.Contains(t, v1Err(t, call(`{"verbatim":"two lamps"}`)...), "another --out")
 }
 
 // A written report makes the checkpoint it needs: nothing else is run.
