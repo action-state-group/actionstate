@@ -55,9 +55,17 @@ const (
 // shopKeptDetail is whether a step's detail, which its record commits to, is
 // one deal shop alone writes. An answer sealed before there was one is read as
 // any other filed object: a hit there only asks a question.
-func shopKeptDetail(detail string) bool {
-	return strings.HasPrefix(detail, shopReadHow) || strings.HasPrefix(detail, shopKeptBy)
+func shopKeptDetail(kind, detail string) bool {
+	if kind == shopTypePage {
+		return shopReadDetail.MatchString(detail)
+	}
+	return shopOwnDetail.MatchString(detail)
 }
+
+var (
+	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `address [^,]+(?:, answer [1-9][0-9]*)?, sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
+	shopOwnDetail  = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
+)
 
 // source is how a page was read and where its address was found, the detail of
 // the answer's step: the sealed record commits to it, with the answer's number
@@ -423,7 +431,7 @@ func paperHolds(e dealEvent, address string) bool {
 	}
 	f := e.Evidence
 	return f != nil && (f.Email != nil && slices.ContainsFunc(mailTexts(f.Email.Raw), in) ||
-		f.Wrapped != nil && !(shopKeptDetail(f.Detail) && slices.Contains(shopTypes, f.Wrapped.Type)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
+		f.Wrapped != nil && !(slices.Contains(shopTypes, f.Wrapped.Type) && shopKeptDetail(f.Wrapped.Type, f.Detail)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
 }
 
 // looseAddress is one form for the ways to write an address that ask a shop

@@ -1799,7 +1799,7 @@ func dealNoteCommand() *cobra.Command {
 					ev.Evidence.About = wrappedAbout(wrapped)
 				}
 			}
-			if ev.Evidence != nil && (shopAbout.MatchString(ev.Evidence.About) || shopKeptDetail(ev.Evidence.Detail)) {
+			if ev.Evidence != nil && (shopAbout.MatchString(ev.Evidence.About) || strings.HasPrefix(ev.Evidence.Detail, shopReadHow) || strings.HasPrefix(ev.Evidence.Detail, shopKeptBy)) {
 				return cli.InputError("these words are how deal shop names an answer it kept itself: say in about and detail what this evidence is, in your own words")
 			}
 		case kind == "approval":

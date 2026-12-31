@@ -447,6 +447,17 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		assert.True(t, paperHolds(held("shop.invoice", shopKeptBy+"answer 1"), storeA+cancelLink))
 		assert.True(t, paperHolds(held(shopTypeCart, ""), storeA+cancelLink), "an object an earlier version let in by hand")
 		assert.False(t, paperHolds(held(shopTypeCart, shopKeptBy+"answer 1"), storeA+cancelLink))
+		for _, detail := range []string{shopKeptBy + "supplied by merchant", shopKeptBy + "answer 1 of the merchant", shopReadHow + "by hand"} {
+			for _, kind := range shopTypes {
+				assert.True(t, paperHolds(held(kind, detail), storeA+cancelLink), "%s: %s", kind, detail)
+			}
+		}
+		for _, found := range []string{shopFoundFront, shopFoundList, shopFoundLink + "12", shopFoundOn, shopFoundWords, shopFoundAsked, shopNotInWords} {
+			for _, media := range []string{"text/html; charset=UTF-8", ""} {
+				page := &shopAnswer{N: 3, Own: true, Page: storeA + "/", Found: found, ContentType: media}
+				assert.False(t, paperHolds(held(shopTypePage, page.source()), storeA+cancelLink), page.source())
+			}
+		}
 	})
 	t.Run("words in another step", func(t *testing.T) {
 		h := &shopHold{shopState: shopState{Origin: storeA}}
@@ -467,6 +478,9 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		execStore(t, `DELETE FROM deal_v1_events WHERE deal_id=? AND n=(SELECT MAX(n) FROM deal_v1_events WHERE deal_id=?)`, dealID, dealID)
 		personSays(t, dealID, "read "+storeA+cancelLink)
 		assert.Contains(t, w.refusedAt(t, hold, cancelLink), "can't all be read")
+		personSays(t, dealID, "yes, read "+storeA+cancelLink)
+		w.pages[cancelLink] = "Closed."
+		fetchAt(t, hold, cancelLink)
 	})
 }
 
