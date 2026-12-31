@@ -2376,7 +2376,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -2384,7 +2384,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4652,7 +4652,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -4668,7 +4668,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6936,7 +6936,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -6952,7 +6952,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8487,7 +8487,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -8495,7 +8495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9808,7 +9808,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -9824,7 +9824,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11141,7 +11141,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -11157,7 +11157,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11258,7 +11258,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Sale settled, by the records of the one who made this page"
+    "text": "Sale settled, as the holder's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -13018,7 +13018,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -13034,7 +13034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13139,7 +13139,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Sale settled, by the records of the one who made this page"
+    "text": "Sale settled, as the seller's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -14899,7 +14899,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -14915,7 +14915,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15020,7 +15020,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Sale settled, by the records of the one who made this page"
+    "text": "Sale settled, as the seller's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -16780,7 +16780,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -16796,7 +16796,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18431,7 +18431,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -18439,7 +18439,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20002,7 +20002,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -20018,7 +20018,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21581,7 +21581,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -21597,7 +21597,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23325,7 +23325,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -23333,7 +23333,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24896,7 +24896,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -24912,7 +24912,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26475,7 +26475,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -26491,7 +26491,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28199,7 +28199,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -28207,7 +28207,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29770,7 +29770,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -29786,7 +29786,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31349,7 +31349,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -31365,7 +31365,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33197,7 +33197,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -33205,7 +33205,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34892,7 +34892,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -34908,7 +34908,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36595,7 +36595,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -36611,7 +36611,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36804,7 +36804,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by your records"
+    "text": "Settled, as your records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -38674,7 +38674,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -38682,7 +38682,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38860,7 +38860,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -40611,7 +40611,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -40627,7 +40627,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40805,7 +40805,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -42556,7 +42556,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -42572,7 +42572,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44061,7 +44061,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -44077,7 +44077,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45493,7 +45493,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -45509,7 +45509,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46925,7 +46925,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -46941,7 +46941,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48451,7 +48451,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -48467,7 +48467,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49973,7 +49973,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -49989,7 +49989,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51495,7 +51495,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -51511,7 +51511,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51627,7 +51627,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by your records"
+    "text": "Settled, as your records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -53485,7 +53485,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -53493,7 +53493,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53671,7 +53671,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -55410,7 +55410,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -55426,7 +55426,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55604,7 +55604,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -57343,7 +57343,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -57359,7 +57359,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57552,7 +57552,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by your records"
+    "text": "Settled, as your records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -59410,7 +59410,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -59418,7 +59418,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59596,7 +59596,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -61335,7 +61335,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -61351,7 +61351,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61529,7 +61529,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -63268,7 +63268,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -63284,7 +63284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63477,7 +63477,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by your records"
+    "text": "Settled, as your records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -65335,7 +65335,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -65343,7 +65343,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65521,7 +65521,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -67260,7 +67260,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -67276,7 +67276,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67454,7 +67454,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -69193,7 +69193,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -69209,7 +69209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71316,7 +71316,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -71324,7 +71324,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73262,7 +73262,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -73278,7 +73278,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75216,7 +75216,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -75232,7 +75232,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77339,7 +77339,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -77347,7 +77347,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79285,7 +79285,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -79301,7 +79301,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81239,7 +81239,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -81255,7 +81255,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81448,7 +81448,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by your records"
+    "text": "Settled, as your records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -83318,7 +83318,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -83326,7 +83326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83504,7 +83504,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -85247,7 +85247,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -85263,7 +85263,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85441,7 +85441,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--done data-headline= data-outcome=met data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-mood data-mood=done",
@@ -87184,7 +87184,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -87200,7 +87200,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87413,7 +87413,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the holder's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -88909,7 +88909,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -88925,7 +88925,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89077,7 +89077,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -90573,7 +90573,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -90589,7 +90589,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90741,7 +90741,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -92237,7 +92237,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -92253,7 +92253,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92409,7 +92409,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the holder's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -93885,7 +93885,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -93901,7 +93901,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94057,7 +94057,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -95533,7 +95533,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -95549,7 +95549,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95705,7 +95705,7 @@
    },
    {
     "at": ".cv-rcpt-headline cv-rcpt-headline--plain data-headline= data-top-line=settled",
-    "text": "Settled, by the records of the one who made this page"
+    "text": "Settled, as the buyer's records show"
    },
    {
     "at": ".cv-rcpt-card__label",
@@ -97181,7 +97181,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -97197,7 +97197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98990,7 +98990,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -99006,7 +99006,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -100803,7 +100803,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -100819,7 +100819,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102616,7 +102616,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -102632,7 +102632,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104899,7 +104899,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -104915,7 +104915,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107178,7 +107178,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -107194,7 +107194,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109457,7 +109457,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -109473,7 +109473,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109714,7 +109714,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111175,7 +111175,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -111183,7 +111183,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111466,7 +111466,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -112801,7 +112801,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -112817,7 +112817,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -113100,7 +113100,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -114435,7 +114435,7 @@
    },
    {
     "at": "data-prov=verifier data-state=stated",
-    "text": "this page's code: @action-state-group/capsule-viewer 0.54.1 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
+    "text": "this page's code: @action-state-group/capsule-viewer 0.52.2 at commit not stated, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated."
    },
    {
     "at": "data-td-module=",
@@ -114451,7 +114451,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
