@@ -8684,7 +8684,7 @@
       tips.push({ button: button, tip: tip });
       return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-long-label": c.badgeWords ? "" : undefined, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
     });
-    return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges" }, items)].concat(tips.map(function (t) { return t.tip; })));
+    return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges", "data-stamps": String(items.length) }, items)].concat(tips.map(function (t) { return t.tip; })));
   };
   // The rows of a trust section, failed first, then checked or reported, then not checked, with the passed and reported
   // rows folded (#713 steps 5 and 6b): the deal receipt's (trustSection) and the provider's (#832) draw the same rows.

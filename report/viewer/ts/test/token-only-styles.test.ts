@@ -19,6 +19,16 @@ describe("style rules read tokens, never a colour literal (#713)", () => {
     );
     expect(css.match(LITERAL) ?? []).toEqual([]);
   });
+  // jsdom, which the page tests draw in, matches `:has` with a structural pseudo-class so slowly that one such rule made
+  // drawing every deal page six times slower (actionstate#4497). Count in the script and select an attribute instead.
+  it("receipt.css asks no :has about a child's position", () => {
+    const css = strip(
+      readFileSync(join(root, "go", "receipt", "receipt.css"), "utf8"),
+    );
+    expect(
+      css.match(/:has\((?:[^()]|\([^()]*\))*:(?:nth|first|last|only)-/gu) ?? [],
+    ).toEqual([]);
+  });
   it("History's hand-written rules have none; only the generated token block declares colours", () => {
     expect(historyViewStyles.startsWith(HISTORY_TOKENS_CSS)).toBe(true);
     const rules = historyViewStyles.slice(HISTORY_TOKENS_CSS.length);
