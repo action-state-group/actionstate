@@ -206,6 +206,10 @@ describe("the page's words are read from the pack as it is now, not copied from 
 
 describe("the formatters a value's text comes from", () => {
   const f = core.FORMATS;
+  it("account_ending: the last four only, however the account was recorded", () => {
+    expect(f["account_ending"]!("ending 5432 sha256-00")).toBe("ending 5432");
+    expect(f["account_ending"]!("DE89 3700 0400 4400 5432 19")).toBe("ending 3219");
+  });
   it("text and trim", () => {
     expect(f["text"]!(5)).toBe("5");
     expect(f["trim"]!("  200 badges \n")).toBe("200 badges");
@@ -315,6 +319,7 @@ describe("the formatters a value's text comes from", () => {
   });
   it("is the closed list the check knows", () => {
     expect(Object.keys(f).sort()).toEqual([
+      "account_ending",
       "amount",
       "asset",
       "disclosure",
@@ -344,6 +349,7 @@ describe("the formatters a value's text comes from", () => {
       "count",
       "count_where",
       "key",
+      "key_title",
       "key_words",
       "leaves",
       "length",

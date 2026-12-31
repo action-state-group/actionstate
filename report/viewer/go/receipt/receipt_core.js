@@ -2749,6 +2749,7 @@
       item: offer === null ? null : offer.item,
       quantity: offer === null ? null : offer.quantity,
       price: offer === null ? null : offer.price,
+      offer_terms: offer === null ? [] : offer.terms,
       log_id: str(get(map(get(content, "deal_checkpoint")), "log_id")),
       checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
       proof_file: proofFile(v.bundle),
@@ -2897,6 +2898,29 @@
     var host = new URL(url).hostname.toLowerCase().replace(/\.$/, ""), site = domain.toLowerCase().replace(/\.$/, "");
     return host === site || host.slice(-(site.length + 1)) === "." + site;
   }
+  // The rest of what the sealed offer agreed (actionstate#4506), for the agreement's box on the holder's own page: when,
+  // where, the deposit and each recorded condition, in the offer's own words. The conditions the page already says
+  // elsewhere (where the delivery date came from, the shop's words for it, the refund link) are not repeated.
+  function keyTitle(k) { var s = String(k).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function offerTerms(t, currency, src) {
+    var out = [], cond = map(get(t, "conditions"));
+    var put = function (key, value, path, fmt, name) { if (value !== null && value !== "") out.push({ key: key, value: value, src: src(path), fmt: fmt, name: name }); };
+    put("when", str(get(t, "when")), "/when", "trim");
+    if (str(get(t, "when")) === null) put("delivery_by", str(get(cond, "delivery_by")), "/conditions/delivery_by", "time");
+    put("place", str(get(t, "place")), "/place", "trim");
+    var deposit = int(get(t, "deposit_minor"));
+    if (deposit !== null && currency !== null) out.push({ key: "deposit", value: { minor: deposit, currency: currency }, src: src(""), deposit: true });
+    put("handover", str(get(t, "handover")), "/handover", "trim");
+    var said = ["delivery_by", "delivery_date_from", "delivery_date_shop_text", "refund_policy_url"];
+    Object.keys(cond).sort().filter(function (k) { return said.indexOf(k) < 0; }).forEach(function (k) {
+      var path = "/conditions/" + k.replace(/~/g, "~0").replace(/\//g, "~1");
+      // Whatever the term is called, an account number is drawn by its last four only (Sherlock, Buzz f1c62cb7).
+      var account = /account|iban/i.test(k);
+      if (k === "bank_account") put("bank_account", str(get(cond, k)), path, "account_ending");
+      else put("condition", str(get(cond, k)), path, account ? "account_ending" : "trim", k);
+    });
+    return out;
+  }
   function holderOffer(steps, book, given) {
     var agree = steps.find(function (s) { return vof(s.kind) === "agree" && s.offer_ref !== null; });
     var cited = agree ? agree.offer_ref : null;
@@ -2939,6 +2963,7 @@
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
+      terms: offerTerms(t, currency, src),
     };
   }
   // The seller's name (and domain) a buyer's keep copy carries (evidencebook#1174, PROFILE section 5): book.opening is
@@ -4227,6 +4252,12 @@
     text: function (v) { return String(v); },
     // As recorded, with surrounding white space left out.
     trim: function (v) { return String(v).trim(); },
+    // A bank account by its last four characters only (actionstate#4506): as recorded ("ending 5432", which may carry a
+    // keyed digest after it), else from the number itself. The number is never drawn whole.
+    account_ending: function (v) {
+      var s = String(v), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
+      return "ending " + (m !== null ? m[1] : s.replace(/[^0-9A-Za-z]/g, "").slice(-4));
+    },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
     // A record id, digest or key as its short form ("record.short").
@@ -4306,7 +4337,7 @@
   //   tally: how many check rows the page drew in the state `data-where` names (state=<s>), within the fold the number labels (the passed fold leaves out the other side's half, #733);
   //   opposite: on a pack node, the other party's role word: the agreement's own role (the source) is buyer or
   //     seller, and the node's key names the other one.
-  var DERIVATIONS = ["money", "spent", "total", "window_days", "key_words", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
+  var DERIVATIONS = ["money", "spent", "total", "window_days", "key_words", "key_title", "count", "length", "count_where", "ordinal", "leaves", "key", "named", "book", "opposite", "tally"];
   function derivedNode(d, how, text, srcs, attrs) {
     if (DERIVATIONS.indexOf(how) < 0) throw new Error("no derivation " + how);
     return d.el("span", Object.assign({ "data-src": "field", "data-derive": how, "data-ptr": srcs.map(sourceRef).join(" ") }, attrs || {}), [String(text)]);
@@ -7908,6 +7939,14 @@
     var self = this, rows = [];
     if (this.offerShown(model, model.item)) rows.push([w("deal.drawer.item"), this.val(model.item.value, model.item.src, "trim")]);
     if (this.offerShown(model, model.price)) rows.push([w("deal.drawer.price"), this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price")]);
+    // The other agreed terms (actionstate#4506): the holder's own page only, until what a shared copy shows is ruled.
+    if (this.ownPage(model) && !drawShared && this.offerShown(model, model.item)) model.offer_terms.forEach(function (t) {
+      var label = t.key === "condition" ? derivedNode(self.d, "key_title", keyTitle(t.name), [t.src]) : w("deal.drawer.terms." + t.key);
+      var value = t.deposit ? self.val({ price_minor: t.value.minor, currency: t.value.currency }, t.src, "price")
+        : t.fmt === "time" && validUtcTime(t.value) ? self.timeEl(t.value, t.src)
+        : self.val(t.value, t.src, t.fmt === "time" ? "trim" : t.fmt);
+      rows.push([label, value]);
+    });
     var listed = model.rows_state === "listed" ? model.rows : [];
     // A term's due time is drawn only on the holder's own page: a shared copy shows no time in a step (Sherlock2, u239).
     if (this.ownPage(model)) listed.forEach(function (r) { if (validUtcTime(r.due)) rows.push([w("deal.drawer.due", { term: self.token("deal.term", r.id, at(r.src, "/id")) }), self.timeEl(r.due, at(r.src, "/due"))]); });
