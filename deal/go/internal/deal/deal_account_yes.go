@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 // An order that fits the person's limit goes through without a question about
@@ -15,7 +17,7 @@ import (
 const agreedAccountField = "conditions." + bankAccountCondition
 
 // noteAccount reads one check for the account it was about: accountsAsked
-// holds, by check, the account the check asked the person about, and an order
+// holds, by check, the account its card named to the person, and an order
 // that passed leaves its account for the payment to be compared with.
 func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	ck := se.Event.Check
@@ -38,7 +40,7 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	if account == "" {
 		return
 	}
-	if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) {
+	if cardNamesAccount(ck, account) {
 		if s.accountsAsked == nil {
 			s.accountsAsked = map[string]string{}
 		}
@@ -47,6 +49,62 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	if ck.Verdict == "pass" && snap.Action == "commit" {
 		s.orderAccount = account
 	}
+}
+
+// cardNamesAccount is whether a yes to the check's card covers account: the
+// check asked about it, or its card says the ending.
+func cardNamesAccount(ck *dealCheckResult, account string) bool {
+	_, ending, _ := compareAccounts(account, account)
+	return ck.Verdict != "pass" && (slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) ||
+		ending != "" && strings.Contains(ck.Card, "ending "+ending))
+}
+
+// noteAccountYes reads a yes: it covers the account its card named, unless the
+// person left that open. The account is then only what a payment is compared
+// with.
+func (s *dealState) noteAccountYes(a dealApproval) {
+	account, named := s.accountsAsked[a.Check]
+	switch {
+	case !named || !a.Proceed || a.Reason != "":
+	case slices.Contains(a.LeftOpen, bankAccountCondition):
+		s.accountYes, s.accountOpen, s.orderAccount = "", true, account
+	default:
+		s.accountYes, s.accountOpen = account, false
+	}
+}
+
+// judgeLeftOpen holds an answer that leaves the account open to a yes to an
+// order whose card names one. A payment goes to an account, so it is never
+// left open there.
+func judgeLeftOpen(events []sealedEvent, a *dealApproval) error {
+	if len(a.LeftOpen) == 0 {
+		return nil
+	}
+	if a.Choice != "proceed" {
+		return cli.InputError("--left-open goes only with --choice proceed: a no agrees to nothing")
+	}
+	state, err := foldDeal(events)
+	if err != nil {
+		return err
+	}
+	verdict, _, _ := checkedCard(events, a.Check)
+	i := slices.IndexFunc(events, func(se sealedEvent) bool {
+		return verdict.Event.Check != nil && se.CapsuleID == verdict.Event.Check.Snapshot && se.Event.Snapshot != nil
+	})
+	if i < 0 || events[i].Event.Snapshot.Action != "commit" {
+		return cli.InputError("--left-open goes only with a yes to an order. A payment goes to the account its card names: if the person hasn't decided on that account, record --choice hold")
+	}
+	if _, named := state.accountsAsked[a.Check]; !named {
+		return cli.InputError("--left-open bank_account: this check's card names no bank account, so its yes covers none")
+	}
+	return nil
+}
+
+// accountByPerson is whether the agreed account is the person's own word: they
+// said yes to it, or named it when they asked.
+func (s dealState) accountByPerson() bool {
+	agreed := s.agreed.Conditions[bankAccountCondition]
+	return s.accountConfirmed(agreed) || strings.EqualFold(agreed, s.intent.Asked.Conditions[bankAccountCondition])
 }
 
 // holdOrderAccount makes the account of an order that passed the agreed one,
@@ -83,7 +141,7 @@ func (s *dealState) holdAccountAsIn(snap dealSnapshot) {
 func (s *dealState) asChecked(orig *dealCheckResult, snap dealSnapshot) {
 	s.holdAccountAsIn(snap)
 	if !pickPausedOn(*orig, agreedAccountField) {
-		s.accountYes = s.agreed.Conditions[bankAccountCondition]
+		s.accountYes, s.accountOpen = s.agreed.Conditions[bankAccountCondition], false
 	}
 }
 

@@ -502,10 +502,21 @@ type cardAccount struct {
 	none, first bool
 	// unconfirmed: the agreed account, which no yes has covered.
 	unconfirmed bool
-	was, now    string
+	// open: the person never confirmed the account it is compared with, so no
+	// line calls that one agreed. sellers: the seller signed it.
+	open, sellers bool
+	was, now      string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
+	a, ok := s.cardAccountOf(snap, r)
+	agreed := s.agreed.Conditions[bankAccountCondition]
+	a.open = agreed != "" && !s.accountByPerson()
+	a.sellers = s.sellerTerms[bankAccountCondition] == agreed
+	return a, ok
+}
+
+func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
 	if snap.Action != "pay" {
 		return cardAccount{}, false
 	}
@@ -531,21 +542,34 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 	return cardAccount{change: change, was: was, now: now}, change != accountsAsWritten
 }
 
+// line is one sentence about the account it is compared with, in the words for
+// an account the person never confirmed where that is so.
+func (a cardAccount) line(w cli.Wording, name string) string {
+	key := "card.account." + name
+	if a.open && !a.unconfirmed {
+		key = "card.account.open." + name
+	}
+	if a.sellers && (a.unconfirmed || a.open && !strings.HasPrefix(name, "head")) {
+		key += ".seller"
+	}
+	return w.Line(key, cli.V{"was": a.was, "now": a.now})
+}
+
 // lines are the sentences that open the card.
 func (a cardAccount) lines(w cli.Wording) []string {
 	switch {
 	case a.first:
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
 	case a.unconfirmed:
-		return []string{w.Line("card.account.unconfirmed", nil)}
+		return []string{a.line(w, "unconfirmed")}
 	case a.none:
-		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
+		return []string{a.line(w, "none")}
 	case a.change == accountSameEnding:
-		return []string{w.Line("card.account.head", nil), w.Line("card.account.same", cli.V{"ending": a.now})}
+		return []string{a.line(w, "head"), w.Line("card.account.same", cli.V{"ending": a.now})}
 	case a.change == accountFullNumber:
-		return []string{w.Line("card.account.head.unknown", nil), w.Line("card.account.full", cli.V{"ending": a.now})}
+		return []string{a.line(w, "head.unknown"), w.Line("card.account.full", cli.V{"ending": a.now})}
 	}
-	return []string{w.Line("card.account.head", nil), w.Line("card.account.other", cli.V{"was": a.was, "now": a.now})}
+	return []string{a.line(w, "head"), a.line(w, "other")}
 }
 
 // sayAccount puts the account first on a payment's card. Where a yes can be
@@ -577,7 +601,7 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		// No payment is offered, so no sentence speaks of paying: the call
 		// is to check the account.
 		if a.none {
-			lines = []string{w.Line("card.account.none.check", cli.V{"was": a.was})}
+			lines = []string{a.line(w, "none.check")}
 			join(ask.Question)
 		} else {
 			join(w.Line("card.account.call.check", cli.V{"payee": payee}), ask.Question)
@@ -587,7 +611,11 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		join(ask.Question)
 		return
 	case a.none:
-		join(w.Line("card.account.question.agreed", cli.V{"amount": amount, "was": a.was}))
+		if a.open {
+			join(w.Line("card.account.question", cli.V{"amount": amount, "now": a.was}))
+		} else {
+			join(w.Line("card.account.question.agreed", cli.V{"amount": amount, "was": a.was}))
+		}
 		// This question names neither, so the facts open with both.
 		ask.Facts = leadFacts(ask.Facts, payee, item)
 		return
@@ -600,6 +628,9 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 	if unknown {
 		question = w.Line("card.account.question.this", cli.V{"amount": amount})
 		next = "card.account.becomes.full"
+	}
+	if a.open && !unknown {
+		next = "card.account.becomes" // nothing agreed is replaced
 	}
 	if a.first {
 		question = w.Line("card.account.question.this", cli.V{"amount": amount})

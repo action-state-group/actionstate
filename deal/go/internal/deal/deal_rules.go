@@ -618,6 +618,9 @@ type dealApproval struct {
 	ShownOptions map[string]string `json:"shown_options,omitempty"`
 	Proceed      bool              `json:"proceed"`
 	Reason       string            `json:"reason,omitempty"`
+	// LeftOpen are the terms of an order the person said yes to without
+	// deciding on (deal note --left-open): only bank_account.
+	LeftOpen []string `json:"left_open,omitempty"`
 	// Limits is set on the user's confirm_limits answer to an intent note
 	// that proposed a higher limit or more actions: the limits in force
 	// before it and the new version it seals. Check then names that note.
@@ -1328,7 +1331,9 @@ type dealState struct {
 	// orderAccount is the account of an order whose check passed, and accountYes
 	// the account the person's last yes about one covered (deal_account_yes.go).
 	orderAccount, accountYes string
-	// accountsAsked is, by check, the account the check asked about.
+	// accountOpen: the person's last yes to an order left its account open.
+	accountOpen bool
+	// accountsAsked is, by check, the account its card named.
 	accountsAsked map[string]string
 	// historySince is the cutoff of the history the rules checker was
 	// given on this check; zero when no checker ran.
@@ -1439,9 +1444,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
-			if account, ok := s.accountsAsked[e.Approval.Check]; ok && e.Approval.Proceed && e.Approval.Reason == "" {
-				s.accountYes = account
-			}
+			s.noteAccountYes(*e.Approval)
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
 				s.switched, s.switchedCheck = "", ""
 			}
@@ -1999,7 +2002,9 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			if _, sellers := sellerSet(a.Field); sellers && r.orderFits && s.materiality == nil {
 				continue
 			}
-			if s.materiality.IsMaterial(a) {
+			// An account the person left open is asked about whatever they pinned.
+			openAccount := s.accountOpen && snap.Action == "pay" && a.Field == agreedAccountField
+			if openAccount || s.materiality.IsMaterial(a) {
 				// With no item in what was recorded as asked, the person may
 				// still have named it: the check claims nothing (#2837).
 				if a.Field == "item" && strings.TrimSpace(intent.Asked.Item) == "" {

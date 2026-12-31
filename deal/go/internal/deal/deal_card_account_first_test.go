@@ -40,13 +40,13 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 
 	for _, c := range []struct{ name, was, now, lines, question, button string }{
 		{"another ending", agreed, "GB29NWBK60161331927122",
-			"The bank account is not the one agreed for this order.\nAgreed: ending 6819. Now: ending 7122.",
+			"The bank account is not the one on this order.\nOn this order: ending 6819. Now: ending 7122.",
 			"Pay $45 to the account ending 7122?", "Pay $45 to ending 7122"},
 		{"the same ending", agreed, "GB29NWBK99999999996819",
-			"The bank account is not the one agreed for this order.\nBoth end in 6819, but they are not the same account.",
+			"The bank account is not the one on this order.\nBoth end in 6819, but they are not the same account.",
 			"Pay $45 to the new account?", "Pay $45 to this account"},
 		{"only the ending was agreed", "ending 6819", agreed,
-			"I cannot tell whether this is the bank account agreed for this order.\nThe offer said only \"ending 6819\". This invoice gives a full number with the same ending.",
+			"I cannot tell whether this is the bank account on this order.\nThe offer said only \"ending 6819\". This invoice gives a full number with the same ending.",
 			"Pay $45 to this account?", "Pay $45 to this account"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -65,7 +65,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 					assert.NotContains(t, ask.Next, "replaces the agreed one")
 					assert.NotContains(t, strings.Join(ask.Why, " "), "terms changed")
 				} else {
-					assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this account replaces the agreed one for this order."), ask.Next)
+					assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this becomes the agreed account for this order."), ask.Next)
 					assert.Contains(t, strings.Join(ask.Why, " "), "the terms changed since you agreed")
 				}
 				assert.NotContains(t, ask.Terms, "account")
@@ -141,7 +141,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 		check := dealRun(t, "check", "--deal", dealID, "--input", pay(t, "bank_transfer", `""`))
 		require.Equal(t, "pause", check["verdict"])
 		ask := card(t, check)
-		assert.True(t, strings.HasPrefix(ask.Question, "I could not compare the bank account: this payment names none. Agreed for this order: ending 6819. Before you pay, check that the money goes to that account.\nPay $45 to the agreed account, ending 6819?"), ask.Question)
+		assert.True(t, strings.HasPrefix(ask.Question, "I could not compare the bank account: this payment names none. On this order: ending 6819. You haven't confirmed that account. Before you pay, check that the money goes to it.\nPay $45 to the account ending 6819?"), ask.Question)
 		assert.Equal(t, "hold", ask.Options[0].Choice)
 		assert.Equal(t, "Pay $45 to ending 6819", ask.Options[1].Label)
 		assert.True(t, strings.HasPrefix(ask.Facts, "Kettle Shop · lamp · "), ask.Facts)
@@ -160,7 +160,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 func TestAChangedAccountWithNoYes(t *testing.T) {
 	var state dealState
 	state.agreed.Conditions = map[string]string{bankAccountCondition: "ending 6819"}
-	state.terms = state.agreed
+	state.terms, state.accountYes = state.agreed, "ending 6819"
 	snap := dealSnapshot{Action: "pay", Terms: &dealTerms{Conditions: map[string]string{bankAccountCondition: "ending 7122"}}}
 	ask := cli.Ask{Question: "Pay?", Why: []string{"another reason"}}
 	sayAccount(cli.BuiltinWording(), state, snap, dealCheckResult{Options: []dealOption{{ID: "hold"}}}, "Shop", "lamp", "$45", &ask)

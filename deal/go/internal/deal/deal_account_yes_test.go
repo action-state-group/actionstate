@@ -16,7 +16,7 @@ const (
 	termOnly  = `"payment_term":"30 days from invoice date"`
 	withFirst = termOnly + `,"bank_account":"DE89370400440532013000"`
 	withOther = termOnly + `,"bank_account":"DE02120300000000202051"`
-	unasked   = "You haven't confirmed this order's bank account yet."
+	unasked   = "Account ending 3000 is from this order. You haven't confirmed it."
 )
 
 // invoiceOrder is an order that passed with the seller's terms listed, and was
@@ -55,6 +55,114 @@ func TestTheFirstPaymentToAnUnconfirmedAccountAsksOnce(t *testing.T) {
 	}
 }
 
+// pausedOrder is an order that asked for a reason of its own, its card naming
+// the account, and was agreed after the yes; open leaves the account undecided.
+func pausedOrder(t *testing.T, signed, open bool) (dealID string) {
+	t.Helper()
+	const express = `,"delivery":"express"`
+	dealID = orderOf(t, signed, withFirst, orderIntent, byInvoice)
+	check := orderCheck(t, dealID, withFirst+express, 6000)
+	require.Equal(t, "pause", check["verdict"])
+	require.Contains(t, check["card"], "bank account ending 3000")
+	args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+		"--said", "yes to the order", "--shown-card", shownCardFile(t, check["card"].(string))}
+	if open {
+		args = append(args, "--left-open", "bank_account")
+	}
+	yes := dealRun(t, args...)
+	require.Equal(t, true, yes["proceed"], "%v", yes)
+	if open {
+		require.Equal(t, []any{"bank_account"}, yes["left_open"])
+	} else {
+		require.NotContains(t, yes, "left_open")
+	}
+	return dealID
+}
+
+// A yes to the order is no yes to an account the person left open: the first
+// payment asks about it, once, whatever setting is pinned (actionstate#4532).
+func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
+	const paid = withFirst + `,"delivery":"express"`
+	for name, c := range map[string]struct {
+		signed, neutral bool
+		says            string
+	}{
+		"unsigned": {false, false, unasked},
+		"signed":   {true, false, "Account ending 3000 is from the seller's confirmation. You haven't confirmed it."},
+		"neutral":  {false, true, unasked},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := pausedOrder(t, c.signed, true)
+			if c.neutral {
+				pin(t, neutralMateriality)
+			}
+			first := dealCheckOf(t, dealID, invoicePay(paid))
+			require.Equal(t, "pause", first["verdict"])
+			assert.Equal(t, 1, strings.Count(first["card"].(string), "haven't confirmed"), "%v", first["card"])
+			assert.Contains(t, first["card"], c.says)
+			approved(t, dealID, first)
+			again := dealCheckOf(t, dealID, invoicePay(paid))
+			assert.NotContains(t, pausedOn(again), agreedAccountField)
+			assert.NotContains(t, fmt.Sprint(again["card"]), "haven't confirmed")
+		})
+	}
+}
+
+// Another account than the one left open stops, and nothing is called agreed.
+func TestAChangedAccountIsNotComparedWithAnAgreedOneWhereNoneWas(t *testing.T) {
+	const express = `,"delivery":"express"`
+	for name, c := range map[string]struct {
+		signed bool
+		says   string
+	}{
+		"unsigned": {false, "On this order: ending 3000. Now: ending 2051."},
+		"signed":   {true, "On the seller's confirmation: ending 3000. Now: ending 2051."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := pausedOrder(t, c.signed, true)
+			moved := dealCheckOf(t, dealID, invoicePay(withOther+express))
+			card := moved["card"].(string)
+			require.Equal(t, "pause", moved["verdict"])
+			assert.Contains(t, card, c.says)
+			assert.NotContains(t, card, "Agreed")
+			assert.NotContains(t, card, "replaces the agreed")
+
+			none := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":""`+express))
+			assert.Contains(t, none["card"], "ending 3000. You haven't confirmed that account.")
+			assert.NotContains(t, none["card"], "Agreed")
+			assert.NotContains(t, none["card"], "agreed account")
+		})
+	}
+}
+
+// A clear yes to an order's card that names the account covers it.
+func TestAYesToACardNamingTheAccountCoversIt(t *testing.T) {
+	dealID := pausedOrder(t, false, false)
+	check := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
+	assert.NotContains(t, pausedOn(check), agreedAccountField)
+	assert.NotContains(t, fmt.Sprint(check["card"]), "haven't confirmed")
+	moved := dealCheckOf(t, dealID, invoicePay(withOther+`,"delivery":"express"`))
+	assert.Contains(t, moved["card"], "Agreed: ending 3000. Now: ending 2051.")
+}
+
+// Only a yes to an order that names an account can leave it open.
+func TestLeftOpenGoesOnlyWithAnOrderThatNamesAnAccount(t *testing.T) {
+	answer := func(t *testing.T, dealID string, check map[string]any, choice, open string) error {
+		_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", choice,
+			"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string)), "--left-open", open)
+		return err
+	}
+	dealID := orderOf(t, false, termOnly, orderIntent, byInvoice)
+	bare := orderCheck(t, dealID, termOnly+`,"delivery":"express"`, 6000)
+	assert.ErrorContains(t, answer(t, dealID, bare, "proceed", "bank_account"), "names no bank account")
+	assert.ErrorContains(t, answer(t, dealID, bare, "proceed", "delivery"), "takes only bank_account")
+	named := orderCheck(t, dealID, withFirst+`,"delivery":"express"`, 6000)
+	assert.ErrorContains(t, answer(t, dealID, named, "hold", "bank_account"), "only with --choice proceed")
+	require.NoError(t, answer(t, dealID, named, "proceed", "bank_account"))
+	pay := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
+	assert.ErrorContains(t, answer(t, dealID, pay, "proceed", "bank_account"), "only with a yes to an order")
+}
+
 // The order's account is what the payment is compared with, also where only
 // the order named it.
 func TestThePaymentIsComparedWithTheOrdersAccount(t *testing.T) {
@@ -63,7 +171,7 @@ func TestThePaymentIsComparedWithTheOrdersAccount(t *testing.T) {
 			dealID := invoiceOrder(t, offered, withFirst)
 			moved := dealCheckOf(t, dealID, invoicePay(withOther))
 			assert.Equal(t, "pause", moved["verdict"])
-			assert.Contains(t, moved["card"], "Agreed: ending 3000. Now: ending 2051.")
+			assert.Contains(t, moved["card"], "On this order: ending 3000. Now: ending 2051.")
 			assert.NotContains(t, moved["card"], unasked)
 
 			_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, invoicePay(termOnly)))
