@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -164,8 +166,8 @@ func readAskPaper(raw []byte) (askPaper, error) {
 	}
 	if p.amountText != "" {
 		// How many decimals it may have is known with the currency only.
-		_, frac, other, ok := askParts(p.amountText, p.Currency)
-		if p.Currency != "" && len(frac) > currencyDecimals(p.Currency) {
+		_, frac, code, other, ok := askParts(p.amountText, p.Currency)
+		if code != "" && len(frac) > currencyDecimals(code) {
 			ok = false
 		}
 		switch {
@@ -185,36 +187,50 @@ func readAskPaper(raw []byte) (askPaper, error) {
 // number with its thousands apart or not, and at most a mark again.
 var askAmount = regexp.MustCompile(`^([^0-9,.\-]*?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^0-9,.\-]*)$`)
 
-// askParts splits an amount as written into its number's digits and its
-// currency marks. A mark is one a currency has; any other word makes the
-// amount unreadable.
-func askParts(written, currency string) (whole, frac string, other, ok bool) {
-	m := askAmount.FindStringSubmatch(strings.TrimSpace(written))
-	if m == nil {
-		return "", "", false, false
+// askMark reads a currency mark: a code or a symbol. code is empty for a
+// symbol that is not currency's own nor another known one.
+func askMark(mark, currency string) (code string, ok bool) {
+	if mark == "" || currency != "" && strings.EqualFold(mark, currencySymbols[currency]) {
+		return currency, true
 	}
-	for _, mark := range []string{m[1], m[4]} {
-		mark = strings.ToUpper(strings.TrimSpace(mark))
-		if mark == "" || currency != "" && (mark == currency || strings.EqualFold(mark, currencySymbols[currency])) {
-			continue
-		}
-		known := false
-		for code, symbol := range currencySymbols {
-			known = known || mark == code || strings.EqualFold(mark, symbol)
-		}
-		if !known {
-			return "", "", false, false
-		}
-		other = other || currency != ""
+	if _, known := dealprofile.MinorUnits(mark); known {
+		return mark, true
 	}
-	return strings.ReplaceAll(m[2], ",", ""), strings.TrimPrefix(m[3], "."), other, true
+	for code, symbol := range currencySymbols {
+		if strings.EqualFold(mark, symbol) {
+			return code, true
+		}
+	}
+	return "", false
 }
 
-// askMinor reads written in currency's smallest unit. other says it carries
-// another currency's mark, so its number is not one of currency's.
+// askParts splits an amount as written into its number's digits and its
+// currency. Any word that is no currency's mark makes it unreadable.
+func askParts(written, currency string) (whole, frac, code string, other, ok bool) {
+	m := askAmount.FindStringSubmatch(strings.TrimSpace(written))
+	if m == nil {
+		return "", "", "", false, false
+	}
+	code = currency
+	for _, mark := range []string{m[1], m[4]} {
+		marked, known := askMark(strings.ToUpper(strings.TrimSpace(mark)), currency)
+		if !known {
+			return "", "", "", false, false
+		}
+		if marked != currency {
+			other = other || currency != ""
+			code = cli.FirstNonEmpty(currency, marked)
+		}
+	}
+	return strings.ReplaceAll(m[2], ",", ""), strings.TrimPrefix(m[3], "."), code, other, true
+}
+
+// askMinor reads written in its smallest unit, in currency or else in the one
+// it is marked with. other says it carries another currency's mark, so its
+// number is not one of currency's.
 func askMinor(written, currency string) (minor int64, other, ok bool) {
-	whole, frac, other, ok := askParts(written, currency)
-	decimals := currencyDecimals(currency)
+	whole, frac, code, other, ok := askParts(written, currency)
+	decimals := currencyDecimals(code)
 	if !ok || len(frac) > decimals {
 		return 0, other, false
 	}
@@ -292,7 +308,12 @@ func runDealAsk(c *cobra.Command) (err error) {
 		if v1, err := d.store.isV1Deal(ctx, d.DealID); err != nil {
 			return err
 		} else if v1 {
-			_, at, _, _ = d.store.offerAgreedTo(ctx, d.DealID)
+			var offer *xdealv1.ProposeBody
+			_, at, _, offer = d.store.offerAgreedTo(ctx, d.DealID)
+			// A counter-offer agreed to replaces what the deal opened with.
+			if offer != nil && offer.CounterTo != nil {
+				terms = overlayTerms(terms, *offerDealTerms(offer))
+			}
 		}
 		answer.Agreed = at != ""
 		answer.AgreedOn, _, _ = strings.Cut(at, "T")
@@ -518,6 +539,8 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 			line("seller_differs", cli.V{})
 		case "other_deal":
 			line("seller_differs_chosen", cli.V{})
+		case "unknown":
+			line("seller_unknown", cli.V{})
 		case "not_stated":
 			line("seller_not_stated", cli.V{})
 		}
@@ -534,6 +557,8 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 			for _, d := range a.Choose {
 				line("choice", cli.V{"deal": d.DealID, "seller": d.Seller, "state": d.State})
 			}
+		case a.DealID == "" && a.Unread > 0:
+			line("no_deal_read", cli.V{})
 		case a.DealID == "":
 			line("no_deal", cli.V{})
 		default:
