@@ -193,10 +193,15 @@ func TestTheSellerIsNotToldTheAccountWasLeftOpen(t *testing.T) {
 // An approved replacement is not said as the seller's, who signed another.
 func TestAReplacementAccountIsNotTheSellersWord(t *testing.T) {
 	dealID := orderOf(t, true, withOther, orderIntent, byInvoice)
-	card := orderCheck(t, dealID, withFirst+`,"delivery":"express"`, 6000)["card"].(string)
-	seller, _, _ := strings.Cut(card[strings.Index(card, "The seller's terms:"):], ".")
-	assert.NotContains(t, seller, "3000")
-	assert.Contains(t, card, "Also in this order: bank account ending 3000")
+	replaced := orderCheck(t, dealID, withFirst+`,"delivery":"express"`, 6000)
+	approved(t, dealID, replaced)
+	// Named again, and left out of an order after the yes to it.
+	none := orderCheck(t, dealID, termOnly+`,"bank_account":"","delivery":"pickup"`, 6000)
+	for _, check := range []map[string]any{replaced, none} {
+		card := check["card"].(string)
+		assert.Contains(t, card, "Also in this order: bank account ending 3000")
+		assert.NotContains(t, card, "The seller's terms: bank account")
+	}
 }
 
 // Nor does an order that names none hide the account a later change recorded:
