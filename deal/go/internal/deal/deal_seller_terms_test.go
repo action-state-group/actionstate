@@ -8,6 +8,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // sellerSigned opens a buyer's deal on an offer the seller made and signed, its
@@ -116,32 +117,55 @@ func TestTheSellersAccountIsSaidByItsLastFour(t *testing.T) {
 	assert.NotContains(t, card, "sha256")
 }
 
-// The company order of actionstate#4506: the seller confirmed by email and
-// signed nothing. Its payment term and account are nobody's pick, and pause
-// the check as before.
+// An ending said with other words before it is said by its last four alone.
+func TestAnAccountEndingLosesTheWordsBeforeIt(t *testing.T) {
+	a := dealcheck.MaterialityAttribute{Field: "conditions." + bankAccountCondition, Label: "bank account", Value: "NatWest business account ending 3000"}
+	assert.Equal(t, "bank account ending 3000", sellerTermPhrase(a))
+}
+
+// The company order of actionstate#4506, under the business rules: the seller
+// confirmed by email and signed nothing. Its payment term and account are
+// nobody's pick, and pause the check as before.
 func TestAnOrderTheSellerNeverSignedNamesNobodysPick(t *testing.T) {
 	newV1Side(t)
-	offer := strings.Replace(v1OfferInput, `"item": "lamp", `,
-		`"item": "lamp", "conditions": {"payment_term": "30 days from invoice date", "bank_account": "DE89370400440532013000"}, `, 1)
-	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
-	dealID := res["deal_id"].(string)
-	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent),
-		"--opening", writeJSON(t, v1Opening))
+	keys := pinApprover(t)
 	pin(t, "")
-	out := checkWith(t, dealID, `"payment_term":"30 days from invoice date","bank_account":"DE89370400440532013000"`)
-	card := out["card"].(string)
-	notes := differenceTexts(out)
-	assert.Equal(t, "pause", out["verdict"])
+	approve := []string{"--profile", "deal", "deal", "pack", "approve", "--pack", businessPackPath(t)}
+	_, err := invoke(t, "", approve...)
+	require.ErrorIs(t, err, cli.ErrPaused)
+	caps := checkLogCapsules(t)
+	answer := caps[len(caps)-1]
+	out, err := invoke(t, "", append(approve, "--approval", humanAnswer(t, keys.person, answer.Payload, answer.ID, "allow"))...)
+	require.NoError(t, err, out)
+
+	const conditions = `"payment_term": "30 days from invoice date", "bank_account": "NatWest ending 6819"`
+	offer := strings.Replace(v1OfferInput, `"terms": {"item": "lamp", "currency": "USD"}`,
+		`"terms": {"item": "laptop", "quantity": 10, "price_minor": 120000, "currency": "USD", "conditions": {`+conditions+`}}`, 1)
+	offer = strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 1200000`, 1)
+	dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	opening := strings.Replace(strings.Replace(v1Opening, `"rail": "card"`, `"rail": "invoice"`, 1), `"refundable": true`, `"refundable": false`, 1)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--opening", writeJSON(t, opening),
+		"--input", writeJSON(t, `{"verbatim":"order 10 laptop, at most 13000 dollars","max_total_minor":1300000,"asked":{"item":"laptop","quantity":10}}`))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", businessPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the seller's confirmation by email","source":"agent"}`))
+
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t,
+		`{"action":"commit","terms":{"item":"laptop","quantity":10,"price_minor":120000,"currency":"USD","conditions":{`+conditions+`}},"who":`+kettleWho+`}`))
+	card := check["card"].(string)
+	notes := differenceTexts(check)
+	assert.Equal(t, "pause", check["verdict"])
 	for field, term := range map[string]string{
 		"conditions.payment_term": "payment term 30 days from invoice date",
-		"conditions.bank_account": "bank account ending 3000",
+		// The ending as the order states it: there is no full number to hide.
+		"conditions.bank_account": "bank account NatWest ending 6819",
 	} {
-		assert.Contains(t, pausedOn(out), field)
+		assert.Contains(t, pausedOn(check), field)
 		assert.Contains(t, notes, "I have no record that you named "+term)
 	}
 	assert.Contains(t, card, "I have no record that you named")
 	assert.Contains(t, card, "payment term 30 days from invoice date")
-	assert.Contains(t, card, "ending 3000")
+	assert.Contains(t, card, "ending 6819")
 	assert.NotContains(t, card, "I picked")
 	assert.NotContains(t, notes, "I picked")
 	assert.NotContains(t, card, "The seller's")
