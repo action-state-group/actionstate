@@ -613,3 +613,81 @@ func TestTheNextOrderIsDecidedTheSameWithoutACheckpoint(t *testing.T) {
 	dealRun(t, "receive", ruling)
 	same("NO")
 }
+
+// The count reads the signed records themselves, checkpoint or none: an own
+// record whose signature does not check stops the count and the next order,
+// and a received one is not counted.
+func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
+	countOf := func(t *testing.T, dealID string) (own retailOwn, err error) {
+		withSession(t, func(s *dealSession) {
+			d, derr := s.v1DealOf(t.Context(), dealID)
+			require.NoError(t, derr)
+			err = s.countDeal(t.Context(), d, &own)
+		})
+		return own, err
+	}
+	t.Run("an own record", func(t *testing.T) {
+		approvedRetail(t)
+		earlier := packDeal(t, 4000, 5000, v1Opening)
+		dealRun(t, "admit", "--deal", earlier, "--input", engineOutput(t, "GO", true, nil))
+		dealRun(t, "agree", offerOf(t, earlier), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+		_, err := countOf(t, earlier)
+		require.NoError(t, err)
+
+		var log string
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(t.Context(), earlier)
+			require.NoError(t, err)
+			log = d.OwnLogID
+		})
+		db := openWritableDB(t)
+		var envelope []byte
+		require.NoError(t, db.QueryRow(`SELECT envelope FROM book_records WHERE book_id = ? AND seq = 1`, log).Scan(&envelope))
+		envelope[len(envelope)-1] ^= 1 // an envelope ends in its signature
+		_, err = db.Exec(`UPDATE book_records SET envelope = ? WHERE book_id = ? AND seq = 1`, envelope, log)
+		require.NoError(t, err)
+
+		_, err = countOf(t, earlier)
+		require.ErrorContains(t, err, "signature")
+		dealID := packDeal(t, 4000, 5000, v1Opening)
+		assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)),
+			"your own records with this shop cannot be read (deal "+earlier+")")
+		assert.Empty(t, admissionEvents(t, dealID))
+	})
+	t.Run("a received record", func(t *testing.T) {
+		h, _ := adjudicatedDeal(t)
+		said := func(value string) string {
+			file := filepath.Join(t.TempDir(), "s.json")
+			dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed="+value, "--out", file)
+			return file
+		}
+		h.buyer.act(t)
+		mine := said("met")
+		h.seller.act(t)
+		dealRun(t, "receive", mine)
+		theirs := said("not_met")
+		h.buyer.act(t)
+		dealRun(t, "receive", theirs)
+		own, err := countOf(t, h.dealID)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, own.Conflicting)
+
+		db := openWritableDB(t)
+		var digest string
+		var raw []byte
+		require.NoError(t, db.QueryRow(`SELECT digest, record FROM shelf_received WHERE deal_id = ? ORDER BY position DESC LIMIT 1`, h.dealID).Scan(&digest, &raw))
+		var pair map[string]map[string]any
+		require.NoError(t, json.Unmarshal(raw, &pair))
+		signature := pair["record"]["signature"].(string)
+		last := "0"
+		if strings.HasSuffix(signature, last) {
+			last = "1"
+		}
+		changed := strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)
+		_, err = db.Exec(`UPDATE shelf_received SET record = ? WHERE digest = ?`, []byte(changed), digest)
+		require.NoError(t, err)
+		own, err = countOf(t, h.dealID)
+		require.NoError(t, err)
+		assert.Zero(t, own.Conflicting)
+	})
+}
