@@ -507,6 +507,9 @@ func TestPiecesOfTheOrderNumberDoNotRefuseIt(t *testing.T) {
 	for _, body := range []string{"Order " + order + " at Kettle Shop.", "Order " + order + " " + order + ".", "(ORDER " + strings.ToUpper(order) + ")"} {
 		assert.NoError(t, v1GateScrubbed(leg, events(body), dealprofile.AudienceAdjudicator), body)
 	}
+	// A longer code that ends in the order number is not the order number.
+	longer := events("Order " + order + " at Kettle Shop. Your locker code is X-" + order + ".")
+	assert.ErrorContains(t, v1GateScrubbed(leg, longer, dealprofile.AudienceAdjudicator), "private value")
 	for _, code := range []string{"6580beba", "10-6580"} {
 		body := "Order " + order + " at Kettle Shop. Your locker code is " + code + "."
 		held := []byte(`{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"` + code + `"}}`)

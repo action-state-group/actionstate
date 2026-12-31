@@ -1071,7 +1071,7 @@ func withoutWholeIDs(t string, ids []string) string {
 		if id = strings.TrimSpace(foldText(id)); id == "" {
 			continue
 		}
-		whole := regexp.MustCompile(`(?i)(^|[^\pL\pN])` + regexp.QuoteMeta(id) + `($|[^\pL\pN])`)
+		whole := regexp.MustCompile(`(?i)(^|[^\pL\pN_-])` + regexp.QuoteMeta(id) + `($|[^\pL\pN_-])`)
 		// Twice: two ids side by side share the character between them.
 		for range 2 {
 			t = whole.ReplaceAllString(t, "${1} ; ${2}")
