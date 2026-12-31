@@ -2818,9 +2818,9 @@ later share card made the same promise and the pay check could pass without aski
 
 - The book and report pages are drawn with the viewer of this release (`report/viewer/go` v0.52.2).
 
-### Fixed: the share check reads every part of the email
+### Fixed: the share check reads every text part of the email
 
-- The share check reads every part of the email.
+- The share check now reads every text part of the email. It doesn't read PDFs or images (#4438).
 
 ## v0.27.0 (2026-12-12)
 
