@@ -36,3 +36,15 @@ func TestADealWithOnlyAnActRefusesANoteAndACheck(t *testing.T) {
 	assert.Equal(t, before, steps())
 	dealRun(t, returnReceived(t, h.dealID, "R2")...)
 }
+
+// A shop's folder is not sealed on such a deal either: whose shop it is, the
+// opening says (actionstate#4455).
+func TestADealWithOnlyAnActRefusesAShopSeal(t *testing.T) {
+	newTestShop(t)
+	h, _ := adjudicatedDeal(t)
+	h.seller.act(t)
+	dealRun(t, returnReceived(t, h.dealID, "R1")...)
+	hold := shopOpened(t, storeA)
+	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
+	assert.Contains(t, v1Err(t, "shop", "seal", "--hold", hold, "--deal", h.dealID), "this deal has no opening")
+}
