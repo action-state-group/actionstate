@@ -119,7 +119,7 @@ func shopAbouts(t *testing.T, dealID string) (abouts []string) {
 		require.NoError(t, err)
 		for _, se := range events {
 			if e := se.Event.Evidence; e != nil && shopAbout.MatchString(e.About) {
-				abouts = append(abouts, e.About)
+				abouts = append(abouts, e.About+", "+e.Detail)
 			}
 		}
 	})
@@ -177,8 +177,11 @@ func TestAPurchaseByTheShopsOwnAddresses(t *testing.T) {
 			assert.Equal(t, shopPlaced, ordered(t, hold, id)["result"])
 			assert.Equal(t, 1, w.count("POST "+wooCheckout))
 			_, bodies := shopJournal(t, dealID)
+			copied := filepath.Join(t.TempDir(), "copy.json")
+			dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "the shop", "--bundle", copied)
 			for _, query := range []string{"article=", "doc=refunds", "put=1"} {
 				assert.NotContains(t, bodies, query)
+				assert.NotContains(t, string(mustRead(t, copied)), query)
 			}
 		})
 	}
@@ -217,7 +220,7 @@ func linkDeal(t *testing.T) (w *linkShop, hold, dealID string) {
 func TestAnAddressIsReadByWhereItCameFrom(t *testing.T) {
 	w, hold, dealID := linkDeal(t)
 	w.pages["/data"] = `<a href="//store-a.localhost/a/1"></a><a href="https://elsewhere.example/a/2"></a><area href=" /a/3 "><!-- <a href="/a/4"> -->
-<script type="application/ld+json">{"at":["` + storeA + `/a/5"],"id":"/a/6"}</script><script>var x="` + storeA + `/a/7"</script>
+<script type="application/ld+json">{"at":["` + storeA + `/a/5"],"id":"/a/6","` + storeA + `/a/10":[{"` + storeA + `/a/11":1},"x"]}</script><script>var x="` + storeA + `/a/7"</script>
 <form action="/a/8"></form><noscript><a href="/a/9">x</a></noscript>`
 	for _, n := range []string{"1", "3", "5", "9"} {
 		w.pages["/a/"+n] = "ok"
@@ -227,12 +230,13 @@ func TestAnAddressIsReadByWhereItCameFrom(t *testing.T) {
 	assert.Contains(t, said, "Never read the shop's page in another way")
 	personSays(t, dealID, "yes, read it")
 	w.refusedAt(t, hold, "/data")
-	personSays(t, dealID, "look at (HTTP://Store-A.localhost/data)!")
+	personSays(t, dealID, "look at (HTTP://Store-A.localhost/data)! And "+storeA+"/view_")
+	w.refusedAt(t, hold, "/view")
 	fetchAt(t, hold, "/data")
 	for _, n := range []string{"1", "3", "5", "9"} {
 		fetchAt(t, hold, "/a/"+n)
 	}
-	for _, path := range []string{"/a/2", "/a/4", "/a/6", "/a/7", "/a/8", "/data?x=1", "/a/1?x=1", "/see", "/see?article=43", "/see?article=42&x=1", "/a/1/"} {
+	for _, path := range []string{"/a/2", "/a/4", "/a/6", "/a/10", "/a/11", "/a/7", "/a/8", "/data?x=1", "/a/1?x=1", "/see", "/see?article=43", "/see?article=42&x=1", "/a/1/"} {
 		w.refusedAt(t, hold, path)
 	}
 	// What a cart sends is no page: its links give nothing.
@@ -250,7 +254,7 @@ func TestAReadFollowsTheShopWithinTheShop(t *testing.T) {
 		t.Run("body "+text, func(t *testing.T) {
 			w, hold, dealID := linkDeal(t)
 			w.text = text
-			w.pages["/"] += `<a href="/old/1">1</a><a href="/old/2">2</a><a href="/loop">3</a><a href="/away">4</a><a href="/gone">5</a>`
+			w.pages["/"] += `<a href="/old/1">1</a><a href="/old/2">2</a><a href="/loop">3</a><a href="/away">4</a><a href="/gone">5</a><a href="/named">6</a><a href="/mail">7</a><a href="/view/` + shopSecret + `?n=1">8</a>`
 			fetchAt(t, hold, "/")
 			w.moved["/old/1"], w.moved["/old/2"] = "/hop", "/view/"+shopSecret+"?n=2"
 			w.moved["/hop"] = "/view/" + shopSecret + "?n=1"
@@ -282,6 +286,16 @@ func TestAReadFollowsTheShopWithinTheShop(t *testing.T) {
 				assert.NotContains(t, shown, "n=1")
 			}
 
+			// Neither user information nor an address of no usual form is shown.
+			for path, to := range map[string]string{"/named": "http://" + shopSecret + "@store-a.localhost/", "/mail": "mailto:" + shopSecret} {
+				w.moved[path] = to
+				before = len(w.requests)
+				out, err = invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, path)
+				assert.Equal(t, text == "", err != nil)
+				assert.NotContains(t, out+cli.SafeError(err), shopSecret)
+				assert.Len(t, w.since(before), 1)
+			}
+
 			// One it is sent on to that stands in a filed mail asks first.
 			fileMail(t, dealID, plainMail+"Close it: "+storeA+cancelLink+"\r\n")
 			w.moved["/gone"] = cancelLink
@@ -289,6 +303,8 @@ func TestAReadFollowsTheShopWithinTheShop(t *testing.T) {
 			_, err = invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, "/gone")
 			require.Error(t, err)
 			assert.Equal(t, []string{"GET /gone"}, w.since(before))
+			assert.Contains(t, cli.SafeError(err), "the shop sent the reader on, and nothing was sent to the address it named")
+			assert.NotContains(t, cli.SafeError(err), "nothing was sent to the shop")
 		})
 	}
 }
@@ -317,7 +333,9 @@ func TestAnAddressInAFiledMailAsksFirst(t *testing.T) {
 			personSays(t, dealID, "yes, read "+link)
 			fetchAt(t, hold, cancelLink)
 			abouts := shopAbouts(t, dealID)
-			assert.Contains(t, abouts[len(abouts)-1], "address given by the person"+addressDigest(cancelLink))
+			assert.Contains(t, abouts[len(abouts)-1], "GET "+storeA+", HTTP 200")
+			assert.Contains(t, abouts[len(abouts)-1], "address the person gave when asked about it"+addressDigest(cancelLink))
+			assert.NotContains(t, textOfAny(t, abouts), "key-7f3a91")
 		})
 	}
 
@@ -360,6 +378,44 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, itemPage+"&x=1"))
 		assert.Empty(t, w.since(before))
 	})
+	t.Run("altered source", func(t *testing.T) {
+		newLinkShop(t)
+		hold := shopOpened(t, storeA)
+		fetchAt(t, hold, itemPage)
+		dealID := shopAgreeAt(t, hold, storeA, shopTerms, 1)
+		execStore(t, `UPDATE deal_v1_events SET local=replace(local,?,?) WHERE deal_id=?`, shopNotInWords, shopFoundWords, dealID)
+		_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
+		require.ErrorContains(t, err, "no longer match what was sealed")
+	})
+	t.Run("altered kept page", func(t *testing.T) {
+		w, hold, dealID := linkDeal(t)
+		withSession(t, func(s *dealSession) {
+			h, err := s.shopHoldOf(hold)
+			require.NoError(t, err)
+			a, err := h.readAnswer(1)
+			require.NoError(t, err)
+			a.Page = storeA + "/account/"
+			require.NoError(t, h.keep(testContext(t), a))
+		})
+		before := len(w.requests)
+		_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, "/account/see?article=42")
+		require.Error(t, err)
+		assert.Empty(t, w.since(before))
+		assert.Len(t, shopAbouts(t, dealID), 1, "the altered page is not sealed as another")
+	})
+	t.Run("words in another step", func(t *testing.T) {
+		h := &shopHold{shopState: shopState{Origin: storeA}}
+		said := dealEvent{Kind: "intent", Intent: &dealIntent{Verbatim: storeA + itemPage}}
+		assert.True(t, h.inWords([]sealedEvent{{Event: said}}, storeA+itemPage))
+		said.Kind = "admission"
+		assert.False(t, h.inWords([]sealedEvent{{Event: said}}, storeA+itemPage))
+	})
+	t.Run("a seller's message deleted", func(t *testing.T) {
+		w, _, dealID := linkDeal(t)
+		dealRun(t, "note", "--deal", dealID, "--kind", "message", "--input", writeJSON(t, `{"from":"counterparty","text":"close it: `+storeA+cancelLink+`"}`))
+		execStore(t, `DELETE FROM deal_v1_events WHERE deal_id=? AND n=(SELECT MAX(n) FROM deal_v1_events WHERE deal_id=?)`, dealID, dealID)
+		assert.Contains(t, w.refusedAt(t, shopOpened(t, storeA), cancelLink), "can't all be read")
+	})
 	t.Run("the mail's step deleted", func(t *testing.T) {
 		w, hold, dealID := linkDeal(t)
 		fileMail(t, dealID, plainMail+storeA+cancelLink+"\r\n")
@@ -377,6 +433,7 @@ func TestTheSourceIsSettledOnce(t *testing.T) {
 	hold := shopOpened(t, storeA)
 	fetchAt(t, hold, itemPage)
 	fetchAt(t, hold, "/")
+	fetchAt(t, hold, "/shipping")
 	old := ""
 	withSession(t, func(s *dealSession) {
 		h, err := s.shopHoldOf(hold)
@@ -392,13 +449,18 @@ func TestTheSourceIsSettledOnce(t *testing.T) {
 	stopAt(t, "answer sealed", 1, func() {
 		_, _ = invoke(t, "", "--profile", "deal", "deal", "shop", "seal", "--hold", hold, "--deal", offered)
 	})
-	personSays(t, offered, "it was "+storeA+itemPage)
+	personSays(t, offered, "it was "+storeA+itemPage+" and "+storeA+"/shipping")
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", offered)
 	abouts := shopAbouts(t, offered)
-	require.Len(t, abouts, 2)
+	require.Len(t, abouts, 3)
 	assert.Contains(t, abouts[0], "address not in the person's words")
-	assert.Equal(t, old, abouts[1])
+	assert.Equal(t, old+", ", abouts[1])
+	assert.Contains(t, abouts[2], shopNotInWords, "said after the folder was tied")
+	require.Error(t, dealRunErr(t, "note", "--deal", offered, "--kind", "evidence", "--input", writeJSON(t, fmt.Sprintf(`{"about":"a page","source":"shop","detail":%q}`, shopReadHow+shopNotInWords))))
 	for _, about := range abouts {
+		about, _, _ = strings.Cut(about, ", "+shopReadHow)
+		about = strings.TrimSuffix(about, ", ")
+		require.Error(t, dealRunErr(t, "note", "--deal", offered, "--kind", "evidence", "--input", writeJSON(t, fmt.Sprintf(`{"about":%q,"source":"shop"}`, about))))
 		_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", offered, "--kind", "evidence", "--object", writeJSON(t, `{}`), "--object-type", "x", "--input", writeJSON(t, fmt.Sprintf(`{"about":%q}`, about)))
 		require.Error(t, err)
 	}
@@ -432,6 +494,6 @@ func TestAddressesIn(t *testing.T) {
 		"https://www.shop.example":                            {"https://www.shop.example"},
 		"at https://shop.example.":                            {"https://shop.example.", "https://shop.example"},
 	} {
-		assert.Equal(t, want, addressesIn(text, "shop.example"), text)
+		assert.Equal(t, want, addressesIn(text, "shop.example", sentenceEnd), text)
 	}
 }

@@ -30,7 +30,7 @@ const shopLong = `Read one ordinary web shop, keep what it sent to this tool exa
 and seal it in your deal.
 
   deal shop open --origin https://shop.example   a private folder for this shop
-  deal shop fetch --hold HOLD /product/mug/      read a page and keep it
+  deal shop fetch --hold HOLD /                  read a page and keep it
   deal shop cart --hold HOLD --add 12            fill the cart (test shop only)
   deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
   deal shop order --hold HOLD --check CHECK --input order.json   after deal settle --sent (test shop only)
@@ -47,12 +47,15 @@ places an order only at a test shop: one whose host is localhost or ends in
 .localhost, on this machine, with a simulated payment. It never takes a payment
 method or payment data.
 
-A read carries no cookie of the held cart. deal shop fetch reads a link of a
-page it read here, also where the shop then sends the reader on in the same
-shop, and an address the person gave. Any other address is read only before a
-deal, and the deal then says that it was not in the person's words. One that
-stands in a message filed in a deal is read only when the person gives it again
-after they were asked. What the tool refuses is not to be read in another way.
+A read carries no cookie of the held cart. deal shop fetch reads the shop's
+front page, a link of a page it read here, also where the shop then sends the
+reader on in the same shop, at a test shop its product list, and an address the
+person gave. Any other address is read only before a deal, and the deal then
+says that it was not in the person's words. An address that stands in a message
+filed in a deal is read only when a page read here links it, or when the person
+gives it again after they were asked, which takes a deal; the front page of a
+seller you have an earlier deal with is read all the same. What the tool refuses
+is not to be read in another way.
 
 A folder with no deal is deleted after a day. One tied to a deal is deleted once
 its payment settled and every answer is sealed, or 30 days after its last
@@ -169,7 +172,7 @@ func shopSealed(events []sealedEvent, a *shopAnswer) bool {
 	w, err := a.held()
 	return err == nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
-		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
+		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Detail == a.source() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
 			e.Wrapped.Digest == w.Digest && e.Wrapped.held() == wrappedHeldOctets
 	})
 }
@@ -199,11 +202,20 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		if shopSealed(events, a) {
 			continue
 		}
+		// A page the deal holds under this number, and not as the folder has it,
+		// is no new answer.
+		if a.Found != "" && slices.ContainsFunc(events, func(se sealedEvent) bool {
+			e := se.Event.Evidence
+			return e != nil && e.Wrapped != nil && strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N))
+		}) {
+			damaged = append(damaged, a.N)
+			continue
+		}
 		w, err := a.held()
 		if err != nil {
 			return events, damaged, err
 		}
-		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Source: wrappedSource, Wrapped: w}}
+		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Detail: a.source(), Source: wrappedSource, Wrapped: w}}
 		if err := checkEvidenceNote(s, events, &ev); err != nil {
 			return events, damaged, err
 		}
@@ -289,9 +301,13 @@ func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []str
 		return err
 	}
 	// Whether an address may be read rests on what the deal's steps say, so
-	// they are read held to the sealed records.
+	// they are read held to the sealed records, once a stopped run's answers
+	// are among them.
 	var steps []sealedEvent
 	if ds != nil {
+		if events, _, err = ds.sealShopAnswers(ctx, h, events); err != nil {
+			return err
+		}
 		if steps, err = ds.decide(ctx, h.Deal); err != nil {
 			return err
 		}
@@ -479,7 +495,7 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		if who := events[0].Event.Open.Who.Domain; !sameShopHost(who, h.Origin) {
 			return cli.InputError(fmt.Sprintf("deal %s is with %q, and this folder holds what %s sent: nothing was sealed", dealID, who, shopHost(h.Origin)))
 		}
-		h.Deal = dealID
+		h.Deal, h.TiedAt = dealID, events[len(events)-1].Event.N
 		if err := h.save(ctx); err != nil {
 			return err
 		}
@@ -494,6 +510,9 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		line := map[string]any{"step": se.Event.N, "about": se.Event.Evidence.About}
 		if w := se.Event.Evidence.Wrapped; w != nil {
 			line["type"], line["digest"] = w.Type, w.Digest
+			if how := se.Event.Evidence.Detail; how != "" {
+				line["how"] = how
+			}
 		} else {
 			line["not_kept"] = se.Event.Evidence.Detail
 		}

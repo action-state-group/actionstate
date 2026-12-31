@@ -11,12 +11,12 @@ The tool keeps each page exactly as the shop sent it to this tool, and seals it 
 
    ```sh
    capsulectl --profile deal deal shop open --origin https://shop.example
-   capsulectl --profile deal deal shop fetch --hold HOLD /product/desk-lamp/
+   capsulectl --profile deal deal shop fetch --hold HOLD /
    ```
 
-   Read the file that `file` names. Fetch the product's page and the page with the refund and return terms. Follow the shop's own links; do not guess an address.
+   Start from the shop's front page, as here, or from the link the user gave. Read the file that `file` names. Fetch the product's page and the page with the refund and return terms. Follow the shop's own links; do not guess an address.
 
-   Read the shop with this tool alone. Take a link the user gave exactly as they gave it, whatever its query names. The tool reads without the cart's cookies, so a read can't change the cart, and it goes where the shop sends the reader on in the same shop. Before a deal it reads any address, except one that stands in a message filed in a deal. **When it refuses an address, it sent nothing: do what the refusal says.** Usually you ask the user. If they want it read, they send you the address itself; record those words (`deal note --kind message`, from user) and run the same command again. A yes without the address isn't enough. Never read the page with another program, a browser or a search tool instead.
+   Read the shop with this tool alone. Take a link the user gave exactly as they gave it, whatever its query names. The tool reads without the cart's cookies, so a read can't change the cart, and it goes where the shop sends the reader on in the same shop. It always reads the links of the pages it read here. Before a deal it reads any other address too, except one that stands in a message filed in a deal. **When it refuses an address, it did not open it: do what the refusal says.** With a deal you ask the user. If they want it read, they send you the address itself; record those words (`deal note --kind message`, from user) and run the same command again. Before the deal, go on from the shop's front page by its links instead. A yes without the address isn't enough. Never read the page with another program, a browser or a search tool instead.
 3. **Offer and first intent** (Purchase steps 2 and 4). `who.domain` is the shop's host. When the shop has a page with refund terms, its address goes into `terms.conditions.refund_policy_url`. Whether the money comes back is read as Purchase step 7 says: from that page, the checkout and the other terms.
 4. **Seal** right after that intent, before admission: `deal shop seal --hold HOLD --deal ID`. Say its `say`, once for each deal: a repeated run prints it again in case the first was interrupted. From here on every page you fetch is sealed as it comes.
 

@@ -100,6 +100,8 @@ type shopState struct {
 	// Port is where a test shop listens on this machine, once deal shop browser
 	// has started there.
 	Port int `json:"port,omitempty"`
+	// TiedAt is the deal's last step when the folder was tied to it.
+	TiedAt int64 `json:"tied_at,omitempty"`
 	// Asked are the addresses of a filed paper that the person was to be asked
 	// about, by the digest of the address.
 	Asked map[string]shopAsked `json:"asked,omitempty"`
@@ -140,14 +142,13 @@ func (a *shopAnswer) about() string {
 	if a.Tool != "" {
 		return pageAbout(a.N, a.Tool, a.Address, a.ReceivedAt)
 	}
-	return fmt.Sprintf("answer %d: %s %s, HTTP %d, received %s", a.N, a.Method, a.Address, a.Status, a.ReceivedAt.Format(time.RFC3339)) + a.source()
+	return fmt.Sprintf("answer %d: %s %s, HTTP %d, received %s", a.N, a.Method, a.Address, a.Status, a.ReceivedAt.Format(time.RFC3339))
 }
 
 // shopAbout is about's form: the method, the path and nothing else is read from
 // it. deal note refuses an object note in this form, so one in a deal is an
 // answer deal shop kept.
-var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (?:(GET|POST) https?://[^/, ]+(/\S*)?, HTTP [0-9]{3}|page tool \S+ at \S+), received [^\s,]+` +
-	`(?:, read without the cart's cookies, address [^,]+(?:, answer [1-9][0-9]*)?, sha256:[0-9a-f]{64})?$`)
+var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (?:(GET|POST) https?://[^/, ]+(/\S*)?, HTTP [0-9]{3}|page tool \S+ at \S+), received \S+$`)
 
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
@@ -606,9 +607,13 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 	if found != "" {
 		page = address
 	}
-	if found == shopFoundOn {
+	switch found {
+	case shopFoundOn:
 		shown = h.Origin
 		asked = shown + ", where the shop sent the reader on"
+	case shopFoundAsked:
+		shown = h.Origin
+		asked = shown + ", at the address the person gave"
 	}
 	failed := func(why string) error {
 		return shopFailed("%s %s: %s. Nothing of it was kept", method, asked, why)
@@ -645,12 +650,12 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 	location, next := "", ""
 	if u, lerr := resp.Location(); lerr == nil {
 		if found != "" {
-			u.User = nil
 			next, _ = h.readAddress(u.String())
 			u.Path, u.RawPath = "", ""
 		}
-		u.RawQuery, u.ForceQuery, u.Fragment, u.User = "", false, "", nil
-		location = u.String()
+		if u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") { // another shop's address in no usual form is not shown
+			location = (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}).String()
+		}
 	}
 	switch {
 	case err != nil:
@@ -676,7 +681,7 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 			why += " and sends the reader on to its cart"
 		default:
 			why += " and sends the reader on to another address"
-			if found != "" && next == "" {
+			if found != "" {
 				why += ", at " + location
 			}
 		}
