@@ -209,7 +209,7 @@ func VerifyReturnReceipts(report, section, ext []byte) ([]string, error) {
 	if err := strictUnmarshal(ext, &carried); err != nil {
 		return bad("%v", err)
 	}
-	if err := exactAs[ReturnReceipts](ext, "the extension"); err != nil {
+	if err := exactAs(ext, ReturnReceipts{}, false, "the extension"); err != nil {
 		return bad("%v", err)
 	}
 	if len(carried.Records) == 0 {
