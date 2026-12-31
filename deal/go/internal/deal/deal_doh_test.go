@@ -258,6 +258,7 @@ func TestDealNoteSaysAnAbsentKeyWentUnchecked(t *testing.T) {
 	dealFixture(t)
 	id := openMerchantDeal(t)
 	doh := newDoHStub(t, nil)
+	allowLookups(t)
 	doh.srv.Close()
 	stubDNS(t, map[string]string{dmarcName: merchantDMARC(t)})
 	got := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
@@ -270,7 +271,6 @@ func TestDealNoteSaysAnAbsentKeyWentUnchecked(t *testing.T) {
 // One answer without AD makes the whole capture not_validated.
 func TestOneUnvalidatedAnswerMakesTheCaptureNotValidated(t *testing.T) {
 	doh := newDoHStub(t, merchantRecords(t))
-	allowLookups(t)
 	doh.unsigned = map[string]bool{dmarcName + ".": true}
 	proxiedResolver(t, "198.18.0.7", nil)
 	e, err := captureEmail(readMerchantFixture(t), nil)
