@@ -1926,6 +1926,8 @@ def test_the_viewers_words_command_is_installed_at_the_sets_npm_version_and_only
     ("echo {pid}", "echo /bin/zsh", 1),
     ("exit 1", "exit 0", 1),
     ("echo {pid}", "exit 1", 9),
+    ("echo 1", "exit 1", 9),  # another user's live process: kill -0 is refused, not "no such process"
+    ("echo 999999", "exit 1", 1),  # gone between pgrep and ps
     ("exit 3", "exit 0", 9),
 ])
 def test_only_goose_itself_counts_as_a_running_goose(tmp_path, pgrep, ps, code):

@@ -535,7 +535,13 @@ goose_running() {
     name=$(ps -ww -o comm= -p "$pid" 2>/dev/null) || name=""
     case "$name" in *Goose.app/Contents/MacOS/Goose) return 0 ;; esac
     # a live process that cannot be named is neither Goose nor something else: nothing is done on a guess
-    if [ -z "$name" ] && kill -0 "$pid" 2>/dev/null; then stop "Could not check whether Goose runs (ps could not name pid $pid)."; fi
+    # (kill -0 fails for another user's live process too: only "No such process" means it is gone)
+    if [ -z "$name" ]; then
+      case "$(LC_ALL=C kill -0 "$pid" 2>&1)" in
+        *"No such process"*) ;;
+        *) stop "Could not check whether Goose runs (ps could not name pid $pid)." ;;
+      esac
+    fi
   done
   return 1
 }
