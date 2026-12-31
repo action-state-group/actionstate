@@ -663,7 +663,7 @@ func cardNotReadRefusal(err error) error {
 	if !errors.As(err, &refusal) {
 		return err
 	}
-	return &rulesRefusal{error: cli.Hint(refusal.error, cardNotReadLine), reason: refusal.reason + " " + cardNotReadLine}
+	return &rulesRefusal{error: cli.Hint(refusal.error, refusal.error.Error()+" "+cardNotReadLine), reason: refusal.reason + " " + cardNotReadLine}
 }
 
 // shownCardWhy is what a refusal adds about the card the shop showed, "" when
