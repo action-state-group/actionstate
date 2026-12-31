@@ -1228,7 +1228,9 @@
       " ",
       el(doc, "span", { class: "cv-sh__total", "data-sh-total": "held" }, [words("total.of", { n: o.held, of: o.of })]),
       " " + (all ? counted("total.lead.v5", o.of) : words("total.lead." + v)) + " ",
-      bucket("did_not_hold", o.did_not_hold ? words("sentence.did_not_hold", { n: o.did_not_hold }) : words("sentence.none_failed")),
+      // No red dot where nothing failed.
+      o.did_not_hold ? bucket("did_not_hold", words("sentence.did_not_hold", { n: o.did_not_hold }))
+        : el(doc, "strong", { class: "cv-sh__bucket", "data-outcome": "did_not_hold" }, [words("sentence.none_failed")]),
     ];
     // Nothing failed and nothing open: no "0 are not settled yet".
     if (o.did_not_hold || o.undecided) parts.push(" ", bucket("undecided", undecided()));
