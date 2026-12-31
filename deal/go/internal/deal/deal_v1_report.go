@@ -907,9 +907,9 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 	msg := err.Error()
 	switch {
 	case notCheckpointed(err):
-		sent := "If a witness is set up and no schedule is running, it is also sent a fingerprint and the time, never the records."
+		sent := "If a witness is set up and no schedule is running, it is also sent hashes, a size and the time, never the records."
 		if hostDir, err := joinedHost(p); err == nil && hostDir != "" {
-			sent = "Your host is asked to send a fingerprint to its witness now, never the records."
+			sent = "Your host is asked to send hashes, a size and the time to its witness now, never the records."
 		}
 		return cli.InputError("Your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. Run `capsulectl --profile " + p.Name + " deal tick --unless-scheduled`, then the same command again. This works without a network. " + sent + " An agent asks its person before it runs this.")
 	case strings.Contains(msg, "after as_of"):

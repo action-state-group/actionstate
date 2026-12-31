@@ -103,7 +103,7 @@ func joinOffer(cmd *cobra.Command) {
 		stopped := func(step string, err error) error {
 			return fmt.Errorf("%w The offer of deal %s is written; %s is not recorded. Fix this and go on with: `%s`.", err, offer.DealID, step, strings.Join(left, "`, then `"))
 		}
-		result := map[string]any{"deal_id": offer.DealID, "offer": offer.Offer, "file": offer.File}
+		result := joinedResult{DealID: offer.DealID, Offer: offer.Offer, File: offer.File}
 		recorded := []string{"offer"}
 		if _, err := runBeside(c, "note", nil, map[string]string{"deal": offer.DealID, "kind": "intent", "input": intent, "opening": opening}); err != nil {
 			return stopped("the request", err)
@@ -114,28 +114,46 @@ func joinOffer(cmd *cobra.Command) {
 			if err != nil {
 				return stopped("the admission", err)
 			}
-			result["admission"] = admitted
-			if admitted["verdict"] == "GO" {
+			result.Admission = admitted.raw
+			if admitted.Verdict == "GO" {
 				recorded, left = append(recorded, "admission"), left[1:]
 				if body.To == nil {
 					agreed, err := runBeside(c, "agree", []string{offer.Offer}, map[string]string{"out": out + ".agreement"})
 					if err != nil {
 						return stopped("the agreement", err)
 					}
-					recorded, result["agreement"] = append(recorded, "agreement"), agreed
+					recorded, result.Agreement = append(recorded, "agreement"), agreed.raw
 				} else {
-					result["next"] = "send " + offer.File + " to the other side; agree once their agreement arrives (`deal receive`, then `deal agree`)"
+					result.Next = "send " + offer.File + " to the other side; agree once their agreement arrives (`deal receive`, then `deal agree`)"
 				}
 			}
 		}
-		result["recorded"] = recorded
+		result.Recorded = recorded
 		return cli.Output(c, result)
 	}
 }
 
+// joinedResult is what a joined order prints.
+type joinedResult struct {
+	DealID    string          `json:"deal_id"`
+	Offer     string          `json:"offer"`
+	File      string          `json:"file"`
+	Recorded  []string        `json:"recorded"`
+	Admission json.RawMessage `json:"admission,omitempty"`
+	Agreement json.RawMessage `json:"agreement,omitempty"`
+	Next      string          `json:"next,omitempty"`
+}
+
+// besideAnswer is what a command run beside another printed, and its verdict
+// where it gives one.
+type besideAnswer struct {
+	Verdict string `json:"verdict"`
+	raw     json.RawMessage
+}
+
 // runBeside runs another deal command as typed with these flags, and returns
 // what it printed.
-func runBeside(c *cobra.Command, name string, args []string, flags map[string]string) (map[string]any, error) {
+func runBeside(c *cobra.Command, name string, args []string, flags map[string]string) (besideAnswer, error) {
 	var other *cobra.Command
 	for _, sibling := range c.Parent().Commands() {
 		if sibling.Name() == name {
@@ -149,24 +167,24 @@ func runBeside(c *cobra.Command, name string, args []string, flags map[string]st
 	other.InheritedFlags()
 	for flag, value := range flags {
 		if err := other.Flags().Set(flag, value); err != nil {
-			return nil, err
+			return besideAnswer{}, err
 		}
 	}
 	// The arguments as cobra holds them: the store of an offer is found by
 	// its first one.
 	if err := other.Flags().Parse(append([]string{"--"}, args...)); err != nil {
-		return nil, err
+		return besideAnswer{}, err
 	}
 	if err := other.RunE(other, args); err != nil {
 		// What it printed says why, and the next step.
 		if _, werr := c.OutOrStdout().Write(out.Bytes()); werr != nil {
-			return nil, errors.Join(err, werr)
+			return besideAnswer{}, errors.Join(err, werr)
 		}
-		return nil, err
+		return besideAnswer{}, err
 	}
-	answer := map[string]any{}
-	if err := json.Unmarshal(out.Bytes(), &answer); err != nil {
-		return nil, err
+	answer := besideAnswer{raw: out.Bytes()}
+	if err := json.Unmarshal(answer.raw, &answer); err != nil {
+		return besideAnswer{}, err
 	}
 	return answer, nil
 }
