@@ -58,7 +58,7 @@ Five datasets, vendored under `engine/python/capsule_engine/examples/data/tau2_a
 
 | dataset | source | model | tasks |
 |---|---|---|---|
-| `pilot1-gemini-2-5-flash` | record-grounding-bench pilot-1, a **live** 24-task shift run | `vertex_ai/gemini-2.5-flash` | 24 |
+| `pilot1-gemini-2-5-flash` | an internal benchmark's pilot-1, a **live** 24-task shift run | `vertex_ai/gemini-2.5-flash` | 24 |
 | `tau2-claude-3-7-sonnet` | [tau2-bench](https://github.com/sierra-research/tau2-bench)'s own committed 4-trial airline results, trial 0 | claude-3-7-sonnet-20250219 | 50 |
 | `tau2-gpt-4-1` | tau2-bench committed results, trial 0 | gpt-4.1-2025-04-14 | 50 |
 | `tau2-gpt-4-1-mini` | tau2-bench committed results, trial 0 | gpt-4.1-mini-2025-04-14 | 50 |
@@ -69,7 +69,7 @@ tau2-bench's own published benchmark transcripts, real recorded tool calls
 from real agent runs against their airline domain, flattened into one
 tool-call-per-line JSONL and replayed here. The fifth
 (`pilot1-gemini-2-5-flash`) is the one live run this project actually
-executed, reported in record-grounding-bench's `docs/pilot-1-report.md`
+executed, reported in that benchmark's pilot-1 report
 (2026-08-15): 24 tasks, $0.4813, 24/24 completed, 142 raw tool-call events.
 
 **Loading and replaying already-run trajectories, offline, is the point of
@@ -98,9 +98,9 @@ Every replayed call goes through a real `GuardEngine.check()` and produces
 a real, signed, chained capsule. A denial is never this module's own
 unilateral decision — it cites a real-or-dangling mandate capsule id and
 lets `verify_before_dispatch` do the actual denying, the same
-mandate-citation mechanism record-grounding-bench's manifest classifier
+mandate-citation mechanism the benchmark's manifest classifier
 uses (independently re-derived here; this reference has no dependency on
-record-grounding-bench).
+that benchmark).
 
 ## The headline: the same refusal, five different models
 
@@ -146,7 +146,7 @@ combined number.
   asset; retail is not silently dropped, it's explicitly deferred.
 - **Live model calls / a "run it yourself against a live model" path.**
   Out of scope by design — see above.
-- **Cross-task agent memory.** record-grounding-bench's own pilot-1 run
+- **Cross-task agent memory.** The benchmark's own pilot-1 run
   doesn't carry agent conversational memory across tasks in a shift (see
   its `docs/pilot-1-report.md`); this reference inherits that same scoping
   from the data it replays.
@@ -165,7 +165,7 @@ extraction script that produced the five files under
 `engine/python/capsule_engine/examples/data/tau2_airline/`. Its own docstring has the
 exact regeneration steps and the upstream source (tau2-bench's public
 `data/tau2/results/final/*_airline_*_4trials.json`, plus
-record-grounding-bench's pilot-1 log). Provenance for every vendored file
+the benchmark's pilot-1 log). Provenance for every vendored file
 — source repo, source filename, the exact upstream `git_commit` each
 result set was generated against, trial index used, event counts — is
 recorded in `engine/python/capsule_engine/examples/data/tau2_airline/PROVENANCE.json`.
