@@ -28,7 +28,7 @@ import (
 // takes each deal's status value from its latest fact's opening, resolves the
 // times in it, computes each row's status with the library's rule
 // (rowstatus.Compute) as of the anchor's time, reads its disputes as of that
-// same time (SH §11.1 "One card, one time", rowsAndDisputes3), and gives the
+// same time (SH §11.1 "One card, one time", rowsAndDisputesFor), and gives the
 // entries to AAC's standardhistory.DeriveAs. /1 and /2 are served as before for v0 deals.
 
 // errNotMigratedForCard is an x-deal-v1 card asked of a store still in the old
@@ -612,8 +612,11 @@ func happened3(v xdealv1.StatusValue) string {
 	return "receipt_only"
 }
 
-// rowsAndDisputesFor is rowsAndDisputes that also fills each dispute's answer
-// when eight (a /8 card, SH §17.1).
+// rowsAndDisputesFor is a deal's row results and its disputes as of at (SH
+// §11.1 "One card, one time"): both read the same records, each row's input
+// resolved once with the stamps' times (xdealv1.ResolveRow), so a record
+// whose time is after at exists for neither. six, seven and eight add what a
+// /6, /7 (dispute finality) and /8 (each dispute's answer, SH §17.1) card carry.
 func rowsAndDisputesFor(v xdealv1.StatusValue, at string, stamps map[uint64]string, six, seven, eight bool) ([]standardhistory.Row, []standardhistory.Dispute, error) {
 	v = countedRows(v)
 	rows := make([]standardhistory.Row, 0, len(v.Rows))
@@ -951,11 +954,12 @@ func resolvedTime(t xdealv1.StatusTime, stamps map[uint64]string) rowstatus.Time
 	return nil
 }
 
-// dispSrc is where an entry of disputesAsOf came from: the row's place in
+// dispSrc is where an entry of disputesAsOfRefs came from: the row's place in
 // the status value and the dispute's in that row's input.
 type dispSrc struct{ row, dispute int }
 
-// disputesAsOfRefs is disputesAsOf and, for each entry, its dispSrc.
+// disputesAsOfRefs is the status value's disputes as they stand at at, from the
+// rows' inputs resolved as of at, and for each entry its dispSrc.
 func disputesAsOfRefs(v xdealv1.StatusValue, inputs []rowstatus.Input, at string) ([]xdealv1.StatusDispute, []dispSrc, error) {
 	if len(inputs) != len(v.Rows) {
 		return nil, nil, fmt.Errorf("%d row inputs for %d rows", len(inputs), len(v.Rows))

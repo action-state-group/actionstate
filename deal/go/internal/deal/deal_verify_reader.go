@@ -8,13 +8,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"io/fs"
 	"maps"
 	"os"
 	"slices"
 	"strings"
-
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -46,7 +45,7 @@ import (
 // passes none itself), so every check of a deal copy goes through
 // dealBundleVerdict, nestedBundleVerdict, dealCopyPageGate,
 // dealDisclosureRecord, CheckDealStandaloneReport or the `verify` verb
-// (dealAssess is their shared core, which tests also call).
+// (all of which assess the copy with newDealReader).
 
 // dealReaderName is the reader's name, reported as read_by.
 const dealReaderName = "capsulectl-deal"
