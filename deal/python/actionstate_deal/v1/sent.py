@@ -10,6 +10,9 @@
 - a book pair: a deal-book record as its book sealed it, with its header
   and payload (:func:`book_pair`, :func:`verify_book`).
 
+The file a party sends may carry a book pair with its stamp proof;
+:func:`split_push` reads it, as Go's ``deal receive`` does.
+
 Pairs are written as Go's ``json.Marshal`` writes a map of raw members:
 keys in byte order, each member's text as written, compacted, with
 ``<``, ``>``, ``&``, U+2028 and U+2029 escaped.
@@ -36,8 +39,8 @@ from .status import owed_amount
 
 __all__ = [
     "SENT_SUFFIX", "SENT_LOG_PREFIX", "SETTLEMENT_MEMBER", "SETTLEMENT_VERSION", "STAGE_SENT", "STAGE_BOOK",
-    "BookRead", "OfferContext", "Sent", "book_pair", "match_notice", "pair", "payment_rows", "terms_leg", "verify_book",
-    "verify_sent",
+    "BookRead", "OfferContext", "Push", "Sent", "book_pair", "match_notice", "pair", "payment_rows", "split_push",
+    "terms_leg", "verify_book", "verify_sent",
 ]
 
 #: A sent Capsule's action_id is its record's deal_id followed by this.
@@ -51,6 +54,11 @@ SETTLEMENT_MEMBER = "settlement"
 SETTLEMENT_VERSION = "0"
 _RECORD_HEADER_MEMBER = "evidence_record_header"
 _FYI = "fyi"
+_PUSH_MEMBERS = ("record", "stamp_proof", "witness_receipts", "bindings")
+_PROOF_MEMBERS = ("fact", "status_opening", "book_checkpoint", "inclusion", "shelf_checkpoint")
+_SPLIT_FIRST = ("this is a {record, stamp_proof} file, not a book pair: split it with "
+                "actionstate_deal.v1.split_push and pass the parts, shelf.receive(push.record, push.stamp_proof) "
+                "or verify_book(push.record)")
 
 
 def _err(stage: str, detail: str) -> StageError:
@@ -292,6 +300,15 @@ def _pair_members(raw: bytes, stage: str, names: tuple[str, ...], what: str,
     return out
 
 
+def _is_push(raw: bytes) -> bool:
+    """Whether ``raw`` is a record with its stamp proof rather than a pair."""
+    try:
+        members = rawjson.unmarshal_map(rawjson.text_check(raw))
+    except (rawjson.GoJSONError, StageError):
+        return False
+    return members is not None and "stamp_proof" in members and "payload" not in members
+
+
 def _record_members(raw: bytes) -> dict[str, str]:
     """A verified pair's record members, as Go's ``json.Unmarshal`` into
     ``struct{Record map[string]json.RawMessage}`` reads them."""
@@ -497,6 +514,83 @@ class BookRead:
     prev: str
 
 
+@dataclass(frozen=True)
+class Push:
+    """The parts of a file a party sends (Go ``v1Push``). ``record`` is the
+    record's bytes as written and ``stamp_proof`` its proof, either of them
+    ``None`` when the file has none; a ruling's ``witness_receipts`` and
+    ``bindings`` are their JSON as written, not judged here."""
+
+    record: bytes | None
+    stamp_proof: Any = None
+    witness_receipts: bytes | None = None
+    bindings: bytes | None = None
+
+
+def split_push(raw: bytes) -> Push:
+    """Splits a received file as Go's ``deal receive`` does: an object with a
+    ``stamp_proof``, or with a ``record`` and no ``agent_input``, that is not
+    itself a book pair, holds its parts; any other object is a record sent
+    whole. Nothing is verified: ``Shelf.receive`` checks both parts. Needs
+    ``capsule-evidence-store`` when the file holds a stamp proof."""
+    raw = bytes(raw)
+    text = rawjson.text_check(raw)
+    try:
+        members = rawjson.unmarshal_map(text)
+    except rawjson.GoJSONError as exc:
+        raise _err(STAGE_BOOK, f"the file is not a JSON object: {exc}") from None
+    if members is None:
+        raise _err(STAGE_BOOK, "the file holds neither a record nor a stamp proof")
+    book_pair_itself = "payload" in members and "header" in members
+    if book_pair_itself or not ("stamp_proof" in members or ("record" in members and "agent_input" not in members)):
+        return Push(raw)
+    why = exact.exact_object(members, {n: None for n in _PUSH_MEMBERS}, False, "the file")
+    if why:
+        raise _err(STAGE_BOOK, why)
+    try:
+        parts = rawjson.strict_struct(text, {n: "raw" for n in _PUSH_MEMBERS})
+    except rawjson.GoJSONError as exc:
+        raise _err(STAGE_BOOK, f"not a {{record, stamp_proof}} file: {exc}") from None
+    # Go keeps a null record and then refuses it; it reads the other nulls as absent.
+    if parts["record"] == "null":
+        raise _err(STAGE_BOOK, "the file's record is null")
+    given = {n: parts[n].encode("utf-8") for n in _PUSH_MEMBERS if parts[n] not in (None, "null")}
+    for name in ("witness_receipts", "bindings"):
+        if name in given and not given[name].startswith(b"["):
+            raise _err(STAGE_BOOK, f"the file's {name} is an array")
+    proof = None
+    if "stamp_proof" in given:
+        proof = _stamp_proof(given["stamp_proof"])
+    if "record" not in given and proof is None:
+        raise _err(STAGE_BOOK, "the file holds neither a record nor a stamp proof")
+    return Push(given.get("record"), proof, given.get("witness_receipts"), given.get("bindings"))
+
+
+def _stamp_proof(raw: bytes) -> Any:
+    """The proof, with the member names of the proof and of its two objects
+    checked: ``StampProof`` ignores a name it does not know."""
+    from capsule_evidence_store.shelf_stamp_proof import StampProof
+
+    proof = StampProof.loads(raw)
+    value = json.loads(raw, object_pairs_hook=_once)
+    for what, obj, names in (("the stamp proof", value, _PROOF_MEMBERS),
+                             ("its inclusion", value.get("inclusion"), ("kind", "seq", "proof")),
+                             ("its status opening", value.get("status_opening"), ("salt", "value"))):
+        unknown = sorted(set(obj or {}) - set(names))
+        if unknown:
+            raise _err(STAGE_BOOK, f"{what} has an unknown member {_go_quote(unknown[0])}")
+    return proof
+
+
+def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise _err(STAGE_BOOK, f"the stamp proof gives {_go_quote(key)} twice")
+        out[key] = value
+    return out
+
+
 def verify_book(raw: bytes) -> BookRead:
     """Reads a book pair (Go ``VerifyBook``): the Capsule verifies, is
     signed by its key_id and commits the header (its agent_input_digest is
@@ -505,6 +599,8 @@ def verify_book(raw: bytes) -> BookRead:
     and its seq is its header's; the first record cites none before it,
     each later one exactly the record before it."""
     raw = bytes(raw)
+    if _is_push(raw):
+        raise _err(STAGE_BOOK, _SPLIT_FIRST)
     p = _pair_members(raw, STAGE_BOOK, ("record", "header", "payload"), "book pair {record, header, payload}")
     members = p["record"]
     if _RECORD_HEADER_MEMBER in members:

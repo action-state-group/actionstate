@@ -47,6 +47,8 @@ value (`build_status`, `resolve_row`) and a copy of the report built from books 
 The holder's `ReceiveProfile` is the shelf's receive profile for x-deal-v1 records
 (`ReceiveConfig(profile=...)`): it reads and admits records and proofs, answers whether a
 counterparty's record is answered, and gates the holder's own acts (`can_act`, `gate_act`).
+A file the other side sent with a stamp proof (what `capsulectl deal agree --out` writes) is
+split first: `push = v1.split_push(data)`, then `shelf.receive(push.record, push.stamp_proof)`.
 `verify_report` checks a sealed report against its deal's first record, as Go's `VerifyReport`.
 The profile's `after_receive` names each counted ruling the holder's book does not name yet (`name_rulings`), as a receiving library must (PROFILE §5).
 `StatusProvider` is the shelf's status provider for v1 deal books: `CadenceConfig(status=...)` stamps each book's status value, and `StatusProvider.report` computes a copy of the v1 report from what the shelf holds.
