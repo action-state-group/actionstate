@@ -74,3 +74,36 @@ func TestTheYesComesWithTheNextCall(t *testing.T) {
 	sent := dealRun(t, append(send, "--said", "yes", "--shown-card", card)...)
 	assert.NotNil(t, sent["sent"], "%v", sent)
 }
+
+// One call records and agrees an order; run again it goes on with the same deal.
+func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
+	approvedRetail(t)
+	out := filepath.Join(t.TempDir(), "offer.json")
+	opening := writeJSON(t, v1Opening)
+	call := func(intent string) []string {
+		return []string{"offer", "--input", writeJSON(t, retailOffer(4000)), "--out", out,
+			"--intent", writeJSON(t, intent), "--opening", opening, "--pack", retailPackPath(t)}
+	}
+	const request = `{"verbatim":"a lamp","max_total_minor":10000,"asked":{"item":"lamp"}}`
+	assert.Contains(t, v1Err(t, call(`{"verbatim":""}`)...), "run the same command again")
+	done := dealRun(t, call(request)...)
+	assert.Equal(t, []any{"offer", "request", "admission", "agreement"}, done["recorded"], "%v", done)
+	again := dealRun(t, call(request)...)
+	assert.Equal(t, done["deal_id"], again["deal_id"])
+	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(4000)), "--intent", writeJSON(t, request)), "--opening")
+}
+
+// A written report makes the checkpoint it needs: nothing else is run.
+func TestAWrittenReportCutsItsOwnCheckpoint(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"payment_ref":"r"}`))
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID), "after its last checkpoint")
+	page := filepath.Join(t.TempDir(), "receipt.html")
+	dealRun(t, "report", "--deal", h.dealID, "--html", page)
+	assert.FileExists(t, page)
+}
