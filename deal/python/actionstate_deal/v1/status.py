@@ -17,6 +17,7 @@ from typing import Any
 from .. import standard_history
 from .. import row_status
 from .check import Record, _record_of, backup_named, counts_as_final, digest as _record_digest
+from .check import stepped_in_unnamed
 from . import golenient, gotypes
 from .gotypes import GoTypeError, NIL_RAW
 from .names import (
@@ -435,7 +436,7 @@ def _row_inputs(b: _Books, at: str) -> tuple[list[dict], list[_Sources]]:
             if rb["row"] != row["id"]:
                 continue
             rd = _record_digest(r.record)
-            if rd in never:
+            if rd in never or stepped_in_unnamed(rb, backup):
                 continue
             final = counts_as_final(rb, backup)
             ru: dict[str, Any] = {"final": final, "value": rb["value"], "time": r.time}

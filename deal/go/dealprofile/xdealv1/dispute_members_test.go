@@ -122,6 +122,8 @@ func memberCases(t *testing.T) []memberCase {
 		{Name: "an agreement that drops the offer's referees", Record: agreed(named, nil), With: named, Want: "agreement"},
 		{Name: "an absent backup for a null one", Record: agreed(with(offer, soleRefs), map[string]any{"adjudicator_statement": statement, "own_ties": set(ties, "backup_adjudicator", nil)}), With: with(offer, soleRefs), Want: "ok"},
 		{Name: "a ruling with its dispute, stepped in", Record: with(ruling, map[string]any{"dispute": xdealv1.RefTo(strings.Repeat("b", 64)), "stepped_in": "refusal"}), Want: "ok"},
+		{Name: "a stepped-in ruling on a deal with no backup", Record: with(ruling, map[string]any{"stepped_in": "refusal"}), With: agreement, Want: "agreement"},
+		{Name: "a stepped-in ruling on a deal with a backup", Record: with(ruling, map[string]any{"stepped_in": "refusal"}), With: agreed(named, both), Want: "ok"},
 		{Name: "a ruling stepped in for another reason", Record: with(ruling, map[string]any{"stepped_in": "holiday"}), Want: "schema"},
 		{Name: "a delivery with a file of a kind nobody knows", Record: with(perform, map[string]any{"files": files("weather_report")}), Want: "ok"},
 		{Name: "a payment with its authentication file", Record: with(settle, map[string]any{"files": files("payment_authentication")}), Want: "ok"},
@@ -153,7 +155,11 @@ func TestReadersTakeTheRefereeMembersAndFiles(t *testing.T) {
 			require.NoError(t, decodeErr2)
 			decoded, decodeErr3 := xdealv1.Decode(offer)
 			require.NoError(t, decodeErr3, c.Name)
-			err = xdealv1.CheckAgreement(agreement, decoded, "")
+			if agreement.Block.RecordType == xdealv1.TypeRuling {
+				err = xdealv1.CheckRuling(agreement, decoded)
+			} else {
+				err = xdealv1.CheckAgreement(agreement, decoded, "")
+			}
 		}
 		got := "ok"
 		var stage *dealprofile.StageError

@@ -194,7 +194,7 @@ func rowInputs(b RowBooks, at string) ([]rowstatus.Input, []rowSources, error) {
 			if err != nil {
 				return nil, nil, fmt.Errorf("xdealv1: row inputs: the ruling's digest: %w", err)
 			}
-			if decisions.never[rd] {
+			if decisions.never[rd] || steppedInUnnamed(rb, backup) {
 				continue
 			}
 			final := countsAsFinal(rb, backup)

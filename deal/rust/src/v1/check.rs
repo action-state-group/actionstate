@@ -1150,6 +1150,11 @@ pub fn check_ruling(ruling: &Record, agreement: &Record) -> Result<(), Error> {
             r.forum
         )));
     }
+    if super::status_rows::stepped_in_unnamed(r, super::status_rows::backup_named(agreement)) {
+        return Err(bad_ag(
+            "the ruling is marked stepped_in, and the agreement names no backup adjudicator".into(),
+        ));
+    }
     Ok(())
 }
 
@@ -1357,7 +1362,11 @@ mod member_vectors {
                 Some(offer) => {
                     let agreement = crate::v1::record::decode(record.as_bytes()).unwrap();
                     let offer = crate::v1::record::decode(offer.to_string().as_bytes()).unwrap();
-                    check_agreement(&agreement, &offer, "")
+                    if matches!(agreement.body, Body::Ruling(_)) {
+                        check_ruling(&agreement, &offer)
+                    } else {
+                        check_agreement(&agreement, &offer, "")
+                    }
                 }
             };
             let stage = match got {

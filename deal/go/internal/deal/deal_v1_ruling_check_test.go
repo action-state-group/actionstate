@@ -115,6 +115,8 @@ func TestTheRulingCheckDecidesOnTheDisputedSidesOwnWord(t *testing.T) {
 			"row":  func(g *xdealv1.GatheredCase) { g.Row = "paid_as_agreed" },
 			"deal": func(g *xdealv1.GatheredCase) { g.DealID = "deal-00000000000000ff" },
 			"book": func(g *xdealv1.GatheredCase) { g.LogID = "case/other" },
+			// The sealed ruling is read against the deal's agreement (CheckRuling).
+			"agreement": func(g *xdealv1.GatheredCase) { g.Agreement = xdealv1.Record{} },
 		} {
 			other := g
 			change(&other)

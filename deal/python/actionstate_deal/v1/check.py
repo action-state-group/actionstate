@@ -503,8 +503,14 @@ def backup_named(agreement_body: Any) -> bool:
 
 def counts_as_final(ruling_body: Any, backup: bool) -> bool:
     """Whether a ruling is one to apply: marked final, on a deal with no backup
-    adjudicator (:func:`backup_named`)."""
-    return bool(ruling_body["final"]) and not backup
+    adjudicator (:func:`backup_named`), and not stepped_in."""
+    return bool(ruling_body["final"]) and not backup and not ruling_body.get("stepped_in")
+
+
+def stepped_in_unnamed(ruling_body: Any, backup: bool) -> bool:
+    """A ruling marked stepped_in on a deal that names no backup adjudicator.
+    PROFILE.md refuses it, so it is read as no ruling."""
+    return bool(ruling_body.get("stepped_in")) and not backup
 
 
 def same_referee_members(a: Any, b: Any) -> bool:
@@ -927,6 +933,8 @@ def check_ruling(ruling: Any, agreement: Any) -> None:
         raise _err(STAGE_AGREEMENT, "the ruling is of another deal")
     if r.body["forum"] not in (a.body["forums"] or ()):
         raise _err(STAGE_AGREEMENT, f"the ruling's forum {r.body['forum']} is not one the agreement accepts")
+    if stepped_in_unnamed(r.body, backup_named(a.body)):
+        raise _err(STAGE_AGREEMENT, "the ruling is marked stepped_in, and the agreement names no backup adjudicator")
 
 
 def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) -> None:

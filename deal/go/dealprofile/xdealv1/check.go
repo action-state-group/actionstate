@@ -806,6 +806,9 @@ func CheckRuling(ruling, agreement Record) error {
 	if !slices.Contains(ag.Forums, r.Forum) {
 		return stageErr(StageAgreement, "the ruling's forum %s is not one the agreement accepts", r.Forum)
 	}
+	if steppedInUnnamed(r, BackupNamed(agreement)) {
+		return stageErr(StageAgreement, "the ruling is marked stepped_in, and the agreement names no backup adjudicator")
+	}
 	return nil
 }
 

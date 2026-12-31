@@ -335,7 +335,13 @@ pub(crate) fn backup_named(agreement: &Record) -> bool {
 /// Whether a ruling is one to apply: marked final, on a deal with no backup
 /// adjudicator ([`backup_named`]).
 pub(crate) fn counts_as_final(ruling: &RulingBody, backup: bool) -> bool {
-    ruling.r#final && !backup
+    ruling.r#final && !backup && ruling.stepped_in.is_empty()
+}
+
+/// A ruling marked stepped_in on a deal that names no backup adjudicator.
+/// PROFILE.md refuses it, so it is read as no ruling.
+pub(crate) fn stepped_in_unnamed(ruling: &RulingBody, backup: bool) -> bool {
+    !ruling.stepped_in.is_empty() && !backup
 }
 
 pub(crate) fn row_inputs_with(
@@ -512,7 +518,7 @@ pub(crate) fn row_inputs_with(
                 continue;
             }
             let rd = record_digest(&r.record)?;
-            if decisions.never.contains(&rd) {
+            if decisions.never.contains(&rd) || stepped_in_unnamed(rb, backup) {
                 continue;
             }
             let counted = counts_as_final(rb, backup);

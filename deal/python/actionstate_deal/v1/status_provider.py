@@ -585,6 +585,10 @@ def _forked_finals(held: list, adjudicator: str, log_id: str) -> list[str]:
         except (ValueError, StageError):
             continue
         ruling = b.record.body if b.record.record_type == TYPE_RULING else None
+        # A stepped_in ruling is none here: refused with no backup, and with one
+        # no ruling counts.
+        if ruling is not None and ruling.get("stepped_in"):
+            ruling = None
         nodes[rr.digest] = (rr.prev, ruling)
         reads[rr.digest] = b
     # A record that is not the record after the one it cites is left out

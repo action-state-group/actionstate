@@ -15,6 +15,12 @@ func BackupNamed(agreement Record) bool {
 	return ok && a.BackupAdjudicator.V != nil
 }
 
+// steppedInUnnamed is a ruling marked stepped_in on a deal that names no
+// backup adjudicator. PROFILE.md refuses it, so it is read as no ruling.
+func steppedInUnnamed(rb *RulingBody, backup bool) bool { return rb.SteppedIn != "" && !backup }
+
 // countsAsFinal is whether a ruling is one to apply: marked final, on a deal
-// with no backup adjudicator (BackupNamed).
-func countsAsFinal(rb *RulingBody, backup bool) bool { return rb.Final && !backup }
+// with no backup adjudicator (BackupNamed), and not stepped_in.
+func countsAsFinal(rb *RulingBody, backup bool) bool {
+	return rb.Final && !backup && rb.SteppedIn == ""
+}

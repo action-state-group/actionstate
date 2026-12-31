@@ -623,7 +623,9 @@ fn forked_finals(held: &[HeldRecord], adjudicator: &str, log_id: &str) -> Vec<St
             continue;
         };
         let ruling = match &b.record.body {
-            Body::Ruling(rb) => Some(rb.clone()),
+            // A stepped_in ruling is none here: refused with no backup, and
+            // with one no ruling counts.
+            Body::Ruling(rb) if rb.stepped_in.is_empty() => Some(rb.clone()),
             _ => None,
         };
         nodes.insert(

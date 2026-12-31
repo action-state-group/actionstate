@@ -139,7 +139,8 @@ def members(r, n):
         if change:
             rec = mutate(r, rec)
         if "with" in c:
-            yield {"kind": "against", "check": "agreement", "record": json.dumps(rec), "with": json.dumps(c["with"]),
+            check = "ruling" if c["record"]["x-deal-v1"]["record_type"] == "ruling" else "agreement"
+            yield {"kind": "against", "check": check, "record": json.dumps(rec), "with": json.dumps(c["with"]),
                    "held": ""}
         else:
             yield {"kind": "check", "record": json.dumps(rec)}

@@ -90,6 +90,21 @@ def test_a_ruling_with_a_backup_named_does_not_count(withdrawn):
     assert (ruling["final"], ruling["finality"]) == (True, "provisional")
 
 
+def test_a_stepped_in_ruling_with_no_backup_is_no_ruling():
+    books = copy.deepcopy(CASE["books"])
+    for r in books["Books"]["case_book"]:
+        if r["record"]["x-deal-v1"]["record_type"] == "ruling":
+            r["record"]["body"]["stepped_in"] = "refusal"
+    unruled = copy.deepcopy(books)
+    unruled["Books"]["case_book"] = []
+    row, plain = row_of(report.build_report(books, CASE["copy"])), row_of(report.build_report(unruled, CASE["copy"]))
+    assert row["status"] == plain["status"] != "ruled"
+    assert row["value"] == plain["value"]
+    assert row["ruling"] is None
+    value = status.build_status(books["Books"])
+    assert all(r["ruling_against"] is None and not r["input"].get("rulings") for r in value["rows"])
+
+
 def test_the_status_value_counts_no_ruling_with_a_backup_named():
     """The Standard History derivation recomputes from these inputs."""
     value = status.build_status(named_books()["Books"])

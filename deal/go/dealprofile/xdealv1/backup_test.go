@@ -95,6 +95,37 @@ func TestABackupNamedRulingDoesNotCount(t *testing.T) {
 	assert.Equal(t, OutcomeOpen, v.Disputes[0].Outcome)
 }
 
+// With no backup named a ruling marked stepped_in is refused: the row reads as
+// with no ruling.
+func TestASteppedInRulingWithNoBackupIsNoRuling(t *testing.T) {
+	const as = "2026-11-28T12:00:00Z"
+	stepped := finalRulingBooks(t, as)
+	for i, r := range stepped.CaseBook {
+		if rb, ok := bodyOf[RulingBody](r.Record.Body); ok {
+			body := *rb
+			body.SteppedIn = "refusal"
+			stepped.CaseBook[i].Record.Body = &body
+		}
+	}
+	unruled := stepped
+	unruled.CaseBook = nil
+	r, err := BuildReport(reportBooks(t, stepped), keepCopy(as))
+	require.NoError(t, err)
+	want, err := BuildReport(reportBooks(t, unruled), keepCopy(as))
+	require.NoError(t, err)
+	row, plain := rowByID(t, r, "as_described"), rowByID(t, want, "as_described")
+	assert.Equal(t, rowstatus.InDispute, row.Status)
+	assert.Equal(t, plain.Status, row.Status)
+	assert.Equal(t, plain.Value, row.Value)
+	assert.Nil(t, row.Ruling)
+	v, err := BuildStatus(stepped)
+	require.NoError(t, err)
+	for _, sr := range v.Rows {
+		assert.Empty(t, sr.Input.Rulings, sr.ID)
+		assert.Nil(t, sr.RulingAgainst, sr.ID)
+	}
+}
+
 // A withdrawn dispute on a backup deal reads as withdrawn, ruled on or not.
 func TestABackupNamedRulingLeavesAWithdrawalStanding(t *testing.T) {
 	const as = "2026-11-28T12:00:00Z"
