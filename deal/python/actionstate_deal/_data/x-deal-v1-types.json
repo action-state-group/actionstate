@@ -2109,16 +2109,6 @@
     "omitzero": true
    }
   ],
-  "dealprofile/xdealv1.File": [
-   {
-    "name": "kind",
-    "type": "string"
-   },
-   {
-    "name": "commitment",
-    "type": "string"
-   }
-  ],
   "dealprofile/xdealv1.IntentBody": [
    {
     "name": "verbatim_commitment",
@@ -2374,15 +2364,6 @@
     "name": "tracking",
     "type": "string",
     "omitzero": true
-   },
-   {
-    "name": "files",
-    "type": {
-     "slice": {
-      "struct": "dealprofile/xdealv1.File"
-     }
-    },
-    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.ProposeBody": [
@@ -2532,15 +2513,6 @@
     "type": {
      "slice": {
       "struct": "dealprofile/xdealv1.SharingEntry"
-     }
-    },
-    "omitzero": true
-   },
-   {
-    "name": "files",
-    "type": {
-     "slice": {
-      "struct": "dealprofile/xdealv1.File"
      }
     },
     "omitzero": true
@@ -3484,15 +3456,6 @@
    {
     "name": "rail",
     "type": "string",
-    "omitzero": true
-   },
-   {
-    "name": "files",
-    "type": {
-     "slice": {
-      "struct": "dealprofile/xdealv1.File"
-     }
-    },
     "omitzero": true
    }
   ],

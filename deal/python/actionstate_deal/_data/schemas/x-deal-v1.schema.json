@@ -856,28 +856,6 @@
         }
       }
     },
-    "files": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 16,
-      "uniqueItems": true,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "kind",
-          "commitment"
-        ],
-        "properties": {
-          "kind": {
-            "$ref": "#/$defs/token"
-          },
-          "commitment": {
-            "$ref": "#/$defs/hex64"
-          }
-        }
-      }
-    },
     "referee_statement": {
       "type": "object",
       "additionalProperties": false,
@@ -1181,9 +1159,6 @@
         "witnesses"
       ],
       "properties": {
-        "files": {
-          "$ref": "#/$defs/files"
-        },
         "role": {
           "$ref": "#/$defs/role"
         },
@@ -1424,9 +1399,6 @@
         "statements"
       ],
       "properties": {
-        "files": {
-          "$ref": "#/$defs/files"
-        },
         "act": {
           "$ref": "#/$defs/token"
         },
@@ -1488,9 +1460,6 @@
         "statements"
       ],
       "properties": {
-        "files": {
-          "$ref": "#/$defs/files"
-        },
         "leg": {
           "enum": [
             "payer",

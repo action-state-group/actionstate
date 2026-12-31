@@ -11,18 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// This release reads the referee members and committed files and writes none
-// (actionstate#668, #3420).
-func TestNoRefereeMemberOrFileIsWritten(t *testing.T) {
+// This release reads the referee members and writes none (actionstate#668).
+func TestNoRefereeMemberIsWritten(t *testing.T) {
 	statement := &xdealv1.RefereeStatement{Operator: "o", Ties: "none", FeePayer: "buyer", RecordURL: "u"}
-	files := []xdealv1.File{{Kind: "return_policy", Commitment: strings.Repeat("a", 64)}}
 	for name, body := range map[string]xdealv1.Body{
 		"an offer's backup":       xdealv1.ProposeBody{BackupAdjudicator: xdealv1.Null[xdealv1.Adjudicator]{Present: true}},
 		"an offer's statement":    xdealv1.ProposeBody{AdjudicatorStatement: statement},
-		"an offer's files":        &xdealv1.ProposeBody{Files: files},
 		"an agreement's own ties": xdealv1.AgreeBody{OwnTies: &xdealv1.OwnTies{Adjudicator: "none"}},
-		"a perform's files":       xdealv1.PerformBody{Files: files},
-		"a settle's files":        &xdealv1.SettleBody{Files: files},
 		"a ruling's stepped in":   xdealv1.RulingBody{SteppedIn: "refusal"},
 	} {
 		assert.Error(t, notWrittenYet(body), name)

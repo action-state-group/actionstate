@@ -177,14 +177,6 @@ type Adjudicator struct {
 	RulesURL    string `json:"rules_url"`
 }
 
-// File is a file a record's author commits to and keeps (actionstate#3420):
-// a kind, an open token, and the commitment to the file's digest. A reader
-// keeps a kind it does not know.
-type File struct {
-	Kind       string `json:"kind"`
-	Commitment string `json:"commitment"`
-}
-
 // RefereeStatement is what the party that proposes a referee states about it
 // (proposed, actionstate#668): its own words, not the referee's.
 type RefereeStatement struct {
@@ -250,8 +242,6 @@ type ProposeBody struct {
 	Replaces *Ref `json:"replaces,omitzero"`
 	// Sharing is the sharing term: who may ask for which records (#3416).
 	Sharing []SharingEntry `json:"sharing,omitzero"`
-	// Files are the files the author commits to (actionstate#3420).
-	Files []File `json:"files,omitzero"`
 }
 
 // Messages are the two ends of the conversation its author holds when it
@@ -343,8 +333,6 @@ type PerformBody struct {
 	// as the side that shipped states them.
 	Carrier  string `json:"carrier,omitzero"`
 	Tracking string `json:"tracking,omitzero"`
-	// Files are the files the author commits to (actionstate#3420).
-	Files []File `json:"files,omitzero"`
 }
 
 // ApprovalNoticeBody is the body of an approval notice: the buyer's own
@@ -375,8 +363,6 @@ type SettleBody struct {
 	// the producer did not know; never inferred from a payment reference,
 	// a forum or a domain (evidencebook#1185).
 	Rail string `json:"rail,omitzero"`
-	// Files are the files the author commits to (actionstate#3420).
-	Files []File `json:"files,omitzero"`
 }
 
 // RailSimulated is the Rail of a payment that moved no money.

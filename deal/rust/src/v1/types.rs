@@ -194,15 +194,6 @@ pub struct Adjudicator {
     pub rules_url: String,
 }
 
-/// A file a record's author commits to and keeps (actionstate#3420). The
-/// kind is an open token.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CommittedFile {
-    pub kind: String,
-    pub commitment: String,
-}
-
 /// What the party that proposes a referee states about it (actionstate#668).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -280,9 +271,6 @@ pub struct ProposeBody {
     pub adjudicator_statement: Option<RefereeStatement>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backup_adjudicator_statement: Option<RefereeStatement>,
-    /// The files the author commits to (actionstate#3420).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// The author's own last sent message and the last one held from the other
@@ -423,9 +411,6 @@ pub struct PerformBody {
     /// The tracking number, as the side that shipped states it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub tracking: String,
-    /// The files the author commits to (actionstate#3420).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// Whether `act` is a return act, whether it is the buyer's return (else
@@ -459,9 +444,6 @@ pub struct SettleBody {
     /// rail id; absent when the producer did not know (evidencebook#1185).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rail: Option<String>,
-    /// The files the author commits to (actionstate#3420).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub files: Option<Vec<CommittedFile>>,
 }
 
 /// The arrived record a statement names: a cancellation, a ruling or a dispute

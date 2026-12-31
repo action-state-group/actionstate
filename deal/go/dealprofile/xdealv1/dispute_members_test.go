@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The referee members (actionstate#668), a ruling's dispute and stepped_in,
-// and committed files (actionstate#3420), as vectors the three readers share.
+// The referee members (actionstate#668) and a ruling's dispute and stepped_in,
+// as vectors the three readers share.
 // EB_WRITE_MEMBER_VECTORS=1 rewrites them.
 const memberVectors = "../../../../testdata/deal-v1/referee/vectors.json"
 
@@ -61,15 +61,10 @@ func memberCases(t *testing.T) []memberCase {
 	offer := fixtureRecord(t, "buyer-journal/05-offer.json")
 	agreement := fixtureRecord(t, "seller-book/01-agreement.json")
 	ruling := fixtureRecord(t, "case-book/01-ruling.json")
-	perform := fixtureRecord(t, "seller-book/03-delivery.json")
-	settle := fixtureRecord(t, "seller-book/02-payment-received.json")
 
 	backup := maps.Clone(offer["body"].(map[string]any)["adjudicator"].(map[string]any))
 	backup["key_id"] = "backup-key"
 	statement := map[string]any{"operator": "Lamp Court Ltd", "ties": "none", "fee_payer": "the buyer", "record_url": "https://referee.example/record"}
-	files := func(kind string) []any {
-		return []any{map[string]any{"kind": kind, "commitment": strings.Repeat("a", 64)}}
-	}
 	refs := map[string]any{"backup_adjudicator": backup, "adjudicator_statement": statement, "backup_adjudicator_statement": statement}
 	ties := map[string]any{"adjudicator": "none", "backup_adjudicator": "none"}
 	named := with(offer, refs)
@@ -113,7 +108,6 @@ func memberCases(t *testing.T) []memberCase {
 		offerCase("ties of 501 characters", "schema", set(refs, "adjudicator_statement", long)),
 		offerCase("an empty operator", "schema", set(refs, "adjudicator_statement", set(statement, "operator", ""))),
 		offerCase("a statement with another member", "schema", set(refs, "adjudicator_statement", set(statement, "note", "x"))),
-		offerCase("a return policy file", "ok", map[string]any{"files": files("return_policy")}),
 		{Name: "the agreement to it", Record: agreed(named, both), With: named, Want: "ok"},
 		{Name: "an agreement with no own_ties", Record: agreed(named, refs), With: named, Want: "record"},
 		{Name: "own_ties naming a backup the deal has not", Record: agreed(with(offer, soleRefs), set(soleRefs, "own_ties", ties)), With: with(offer, soleRefs), Want: "record"},
@@ -125,14 +119,10 @@ func memberCases(t *testing.T) []memberCase {
 		{Name: "a stepped-in ruling on a deal with no backup", Record: with(ruling, map[string]any{"stepped_in": "refusal"}), With: agreement, Want: "agreement"},
 		{Name: "a stepped-in ruling on a deal with a backup", Record: with(ruling, map[string]any{"stepped_in": "refusal"}), With: agreed(named, both), Want: "ok"},
 		{Name: "a ruling stepped in for another reason", Record: with(ruling, map[string]any{"stepped_in": "holiday"}), Want: "schema"},
-		{Name: "a delivery with a file of a kind nobody knows", Record: with(perform, map[string]any{"files": files("weather_report")}), Want: "ok"},
-		{Name: "a payment with its authentication file", Record: with(settle, map[string]any{"files": files("payment_authentication")}), Want: "ok"},
-		{Name: "an empty file list", Record: with(perform, map[string]any{"files": []any{}}), Want: "schema"},
-		{Name: "a file that carries more than its kind and commitment", Record: with(perform, map[string]any{"files": []any{map[string]any{"kind": "receipt_proof", "commitment": strings.Repeat("a", 64), "name": "scan.jpg"}}}), Want: "schema"},
 	}
 }
 
-func TestReadersTakeTheRefereeMembersAndFiles(t *testing.T) {
+func TestReadersTakeTheRefereeMembers(t *testing.T) {
 	if os.Getenv("EB_WRITE_MEMBER_VECTORS") != "" {
 		out, err := json.MarshalIndent(map[string]any{"cases": memberCases(t)}, "", "  ")
 		require.NoError(t, err)

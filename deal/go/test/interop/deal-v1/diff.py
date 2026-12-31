@@ -130,8 +130,8 @@ def against(r):
 
 
 def members(r, n):
-    """The vectors of the referee members and committed files (actionstate#668,
-    #3420), each as it is, then mutated."""
+    """The vectors of the referee members (actionstate#668), each as it is,
+    then mutated."""
     all_ = cases("referee/vectors.json")
     picks = [(c, False) for c in all_] + [(r.choice(all_), True) for _ in range(n)]
     for c, change in picks:

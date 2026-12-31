@@ -60,8 +60,8 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 		if name == "conversation" || name == "messages" || name == "replaces" || name == "sharing" {
 			continue
 		}
-		// The referee members and committed files (#668, #3420), likewise.
-		if name == "backup_adjudicator" || name == "adjudicator_statement" || name == "backup_adjudicator_statement" || name == "files" {
+		// The referee members (#668), likewise.
+		if name == "backup_adjudicator" || name == "adjudicator_statement" || name == "backup_adjudicator_statement" {
 			continue
 		}
 		if name == "counter_to" {

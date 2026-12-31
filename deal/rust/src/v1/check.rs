@@ -1346,10 +1346,10 @@ fn check_v0_body(v0: &Value, def: &'static str) -> Result<(), Error> {
 mod member_vectors {
     use super::*;
 
-    /// The referee members and committed files (actionstate#668, #3420), on
-    /// the vectors the Go readers write.
+    /// The referee members (actionstate#668), on the vectors the Go readers
+    /// write.
     #[test]
-    fn takes_the_referee_members_and_files() {
+    fn takes_the_referee_members() {
         let path = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../testdata/deal-v1/referee/vectors.json"

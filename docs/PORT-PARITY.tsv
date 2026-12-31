@@ -292,7 +292,6 @@ dealprofile/xdealv1	type	DisputeRead	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	DisputeReader	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Entry	x-deal-v1	frozen #774	frozen #858
 dealprofile/xdealv1	type	EntryInput	x-deal-v1	frozen #774	frozen #858
-dealprofile/xdealv1	type	File	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	FirstAct	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	FullCopy	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	FullOther	x-deal-v1	frozen #2240	frozen #2240

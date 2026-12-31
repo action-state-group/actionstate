@@ -40,14 +40,6 @@ func notWrittenYet(body xdealv1.Body) error {
 		err = json.Unmarshal(raw, &b)
 		refused = b.Messages != nil || b.JournalPin != nil || b.BackupAdjudicator.Present ||
 			b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil || b.OwnTies != nil
-	case xdealv1.TypePerform:
-		var b xdealv1.PerformBody
-		err = json.Unmarshal(raw, &b)
-		refused = b.Files != nil
-	case xdealv1.TypeSettle:
-		var b xdealv1.SettleBody
-		err = json.Unmarshal(raw, &b)
-		refused = b.Files != nil
 	case xdealv1.TypeRuling:
 		var b xdealv1.RulingBody
 		err = json.Unmarshal(raw, &b)
@@ -63,15 +55,15 @@ func notWrittenYet(body xdealv1.Body) error {
 		return err
 	}
 	if refused {
-		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice, the sharing term, the referee members, a ruling's dispute and stepped_in, and files are not written by this release")
+		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice, the sharing term, the referee members, and a ruling's dispute and stepped_in are not written by this release")
 	}
 	return nil
 }
 
-// offerHasUnwritten is whether an offer carries a referee member or a file
-// (actionstate#668, #3420): this release reads them and writes none.
+// offerHasUnwritten is whether an offer carries a referee member
+// (actionstate#668): this release reads them and writes none.
 func offerHasUnwritten(b xdealv1.ProposeBody) bool {
-	return b.BackupAdjudicator.Present || b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil || b.Files != nil
+	return b.BackupAdjudicator.Present || b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil
 }
 
 // Offer seals an offer, or a counter-offer when body.CounterTo is set, in the
