@@ -1224,8 +1224,9 @@
     }
     // One sentence (9b frame 1): the agreed count leads, the other two buckets follow in bold.
     var parts = [
-      el(doc, "span", { class: "cv-sh__bucket", "data-outcome": "held" }, [dot(doc, "held")]),
-      " ",
+      // No green dot where nothing went as agreed.
+      o.held ? el(doc, "span", { class: "cv-sh__bucket", "data-outcome": "held" }, [dot(doc, "held")]) : null,
+      o.held ? " " : null,
       el(doc, "span", { class: "cv-sh__total", "data-sh-total": "held" }, [words("total.of", { n: o.held, of: o.of })]),
       " " + (all ? counted("total.lead.v5", o.of) : words("total.lead." + v)) + " ",
       // No red dot where nothing failed.
