@@ -434,6 +434,9 @@ type dealCheckResult struct {
 	// otherAccount says this payment names another account than the agreed
 	// one: not sealed, read by settleCheck.
 	otherAccount bool
+	// orderFits is that this is a buyer's purchase order, paid later, within the
+	// limit the person noted (orderWithinLimit). It is never sealed.
+	orderFits bool
 	// Site is the website a payment check was held or asked about for being another one (#2789).
 	Site        string           `json:"site,omitempty"`
 	Action      string           `json:"action"`
@@ -1322,6 +1325,9 @@ type dealState struct {
 	buyerAccepted bool
 	calledOff     bool
 	commitsAt     []string
+	// orderAccount is the account of an order whose check passed, and accountYes
+	// the account the person's last yes about one covered (deal_account_yes.go).
+	orderAccount, accountYes string
 	// historySince is the cutoff of the history the rules checker was
 	// given on this check; zero when no checker ran.
 	historySince time.Time
@@ -1342,6 +1348,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 	// lastRuleInputs is the rule inputs version lastSnapshot was sealed
 	// under: an approval adopts by its own check's rule.
 	var lastRuleInputs string
+	accountsAsked := map[string]string{} // by check, for the yes to it
 	for i, se := range events[1:] {
 		e := se.Event
 		// A yes the person later answered no to adopts nothing
@@ -1398,6 +1405,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				}
 				s.checked[se.CapsuleID] = c
 			}
+			s.noteAccount(se, lastSnapshot, accountsAsked)
 			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
 				s.switchedCheck = se.CapsuleID
 			}
@@ -1430,6 +1438,9 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
+			if account, ok := accountsAsked[e.Approval.Check]; ok && e.Approval.Proceed && e.Approval.Reason == "" {
+				s.accountYes = account
+			}
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
 				s.switched, s.switchedCheck = "", ""
 			}
@@ -1953,6 +1964,14 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if opened, now := s.open.Materiality.Digest, s.materiality.Ref(); opened != "" && opened != now.Digest {
 		add("safety", "materiality_changed", "", fmt.Sprintf("The rule for which of the agent's picks need your answer changed since this exchange began (%s → %s)", materialityLabel(s.open.Materiality), materialityLabel(now)))
 	}
+	// The user's limit and floor are in the currency of their intent: the one
+	// they asked in, else the one the deal opened in. A proposal in another
+	// currency is not comparable by its integer: it is asked as a changed
+	// currency (not_asked), and the integers are not compared (#1865).
+	limitCur := strings.ToUpper(cli.FirstNonEmpty(intent.Asked.Currency, s.open.Terms.Currency))
+	propCur := strings.ToUpper(proposed.Currency)
+	comparable := limitCur == "" || propCur == "" || limitCur == propCur
+	r.orderFits = comparable && s.orderWithinLimit(snap, proposed, recourse.Rail)
 	// A material attribute the agent picked needs the user's nod: it pauses
 	// the check, so "proceed" is never true on an empty card. Which picks are
 	// material is the materiality predicate's to say, not this code's; with
@@ -1966,9 +1985,17 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				list[i].Delegated = true
 				continue
 			}
-			// Nor is the account already agreed, paid again (actionstate#4286).
+			// Nor is the account already agreed, paid again (actionstate#4286),
+			// once the person has said yes to it (actionstate#4532).
 			if snap.Action == "pay" && a.Field == "conditions."+bankAccountCondition &&
-				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] {
+				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] &&
+				s.accountConfirmed(proposed.Conditions[bankAccountCondition]) {
+				continue
+			}
+			// Nor, on an order that fits the limit, is a term the seller sets:
+			// the order lists it (actionstate#4532). A predicate the person
+			// pinned still decides for itself.
+			if _, sellers := sellerSet(a.Field); sellers && r.orderFits && s.materiality == nil {
 				continue
 			}
 			if s.materiality.IsMaterial(a) {
@@ -2001,13 +2028,6 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		askedFields[d.key] = true
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
-	// The user's limit and floor are in the currency of their intent: the one
-	// they asked in, else the one the deal opened in. A proposal in another
-	// currency is not comparable by its integer: it is asked as a changed
-	// currency (not_asked), and the integers are not compared (#1865).
-	limitCur := strings.ToUpper(cli.FirstNonEmpty(intent.Asked.Currency, s.open.Terms.Currency))
-	propCur := strings.ToUpper(proposed.Currency)
-	comparable := limitCur == "" || propCur == "" || limitCur == propCur
 	if !comparable && !askedFields["currency"] {
 		askedFields["currency"] = true
 		add("asked", "not_asked", "currency", fmt.Sprintf("Not what you asked: currency %s → %s", limitCur, propCur))

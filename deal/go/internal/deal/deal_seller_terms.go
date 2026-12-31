@@ -50,6 +50,37 @@ func unpickSellerTerms(picked, unattributed []dealcheck.MaterialityAttribute) (a
 	return agents, unknown
 }
 
+// orderWithinLimit is whether snap is a buyer's order of a purchase, paid later
+// by rail, whose total the person's noted limit covers.
+func (s dealState) orderWithinLimit(snap dealSnapshot, proposed dealTerms, rail string) bool {
+	limit := s.intent.MaxTotalMinor
+	if snap.Action != "commit" || s.open.Type != "purchase" || s.open.Intent.PartyRole == dealRoleSeller || limit == nil || !paidLater(proposed, rail) {
+		return false
+	}
+	total, _ := limitBound(proposed, snap)
+	return total != nil && *total <= *limit
+}
+
+// orderTermLines are the terms the seller sets that a passing order went
+// through with, said in words of their source, or of none (actionstate#4532).
+func orderTermLines(w cli.Wording, state dealState, snap dealSnapshot, events []sealedEvent, r dealCheckResult) []string {
+	if !r.orderFits {
+		return nil
+	}
+	_, terms, _ := state.proposal(&snap)
+	lines, _ := cardSellerTerms(w, state, terms, events, &r)
+	for i := range lines {
+		lines[i] += "."
+	}
+	links := slices.DeleteFunc(slices.Clone(r.Picked), func(a dealcheck.MaterialityAttribute) bool { return a.Field != fieldRefundPolicy })
+	notes := pickNoteList(w, r, links, shopDomain(state, snap), false)
+	if len(notes) == 0 && len(links) > 0 {
+		// No link the card can show: the words as they are.
+		notes = []string{w.Line("card.pick.order_terms", cli.V{"terms": sellerTermPhrase(links[0])}) + "."}
+	}
+	return append(lines, notes...)
+}
+
 // sellerTerms are the conditions of the offer a buyer's deal rests on where the
 // seller signed it, their account fingerprinted as the check's own is; nil
 // where the offer is the holder's own or is not held.
@@ -77,13 +108,16 @@ func (s *dealSession) sellerTerms(ctx context.Context, dealID string, events []s
 // terms where the offer it signed states the same value, and the shop's refund
 // sentences where the deal was opened on a refund page of the shop's own site
 // (actionstate#4323). Any other stays said as nobody's pick; the refund link
-// keeps its own sentence (pickNoteList). paused is whether the check paused on
+// keeps its own sentence (pickNoteList). On an order that fits the limit the
+// rest that did not pause are listed together, naming no source
+// (actionstate#4532). paused is whether the check paused on
 // one of them.
 func cardSellerTerms(w cli.Wording, state dealState, terms dealTerms, events []sealedEvent, r *dealCheckResult) (lines []string, paused bool) {
 	shopPage := len(events) > 0 && events[0].Event.Open != nil &&
 		ownOrigin(events[0].Event.Open.Terms.Conditions[refundPolicyCondition], onlyDomain(events)) != ""
 	var rest []dealcheck.MaterialityAttribute
 	var sellers []string
+	var others []string
 	var refunds string
 	picked := slices.Clone(r.Picked)
 	for _, a := range withoutTestPick(state, r.Unattributed) {
@@ -96,6 +130,8 @@ func cardSellerTerms(w cli.Wording, state dealState, terms dealTerms, events []s
 			sellers = append(sellers, sellerTermPhrase(a))
 		case name == refundTermsCondition && shopPage && outsideTerm(a.Value) != "":
 			refunds = outsideTerm(a.Value)
+		case ok && r.orderFits && !pickPausedOn(*r, a.Field):
+			others = append(others, sellerTermPhrase(a))
 		default:
 			rest = append(rest, a)
 			continue
@@ -108,6 +144,9 @@ func cardSellerTerms(w cli.Wording, state dealState, terms dealTerms, events []s
 	}
 	if refunds != "" {
 		lines = append(lines, w.Line("card.pick.shop_refund_terms", cli.V{"terms": refunds}))
+	}
+	if len(others) > 0 {
+		lines = append(lines, w.Line("card.pick.order_terms", cli.V{"terms": strings.Join(others, ", ")}))
 	}
 	return lines, paused
 }

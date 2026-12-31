@@ -500,6 +500,8 @@ func (s dealState) withDue(snap dealSnapshot, r dealCheckResult) dealSnapshot {
 type cardAccount struct {
 	change      accountChange
 	none, first bool
+	// unconfirmed: the agreed account, which no yes has covered.
+	unconfirmed bool
 	was, now    string
 }
 
@@ -518,6 +520,10 @@ func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccoun
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{first: true, now: now}, now != ""
 	}
+	if agreed != "" && agreed == named && pickPausedOn(r, agreedAccountField) {
+		_, now, _ := compareAccounts(named, named)
+		return cardAccount{unconfirmed: true, now: now}, now != ""
+	}
 	if agreed == "" || named == "" || agreed == named {
 		return cardAccount{}, false
 	}
@@ -530,6 +536,8 @@ func (a cardAccount) lines(w cli.Wording) []string {
 	switch {
 	case a.first:
 		return []string{w.Line("card.account.first", cli.V{"ending": a.now})}
+	case a.unconfirmed:
+		return []string{w.Line("card.account.unconfirmed", nil)}
 	case a.none:
 		return []string{w.Line("card.account.none", cli.V{"was": a.was})}
 	case a.change == accountSameEnding:
@@ -599,7 +607,9 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 	}
 	ask.Question = strings.Join(append(lines, w.Line("card.account.call", cli.V{"payee": payee}), question), "\n")
 	ask.Facts = leadFacts(ask.Facts, item)
-	ask.Next = strings.TrimSpace(ask.Next + " " + w.Line(next, nil))
+	if !a.unconfirmed {
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line(next, nil))
+	}
 }
 
 // leadFacts is facts with what is bought, and from whom, ahead of it.

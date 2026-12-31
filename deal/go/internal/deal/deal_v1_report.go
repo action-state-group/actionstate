@@ -706,6 +706,7 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 		if err != nil {
 			return nil, err
 		}
+		state.holdOrderAccount()
 		if !accountNotCompared(state, *se.Event.Snapshot) {
 			continue
 		}

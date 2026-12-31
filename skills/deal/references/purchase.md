@@ -156,7 +156,10 @@ A retail checkout is almost always the second shape.
    a bank account, agree it as `terms.conditions.bank_account`. Pass every
    agreed condition again in the `terms.conditions` of every check, payment
    included: one left out is reported as not compared, and at payment the check
-   asks. A payment under these rules is referenced only by the seller's order
+   asks. When the order is paid later on such an invoice and is within the user's limit,
+   the check before accepting does not stop for terms only the seller set: say its `say`, which lists
+   them, and accept. The first payment asks once about an account the user has not
+   confirmed. A payment under these rules is referenced only by the seller's order
    number.
 
    **A shop that says its payment is a test.** Put it in the offer, where both
@@ -328,6 +331,9 @@ A retail checkout is almost always the second shape.
    `authorized_max_minor` on every rail that can take more than the total, an
    invoice included, and, by invoice or bank transfer with an account agreed,
    `terms.conditions.bank_account`: the one the invoice states, `""` when it names none.
+   Give the full number wherever the invoice or the seller shows one, and look for it before
+   the check: a yes to an ending alone does not cover the full number, so the user
+   would be asked twice.
    If the check still refuses and ends with "This is an input to correct.", correct
    it and run it again once, as the skill's rule "On an error, hold" says.
    Before you type any of the user's own details into the

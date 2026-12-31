@@ -1141,7 +1141,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// The account heads the card: it is the invoice's, not the agent's pick
 	// (actionstate#4289).
 	// Nor is an account already agreed the agent's pick (actionstate#4286).
-	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != ""
+	agreedAccount := snap.Action == "pay" && state.agreed.Conditions[bankAccountCondition] != "" && !pickPausedOn(r, agreedAccountField)
 	if _, first := state.cardAccount(snap, r); first || agreedAccount {
 		isAccount := func(a dealcheck.MaterialityAttribute) bool { return strings.Contains(a.Field, bankAccountCondition) }
 		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
@@ -2067,7 +2067,7 @@ func labelOptions(w cli.Wording, r *dealCheckResult, snap dealSnapshot, state de
 				switch {
 				case a.none:
 					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.was})
-				case a.change == accountOtherEnding:
+				case a.change == accountOtherEnding, a.unconfirmed:
 					label = w.Line("card.button.pay.account", cli.V{"amount": amount, "now": a.now})
 				default:
 					label = w.Line("card.button.pay.account.this", cli.V{"amount": amount})

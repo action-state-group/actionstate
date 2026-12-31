@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -125,7 +126,7 @@ func TestAnAccountEndingLosesTheWordsBeforeIt(t *testing.T) {
 
 // The company order of actionstate#4506, under the business rules: the seller
 // confirmed by email and signed nothing. Its payment term and account are
-// nobody's pick, and pause the check as before.
+// nobody's pick, and the order goes through with them listed (actionstate#4532).
 func TestAnOrderTheSellerNeverSignedNamesNobodysPick(t *testing.T) {
 	newV1Side(t)
 	keys := pinApprover(t)
@@ -152,23 +153,11 @@ func TestAnOrderTheSellerNeverSignedNamesNobodysPick(t *testing.T) {
 
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t,
 		`{"action":"commit","terms":{"item":"laptop","quantity":10,"price_minor":120000,"currency":"USD","conditions":{`+conditions+`}},"who":`+kettleWho+`}`))
-	card := check["card"].(string)
-	notes := differenceTexts(check)
-	assert.Equal(t, "pause", check["verdict"])
-	for field, term := range map[string]string{
-		"conditions.payment_term": "payment term 30 days from invoice date",
-		// The ending as the order states it: there is no full number to hide.
-		"conditions.bank_account": "bank account NatWest ending 6819",
-	} {
-		assert.Contains(t, pausedOn(check), field)
-		assert.Contains(t, notes, "I have no record that you named "+term)
-	}
-	assert.Contains(t, card, "I have no record that you named")
-	assert.Contains(t, card, "payment term 30 days from invoice date")
-	assert.Contains(t, card, "ending 6819")
-	assert.NotContains(t, card, "I picked")
-	assert.NotContains(t, notes, "I picked")
-	assert.NotContains(t, card, "The seller's")
+	say := check["say"].(string)
+	assert.Equal(t, "pass", check["verdict"], "%v", check["card"])
+	assert.Contains(t, say, "Also in this order: bank account ending 6819, payment term "+outsideTerm("30 days from invoice date")+". You didn't name these.")
+	assert.NotContains(t, say, "I picked")
+	assert.NotContains(t, say, "The seller's")
 }
 
 // A term's words keep their signs, stay on one line and cannot close their
@@ -203,5 +192,124 @@ func TestTheShopsRefundTermsAreSaidAsTheShops(t *testing.T) {
 			assert.Empty(t, lines, page)
 			assert.Len(t, r.Unattributed, 1)
 		}
+	}
+}
+
+// orderOf is a buyer's deal whose offer states the seller's terms, with the
+// person's request and limit noted; signed is whether the seller made it.
+func orderOf(t *testing.T, signed bool, conditions, intent, opened string) (dealID string) {
+	t.Helper()
+	const lamp = `"item": "lamp", `
+	with := lamp + `"conditions": {` + conditions + `}, `
+	file := filepath.Join(t.TempDir(), "offer.json")
+	if signed {
+		seller, buyer := newV1Side(t), newV1Side(t)
+		seller.act(t)
+		offer := strings.NewReplacer(`"role": "buyer"`, `"role": "seller"`, lamp, with).Replace(offerTo(buyer.party.signer))
+		dealID = dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", file)["deal_id"].(string)
+		buyer.act(t)
+		dealRun(t, "receive", file)
+	} else {
+		newV1Side(t).act(t)
+		dealID = dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(v1OfferInput, lamp, with, 1)), "--out", file)["deal_id"].(string)
+	}
+	pin(t, "") // as a new install: no predicate, from the opening on
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, withRecourse(t, opened)))
+	return dealID
+}
+
+const (
+	byInvoice   = `{"rail":"invoice","refundable":false}`
+	orderIntent = `{"verbatim":"order a lamp, at most 70 dollars","max_total_minor":7000,"asked":{"item":"lamp"}}`
+	orderTerms  = `"payment_term":"30 days from invoice date","bank_account":"NatWest ending 6819","return_policy":"14 days"`
+)
+
+func orderCheck(t *testing.T, dealID, conditions string, price int) map[string]any {
+	t.Helper()
+	return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t,
+		fmt.Sprintf(`{"action":"commit","terms":{"item":"lamp","price_minor":%d,"currency":"USD","conditions":{%s}}}`, price, conditions)))
+}
+
+// An order that fits the task and the limit is not held over the terms the
+// seller sets: they are listed, as the seller's where it signed them and
+// naming no source otherwise (actionstate#4532).
+func TestAnOrderWithinTheLimitGoesThroughWithTheSellersTerms(t *testing.T) {
+	for name, c := range map[string]struct {
+		signed bool
+		says   []string
+	}{
+		"signed":   {true, []string{"The seller's terms: ", "bank account ending 6819", "payment term " + outsideTerm("30 days from invoice date"), "return policy " + outsideTerm("14 days")}},
+		"unsigned": {false, []string{"Also in this order: ", "bank account ending 6819", "payment term " + outsideTerm("30 days from invoice date"), "return policy " + outsideTerm("14 days") + ". You didn't name these."}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := orderOf(t, c.signed, orderTerms, orderIntent, byInvoice)
+			out := orderCheck(t, dealID, orderTerms, 6000)
+			require.Equal(t, "pass", out["verdict"], "%v", out["card"])
+			for _, says := range c.says {
+				assert.Contains(t, out["say"], says)
+			}
+			assert.NotContains(t, out["say"], "I picked")
+			if !c.signed {
+				assert.NotContains(t, out["say"], "seller")
+			}
+			// Another reason to ask lists them all too, with one period.
+			over := orderCheck(t, dealID, orderTerms+`,"delivery":"express"`, 6000)
+			require.Equal(t, "pause", over["verdict"])
+			assert.Equal(t, []string{"conditions.delivery"}, pausedOn(over))
+			for _, says := range c.says {
+				assert.Contains(t, over["card"], says)
+			}
+		})
+	}
+}
+
+// What the seller's terms no longer hold up still holds for every other reason.
+func TestAnOrderStillAsksForEveryOtherReason(t *testing.T) {
+	const noLimit = `{"verbatim":"order a lamp","asked":{"item":"lamp"}}`
+	const thirty = `{"verbatim":"order a lamp, at most 70 dollars, 60 days to pay","max_total_minor":7000,"asked":{"item":"lamp","conditions":{"payment_term":"60 days"}}}`
+	for name, c := range map[string]struct {
+		intent, conditions string
+		price              int
+		says               string
+	}{
+		"over the limit":           {orderIntent, orderTerms, 8000, "over your $70"},
+		"no limit noted":           {noLimit, orderTerms, 6000, "payment term 30 days from invoice date"},
+		"against what they asked":  {thirty, orderTerms, 6000, "60 days"},
+		"the agent's own delivery": {orderIntent, orderTerms + `,"delivery":"express"`, 6000, "I picked delivery express"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := orderCheck(t, orderOf(t, false, orderTerms, c.intent, byInvoice), c.conditions, c.price)
+			assert.Equal(t, "pause", out["verdict"])
+			assert.Contains(t, out["card"], c.says)
+		})
+	}
+}
+
+// Only a buyer's order of a purchase: every other act keeps its pause.
+func TestOnlyABuyersPurchaseOrderIsWithinTheLimit(t *testing.T) {
+	limit, price := int64(7000), int64(6000)
+	terms := dealTerms{Item: "lamp", PriceMinor: &price, Currency: "USD", Conditions: map[string]string{"payment_term": "30 days"}}
+	deposit := int64(1000)
+	halfNow := terms
+	halfNow.DepositMinor = &deposit
+	prepaid := terms
+	prepaid.Conditions = map[string]string{"payment_term": "50% in advance, the rest in 30 days"}
+	pausedOver := func(terms dealTerms, rail string) bool {
+		s := dealState{open: dealOpen{Type: "purchase"}, intent: dealIntent{MaxTotalMinor: &limit, Asked: dealTerms{Item: "lamp"}}, terms: terms, recourse: dealRecourse{Rail: rail}}
+		return pickPausedOn(evaluateDeal(s, dealSnapshot{Action: "commit"}), "conditions.payment_term")
+	}
+	assert.False(t, pausedOver(terms, "invoice"))
+	assert.True(t, pausedOver(terms, "card"), "the order is the payment")
+	assert.True(t, pausedOver(halfNow, "invoice"), "a deposit with the order")
+	assert.True(t, pausedOver(prepaid, "invoice"), "part of it now")
+	paused := func(action, kind, role string) bool {
+		s := dealState{open: dealOpen{Type: kind, Intent: dealIntent{PartyRole: role}}, intent: dealIntent{MaxTotalMinor: &limit, Asked: dealTerms{Item: "lamp"}}, terms: terms, recourse: dealRecourse{Rail: "invoice"}}
+		return pickPausedOn(evaluateDeal(s, dealSnapshot{Action: action}), "conditions.payment_term")
+	}
+	assert.False(t, paused("commit", "purchase", dealRoleBuyer))
+	assert.True(t, paused("pay", "purchase", dealRoleBuyer))
+	assert.True(t, paused("commit", "purchase", dealRoleSeller))
+	for _, kind := range []string{"booking", "rental", "service"} {
+		assert.True(t, paused("commit", kind, dealRoleBuyer), kind)
 	}
 }

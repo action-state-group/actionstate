@@ -2624,6 +2624,7 @@ func dealCheckCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			state.holdOrderAccount()
 			known := snap.Action == representAction || slices.Contains(dealPointsOfNoReturn[events[0].Event.Open.Type], snap.Action)
 			if known && !dealFinallyClosed(events) && (state.leg || snap.Action == representAction) {
 				if err := checkInputRefusal(snap, raw, undecoded, state, events, s.v1); err != nil {
@@ -2786,6 +2787,7 @@ func dealCheckCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			before.holdOrderAccount()
 			if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
 				return err
 			}
@@ -2818,6 +2820,7 @@ func dealCheckCommand() *cobra.Command {
 			state.memory = memory
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
+			state.holdOrderAccount()
 			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
 				return err
 			}
@@ -3063,7 +3066,7 @@ func dealCheckCommand() *cobra.Command {
 			// (design section 8).
 			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 				if result.Verdict == "pass" {
-					lines := coverage.payLines(w)
+					lines := append(coverage.payLines(w), orderTermLines(w, cardState, snap, events, result)...)
 					// The first payment to a shop's address is shown, and nothing is asked.
 					if to := result.Receiving; to != nil && to.FirstTime {
 						lines = append(lines, receivingLine(w, to))
