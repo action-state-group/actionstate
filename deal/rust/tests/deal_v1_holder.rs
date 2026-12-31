@@ -372,10 +372,10 @@ fn handshake(edit: impl FnOnce(&mut Value)) -> Handshake {
     handshake_of(Party::new("buyer"), Party::new("seller"), edit)
 }
 
+/// The offer names the witnesses and the adjudicator `edit` gives the
+/// seller's agreement.
 fn handshake_of(buyer: Party, seller: Party, edit: impl FnOnce(&mut Value)) -> Handshake {
-    let o = offer(&seller.key());
-    let res = seller.receive(Some(&buyer.send(&o)), None);
-    assert!(res.record.unwrap().stored, "the seller holds the offer");
+    let mut o = offer(&seller.key());
     let mut a = agreement(
         &digest(&o),
         true,
@@ -384,7 +384,13 @@ fn handshake_of(buyer: Party, seller: Party, edit: impl FnOnce(&mut Value)) -> H
         None,
     );
     edit(&mut a);
+    for member in ["witnesses", "adjudicator"] {
+        o["body"][member] = a["body"][member].clone();
+    }
+    a["body"]["offer"] = rec_ref(&digest(&o));
     record(&a);
+    let res = seller.receive(Some(&buyer.send(&o)), None);
+    assert!(res.record.unwrap().stored, "the seller holds the offer");
     let seller_log = log_of("seller log");
     let (agreement_id, agreement_pair) = seller.seal(&seller_log, &a);
     let proof = seller.stamp(&agreement_id);

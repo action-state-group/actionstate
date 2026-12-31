@@ -13,7 +13,7 @@ import pytest
 from actionstate_deal.v1 import sent
 from actionstate_deal.v1.check import decode, digest, ref_to
 from actionstate_deal.v1.holder import CanActInput, ReceiveProfile
-from actionstate_deal.v1.status_provider import StatusProvider, naming_holder
+from actionstate_deal.v1.status_provider import StatusProvider, naming_holder, shelf_offers
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.record import CITES, Entry, Link
 
@@ -168,3 +168,25 @@ def test_the_named_record_is_traced_to_its_branch(tmp_path):
         assert naming_holder([first, us, them, later], sender, holder, [later.received.digest])[1] == want, want
         if want == "not_traced":  # the same with one beginning held
             assert naming_holder([first, us, later], sender, holder, [later.received.digest])[1] == want
+
+
+@pytest.mark.parametrize("apart", [0, 1])
+def test_receipts_that_read_as_equal_both_match_the_offer(tmp_path, apart):
+    """Of two agreements whose receipt times read as equal, one that does not match the offer refuses, whatever its
+    log id (Go ``TestReceiptsThatReadAsEqualBothMatchTheOffer``)."""
+    steps = case("status-provider-at-a-stamp")["steps"]
+    parties = replay(case("status-provider-at-a-stamp"), tmp_path, upto=3)
+    seller, buyer = parties["seller"], parties["buyer"]
+    sender, holder = seller.signer.public_key().hex(), buyer.signer.public_key().hex()
+    right = copy.deepcopy(steps[3]["record"])
+    wrong = copy.deepcopy(right)
+    wrong["body"]["rows_digest"] = "0" * 64
+    at = datetime.datetime(2026, 11, 1, tzinfo=datetime.timezone.utc)
+    held = []
+    for log, record, after in (("deal/" + "a" * 32, right, 0), ("deal/" + "b" * 32, wrong, apart)):
+        _, pair = seal(seller, dict(steps[3], log=log), record)
+        held.append(SimpleNamespace(record=pair, received_at=at + datetime.timedelta(microseconds=after),
+                                    received=SimpleNamespace(sender_key=sender, log_id=log, position=1, digest=log, prev="")))
+    offer_of = shelf_offers(buyer.shelf)
+    expected = "differs_from_offer" if apart == 0 else ""
+    assert naming_holder(held, sender, holder, [], offer_of)[1] == expected

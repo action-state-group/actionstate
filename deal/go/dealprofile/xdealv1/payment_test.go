@@ -43,6 +43,13 @@ func newPaymentDeal(t *testing.T, edit func(*ProposeBody), terms bool) *paymentD
 // names no record).
 func newPaymentDealCiting(t *testing.T, edit func(*ProposeBody), terms bool, intent func(sellerKey string) Record) *paymentDeal {
 	t.Helper()
+	return newPaymentDealAnswered(t, edit, terms, intent, nil)
+}
+
+// newPaymentDealAnswered is newPaymentDealCiting whose seller's agreement
+// answers edits.
+func newPaymentDealAnswered(t *testing.T, edit func(*ProposeBody), terms bool, intent func(sellerKey string) Record, answer func(*AgreeBody)) *paymentDeal {
+	t.Helper()
 	d := &paymentDeal{buyer: newParty(t, "buyer"), seller: newParty(t, "seller"),
 		buyerLog: "deal/" + hex.EncodeToString(seed("buyer log")[:16]), sellerLog: "deal/" + hex.EncodeToString(seed("seller log")[:16])}
 	ob := fxOffer()
@@ -65,6 +72,12 @@ func newPaymentDealCiting(t *testing.T, edit func(*ProposeBody), terms bool, int
 	od := RefTo(d.offerDigest)
 	sa := fxAgreement(&od, ref('e'), nil, SideAcceptor, RoleSeller, d.buyer.key())
 	sa.CheckpointKey, sa.ShelfLogID = d.seller.checkpointKey(), testCadenceLog
+	rowsDigest, err := RowsDigest(ob.TermsRows) // the offer's rows, which edit may change
+	require.NoError(t, err)
+	sa.RowsDigest, sa.Witnesses, sa.Adjudicator, sa.Forums = rowsDigest, ob.Witnesses, ob.Adjudicator, ob.Forums
+	if answer != nil {
+		answer(sa)
+	}
 	sb := journalBlock(TypeAgree, "2026-11-01T09:45:00Z", true)
 	sb.Seq, sb.Seen = 1, NullOf[string]()
 	d.sellerAg = Record{Block: sb, Body: sa}
@@ -77,7 +90,8 @@ func newPaymentDealCiting(t *testing.T, edit func(*ProposeBody), terms bool, int
 		intentRef = &r
 	}
 	ba := fxAgreement(&od, ref('e'), intentRef, SideOfferer, RoleBuyer, d.seller.key())
-	ba.CheckpointKey, ba.ShelfLogID = d.buyer.checkpointKey(), testCadenceLog
+	ba.CheckpointKey, ba.ShelfLogID, ba.RowsDigest = d.buyer.checkpointKey(), testCadenceLog, rowsDigest
+	ba.Witnesses, ba.Adjudicator, ba.Forums = ob.Witnesses, ob.Adjudicator, ob.Forums
 	bb := journalBlock(TypeAgree, "2026-11-01T10:00:00Z", true)
 	bb.Seq, bb.Seen = 1, Some(d.sellerAgID)
 	d.buyerAg = Record{Block: bb, Body: ba}
@@ -111,9 +125,13 @@ func (d *paymentDeal) sealLeg(t *testing.T, buyer bool, marks []string, body *Se
 	b.Seq, b.Prev, b.AgreementRef, b.Seen, b.Marks = *seq, &pr, &ar, Some(seen), marks
 	r := Record{Block: b, Body: body}
 	require.NoError(t, Check(r))
-	raw, err := json.Marshal(member)
-	require.NoError(t, err)
-	_, pair := p.sealWith(log, r, map[string]json.RawMessage{SettlementMember: raw})
+	var members map[string]json.RawMessage
+	if member != nil {
+		raw, err := json.Marshal(member)
+		require.NoError(t, err)
+		members = map[string]json.RawMessage{SettlementMember: raw}
+	}
+	_, pair := p.sealWith(log, r, members)
 	*last = r
 	return pair
 }

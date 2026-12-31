@@ -5,7 +5,6 @@ package deal
 import (
 	"bytes"
 	"context"
-	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -62,26 +61,47 @@ func (s *dealSession) useV1Check(ctx context.Context, dealID string) ([]sealedEv
 	return events, nil
 }
 
-// v1PayRefusal refuses a pay check on a deal whose other side's agreement
-// does not name the holder, before the first payment and every later one.
-func (s *dealSession) v1PayRefusal(ctx context.Context, dealID, action string) error {
+// payHold is why a pay check, or a yes to one, does not say to proceed yet:
+// the agent's next step and the person's line.
+type payHold struct {
+	next string
+	// say replaces "the deal isn't agreed yet", when there is more to say.
+	say string
+}
+
+// v1PayHold asks the deal library's own gate what `settle --sent` would
+// answer for want of either side's agreement. An error refuses the check:
+// the other side's agreement does not count.
+func (s *dealSession) v1PayHold(ctx context.Context, dealID, action, check string) (*payHold, error) {
 	if action != "pay" {
-		return nil
+		return nil, nil
+	}
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if check != "" {
+		if again, err := st.CheckAgain(ctx, dealID, check); err != nil {
+			return nil, libErr(err)
+		} else if again != "" {
+			return &payHold{next: again, say: again}, nil
+		}
+	}
+	notYet, err := st.PayRefusal(ctx, dealID)
+	if err != nil || notYet == "" {
+		return nil, libErr(err)
 	}
 	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil {
-		return err
+	if err != nil {
+		return nil, err
 	}
-	// s.key is the session's ed25519.PrivateKey, whose Public is always an ed25519.PublicKey.
-	holder := []byte(s.key.Public().(ed25519.PublicKey))
-	if keys := xdealv1.SignerKeys(s.shelf); keys != nil {
-		holder = keys[0]
+	if d.OwnAgreementID == "" {
+		return &payHold{next: "Nothing is agreed yet. Agree first (`deal agree`), then `deal settle --sent`; pay only after that."}, nil
 	}
-	why, err := xdealv1.CounterpartyRefusal(ctx, s.shelf, dealID, d.CounterpartyKey, hex.EncodeToString(holder))
-	if err != nil || why == "" {
-		return err
+	if d.CounterpartyAgreement == "" {
+		return &payHold{next: notYet}, nil
 	}
-	return cli.InputError(xdealv1.RefusedSentence(d.Role, why) + " I haven't paid.")
+	return &payHold{next: notYet, say: notYet}, nil
 }
 
 // needsPaymentRef refuses a pay check without its payment reference.
@@ -258,4 +278,15 @@ func (s *dealSession) v1JournalRecords(ctx context.Context) ([]journalRecordV1, 
 		}
 	}
 	return out, nil
+}
+
+// checkRecordDigest is the digest of checked's check record: the record the
+// snapshot step sealed, which `settle` names a check by.
+func checkRecordDigest(events []sealedEvent, checked sealedEvent) string {
+	for _, se := range events {
+		if se.Event.Snapshot != nil && se.CapsuleID == checked.Event.Check.Snapshot {
+			return se.Digest
+		}
+	}
+	return checked.CapsuleID
 }

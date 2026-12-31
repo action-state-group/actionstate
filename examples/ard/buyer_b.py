@@ -235,7 +235,7 @@ def question(item: str, who: str, deal: by.Deal, check: dict, held: limits.Held 
              rail_words: str = "") -> by.Question:
     """:func:`buyer.question` for a deal on an agreed offer: the item and the seller's name come from the offer and the
     negotiation, not from scenario A's sellers (buyer.py reads them from ``cast.SELLERS``, which lists A's sellers only)."""
-    card = "" if check.get("proceed") else check.get("card", "")
+    card = "" if check.get("verdict") == "pass" else check.get("card", "")
     if held is not None:
         title, text = screens.hold_question(item, deal.price_msat, held.limits, held.reasons, held.over_limit, who,
                                             rail_words or None, held.compared)
@@ -264,10 +264,10 @@ def pay_agreed(home: Path, p: pt.Party, deal: by.Deal, item: str, who: str, rail
     answer = ask(q)
     labels = {"hold": q.no, "proceed": q.yes} if q.shown else None
     if answer is not True and answer != "yes":
-        if answer == "no" and not check.get("proceed"):
+        if answer == "no" and check.get("verdict") != "pass":
             p.approve(deal.deal_id, check, "hold", f"{q.title}\n{q.text}\nAnswer: {q.no}", shown=labels)
         return None
-    if not check.get("proceed"):
+    if check.get("verdict") != "pass":
         p.approve(deal.deal_id, check, "proceed", f"{q.title}\n{q.text}\nAnswer: {q.yes}", shown=labels)
     p.sending(deal.deal_id, check["check_id"], rail=deal.rail)
     try:

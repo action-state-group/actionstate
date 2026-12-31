@@ -99,6 +99,12 @@ var tables = []string{
 	payload BLOB NOT NULL,
 	pair BLOB
 )`,
+	// deal_v1_check_offers is the offer a deal named when a check was sealed:
+	// the card the check showed was of that offer's deal.
+	`CREATE TABLE IF NOT EXISTS deal_v1_check_offers (
+	check_digest TEXT PRIMARY KEY,
+	offer_digest TEXT NOT NULL
+)`,
 }
 
 // Config opens a Store.

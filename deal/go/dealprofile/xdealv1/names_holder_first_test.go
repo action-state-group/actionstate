@@ -60,7 +60,7 @@ func TestTheFirstAgreementReceivedDecidesWhoIsNamed(t *testing.T) {
 				return r
 			}
 			_, why := namingHolder([]evidencebook.HeldRecord{held(h.sellerLog, now.Add(time.Second), pair), held(h.sellerLog, now, h.agreementPair)},
-				h.seller.key(), h.buyer.key(), nil)
+				h.seller.key(), h.buyer.key(), nil, nil)
 			assert.Equal(t, first, why == "", why)
 		})
 	}

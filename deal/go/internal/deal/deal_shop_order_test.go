@@ -131,7 +131,9 @@ func TestShopOrderRefusedMakesNoRequest(t *testing.T) {
 	sent := check
 	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, `"payment_ref_after_payment":true`, `"payment_ref":"T-77"`, 1)))["check_id"].(string)
 	refused(shopPeople, "names an order that exists already")
-	check = sent
+	// That newer check replaced the earlier one: the payment is checked again.
+	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))["check_id"].(string)
+	require.NotEqual(t, sent, check)
 	refused(strings.Replace(shopPeople, `"phone":""`, `"phone":"4111 1111 1111 1111"`, 1), "payment data")
 
 	// The send stands without the go: as after a run that only recovered a record.

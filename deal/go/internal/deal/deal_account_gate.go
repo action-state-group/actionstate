@@ -194,6 +194,7 @@ func membersOf(label string, v any) ([]accountField, error) {
 // checkMember reads a leg's payment_ref before it is sealed: every member of
 // it but its value.
 func (g *accountGate) checkMember(ref []byte) error {
+	g = g.ofReference()
 	if g == nil {
 		return nil
 	}
@@ -273,6 +274,20 @@ type accountGate struct {
 	// payment reference is the bank's own fact, recorded as given and sent to
 	// the other side (actionstate#3954). A copy for anyone else reads them.
 	pastRefs bool
+	// ownRefs is the gate without the numbers found only in an offer's text:
+	// what a payment's own reference is read by. Nil when the text adds none.
+	ownRefs *accountGate
+}
+
+// ofReference is the gate that reads a payment's own reference. An order or
+// invoice number an offer writes beside its account is a fair reference.
+func (g *accountGate) ofReference() *accountGate {
+	if g == nil || g.ownRefs == nil {
+		return g
+	}
+	own := *g.ownRefs
+	own.pastRefs = g.pastRefs
+	return &own
 }
 
 // accountSteps reads a deal's local steps as stored, writing nothing.
@@ -341,6 +356,13 @@ func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events
 	if errors.Is(err, sql.ErrNoRows) {
 		return g, nil
 	}
+	stated := &accountGate{key: g.key, forms: maps.Clone(g.forms), endings: maps.Clone(g.endings)}
+	for text := range given {
+		g.addWritten(text)
+	}
+	if len(g.forms) > len(stated.forms) {
+		g.ownRefs = stated
+	}
 	return g, err
 }
 
@@ -372,7 +394,7 @@ func (g *accountGate) check(data []byte) error {
 		return cli.InputError("refusing to write the copy: this store no longer holds the deal's account key, so the copy cannot be checked for the deal's bank account")
 	}
 	data = withoutEncoded(data)
-	if g.pastRefs {
+	if g.pastRefs || g.ownRefs != nil {
 		var v any
 		if wholeJSON(data, &v) {
 			return g.readPastRefs(v, 0)
@@ -440,10 +462,16 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 			if k == "payment_ref" {
 				switch ref := m.(type) { //nolint:antislop // a payment_ref is a string or an object
 				case string:
+					if err := g.readReference(ref, depth); err != nil {
+						return err
+					}
 					continue
 				case map[string]any:
 					ref = maps.Clone(ref)
-					if _, ok := ref["value"].(string); ok {
+					if value, ok := ref["value"].(string); ok {
+						if err := g.readReference(value, depth); err != nil {
+							return err
+						}
 						delete(ref, "value")
 					}
 					m = ref
@@ -482,6 +510,15 @@ func (g *accountGate) readPastRefs(v any, depth int) error {
 		return g.read(t, depth)
 	}
 	return nil
+}
+
+// readReference reads a payment reference's value: not at all where the copy
+// reads past references.
+func (g *accountGate) readReference(ref string, depth int) error {
+	if g.pastRefs {
+		return nil
+	}
+	return g.ofReference().read(ref, depth)
 }
 
 // read reads s as written and with its escapes (URL, HTML, JSON) decoded,

@@ -105,7 +105,7 @@ func TestBookEntry(t *testing.T) {
 func rulingCase(t *testing.T) (*handshake, *party, Record, string) {
 	t.Helper()
 	adjudicator := newParty(t, "adjudicator")
-	h := newHandshake(t, func(a *AgreeBody) {
+	h := newHandshakeNaming(t, func(a *AgreeBody) {
 		adj := fxAdjudicator
 		adj.KeyID = adjudicator.key()
 		a.Adjudicator = Some(adj)

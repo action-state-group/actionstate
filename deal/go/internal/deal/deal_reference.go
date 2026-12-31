@@ -66,6 +66,7 @@ func writesAccount(ref, account string) bool {
 // checkReference reads a payment reference as written and as referenceForm
 // reads it.
 func (g *accountGate) checkReference(ref string) error {
+	g = g.ofReference()
 	if err := g.check([]byte(ref)); err != nil {
 		return err
 	}

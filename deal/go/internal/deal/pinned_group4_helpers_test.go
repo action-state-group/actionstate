@@ -970,6 +970,7 @@ func pg4AddBuyerCheck(t *testing.T, h *pg4V1Handshake, action string, amountMino
 			Snapshot:    sealedSnap.CapsuleID,
 			Verdict:     eval.Verdict,
 			Differences: eval.Differences,
+			SendBy:      "2099-01-01T00:00:00Z",
 		},
 	}
 	sealedChk, err := s.sealV1(ctx, h.dealID, events, chkEv, false)
@@ -1049,6 +1050,7 @@ func pg4AddSellerCancelCheck(t *testing.T, h *pg4V1Handshake, amountMinor int64,
 			Snapshot:    sealedSnap.CapsuleID,
 			Verdict:     eval.Verdict,
 			Differences: eval.Differences,
+			SendBy:      "2099-01-01T00:00:00Z",
 		},
 	}
 	sealedChk, err := s.sealV1(ctx, h.dealID, events, chkEv, false)

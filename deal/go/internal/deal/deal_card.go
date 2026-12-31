@@ -1213,6 +1213,9 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	}
 	broken, _ := brokenLimit(r.Rules, money, overCap)
 	ask.Facts = cardFactsLine(w, state, snap, r, terms, money, limitMoney, sameCur, limit.mine, broken)
+	if notes := comparisonNotes(r); len(notes) > 0 {
+		ask.Facts = strings.TrimPrefix(ask.Facts+" · "+strings.Join(notes, " · "), " · ")
+	}
 	if to := r.Receiving; to != nil {
 		ask.Facts = strings.TrimPrefix(ask.Facts+"\n"+receivingLine(w, to), "\n")
 	}
@@ -1336,6 +1339,17 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		said = siteMoved.newPayee
 	}
 	sayWhatChanged(w, state, r, said, siteMoved != nil && !siteMoved.otherPayee, &ask)
+	// An amount over the agreed total leads, with both figures; the general
+	// line says it again unless another term changed.
+	if line := overAgreedLine(r); line != "" {
+		if !slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+			return d.Rule == "terms_changed" && d.Field != "amount_minor" && d.Field != "authorized_max_minor"
+		}) {
+			changed := w.Line("card.why.terms_changed", nil)
+			ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == changed })
+		}
+		ask.Why = append([]string{line}, ask.Why...)
+	}
 	// A share before a payment is the first of two stops; the charge is not
 	// known yet, so the line names none.
 	if r.Verdict != "deny" && isShare(snap.Action) && slices.Contains(state.intent.Allowed, "pay") && !paid(events) {

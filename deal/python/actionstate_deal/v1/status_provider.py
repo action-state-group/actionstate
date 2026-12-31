@@ -20,7 +20,7 @@ from agent_action_capsule.canonical import jcs
 
 from capsule_evidence_store.errors import BusyError, CorruptError
 from ..names import AUDIENCE_ADJUDICATOR
-from .check import Record, StageError, digest, encode
+from .check import Record, StageError, check_agreement, digest, encode
 from .names import (KIND_AGREEMENT, KIND_CHALLENGE, PROFILE, TYPE_AGREE, TYPE_CHALLENGE_DECISION, TYPE_DISPUTE, TYPE_PROPOSE, TYPE_RULING, TYPE_SETTLE,
                     TYPE_STATEMENT)
 from .naming import (_branch_to as branch_to, _named_by_adjudicator, agreement_logs, agreement_record_id, choose_counterparty_log, counted, counted_with, logs_of,
@@ -43,6 +43,66 @@ REFUSED_NAMES_NO_ONE = "names_no_one"
 # A record the holder's own records name cannot be followed to the first record of its branch, and the records held
 # do not settle whether that first record names the holder (Go ``RefusedNotTraced``).
 REFUSED_NOT_TRACED = "not_traced"
+# The agreement's rows, witnesses, adjudicator or forums are not those of the offer it cites.
+REFUSED_DIFFERS_FROM_OFFER = "differs_from_offer"
+
+
+def shelf_offers(shelf: Any, journal: Any = None) -> Callable[[str], Record | None]:
+    """Finds, on the holder's shelf, the offer an agreement cites: one received sent whole, or the holder's own in
+    its journal, newest first; None when it is not held. A journal record that cannot be read is raised when the
+    offer is not found (Go ``offerLookup``)."""
+    found: dict[str, Record | None] = {}
+
+    def read(d: str) -> Record | None:
+        from .holder import _V1, _v1_payload
+
+        for h in shelf.held_first(SENT_LOG_PREFIX + d):
+            try:
+                s = verify_sent(h.record)
+            except (ValueError, StageError):
+                continue
+            if s.digest == d:
+                return s.record
+        jr = journal if journal is not None else shelf.journal()
+        unread = None
+        for r in reversed(jr.records()):
+            try:
+                rec, kind = _v1_payload(jr, r)
+            except Exception as exc:  # noqa: BLE001 - raised below when the offer is not found
+                unread = exc
+                continue
+            if kind == _V1 and rec.record_type == TYPE_PROPOSE and digest(rec) == d:
+                return rec
+        if unread is not None:
+            raise unread
+        return None
+
+    def of(d: str) -> Record | None:
+        if d not in found:
+            found[d] = read(d)
+        return found[d]
+
+    return of
+
+
+def agreement_fault(rec: Record, holder: str, offer_of: Callable[[str], Record | None] | None) -> str:
+    """Why an agreement of the other side does not count for ``holder``: it does not name it, or its rows,
+    witnesses, adjudicator or forums are not those of the offer it cites; or "". An agreement citing an offer that
+    is not held is left to the checks that need that offer (Go ``agreementFault``)."""
+    if rec.record_type != TYPE_AGREE:
+        return ""
+    ag = rec.body
+    if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
+        return REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
+    offer = offer_of(ag["offer"]["digest"]) if offer_of is not None else None
+    if offer is None:
+        return ""
+    try:
+        # What the agreement saw is its own here: whether it joins the holder's agreement is the start rule's.
+        check_agreement(rec, offer, rec.block.get("seen") or "")
+    except (ValueError, StageError):
+        return REFUSED_DIFFERS_FROM_OFFER
+    return ""
 
 
 def _seen_of(records) -> list[str]:
@@ -50,9 +110,11 @@ def _seen_of(records) -> list[str]:
     return [r.block["seen"] for r in records if r.block.get("seen")]
 
 
-def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> tuple[list, str]:
-    """``held``, or ``held`` without any agreement log of ``sender``, and why: every agreement of ``sender``'s that
-    decides must name ``holder`` as a party with records of its own. Those are the first one received (the first of
+def naming_holder(held: list, sender: str, holder: str, own_seen: list[str],
+                  offer_of: Callable[[str], Record | None] | None = None) -> tuple[list, str]:
+    """The agreement of ``sender``'s that counts, or why none does: ``held``, or ``held`` without any agreement log
+    of ``sender``, and why. Every agreement of ``sender``'s that decides must name ``holder`` as a party with records
+    of its own and match the offer it cites (:func:`agreement_fault`). Those are the first one received (the first of
     the log received first) and the one the holder's own records name in seen (``own_seen``): the first record of
     each branch they name. A later agreement that does name ``holder`` does not replace one that does not (Go
     ``namingHolder``)."""
@@ -80,11 +142,11 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
         r = b.record
         if rr.position != 1 or r.record_type != TYPE_AGREE or r.body["kind"] != KIND_AGREEMENT:
             continue
-        opening.setdefault(rr.log_id, {})[b.digest] = r.body
-        # The store's receipt times are read to the microsecond (Go reads nanoseconds), so a log whose first receipt
-        # reads as equal to the first one's decides too.
+        opening.setdefault(rr.log_id, {})[b.digest] = r
+        # Receipt times are compared to the microsecond in every implementation: a log whose first receipt reads as
+        # equal to the first one's decides too (Go ``receivedAt``).
         if first_log and received.get(rr.log_id) == received[first_log]:
-            firsts.append((rr.log_id != first_log, rr.log_id, h.received_at, r.body))
+            firsts.append((rr.log_id != first_log, rr.log_id, h.received_at, r))
     # Of each such log the first received decides: a fork's later one changes nothing, unless the holder's records
     # name its branch; of receipts that read as equal, one that does not name the holder refuses.
     at = {lg: min(f[2] for f in firsts if f[1] == lg) for _, lg, _, _ in firsts}
@@ -107,13 +169,14 @@ def naming_holder(held: list, sender: str, holder: str, own_seen: list[str]) -> 
                 else:
                     unknown = True
             elif branch[0].record.record_type == TYPE_AGREE and branch[0].record.body["kind"] == KIND_AGREEMENT:
-                agreements.append(branch[0].record.body)
+                agreements.append(branch[0].record)
     why = ""
-    for ag in agreements:
-        if not (ag.get("counterparty_layer") is True and ag.get("counterparty_key") == holder):
-            why = REFUSED_NAMES_ANOTHER if isinstance(ag.get("counterparty_key"), str) else REFUSED_NAMES_NO_ONE
-            break
-    # What is known to name another is said before what is not known.
+    for rec in agreements:
+        fault = agreement_fault(rec, holder, offer_of)
+        # A naming reason is said before differs_from_offer, and of two alike the earlier.
+        if not why or (why == REFUSED_DIFFERS_FROM_OFFER and fault):
+            why = fault
+    # What is known against one is said before what is not known.
     if not why and unknown:
         why = REFUSED_NOT_TRACED
     if not why:
@@ -183,7 +246,8 @@ class StatusProvider:
         # A book whose agreement does not name us is not the other side's book of this deal: nothing of it
         # starts, counts or is stamped by both (Go ``namingHolder``).
         if isinstance(ag["counterparty_key"], str):
-            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id, _seen_of(o.rec["record"] for o in own))
+            held, _ = naming_holder(held, ag["counterparty_key"], verify_book(own[0].pair).key_id,
+                                    _seen_of(o.rec["record"] for o in own), shelf_offers(self.shelf, inp.journal))
         link: dict = {"last_received": None, "checked_over": []}
         theirs: list = []
         their_log, prefix, others, basis = "", None, [], ""
@@ -421,7 +485,7 @@ class StatusProvider:
         refused = ""
         if isinstance(ag.get("counterparty_key"), str) and counterpart is None:
             _, refused = naming_holder(held, ag["counterparty_key"], verify_book(pairs[books["own"][0]["record_id"]]).key_id,
-                                       [s for o in books["own"] if (s := o["record"][PROFILE].get("seen"))])
+                                       [s for o in books["own"] if (s := o["record"][PROFILE].get("seen"))], shelf_offers(self.shelf, journal))
         return {**({"NotCounted": unfit} if unfit else {}), **({"Refused": refused} if refused else {}), "Books": books, "Stamps": None, "Counterpart": counterpart,
                 "Own": {"log_id": log_id, "size": size, "last": books["own"][-1]["record_id"]},
                 "Checkpoint": {"log_id": log_id, "mmr_size": cp.tree_size, "root": cp.root},

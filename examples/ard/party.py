@@ -658,7 +658,7 @@ class Party:
         done = self.run("check", "--deal", deal_id, "--input", self.write("check.json", body), *flags)
         if remember:
             terms = {"item": item, "price": price_msat, "rail": rail, "refundable": refundable}
-            if done.get("proceed"):
+            if done.get("verdict") == "pass":
                 self._record_terms(deal_id, payee={k: v for k, v in (("domain", domain), ("profile_id", profile_id)) if v},
                                    **terms)
             else:  # a held check says nothing about the deal until the person approves it (approve)

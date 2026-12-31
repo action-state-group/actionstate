@@ -322,7 +322,7 @@ being defined (agent-action-capsule#627).
 The act rests on your passing commit check (--check, from deal check; a return
 or a receipt may cite none, see below): it is
 sealed only when that check's verdict has its approval, that answer was
-applied (deal note said "proceed": true: no later check or changed detail
+applied (deal note gave no "reason" with it: no later check or changed detail
 came first), and the approval has authorized no other act. Your first act is refused
 until you hold the other side's stamp proof on its agreement (deal receive
 brings it); run deal perform again then. If the other side runs no stamping,

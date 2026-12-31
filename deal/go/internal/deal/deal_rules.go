@@ -258,6 +258,8 @@ type dealOpen struct {
 	// agreedTotal is what the buyer's rows of the agreed x-deal-v1 offer owe,
 	// set beside the opening in memory (withAgreedTotal), never stored.
 	agreedTotal *agreedRows
+	// agreedUnstated is set when that offer states no amount at all.
+	agreedUnstated bool
 }
 
 type dealMessage struct {
@@ -345,14 +347,15 @@ type dealSnapshot struct {
 	// has no reference before paying (a card checkout whose order number
 	// comes after, evidencebook#771): the check then carries no payment_ref.
 	// It is read from the input and never sealed (deal check clears it).
-	PaymentRefAfterPayment bool          `json:"payment_ref_after_payment,omitempty"`
-	Action                 string        `json:"action"`
-	Description            string        `json:"description,omitempty"`
-	AmountMinor            *int64        `json:"amount_minor,omitempty"`
-	SeenItem               *bool         `json:"seen_item,omitempty"`
-	Who                    *dealWho      `json:"who,omitempty"`
-	Terms                  *dealTerms    `json:"terms,omitempty"`
-	Recourse               *dealRecourse `json:"recourse,omitempty"`
+	PaymentRefAfterPayment bool   `json:"payment_ref_after_payment,omitempty"`
+	Action                 string `json:"action"`
+	Description            string `json:"description,omitempty"`
+	AmountMinor            *int64 `json:"amount_minor,omitempty"`
+	checkoutLines
+	SeenItem *bool         `json:"seen_item,omitempty"`
+	Who      *dealWho      `json:"who,omitempty"`
+	Terms    *dealTerms    `json:"terms,omitempty"`
+	Recourse *dealRecourse `json:"recourse,omitempty"`
 	// Disclosing names, for a share, the classes of the user's data about to
 	// be given (phone, address, ...): the check pauses on the first time a
 	// class goes to this counterparty, never on a repeat.
@@ -453,7 +456,12 @@ type dealCheckResult struct {
 	// records), so a later release re-derives the same record: when it stops
 	// covering the action, and the rule table that evaluated (with the
 	// materiality predicate, Materiality, the one source of which applied).
-	ValidUntil    string `json:"valid_until,omitempty"`
+	ValidUntil string `json:"valid_until,omitempty"`
+	// SendBy is, on a pay check, the latest time it may be sent on.
+	SendBy string `json:"send_by,omitempty"`
+	// StaysSeconds is how long a pay check stays current, counted again from
+	// the yes when it asked.
+	StaysSeconds  int64  `json:"stays_seconds,omitempty"`
 	RulesetDigest string `json:"ruleset_digest,omitempty"`
 	// Asked are the attributes of what is about to happen that the user
 	// specified (in their own words, or by choosing, sealed as an intent);
@@ -1271,6 +1279,12 @@ type dealState struct {
 	// promisedAsk is, on a pay, that an earlier card promised the user to
 	// ask again before paying (promisedPay).
 	promisedAsk bool
+	// paid is what was already sent on this deal (paidSoFar), set by a check.
+	paid      int64
+	paidAt    string
+	paidOther string
+	paidMoves int
+	saidYesTo charge
 	// saidNo is that a no of the user's to this action still stands, and what
 	// kind (saidNoTo): the check pauses and asks again.
 	saidNo string
@@ -2155,6 +2169,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		add("terms", "terms_changed", d.key, text)
 	}
+
+	overAgreed(s, snap, proposed, &r)
 
 	// No account was agreed and this payment names one: the person is asked,
 	// whatever the rail (actionstate#4286).

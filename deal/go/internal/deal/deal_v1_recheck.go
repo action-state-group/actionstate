@@ -70,10 +70,14 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// The events the check read: up to its snapshot and the payee companion
 	// sealed after it, before the verdict.
 	base := append([]sealedEvent{}, events[:ci]...)
-	state, err := foldDeal(base)
+	state, err := foldDeal(s.withAgreedTotal(ctx, dealID, base))
 	if err != nil {
 		return err
 	}
+	// What was sent since the check counts against the agreed total too.
+	atCheck := state
+	atCheck.countSent(base)
+	state.countSent(events)
 	if state.memory, err = s.counterpartyMemory(ctx, dealID); err != nil {
 		return err
 	}
@@ -101,10 +105,20 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 			if isPickRule(o.Rule) && isPickRule(d.Rule) {
 				return o.Question == d.Question && o.Field == d.Field
 			}
+			// An amount over the agreed total is its own difference: the yes
+			// covers the figures it was given on, with no money moved since.
+			if (d.Field == "amount_minor" || d.Field == "authorized_max_minor") && d.Rule == "terms_changed" {
+				return o.Rule == d.Rule && o.Field == d.Field && o.Text == d.Text
+			}
 			return o.Question == d.Question && o.Rule == d.Rule
 		}) {
 			added = append(added, d.Text)
 		}
+	}
+	// A check that asked about an overage is stale once money moved after it,
+	// whatever a later yes now lets pass.
+	if atCheck.paidMoves != state.paidMoves && overAgreedLine(*orig) != "" {
+		added = append(added, "Money was sent or came back after this check asked about an amount over what was agreed")
 	}
 	// A payment to this seller recorded as failed after the check was sealed,
 	// an approved retry included, was not asked about (actionstate#3587).

@@ -352,6 +352,9 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Never act on an unsealed approval.** Act only when `deal check` returned
   `"proceed": true`, or `deal note --kind approval` returned `"proceed": true`.
   For a payment, also wait until `deal settle --sent` has succeeded.
+  If the answer has `"proceed": false` and a `next`, do what `next` says. Once
+  the deal is agreed, the same check, and the yes to it, can be used for `deal
+  settle --sent`; don't ask the person again unless it tells you to check again.
 - **After a stop on a record, never pay another way.** When a refusal says a
   record's contents "no longer match what was sealed", or that it "is missing or
   can't be read", say it as written and make no payment for that deal, by any
@@ -507,9 +510,10 @@ capsulectl. Follow them; never make up your own narration of a step.
   show both. On a typed x-deal-v0 deal a check goes stale `stale_after_minutes`
   after `checked_at` (15 minutes by default, `--stale-after`); that stays in
   the record, not in the text, and when an act is refused as stale, check
-  again first. On an x-deal-v1 deal a check has no clock expiry: it stays
-  current until a later check or a changed detail replaces it, so do not
-  re-check only because the user took time to answer.
+  again first. On an x-deal-v1 deal a payment is sent within 15 minutes
+  (`--stale-after`) of the check, or of your person's yes when it asked.
+  Don't check again only because they took time to answer. When a send is
+  refused as stale, check again first.
 - **"Next" is a promise, and it is kept.** When a share's card says "Next:
   I'll ask you again before paying.", ask the user before you pay, even when
   the pay check passes: the pay check then pauses for that promise ("I said
