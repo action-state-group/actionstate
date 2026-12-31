@@ -42,8 +42,9 @@ func accountText(value string) (string, bool) {
 	if accountEnding.MatchString(strings.TrimSpace(value)) {
 		return normalizedAccount(value)
 	}
-	start := accountStart(value)
-	if start < 0 {
+	value = strings.TrimSpace(value)
+	start, ok := accountBegin(value)
+	if !ok {
 		return "", false
 	}
 	rest := value[start:]
@@ -75,6 +76,29 @@ func accountText(value string) (string, bool) {
 	return n, true
 }
 
+// accountBegin is where the account begins in value, false when it has no
+// number or its start can be read two ways.
+func accountBegin(value string) (int, bool) {
+	start := accountStart(value)
+	if start <= 0 {
+		return start, start == 0
+	}
+	// An IBAN opening with a word of its own, its country code, is one.
+	for i := range value[:start] {
+		if i == 0 || value[i-1] == ' ' || value[i-1] == ',' {
+			if wholeIBAN(accountSeparators.Replace(value[i:])) {
+				return i, true
+			}
+		}
+	}
+	// Two capitals before the number may be part of it.
+	before := strings.FieldsFunc(value[:start], func(r rune) bool { return unicode.IsSpace(r) || r == ',' })
+	if last := before[len(before)-1]; len(last) == 2 && strings.ToUpper(last) == last && strings.ToLower(last) != last {
+		return 0, false
+	}
+	return start, true
+}
+
 // accountStart is where the first word with a number in it starts, -1 when no
 // word has one.
 func accountStart(value string) int {
@@ -93,7 +117,7 @@ func accountStart(value string) int {
 // accountAlone reports that value is an account number with nothing before it.
 func accountAlone(value string) bool {
 	_, ok := accountText(value)
-	return ok && (accountStart(value) == 0 || accountEnding.MatchString(strings.TrimSpace(value)))
+	return ok && (accountStart(strings.TrimSpace(value)) == 0 || accountEnding.MatchString(strings.TrimSpace(value)))
 }
 
 // accountUnreadText is the difference of an account that reads as none.
@@ -110,6 +134,7 @@ var refuseNamedOfferAccounts = true
 
 // unreadAccountPrefix opens the sealed form of a text no account could be read
 // from: fingerprinted, so it is never carried in full, and never compared.
-const unreadAccountPrefix = "ending XXXX sha256-"
+// The lower case is no account's ending: an ending is read in capitals.
+const unreadAccountPrefix = "ending xxxx sha256-"
 
 func unreadAccount(v string) bool { return strings.HasPrefix(v, unreadAccountPrefix) }

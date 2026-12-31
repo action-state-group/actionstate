@@ -2769,11 +2769,17 @@ func closeDeal(s dealState, in dealCloseInput) dealCloseResult {
 	}
 	if in.Delivered != nil {
 		for _, d := range termFieldDiffs(s.agreed, *in.Delivered) {
+			// A text no account is read from is not a different delivery
+			// (actionstate#4513).
+			if d.key == "conditions."+bankAccountCondition && (unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(in.Delivered.Conditions[bankAccountCondition])) {
+				r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: ruleTermsNotCompared, Field: d.key, Text: accountUnreadText})
+				continue
+			}
 			r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: "delivered_differs", Field: d.key, Text: fmt.Sprintf("%s: agreed %s, delivered %s", d.label, d.a, d.b)})
 		}
 	}
 	r.Outcome = "completed"
-	if len(r.Differences) > 0 {
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule != ruleTermsNotCompared }) {
 		r.Outcome = "mismatch"
 	}
 	return r
