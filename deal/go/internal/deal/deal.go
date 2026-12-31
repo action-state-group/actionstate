@@ -3842,7 +3842,7 @@ func sameAccountText(a, b string) bool { return strings.EqualFold(accountText(a)
 // letters upper case, when that is an account number: four or more digits,
 // other than an ending. "account ending 4471" stays as written.
 func normalizedAccount(value string) (string, bool) {
-	n := strings.ToUpper(accountSeparators.Replace(value))
+	n := strings.ToUpper(accountSeparators.Replace(accountText(value)))
 	if isEnding(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
 		return "", false
 	}

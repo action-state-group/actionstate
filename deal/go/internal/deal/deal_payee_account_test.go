@@ -86,7 +86,7 @@ func TestAPayCheckSaysAnAccountNeverPaid(t *testing.T) {
 	assert.NotContains(t, check, "account_notice", "nothing paid yet")
 	payTo(t, first, check, legSettled)
 
-	for _, same := range []string{firstIBAN, "gb29nwbk60161331926819"} {
+	for _, same := range []string{firstIBAN, "gb29nwbk60161331926819", "GB29\tNWBK 60161331926819", "GB29\u00a0NWBK 60161331926819"} {
 		known := accountCheck(t, anotherPurchase(t, kettle), same)
 		assert.NotContains(t, known, "account_notice", "%s", same)
 	}
