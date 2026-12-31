@@ -64,8 +64,19 @@ func TestAPayCheckTellsOnlyTheSeller(t *testing.T) {
 	}
 }
 
-// The same through a business order's typed records: one yes, then the
-// address goes to the seller and the payment is sent.
+// storedDealEvents are the records sealed for a deal.
+func storedDealEvents(t *testing.T, dealID string) (out []sealedEvent) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1StoredEvents(t.Context(), dealID)
+		require.NoError(t, err)
+		out = events
+	})
+	return out
+}
+
+// A business order by invoice, its rail agreed at the opening: no card for
+// both.
 func TestNoCardForBothOnAnOrderPaidLater(t *testing.T) {
 	newV1Side(t)
 	keys := pinAdapter(t, checkerPrints("allow", ""), checkerPrints("allow", ""), nil)
@@ -91,11 +102,40 @@ func TestNoCardForBothOnAnOrderPaidLater(t *testing.T) {
 
 	in := `{"action":"pay","amount_minor":120000,"authorized_max_minor":120000,"disclosing_to":"counterparty","disclosing":["name","address"],` + terms +
 		`,"recourse":{"rail":"invoice","refundable":false},"payment_ref_after_payment":true,"who":` + kettleWho + `}`
-	before := len(checkLogCapsules(t))
+	before := storedDealEvents(t, dealID)
 	out, err = invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
 	require.Error(t, err, out)
 	assert.Contains(t, err.Error(), "leave disclosing out of the pay check and check the telling on its own")
-	assert.Len(t, checkLogCapsules(t), before, "nothing was sealed or asked")
+	after := storedDealEvents(t, dealID)
+	assert.Len(t, after, len(before), "nothing was sealed or asked")
+}
+
+// Paid later by the check's own rail alone, or by a rail a later record set.
+func TestNoCardForBothByTheRailInForce(t *testing.T) {
+	dealFixture(t)
+	open := func(recourse string) string {
+		return dealRun(t, "open", "--input", writeJSON(t, `{"type":"purchase","channel":"marketplace",
+			"intent":{"verbatim":"buy the bike for $120","allowed":["pay"]},
+			"who":{"name":"`+sellerName+`","phone":"`+sellerPhone+`"},
+			"terms":{"item":"bike","price_minor":12000,"currency":"USD"}`+recourse+`}`))["deal_id"].(string)
+	}
+	in := func(recourse string) string {
+		return `{"action":"pay","amount_minor":11000,"authorized_max_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"]` + recourse + `}`
+	}
+	refused := func(dealID, input string) {
+		before := storedDealEvents(t, dealID)
+		out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input))
+		require.Error(t, err, out)
+		assert.Contains(t, err.Error(), "an order paid later", input)
+		after := storedDealEvents(t, dealID)
+		assert.Len(t, after, len(before), "nothing was sealed or asked")
+	}
+	for _, rail := range []string{"invoice", "bank_transfer"} {
+		refused(open(""), in(`,"recourse":{"rail":"`+rail+`","refundable":false}`))
+		changed := open("")
+		dealRun(t, "note", "--deal", changed, "--kind", "change", "--input", writeJSON(t, `{"source":"seller_message","recourse":{"rail":"`+rail+`","refundable":false}}`))
+		refused(changed, in(""))
+	}
 }
 
 // The one answer is two records. With either missing, neither act happens.

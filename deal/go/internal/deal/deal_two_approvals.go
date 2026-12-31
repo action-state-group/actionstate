@@ -182,7 +182,13 @@ func oneQuestionAllowed(events []sealedEvent, snap dealSnapshot, given *dealWho,
 	}
 	// An order paid later is asked on its own: a yes to it would read as a
 	// yes to a payment the person has not been asked about.
-	if namesAnAccount(state.agreedRecourse.Rail) || snap.Recourse != nil && namesAnAccount(snap.Recourse.Rail) {
+	// The rail this check pays by (its own, or the deal's as last changed)
+	// and the agreed one.
+	rail := state.wayToPay().Rail
+	if snap.Recourse != nil && snap.Recourse.Rail != "" {
+		rail = snap.Recourse.Rail
+	}
+	if namesAnAccount(rail) || namesAnAccount(state.agreedRecourse.Rail) {
 		return cli.InputError("an order paid later, by invoice or bank transfer, is asked about apart from the payment" + apart)
 	}
 	// The total is on the card.
