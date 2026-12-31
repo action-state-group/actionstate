@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/action-state-group/actionstate/deal/go/internal/knownterm"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/santhosh-tekuri/jsonschema/v6/kind"
@@ -93,11 +94,7 @@ func Encode(record any, localValues []string) (payload []byte, digest string, er
 // personal_data, wording, schema) and returns the first refusal as a
 // *StageError.
 func Check(record any, localValues []string) error {
-	doc, err := decode(record)
-	if err != nil {
-		return err
-	}
-	return checkDoc(doc, localValues)
+	return CheckKnown(record, localValues, knownterm.Set{})
 }
 
 // CheckText runs only the personal_data and wording stages over record, of
@@ -106,11 +103,26 @@ func Check(record any, localValues []string) error {
 // returns the first refusal as a *StageError. localValues are as for
 // Encode.
 func CheckText(record any, localValues []string) error {
+	return CheckTextKnown(record, localValues, knownterm.Set{})
+}
+
+// CheckKnown is Check, except that the phone number test is not run on the
+// values known holds. Only this module can make a Set that holds one.
+func CheckKnown(record any, localValues []string, known knownterm.Set) error {
 	doc, err := decode(record)
 	if err != nil {
 		return err
 	}
-	if err := stagePersonalData(doc, localValues); err != nil {
+	return checkDoc(doc, localValues, known)
+}
+
+// CheckTextKnown is CheckText with known as for CheckKnown.
+func CheckTextKnown(record any, localValues []string, known knownterm.Set) error {
+	doc, err := decode(record)
+	if err != nil {
+		return err
+	}
+	if err := stagePersonalData(doc, localValues, known); err != nil {
 		return err
 	}
 	return stageWording(doc)
@@ -204,11 +216,11 @@ func checkText(raw []byte) error {
 	return nil
 }
 
-func checkDoc(doc any, localValues []string) error {
+func checkDoc(doc any, localValues []string, known ...knownterm.Set) error {
 	if err := stageCanonicalization(doc); err != nil {
 		return err
 	}
-	if err := stagePersonalData(doc, localValues); err != nil {
+	if err := stagePersonalData(doc, localValues, known...); err != nil {
 		return err
 	}
 	if err := stageWording(doc); err != nil {
@@ -358,19 +370,34 @@ func isIdentifierAt(path, s string) bool {
 		!scanTelephone.MatchString(s)
 }
 
+// A shop's refund and return sentences, copied into the offer
+// (actionstate#4323): in that one member a phone number, an email address and
+// any word are the shop's own and pass, within maxShopTerms characters. The
+// person's own known values are refused there as anywhere. Someone else's
+// number or address passes too: the reader cannot tell whose it is.
+const (
+	shopTermsPath = "$.body.terms.conditions.refund_terms"
+	maxShopTerms  = 2000
+)
+
 // stagePersonalData refuses a raw phone number, email address or local-store
-// value anywhere in the record, a member name included.
-func stagePersonalData(doc any, localValues []string) error {
+// value anywhere in the record, a member name included. A value known holds is
+// not tested as a phone number, and is as everything else.
+func stagePersonalData(doc any, localValues []string, known ...knownterm.Set) error {
 	var strs []recordString
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
 		s := rs.s
-		if scanExempt.MatchString(s) {
+		shop := rs.path == shopTermsPath
+		if shop && utf8.RuneCountInString(s) > maxShopTerms {
+			return stageErr(StagePersonalData, "refund terms longer than %d characters at %s", maxShopTerms, rs.path)
+		}
+		if !shop && scanExempt.MatchString(s) {
 			continue
 		}
 		hidden, refs := hideDigests(s), refCursor{spans: modelRefSpans(s)}
 		var phones [][]int
-		if !isIdentifierAt(rs.path, s) {
+		if !shop && !isIdentifierAt(rs.path, s) && !slices.ContainsFunc(known, func(k knownterm.Set) bool { return k.Holds(rs.path, s) }) {
 			phones = scanPhone.FindAllStringIndex(hidden, -1)
 		}
 		for _, loc := range phones {
@@ -385,7 +412,7 @@ func stagePersonalData(doc any, localValues []string) error {
 				return stageErr(StagePersonalData, "raw phone number at %s", rs.path)
 			}
 		}
-		if scanEmail.MatchString(hideModelRefs(s)) {
+		if !shop && scanEmail.MatchString(hideModelRefs(s)) {
 			return stageErr(StagePersonalData, "raw email address at %s", rs.path)
 		}
 		low := foldCase.String(s)
@@ -484,6 +511,9 @@ func stageWording(doc any) error {
 	var strs []recordString
 	recordStrings(doc, "$", &strs)
 	for _, rs := range strs {
+		if rs.path == shopTermsPath {
+			continue
+		}
 		for _, tok := range scanWords.Split(strings.ToLower(rs.s), -1) {
 			if bannedWords[tok] {
 				return stageErr(StageWording, "prohibited word %q at %s", tok, rs.path)

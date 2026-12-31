@@ -182,6 +182,25 @@ func plainName(s string) string {
 	return strings.Join(strings.Fields(plainSigns.Replace(html.UnescapeString(s))), " ")
 }
 
+// single is the only line of a cart or an order, when that line is a product
+// without a choice of its own.
+func (d *wooDoc) single() (wooLine, bool) {
+	if len(d.Items) != 1 || len(d.Items[0].Variation) != 0 {
+		return wooLine{}, false
+	}
+	return d.Items[0], true
+}
+
+// names is whether the line is of item, by its plain name.
+func (l wooLine) names(item string) bool {
+	return plainName(l.Name) == plainName(item) && !strings.ContainsAny(html.UnescapeString(l.Name), "<>")
+}
+
+// sameNumber is whether the shop's article number is the approved one.
+func sameNumber(shop, approved string) bool {
+	return shop == approved && skuPattern.MatchString(shop)
+}
+
 // compareShop compares a cart or an order with the approval, in five parts.
 func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 	part := func(name, approved, shop string, same bool) shopPart {
@@ -193,11 +212,7 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 		}
 		return p
 	}
-	var line wooLine
-	single := len(d.Items) == 1 && len(d.Items[0].Variation) == 0
-	if single {
-		line = d.Items[0]
-	}
+	line, single := d.single()
 	name, sku := html.UnescapeString(line.Name), line.SKU
 	quantity := ""
 	if line.Quantity != 0 {
@@ -207,8 +222,8 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 	parts := []shopPart{
 		part("currency", want.currency, d.Totals.Currency, d.Totals.Currency == want.currency),
 		part("total", strconv.FormatInt(want.amount, 10), total, d.inUnit() && total == strconv.FormatInt(want.amount, 10)),
-		part("item", want.item, name, plainName(line.Name) == plainName(want.item) && !strings.ContainsAny(name, "<>")),
-		part("article_number", want.sku, sku, sku == want.sku && skuPattern.MatchString(sku)),
+		part("item", want.item, name, line.names(want.item)),
+		part("article_number", want.sku, sku, sameNumber(sku, want.sku)),
 		part("quantity", strconv.FormatInt(want.quantity, 10), quantity, quantity == strconv.FormatInt(want.quantity, 10)),
 	}
 	if len(d.Items) > 0 && !single {

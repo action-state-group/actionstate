@@ -276,10 +276,17 @@ func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) e
 	if err != nil {
 		return err
 	}
-	if !changed {
+	cut, terms, own, err := shopRefundTerms(cut, events, ev)
+	if err != nil {
+		return err
+	}
+	if err := checkOwnValues(payload, events, own); err != nil {
+		return err
+	}
+	if !changed && !terms {
 		return scanLocalValues(payload, events, ev)
 	}
-	if err := dealprofile.Check(json.RawMessage(payload), nil); err != nil {
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), nil, knownShopTerms(payload, events)); err != nil {
 		return err
 	}
 	var se *dealprofile.StageError
@@ -289,10 +296,29 @@ func scanPastOwnRefundLink(payload []byte, events []sealedEvent, ev dealEvent) e
 	return nil
 }
 
+// ownOrigin is how a link to the shop's own published page starts, as the link
+// writes it: https on its one domain, or plain http at a test shop on this
+// machine, which has no https. "" when the link is anything else. The origin is
+// compared parsed, so a host that only holds the domain (as a prefix, a suffix
+// or userinfo) is not the shop's.
+func ownOrigin(link, domain string) string {
+	u, err := url.Parse(link)
+	if domain == "" || err != nil || u.User != nil || !strings.EqualFold(u.Hostname(), domain) {
+		return ""
+	}
+	origin := u.Scheme + "://" + u.Host
+	https := u.Scheme == "https" && (u.Port() == "" || u.Port() == "443")
+	local := u.Scheme == "http" && u.Port() == "" && isTestShop(strings.ToLower(origin))
+	if !https && !local || len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+		return ""
+	}
+	return link[:len(origin)]
+}
+
 // withoutOwnRefundOrigin is a payment check's record as its local values are
 // read: terms.conditions.refund_policy_url, when it is the very link the
-// deal's opening terms state and it is on the shop's own https origin, is the
-// shop's published page, so that origin, and nothing else, is cut from that
+// deal's opening terms state and it is on the shop's own origin (ownOrigin), is
+// the shop's published page, so that origin, and nothing else, is cut from that
 // one member. The rest of the address is still read.
 func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool, error) {
 	var record map[string]interface{}
@@ -308,13 +334,8 @@ func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool,
 	if body["action"] != "pay" || link == "" || len(events) == 0 || events[0].Event.Open == nil || events[0].Event.Open.Terms.Conditions[refundPolicyCondition] != link {
 		return payload, false, nil
 	}
-	domain := onlyDomain(events)
-	u, err := url.Parse(link)
-	if domain == "" || err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
-		return payload, false, nil
-	}
-	origin := "https://" + u.Host
-	if len(link) < len(origin) || !strings.EqualFold(link[:len(origin)], origin) {
+	origin := ownOrigin(link, onlyDomain(events))
+	if origin == "" {
 		return payload, false, nil
 	}
 	conditions[refundPolicyCondition] = link[len(origin):]
@@ -339,8 +360,8 @@ func withoutOwnRefundOrigin(payload []byte, events []sealedEvent) ([]byte, bool,
 // record without those slots' item against every value. A log whose state
 // cannot be read, such as a sale's, gets no exemption.
 func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
-	all := dealLocalValues(events, ev)
-	full := func() error { return dealprofile.Check(json.RawMessage(payload), all) }
+	all, known := dealLocalValues(events, ev), knownShopTerms(payload, events)
+	full := func() error { return dealprofile.CheckKnown(json.RawMessage(payload), all, known) }
 	var record map[string]interface{}
 	dec := json.NewDecoder(bytes.NewReader(payload))
 	dec.UseNumber()
@@ -363,7 +384,7 @@ func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
 	if !found {
 		return full()
 	}
-	if err := dealprofile.Check(json.RawMessage(payload), localValuesBut(events, ev, selected)); err != nil {
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), localValuesBut(events, ev, selected), known); err != nil {
 		return err
 	}
 	raw, err := json.Marshal(record)
@@ -380,7 +401,7 @@ func scanLocalValues(payload []byte, events []sealedEvent, ev dealEvent) error {
 	}
 	// The schema was checked on the record as sealed, above.
 	var se *dealprofile.StageError
-	if err := dealprofile.Check(json.RawMessage(rest), all); err != nil && !(errors.As(err, &se) && se.Stage == dealprofile.StageSchema) {
+	if err := dealprofile.CheckKnown(json.RawMessage(rest), all, known); err != nil && !(errors.As(err, &se) && se.Stage == dealprofile.StageSchema) {
 		return err
 	}
 	return nil
@@ -1635,6 +1656,9 @@ func labelRefusal(id string) error {
 // record-level checks (dealprofile.Check: canonicalization, the privacy and
 // wording scans, the schema). Such a step is not sealed.
 func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
+	if err := shopNumberLikeCard(payload); err != nil {
+		return err
+	}
 	err := scanPastOwnRefundLink(payload, events, ev)
 	if err == nil {
 		return nil
@@ -1644,7 +1668,7 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 		if id := refusedLabel(se); id != "" {
 			return labelRefusal(id)
 		}
-		return sealError(err)
+		return shopNumberRefusal(sealError(err), se, events)
 	}
 	// A schema refusal is worded as capsulectl words one (cli.FirstSchemaError).
 	profile := "the x-deal-v0 profile"

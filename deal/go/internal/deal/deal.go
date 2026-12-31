@@ -1099,7 +1099,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	}
 	home := s
 	// Said last, once the session is closed.
-	defer func() { err = sayCodedRefusal(c, sayRulesRefusal(c, p, err)) }()
+	defer func() { err = sayShopNumberRefusal(c, p, sayCodedRefusal(c, sayRulesRefusal(c, p, err))) }()
 	defer func() { err = errors.Join(err, home.close()) }()
 	if needDeal {
 		if s, err = home.storeOfDeal(ctx, dealID); err != nil {

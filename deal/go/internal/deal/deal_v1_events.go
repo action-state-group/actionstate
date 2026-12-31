@@ -286,7 +286,12 @@ func (s *dealSession) v1Record(events []sealedEvent, ev dealEvent) (*dealapi.Jou
 	if err := checkSealable(v0payload, events, ev); err != nil {
 		return nil, err
 	}
-	return v1RecordOf(events, ev, s.dkey)
+	record, err := v1RecordOf(events, ev, s.dkey)
+	if err != nil {
+		return nil, err
+	}
+	record.Known = knownShopTerms(v0payload, events)
+	return record, nil
 }
 
 // v1RecordOf is the record v1Record seals, built from the event alone.

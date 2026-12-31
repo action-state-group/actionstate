@@ -138,3 +138,89 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 		assert.False(t, changed, name)
 	}
 }
+
+// A test shop answers over plain http under a name reserved for this machine:
+// its refund page may be repeated at the pay check too (actionstate#4341).
+// Any other plain http address is still refused.
+func TestAPayCheckNamingATestShopsRefundPagePasses(t *testing.T) {
+	for _, tc := range []struct {
+		stated, repeated string
+		passes           bool
+	}{
+		{storeA + "/refunds/", storeA + "/refunds/", true},
+		{storeA + "/refunds/", storeA + "/other/", false},
+		{storeA + ":8471/refunds/", storeA + ":8471/refunds/", false},
+	} {
+		t.Run(tc.repeated, func(t *testing.T) {
+			newV1Side(t)
+			newTestShop(t)
+			with := func(link string) string {
+				return strings.Replace(shopTerms, `"conditions": {`, `"conditions": {"refund_policy_url": "`+link+`", `, 1)
+			}
+			_, id := shopDealAt(t, storeA, with(tc.stated), true)
+			pay := strings.Replace(shopPay, shopTerms, with(tc.repeated), 1)
+			require.Contains(t, pay, tc.repeated)
+			out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", writeJSON(t, pay))
+			if tc.passes {
+				require.NoError(t, err, out)
+				assert.Contains(t, out, `"verdict":"pass"`)
+				return
+			}
+			require.ErrorContains(t, err, "text kept only on this device")
+		})
+	}
+}
+
+// The copy for the shop reads past the same address at a test shop; the copy
+// for an auditor does not, and an address with a port is no exception.
+func TestATestShopsRefundPageInTheCopies(t *testing.T) {
+	for link, written := range map[string]bool{
+		storeA + "/refunds/":                          true,
+		storeA + ":8471/refunds/":                     false,
+		"http://store-b.localhost/store-a.localhost/": false,
+	} {
+		t.Run(link, func(t *testing.T) {
+			newV1Side(t)
+			newTestShop(t)
+			_, id := shopDealAt(t, storeA, strings.Replace(shopTerms, `"conditions": {`, `"conditions": {"refund_policy_url": "`+link+`", `, 1), true)
+			require.Equal(t, "pass", dealRun(t, "check", "--deal", id, "--input", writeJSON(t, shopPay))["verdict"])
+			_, err := invoke(t, "", shareArgs(id, "counterparty", filepath.Join(t.TempDir(), "shop.json"))...)
+			if written {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, "would carry a private value")
+			}
+			_, err = invoke(t, "", shareArgs(id, "audit", filepath.Join(t.TempDir(), "audit.json"))...)
+			require.ErrorContains(t, err, "refusing to write the audit copy")
+		})
+	}
+}
+
+// Which own refund addresses the pay check and the copy for the shop read past
+// (both ask ownOrigin): https on the shop's domain, and plain http only at a
+// name reserved for this machine.
+func TestOnlyAShopsOwnRefundOriginIsReadPast(t *testing.T) {
+	for _, tc := range []struct {
+		domain, link string
+		past         bool
+	}{
+		{"kettle.example", "https://kettle.example/refunds", true},
+		{"store-a.localhost", "http://store-a.localhost/refunds", true},
+		{"kettle.example", "http://kettle.example/refunds", false},
+		{"store.localhost.example.com", "http://store.localhost.example.com/refunds", false},
+		{"notlocalhost", "http://notlocalhost/refunds", false},
+		{"store-a.localhost", "http://store-b.localhost/refunds", false},
+		{"store-a.localhost", "http://u@store-a.localhost/refunds", false},
+		{"store-a.localhost", "http://store-a.localhost:8471/refunds", false},
+	} {
+		assert.Equal(t, tc.past, ownOrigin(tc.link, tc.domain) != "", "%s at %s", tc.link, tc.domain)
+		terms := dealTerms{Conditions: map[string]string{refundPolicyCondition: tc.link}}
+		events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Who: dealWho{Domain: tc.domain}, Terms: terms}}}}
+		for action, past := range map[string]bool{"pay": tc.past, "share_contact": false} {
+			payload := fmt.Sprintf(`{"body":{"action":%q,"terms":{"conditions":{"refund_policy_url":%q}}}}`, action, tc.link)
+			_, cut, err := withoutOwnRefundOrigin([]byte(payload), events)
+			require.NoError(t, err)
+			assert.Equal(t, past, cut, "%s at %s, %s", tc.link, tc.domain, action)
+		}
+	}
+}

@@ -225,7 +225,7 @@
         "currency": { "description": "Currency code. Where the record carries amount_minor: for currency BTC, amount_minor counts millisatoshi (10^-11 BTC), shown as \"N msat\".", "type": "string", "pattern": "^[A-Z]{3}$" },
         "when": { "type": "string", "minLength": 1, "maxLength": 64 },
         "place": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "conditions": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 200 }, "propertyNames": { "$ref": "#/$defs/token" } },
+        "conditions": { "type": "object", "properties": { "refund_terms": { "type": "string", "maxLength": 2000 } }, "additionalProperties": { "type": "string", "maxLength": 200 }, "propertyNames": { "$ref": "#/$defs/token" } },
         "handover": { "description": "How a sold item reaches the buyer: handed over in person (at a pickup) or shipped. A seller's term, stated only on a seller's offer or commit check and in the opening terms of a seller's deal or a sale; never where the user buys. Not a material or offer field.", "enum": ["in_person", "shipped"] }
       }
     },
@@ -306,7 +306,7 @@
       "properties": {
         "verbatim_commitment": { "$ref": "#/$defs/hex64" },
         "party_role": { "description": "Which side of the deal the user is on. Absent means buyer (every deal sealed before it was recorded); set when the deal opens and the same on every later intent.", "enum": ["buyer", "seller"] },
-        "asked": { "$ref": "#/$defs/terms" },
+        "asked": { "$ref": "#/$defs/terms", "properties": { "conditions": { "properties": { "refund_terms": { "maxLength": 200 } } } } },
         "asked_option": { "description": "The user picked a shown option by saying only its name: the place (from 1) of that option in the latest options step. The name is the user's committed words, so the record carries the place, not asked.item. Carried instead of asked.item.", "type": "integer", "minimum": 1, "maximum": 20 },
         "asked_item_commitment": { "description": "The salted commitment (commit_alg) to the item's name, where the user said only that name and no shown option names it, or several share it and nothing tells them apart. Carried instead of asked.item.", "$ref": "#/$defs/hex64" },
         "max_total_minor": { "$ref": "#/$defs/safe_uint" },
@@ -762,7 +762,7 @@
       "properties": {
         "status": { "enum": ["received", "not_received", "pending", "unchecked_action", "reverted", "not_selected", "called_off"] },
         "outcome": { "$ref": "#/$defs/outcome_value" },
-        "delivered": { "$ref": "#/$defs/terms" },
+        "delivered": { "$ref": "#/$defs/terms", "properties": { "conditions": { "properties": { "refund_terms": { "maxLength": 200 } } } } },
         "differences": { "type": "array", "items": { "$ref": "#/$defs/difference" } },
         "unchecked": { "$ref": "#/$defs/body_action" },
         "note_commitment": { "$ref": "#/$defs/hex64" },

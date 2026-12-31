@@ -17,7 +17,8 @@ the other side (the "No layer on the other side" notes in steps 2, 3 and 6).
 A retail checkout is almost always the second shape.
 
 1. **Find what they asked for.** Search and show options. Nothing is sealed
-   yet: the deal starts with the offer.
+   yet: the deal starts with the offer. At a shop's website that keeps no
+   signed records, first read [An ordinary web shop](shop.md).
    **Before the offer: the user's admission rules pack.** The offer needs the
    digest of an admission rules pack the user chose, and step 5 needs a
    decision from it. Check now that the user has one: they gave you its path or digest in this conversation, or your instructions name it. This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they say they have a rules pack, ask for its path or digest. If they have none,
@@ -110,7 +111,8 @@ A retail checkout is almost always the second shape.
    sides sign it: `"conditions": {"test_payment": "yes"}` in `terms`, and again
    in the terms of every check. State the rail and `refundable` as the shop
    does, since the rules read those. The card then says it as the shop's word.
-   Call no payment tool for such a deal: `deal settle` records it on the
+   Call no payment tool for such a deal. When the order goes out through `deal shop order`,
+   it comes first ([An ordinary web shop](shop.md)). `deal settle` records it on the
    `simulated` rail, under the shop's order number, and refuses anything else.
    Never add the condition yourself when the shop did not say it.
 2. **The offer.** Write the offer's members to a file (the role, the other
@@ -344,7 +346,9 @@ A retail checkout is almost always the second shape.
    you do anything more about the payment: never retry it yourself.
 
    A test payment (step 1) has no button and no payment tool: after this
-   succeeds, go straight to `--status settled`.
+   succeeds, do exactly what its `next` says: place the order when it names
+   `deal shop order` ([An ordinary web shop](shop.md)), stop when it says to
+   order nothing, and run `--status settled` only when it tells you to.
 
    Only once that succeeds (a run whose output has `"recovered": true` and no
    `sent` only sealed an earlier send's check record, and is not this go), make
@@ -426,6 +430,23 @@ A retail checkout is almost always the second shape.
       presentation list`, `presentation build`, and `capsulectl bundle`
       writing a page) read no deal section, so they can build a page for a
       copy whose deal fails.
+
+### What each command needs
+
+Give these the first time. Take each value from what the shop, checkout or person states. Never make one up to get past a refusal.
+
+- `deal note --kind intent`, in the `--opening` file: `recourse.rail` and `recourse.refundable` together. If the shop
+  doesn't say whether it's refundable, leave both out.
+- `deal check`, pay: `recourse.rail`. Give `recourse.refundable` only as the shop states it, else leave it out.
+- `deal check`, pay (x-deal-v1): `payment_ref`, the reference the checkout shows before you pay; if it shows none,
+  `"payment_ref_after_payment": true`.
+- `deal check`, pay by a card, a wallet, an invoice, a test payment (`simulated`) or any other rail that can take more
+  than the charge: `authorized_max_minor`, the most the payment may take, as the checkout, wallet or approval shows it. Same as
+  `amount_minor` when nothing larger is shown.
+- `deal check`, pay by invoice or bank transfer where an account is agreed: `terms.conditions.bank_account`, the
+  account **this invoice** states, never copied from the agreement. `""` only when the invoice names none.
+- `deal check`, share: `disclosing_to`; `share_contact` also needs `disclosing`; `platform` or `other` also needs
+  `recipient`.
 
 ### The user picked from options
 

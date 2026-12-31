@@ -563,6 +563,12 @@ fn is_identifier_at(path: &str, s: &str) -> bool {
 
 /// Refuses a raw phone number, email address or local-store value anywhere
 /// in the record, a member name included.
+// A shop's refund and return sentences (actionstate#4323): in this one member
+// a phone number, an email address and any word pass, within the limit; the
+// person's own known values are refused there as anywhere.
+const SHOP_TERMS: &str = "$.body.terms.conditions.refund_terms";
+const MAX_SHOP_TERMS: usize = 2000;
+
 fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> {
     let p = scans();
     let mut strs = Vec::new();
@@ -573,13 +579,20 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
         .map(|raw| fold(raw))
         .collect();
     for (path, s) in strs {
-        if p.exempt.is_match(s) {
+        let shop = path == SHOP_TERMS;
+        if shop && s.chars().count() > MAX_SHOP_TERMS {
+            return Err(stage_err(
+                STAGE_PERSONAL_DATA,
+                format!("refund terms longer than {MAX_SHOP_TERMS} characters at {path}"),
+            ));
+        }
+        if !shop && p.exempt.is_match(s) {
             continue;
         }
         let unhashed = hide_digests(p, s);
         let refs = model_ref_spans(p, s);
         let mut next = 0;
-        let phones = (!is_identifier_at(&path, s)).then(|| p.phone.find_iter(&unhashed));
+        let phones = (!shop && !is_identifier_at(&path, s)).then(|| p.phone.find_iter(&unhashed));
         for m in phones.into_iter().flatten() {
             // Matches and spans both run in order, so the cursor only moves forward.
             while next < refs.len() && refs[next].1 < m.end() {
@@ -598,7 +611,7 @@ fn stage_personal_data(doc: &Value, local_values: &[&str]) -> Result<(), Error> 
                 ));
             }
         }
-        if p.email.is_match(&hide_model_refs(p, s)) {
+        if !shop && p.email.is_match(&hide_model_refs(p, s)) {
             return Err(stage_err(
                 STAGE_PERSONAL_DATA,
                 format!("raw email address at {path}"),
@@ -625,6 +638,9 @@ fn stage_wording(doc: &Value) -> Result<(), Error> {
     let mut strs = Vec::new();
     record_strings(doc, "$", &mut strs);
     for (path, s) in strs {
+        if path == SHOP_TERMS {
+            continue;
+        }
         let low = go_lower(s);
         for tok in low.split(|c: char| !c.is_ascii_lowercase()) {
             if BANNED_WORDS.contains(&tok) {

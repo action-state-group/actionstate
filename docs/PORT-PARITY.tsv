@@ -18,7 +18,9 @@ dealprofile	func	AssetScale	x-deal-v0	frozen #652	frozen #651
 dealprofile	func	Check	x-deal-v0	ported	ported
 dealprofile	func	CheckChain	x-deal-v0	ported	frozen #651
 dealprofile	func	CheckDigest	x-deal-v0	ported	ported
+dealprofile	func	CheckKnown	x-deal-v0	not needed	not needed
 dealprofile	func	CheckText	x-deal-v0	frozen #976	frozen #977
+dealprofile	func	CheckTextKnown	x-deal-v0	not needed	not needed
 dealprofile	func	CommitText	x-deal-v0	ported	ported
 dealprofile	func	CounterpartyWithheld	x-deal-v0	frozen #652	frozen #651
 dealprofile	func	DealKey	x-deal-v0	ported	ported

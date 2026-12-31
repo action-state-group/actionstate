@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -558,7 +557,7 @@ func runV1Report(c *cobra.Command) (err error) {
 			// have no journey event to carry it (evidencebook#787).
 			gated := file
 			if share == dealprofile.AudienceCounterparty {
-				gated = v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events))
+				gated = v1WithoutShopTerms(v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events)), snap.Book, events)
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && isPrivateValueRefusal(err) {
@@ -1279,23 +1278,17 @@ func v1WithoutAgreedPlace(data []byte, book xdealv1.ReportBook) []byte {
 
 // v1WithoutOwnURL is the counterparty's copy as the share gate reads it
 // (actionstate#3731): the agreed offer's terms.conditions.refund_policy_url
-// on the counterparty's own https origin is a value they publish, so that
-// origin is cut out of that one member. The rest of the address is still
-// read, as is the domain anywhere else. The origin is compared parsed, so a
-// host that only holds the domain (as a prefix, a suffix or userinfo) is not
-// the counterparty's. The file written is the copy as it is.
+// on the counterparty's own origin (ownOrigin) is a value they publish, so that
+// origin is cut out of that one member. The rest of the address is still read,
+// as is the domain anywhere else. The file written is the copy as it is.
 func v1WithoutOwnURL(data []byte, book xdealv1.ReportBook, domain string) []byte {
 	prop, ok := v1AgreedOffer(book)
-	if !ok || domain == "" {
+	if !ok {
 		return data
 	}
 	agreed := prop.Terms.Conditions[refundPolicyCondition]
-	u, err := url.Parse(agreed)
-	if err != nil || u.Scheme != "https" || u.User != nil || !strings.EqualFold(u.Hostname(), domain) || (u.Port() != "" && u.Port() != "443") {
-		return data
-	}
-	origin := "https://" + u.Host
-	if len(agreed) < len(origin) || !strings.EqualFold(agreed[:len(origin)], origin) {
+	origin := ownOrigin(agreed, domain)
+	if origin == "" {
 		return data
 	}
 	return v1EditOfferTerms(data, func(terms map[string]any) bool {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/knownterm"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -55,6 +56,9 @@ type JournalRecord struct {
 	Body        map[string]any //nolint:antislop // exported; a body of any journal record type, which xdealv1.Decode reads into that type's body
 	Nonce       string
 	LocalValues []string
+	// Known are values capsulectl's own deal commands know from the deal; no
+	// other caller can name one.
+	Known knownterm.Set
 }
 
 // StepParts is a step as its builder made it: its local form (nil stores
@@ -292,7 +296,7 @@ func (s *Store) buildJournalRecord(dealID string, f StepFacts, in *JournalRecord
 		return xdealv1.Record{}, nil, "", inputError("the x-deal-v1 " + in.RecordType + " record does not pass the profile's checks: " + err.Error())
 	}
 	{
-		if err := dealprofile.CheckText(raw, in.LocalValues); err != nil {
+		if err := dealprofile.CheckTextKnown(raw, in.LocalValues, in.Known); err != nil {
 			return xdealv1.Record{}, nil, "", inputError("the x-deal-v1 " + in.RecordType + " record carries what it may not: " + err.Error())
 		}
 	}

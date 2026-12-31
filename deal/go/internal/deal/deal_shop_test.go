@@ -214,6 +214,12 @@ func shopAgreed(t *testing.T) (hold, dealID string) {
 // seal ties them after the intent and before the agreement, as a run does.
 func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID string) {
 	t.Helper()
+	return shopDealOffered(t, v1OfferInput, origin, terms, seal)
+}
+
+// shopDealOffered is shopDealAt with the offer made from input.
+func shopDealOffered(t *testing.T, input, origin, terms string, seal bool) (hold, dealID string) {
+	t.Helper()
 	hold = shopOpened(t, origin)
 	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
 	dealRun(t, "shop", "cart", "--hold", hold, "--add", "12")
@@ -221,14 +227,20 @@ func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID str
 	if seal {
 		sealed = 3
 	}
-	return hold, shopAgreeAt(t, hold, origin, terms, sealed)
+	return hold, shopAgreeOffered(t, input, hold, origin, terms, sealed)
 }
 
 // shopAgreeAt is a deal with the folder's shop, up to its agreement. The folder
 // is tied to it when it holds answers to seal, sealed of them.
 func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID string) {
 	t.Helper()
-	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	return shopAgreeOffered(t, v1OfferInput, hold, origin, terms, sealed)
+}
+
+// shopAgreeOffered is shopAgreeAt with the offer made from input.
+func shopAgreeOffered(t *testing.T, input, hold, origin, terms string, sealed int) (dealID string) {
+	t.Helper()
+	offer := strings.Replace(input, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
 	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
 	require.Contains(t, offer, terms)
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
@@ -236,7 +248,11 @@ func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID s
 	opening := strings.NewReplacer("kettle.example", shopHost(origin), `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
 	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
 	if sealed > 0 {
-		require.Len(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"], sealed)
+		answer := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+		require.Len(t, answer["sealed"], sealed)
+		// The person hears before any payment that the shop signs nothing.
+		assert.Equal(t, cli.VoiceLine, answer["voice"])
+		assert.Equal(t, words("say.shop.unsigned"), answer["say"])
 	}
 	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
@@ -401,7 +417,11 @@ func TestShopRedirectAndSeal(t *testing.T) {
 		_, _ = invoke(t, "", "--profile", "deal", "deal", "shop", "seal", "--hold", hold, "--deal", dealID)
 	})
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
-	assert.Empty(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"])
+	// Printed again, also with nothing left to seal: the first run's output may
+	// never have reached the agent.
+	again := dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+	assert.Empty(t, again["sealed"])
+	assert.Equal(t, words("say.shop.unsigned"), again["say"])
 	n := 0
 	for _, se := range withSessionEvents(t, dealID) {
 		if e := se.Event.Evidence; e != nil && e.Wrapped != nil {
@@ -559,31 +579,6 @@ func TestShopFetchWithSellersOn(t *testing.T) {
 	hold := shopOpened(t, storeA)
 	assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")["sealed"])
 	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(0))
-}
-
-// The refusal of a numeric article number says what the number is.
-func TestShopNumericArticleNumber(t *testing.T) {
-	bought := func(sku string) (dealID string) {
-		w := newTestShop(t)
-		w.sku = sku
-		newV1Side(t)
-		hold, dealID := shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", sku, 1), true)
-		check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", sku, 1)))["check_id"].(string)
-		dealRun(t, shopSentArgs(dealID, check)...)
-		require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
-		shopLeg(t, dealID, check, "settled")
-		return dealID
-	}
-	dealID := bought("4123")
-	tickCovering(t)
-	assert.Contains(t, v1Err(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", filepath.Join(t.TempDir(), "cp.json")),
-		"shop_sku is the shop's article number")
-
-	newTestShop(t)
-	newV1Side(t)
-	_, dealID = shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", "41234567", 1), false)
-	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", "41234567", 1))),
-		"shop_sku is the shop's article number")
 }
 
 // A failure at the shop or in the folder is told, not hidden behind the
