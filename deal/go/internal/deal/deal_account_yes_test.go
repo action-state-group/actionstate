@@ -304,6 +304,12 @@ func TestLeftOpenGoesOnlyWithAnOrderThatNamesAnAccount(t *testing.T) {
 	named := orderCheck(t, dealID, withFirst+`,"delivery":"express"`, 6000)
 	assert.ErrorContains(t, answer(t, dealID, named, "hold", "bank_account"), "only with --choice proceed")
 	require.NoError(t, answer(t, dealID, named, "proceed", "bank_account"))
+	// The same answer again is recorded and applies to nothing, so it says nothing of the account.
+	again := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", named["check_id"].(string), "--choice", "proceed",
+		"--said", "yes", "--shown-card", shownCardFile(t, named["card"].(string)), "--left-open", "bank_account")
+	assert.Equal(t, false, again["proceed"])
+	assert.NotContains(t, again, "left_open")
+	assert.NotContains(t, again, "next")
 	pay := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
 	assert.ErrorContains(t, answer(t, dealID, pay, "proceed", "bank_account"), "only with a yes to an order")
 }

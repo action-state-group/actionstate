@@ -2291,7 +2291,7 @@ func dealNoteCommand() *cobra.Command {
 			case "approval":
 				out["proceed"] = ev.Approval.Proceed && ev.Approval.Reason == ""
 				out["reason"] = ev.Approval.Reason
-				if len(ev.Approval.LeftOpen) > 0 {
+				if len(ev.Approval.LeftOpen) > 0 && ev.Approval.Proceed && ev.Approval.Reason == "" {
 					out["left_open"] = ev.Approval.LeftOpen
 					out["next"] = "the bank account stays in this order, marked open: go on with this order, not a new one without the account, and give the account the invoice states at the payment check, which compares the two and asks about it"
 				}
