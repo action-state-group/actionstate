@@ -375,10 +375,10 @@ func matchedCapsuleID(out []byte) string {
 	return ""
 }
 
-// matchedDealLine names the person's own earlier deal behind a matched id,
-// from the history that was sent: "" when the id was not sent or nothing but
+// matchedDealLine names the person's own earlier act behind a matched id, in
+// this deal (dealID) or another, from the history that was sent: "" when the id was not sent or nothing but
 // the date can be said. It is shown, never sealed or shared.
-func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHistory, matched string) string {
+func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHistory, dealID, matched string) string {
 	if history == nil || matched == "" {
 		return ""
 	}
@@ -424,7 +424,7 @@ func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHis
 			if currency == "" {
 				currency = open.Terms.Currency
 			}
-			return earlierDealLine(*act, actPayee(events, sent.id), currency, sent.at, cli.Clock())
+			return earlierDealLine(*act, actPayee(events, sent.id), currency, sent.at, cli.Clock(), earlierWhere(sent.deal, dealID))
 		}
 	}
 	return ""
@@ -464,8 +464,9 @@ func actPayee(events []sealedEvent, actID string) string {
 }
 
 // earlierDealLine is the words Sherlock2 approved for it (evidencebook#1474):
-// "The earlier one, in another deal: $60 to Lamp Shop, Oct 21."
-func earlierDealLine(act dealAct, payee, currency string, at, now time.Time) string {
+// "The earlier one, in another deal: $60 to Lamp Shop, Oct 21." An act of this
+// deal is not said to be another's (actionstate#4564).
+func earlierDealLine(act dealAct, payee, currency string, at, now time.Time, where string) string {
 	var what string
 	if act.AmountMinor != nil {
 		what = spokenMoney(*act.AmountMinor, currency)
@@ -484,7 +485,19 @@ func earlierDealLine(act dealAct, payee, currency string, at, now time.Time) str
 	if at.Year() != now.Local().Year() {
 		layout = "Jan 2, 2006"
 	}
-	return "The earlier one, in another deal: " + what + ", " + at.Format(layout) + "."
+	return "The earlier one" + where + ": " + what + ", " + at.Format(layout) + "."
+}
+
+// earlierWhere says which deal the earlier act is in, "" where the two can't
+// be told apart.
+func earlierWhere(sent, dealID string) string {
+	switch {
+	case sent == "" || dealID == "":
+		return ""
+	case sent == dealID:
+		return ", in this deal"
+	}
+	return ", in another deal"
 }
 
 var privateCopyBufPool = sync.Pool{New: func() any { b := make([]byte, 256*1024); return &b }}

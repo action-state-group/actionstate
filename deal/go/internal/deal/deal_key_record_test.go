@@ -362,3 +362,16 @@ func TestADeferredEmailWhoseSignatureDoesNotCheckOutIsSealedNotVerified(t *testi
 		})
 	}
 }
+
+// A v1 deal whose DNS check cannot run says the mail was not filed and offers
+// no key from a file (actionstate#4564).
+func TestAV1DNSRefusalOffersNoKeyFile(t *testing.T) {
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	blockDNS(t)
+	email := filepath.Join(merchantFixture, "confirmation.eml")
+	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", h.dealID, "--kind", "evidence", "--email", email)
+	require.ErrorContains(t, err, "the email was not filed")
+	assert.NotContains(t, err.Error(), "--key-record")
+}

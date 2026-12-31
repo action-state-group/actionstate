@@ -268,7 +268,7 @@ func dealDeadlines(events []sealedEvent, now time.Time, remindDays int) []dealDe
 			d.Holds = fmt.Sprintf("The date passed (as of %s). No cancellation confirmation is sealed on this receipt.", asOf)
 		default:
 			d.Status = "open"
-			d.Holds = strings.ToUpper(when[:1]) + when[1:] + "; nothing resolving it is sealed on this receipt yet."
+			d.Holds = capitalize(when) + "; nothing resolving it is sealed on this receipt yet."
 			if d.Carried {
 				d.Status = "carried_at_close"
 				d.Holds = "Carried at the close of this exchange: " + when + "; nothing resolving it is sealed on this receipt yet."

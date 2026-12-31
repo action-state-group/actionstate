@@ -19,6 +19,9 @@ type v1Confirmation struct {
 	From         string          `json:"from,omitempty"`
 	SignedByShop bool            `json:"signed_by_shop"`
 	Compared     []comparedValue `json:"compared,omitempty"`
+	// KeySupplied says the sender was checked with a key the caller gave,
+	// not one looked up (actionstate#4564).
+	KeySupplied bool `json:"-"`
 }
 
 // v1Confirmations is every confirmation email recorded on the deal, each set
@@ -38,6 +41,7 @@ func v1Confirmations(events []sealedEvent) []v1Confirmation {
 			From:         e.Email.DKIM.signer(),
 			SignedByShop: signedByShop(e.Email.DKIM, shopAt(events, se)),
 			Compared:     withoutChargeDate(everyDifference(confirmationComparedAt(before, *e, se.Event.At), through, se.CapsuleID)),
+			KeySupplied:  e.Email.KeySource == "supplied",
 		})
 	}
 	return out
@@ -124,7 +128,11 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 		return []string{v1NoConfirmation}
 	}
 	var lines []string
+	var supplied []int // the first line of each email checked with a supplied key
 	for i, c := range confirmations {
+		if c.KeySupplied {
+			supplied = append(supplied, len(lines))
+		}
 		who := "The shop's email"
 		if !c.SignedByShop {
 			// Not confirmed is all that is known: the deal may name no
@@ -175,6 +183,11 @@ func v1ConfirmationLines(confirmations []v1Confirmation) []string {
 		}
 		if len(notCompared) > 0 {
 			lines = append(lines, who+", not compared: "+strings.Join(notCompared, ", ")+".")
+		}
+	}
+	for _, n := range supplied {
+		if n < len(lines) {
+			lines[n] = strings.TrimSuffix(lines[n], ".") + "; the sender was checked with a key given in a file, not looked up, so the sender is not confirmed."
 		}
 	}
 	return lines

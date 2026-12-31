@@ -2242,7 +2242,7 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			if deferred != nil && s.v1 {
-				return cli.InputError("the email's sender check could not reach DNS: on an x-deal-v1 deal the email is not held for the tick; note it again when DNS answers")
+				return cli.InputError("the email's sender check could not reach DNS, so nothing was sealed and the email was not filed: on an x-deal-v1 deal it is not held for the tick. Note it again when DNS answers.")
 			}
 			if deferred != nil {
 				// Nothing is sealed yet, so the receipt has not changed: the
@@ -2908,7 +2908,7 @@ func dealCheckCommand() *cobra.Command {
 				} else {
 					rules = runPinnedChecker(ctx, s.p, dealRole(events), input, history, s.v1, true)
 				}
-				earlier = s.matchedDealLine(ctx, history, rules.Matched)
+				earlier = s.matchedDealLine(ctx, history, dealID, rules.Matched)
 				rules.Notice = ""
 				if len(received) > 0 {
 					// The sealed rules above come from a run given no cards.
