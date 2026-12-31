@@ -2,6 +2,7 @@ package deal
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,71 +17,151 @@ import (
 
 const passed = "The check passed. It has no question for you. It compared what your agent says it will do with what you asked for and agreed. It can't tell whether the agent then does exactly that."
 
-func TestAPassingCheckSaysItsSentencesThenEveryFieldItDoesNotKnow(t *testing.T) {
-	plain := `"verdict":"pass","deal_id":"deal-1","check_id":"c1","demo":true,"say":"First payment to this address.",
-		"rules_notice":"The rules line.","note":"Told them before.","unverified":["payee","price"],"stale_after_minutes":15`
-	sentences := strings.Join([]string{"This is a demo.", passed, "First payment to this address.", "The rules line.",
-		"Told them before.", "Not compared: payee; price", "It stays current for 15 minutes. Deal deal-1, check c1."}, "\n")
-	assert.Equal(t, sentences, plainCheck([]byte("{"+plain+"}")), "nothing beyond the plain fields: no listing")
+const run = "capsulectl --profile p deal"
 
-	got := plainCheck([]byte("{" + plain + `,"a_field_added_later":{"limit":["not enforced",4]},"check_response":{"valid_until":"2026-10-03T12:15:00Z"}}`))
-	assert.Contains(t, got, "Valid until 2026-10-03 12:15 UTC. Deal deal-1, check c1.")
-	assert.Contains(t, got, "Everything the result says:\n")
-	assert.Contains(t, got, "a field added later:\n  limit:\n    1: not enforced\n    2: 4")
-	assert.Contains(t, got, "valid until: 2026-10-03T12:15:00Z")
+// onScreen is a form's text with its wrapping undone.
+func onScreen(form string) string { return strings.Join(strings.Fields(wrapPlain(form)), " ") }
 
-	for _, verdict := range []string{"pause", "deny", ""} {
-		assert.Empty(t, plainCheck([]byte(`{"verdict":"`+verdict+`","deal_id":"d","check_id":"c"}`)), verdict)
+func holds(t *testing.T, form string, want ...string) {
+	t.Helper()
+	for _, w := range want {
+		assert.Contains(t, onScreen(form), strings.Join(strings.Fields(w), " "))
 	}
 }
 
-// A rules offer or change is said once, so a paused check that carries one
-// prints its card and then every field.
-func TestAPausedCheckKeepsTheRulesWordsSaidOnce(t *testing.T) {
-	for _, key := range []string{"rules_offer", "rules_now"} {
-		got := plainCheck([]byte(`{"verdict":"pause","deal_id":"d","check_id":"c","say":"The card.","` + key + `":{"say":"Newer rules are ready."}}`))
-		assert.True(t, strings.HasPrefix(got, "The card.\n\nEverything the result says:\n"), got)
-		assert.Contains(t, got, "Newer rules are ready.", key)
+func TestAPassingCheckIsShortAndKeepsEveryWarning(t *testing.T) {
+	got := plainCheck([]byte(`{"verdict":"pass","deal_id":"deal-1","check_id":"c1","demo":true,"say":"First payment to this address.",
+		"approval_text":"Pay $4.54 to Shop: sticker?\n$4.54 · within your $5 per-order limit","approval_id":"abc",
+		"rules_notice":"The rules line.","note":"Told them before.","unverified":["payee","price"],"stale_after_minutes":15,
+		"differences":[{"text":"The price changed."}],"picked_by_agent":[{"label":"colour","value":"red"}],
+		"picked_unattributed":[{"label":"item","value":"otter"}],"open_deadlines":[{"cancel_by":"2026-10-03"}],
+		"rules_offer":{"say":"Newer rules are ready."},"snapshot_id":"s","sequence":4}`), run)
+	holds(t, got, "This is a demo.", passed, "Checked: Pay $4.54 to Shop: sticker", "within your $5 per-order limit", "First payment to this address.",
+		"The rules line.", "Told them before.", "The price changed.", "Your agent chose this, not you: colour red", "No record that you named: item otter",
+		"Not compared: payee; price", "2026-10-03", "Newer rules are ready.", "It stays current for 15 minutes. Deal deal-1, check c1.", restLine)
+	assert.NotContains(t, got, "sticker?", "a pass asks no question")
+	assert.NotContains(t, got, "snapshot")
+	assert.Less(t, len(strings.Split(wrapPlain(got), "\n")), 30)
+
+	valid := plainCheck([]byte(`{"verdict":"pass","deal_id":"d","check_id":"c","check_response":{"valid_until":"2026-10-03T12:15:00Z"}}`), run)
+	assert.Contains(t, valid, "Valid until 2026-10-03 12:15 UTC. Deal d, check c.")
+}
+
+func TestAPausedCheckShowsItsChoicesAndTheCommandThatAnswers(t *testing.T) {
+	got := plainCheck([]byte(`{"verdict":"pause","deal_id":"d","check_id":"c","say":"PAUSED FOR YOU\nPay $9.54?","stale_after_minutes":15,
+		"options":[{"id":"hold","label":"Hold"},{"id":"proceed","label":"Pay $9.54 anyway"}],"rules_now":{"say":"Newer rules are ready."}}`), run)
+	holds(t, got, "PAUSED FOR YOU", "Newer rules are ready.", "It stays current for 15 minutes. Deal d, check c.", "Hold:", "Pay $9.54 anyway:")
+	for _, choice := range []string{"hold", "proceed"} {
+		assert.Contains(t, wrapPlain(got), "\n    "+run+` note --deal d --kind approval --check c --choice `+choice+` --said "YOUR WORDS"`+"\n", "the command is left whole")
 	}
 }
 
-func TestAReportSaysWhatWasWrittenThenEveryFieldItDoesNotKnow(t *testing.T) {
-	assert.Equal(t, "Your report is written: r.json.\nOlder readers cannot open it.",
-		plainReport([]byte(`{"file":"r.json","reader_notice":"Older readers cannot open it."}`)))
-	assert.Equal(t, "A copy for Ann is written: c.html. It has not been sent. Look at it, then send it yourself.\nIt names the item.",
-		plainReport([]byte(`{"html":"c.html","share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item."}}`)))
-	got := plainReport([]byte(`{"html":"p.html","audience":"counterparty","held_orders":[{"reasons":["over your limit"],"answer":null}],
-		"share":{"tracking_numbers_included":true}}`))
-	assert.True(t, strings.HasPrefix(got, "A copy for the other side is written: p.html."), got)
-	assert.Contains(t, got, "1: over your limit")
-	assert.Contains(t, got, "answer: none")
-	assert.Contains(t, got, "tracking numbers included: true")
-	receipt := plainReport([]byte(`{"say":"Already said.","anomalies":["a code was asked for"]}`))
+func TestADeniedCheckSaysWhatToDoNext(t *testing.T) {
+	got := plainCheck([]byte(`{"verdict":"deny","deal_id":"d","check_id":"c","say":"NOT ALLOWED BY YOUR RULES\nI won't pay."}`), run)
+	holds(t, got, "NOT ALLOWED BY YOUR RULES", "Next: do not do this.", "Deal d, check c.")
+	assert.Empty(t, plainCheck([]byte(`{"verdict":"","deal_id":"d","check_id":"c"}`), run))
+}
+
+func TestAReportSaysWhatHappenedWhatIsShownAndWhatToRunNext(t *testing.T) {
+	old := plainReport([]byte(`{"asked":"a sticker","deal_id":"d","did":[{"text":"Checked before paying: flagged"}],
+		"anomalies":[{"text":"Tried paying: over your limit"}],"countersign":{"finding":"not_countersigned","text":"Not countersigned: nobody signed."},
+		"assurance":{"text":"Sealed by my agent: tamper-evident against ourselves and the agent, not non-repudiation: the signing seed is on this machine."},
+		"lifecycle":{"open":{"text":"Open: waiting for the confirmation."}},"report":{}}`), run)
+	holds(t, old, "You asked for: a sticker", "Checked before paying: flagged", "Problem: Tried paying: over your limit", "Not countersigned: nobody signed.",
+		"do not prove to someone else", "Open: waiting for the confirmation.", "Next: write the page to read it:", run+" report --deal d --html report.html")
+	assert.NotContains(t, old, "repudiation")
+
+	findings := plainCheck([]byte(`{"verdict":"deny","deal_id":"d","check_id":"c","say":"Not allowed.","rules":{"findings":[{"limit":25}]}}`), run)
+	holds(t, findings, "as your rules checker gave them.")
+
+	v1 := plainReport([]byte(`{"asked":"lamp","deal_id":"d","confirmation":{"lines":["No confirmation email is recorded."]},
+		"countersign":{"finding":"not_countersigned"},"settled_note":"Not signed by you.","reader_notice":"Old readers refuse it.",
+		"report":{"settled":false,"rows":[{"id":"paid_as_agreed","status":"not_due","owed_by":"buyer","due":"2026-11-01T23:59:59Z","owed":{"amount_minor":6000,"currency":"USD"}}]}}`), run)
+	holds(t, v1, "You asked for: lamp", "paid as agreed: not due, buyer owes $60.00, due 2026-11-01", "Not settled yet.", "Not signed by you.",
+		"No confirmation email is recorded.", "Old readers refuse it.", "Not countersigned: no other party has signed this record.", "records on this computer")
+	assert.Less(t, len(strings.Split(wrapPlain(v1), "\n")), 25)
+}
+
+func TestAWrittenReportKeepsItsWarningsOnce(t *testing.T) {
+	assert.Equal(t, "Your report is written: r.json. Open it to read it.\n"+restLine,
+		plainReport([]byte(`{"file":"r.json","reader_notice":"Older readers cannot open it."}`), run), "stderr has said the readers' notice")
+	got := plainReport([]byte(`{"html":"p.html","share":{"audience":"counterparty","recipient":"Ann","item_name_notice":"It names the item.","tracking_numbers_included":true},
+		"held_orders":[{"reasons":["over your limit"],"answer":null}],"anomalies":[{"text":"A code was asked for."}]}`), run)
+	holds(t, got, "A copy for Ann is written: p.html.", "It has not been sent.", "It names the item.", "A code was asked for.", "over your limit", "answer: none", "tracking numbers")
+	receipt := plainReport([]byte(`{"say":"Already said."}`), run)
 	assert.True(t, strings.HasPrefix(receipt, "Already said."), receipt)
-	assert.Contains(t, receipt, "1: a code was asked for")
-	assert.Empty(t, plainReport([]byte(`{"report":{}}`)), "no file and no sentence: the generic form")
+	assert.Empty(t, plainReport([]byte(`{"report":{}}`), run), "no file and no sentence: the generic form")
 }
 
 func TestAnOffersPlainForm(t *testing.T) {
 	assert.Equal(t, "The offer is written to o.json. It has not been sent. Send it to the other side. With capsulectl they open it with `capsulectl deal receive FILE`.",
-		plainOffer([]byte(`{"offer":"d","file":"o.json"}`)))
+		plainOffer([]byte(`{"offer":"d","file":"o.json"}`), run))
 	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own. Agree to it yourself with `capsulectl deal agree` once your admission decision and intent are sealed.",
-		plainOffer([]byte(`{"offer":"d","file":"o.json","note":"this offer names no key"}`)))
+		plainOffer([]byte(`{"offer":"d","file":"o.json","note":"this offer names no key"}`), run))
 }
 
 func TestADoctorsPlainForm(t *testing.T) {
 	assert.Equal(t, "No problem found. Checked: the materiality rule, every seller's store.",
-		plainDoctor([]byte(`{"materiality":{"ok":true},"sellers":{"ok":true}}`)))
-	assert.Equal(t, "No materiality rule is set, so your agent asks you about every choice it makes itself.",
-		plainDoctor([]byte(`{"materiality":{"configured":false,"notice":"no materiality predicate"}}`)))
+		plainDoctor([]byte(`{"materiality":{"ok":true},"sellers":{"ok":true}}`), run))
+	holds(t, plainDoctor([]byte(`{"materiality":{"configured":false,"notice":"no materiality predicate"}}`), run),
+		"No materiality rule is set", "deal init --materiality", "deal pin --materiality")
 	assert.Equal(t, "materiality rule: digest mismatch.\nseller stores: unreadable.",
-		plainDoctor([]byte(`{"materiality":{"ok":false,"issue":"digest mismatch"},"sellers":{"ok":false,"issue":"unreadable"}}`)))
+		plainDoctor([]byte(`{"materiality":{"ok":false,"issue":"digest mismatch"},"sellers":{"ok":false,"issue":"unreadable"}}`), run))
 }
 
-func TestInitsPlainFormNamesTheScheduleOnlyWithAWitness(t *testing.T) {
-	with := plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","guarantee":"g","witness":"scheduled","kept_keys":["a -> b"],"kept_keys_note":"Keys are copied.","witness_sees":"hashes only"}`))
-	assert.Equal(t, "Sellers can tell.\nNote: g\na -> b\nKeys are copied.\nThe witness sees: hashes only\nNext: set up a schedule on this computer that runs `capsulectl --profile deal cll checkpoint cadence --wait-up-to 5m` every 5 minutes. It gets your records a time from the witness.", with)
-	assert.Equal(t, "Sellers can tell.\nNote: g", plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","guarantee":"g","witness":"not_configured"}`)))
+func TestInitsPlainFormSaysWhereTheStoreIsAndWhatIsNext(t *testing.T) {
+	with := plainInit([]byte(`{"profile":"deal","store":"/s/db","say":"Sellers can tell.","guarantee":"g","witness":"scheduled","kept_keys":["a -> b"],"kept_keys_note":"Keys are copied.","witness_sees":"hashes only"}`), run)
+	holds(t, with, "Your deal profile deal is set up.", "Its records are kept in /s/db", "Sellers can tell.", "Note: g", "a -> b", "Keys are copied.",
+		"The witness sees: hashes only", "Next: set up a schedule", "--wait-up-to 5m")
+	without := plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","witness":"not_configured"}`), run)
+	holds(t, without, "Next: your agent starts a deal with `"+run+" offer`.")
+}
+
+// Over real results: what the JSON warns of, refuses for or offers next is on
+// the screen, and the printed command records the answer.
+func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
+	bytesOf := func(result map[string]any) []byte {
+		b, err := json.Marshal(result)
+		require.NoError(t, err)
+		return b
+	}
+	textsOf := func(list any) []string {
+		var out []string
+		items, _ := list.([]any)
+		for _, item := range items {
+			if text, ok := item.(map[string]any)["text"].(string); ok {
+				out = append(out, text)
+			}
+		}
+		return out
+	}
+	id := stickerDeal(t, "card", false)
+	paused := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, payCheck("card", 954, 954)))
+	require.Equal(t, "pause", paused["verdict"])
+	screen := plainCheck(bytesOf(paused), run)
+	holds(t, screen, paused["say"].(string))
+	holds(t, screen, textsOf(paused["differences"])...)
+	options := paused["options"].([]any)
+	require.NotEmpty(t, options)
+	for _, o := range options {
+		o := o.(map[string]any)
+		holds(t, screen, o["label"].(string)+":", "--check "+paused["check_id"].(string)+" --choice "+o["id"].(string))
+	}
+	report := dealRun(t, "report", "--deal", id)
+	summary := plainReport(bytesOf(report), run)
+	require.NotEmpty(t, textsOf(report["anomalies"]))
+	holds(t, summary, textsOf(report["anomalies"])...)
+	holds(t, summary, report["asked"].(string), report["countersign"].(map[string]any)["text"].(string))
+	dealRun(t, "note", "--deal", id, "--kind", "approval", "--check", paused["check_id"].(string), "--choice", "hold", "--said", "no, hold it")
+
+	h := agreedBoth(t, oneForum)
+	h.buyer.act(t)
+	v1 := dealRun(t, "report", "--deal", h.dealID)
+	screen = plainReport(bytesOf(v1), run)
+	holds(t, screen, v1["settled_note"].(string))
+	for _, line := range v1["confirmation"].(map[string]any)["lines"].([]any) {
+		holds(t, screen, line.(string))
+	}
 }
 
 // Under a real terminal the plugin answers in words; a pipe gets the JSON.
@@ -109,6 +190,6 @@ func TestADealCommandUnderATerminalAnswersInWords(t *testing.T) {
 		}
 		return exec.CommandContext(ctx, script, "-qec", "'"+strings.Join(append([]string{plugin}, args...), "' '")+"'", "/dev/null")
 	})
-	assert.Contains(t, terminal, "Note: tamper-evident")
+	assert.Contains(t, terminal, "Note: these records show whether")
 	assert.NotContains(t, terminal, "spec_version")
 }
