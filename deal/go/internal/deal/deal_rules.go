@@ -1400,11 +1400,11 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// person says yes on a card that named it: no later paper or
 			// reading closes it (actionstate#4515).
 			if p := e.Evidence.Paper; p != nil {
-				// What was written when the paper arrived stands only until it
-				// is read.
+				// What was written when the paper arrived, or while its pictures
+				// were not described, stands only until it is read.
 				if p.Answer != paperArrived {
 					s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool {
-						return o.Answer == paperArrived && o.Digest == p.Digest && o.AboutTo == p.AboutTo
+						return (o.Answer == paperArrived || o.Answer == paperPicturesUnread) && o.Digest == p.Digest && o.AboutTo == p.AboutTo
 					})
 				}
 				if len(p.Open) > 0 {

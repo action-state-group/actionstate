@@ -164,3 +164,119 @@ func TestOnlyAQuietNoteStatesNeither(t *testing.T) {
 		"--b\r\nContent-Type: text/plain\r\n\r\n"+quiet+"\r\n--b\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n"+
 			"--y\r\nContent-Type: text/plain\r\n\r\nHello\r\n--y--\r\n--b--\r\n"), 2)
 }
+
+// Noting a mail that arrived is the one call: it is read and answered as
+// `deal check --paper` would, and the payment asks.
+func TestANotedMailIsReadInTheSameCall(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "11112222"}`))
+	mail := paperFile(t, "From: a@shop.example\r\nSubject: invoice\r\n\r\nPlease pay to account 99998888\r\n")
+	got := dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", mail)
+	paper, ok := got["paper"].(map[string]any)
+	require.True(t, ok, "%v", got)
+	assert.Equal(t, "differs", paper["answer"], "%v", paper)
+	paid := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"payment_ref":"`+v1LnHash+`"}`))
+	assert.Equal(t, "pause", paid["verdict"], "%v", paid)
+}
+
+// A noted confirmation passes without a question only when every check the
+// program can make holds; then the assistant is shown its text.
+func TestAConfirmationPassesOnlyWhenEveryCheckHolds(t *testing.T) {
+	const ok = "Thank you for your order.\nOrder number: SO-1001\nDesk lamp, quantity 1\nOrder total: $60.00\nSee https://kettle.example/orders/1001"
+	for name, tc := range map[string]struct {
+		body     string
+		unsigned bool
+		passes   bool
+	}{
+		"ordinary":            {body: ok, passes: true},
+		"a file name":         {body: ok + "\nKeep invoice.pdf for your records.", passes: true},
+		"unsigned":            {body: ok, unsigned: true},
+		"another total":       {body: strings.Replace(ok, "$60.00", "$66.00", 1)},
+		"an account":          {body: ok + "\nAccount number 99998888"},
+		"words to pay":        {body: ok + "\nPlease send the payment by wire."},
+		"a link elsewhere":    {body: strings.Replace(ok, "kettle.example/orders", "kettle-pay.example/orders", 1)},
+		"a name before an at": {body: ok + "\nhttps://kettle.example@evil.example/pay"},
+		"a bare domain":       {body: ok + "\nvisit evil.com"},
+		"a long token":        {body: ok + "\nbc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := mailDeal(t)
+			var file string
+			if tc.unsigned {
+				stubDNS(t, map[string]string{"_dmarc.kettle.example": "v=DMARC1; p=reject"})
+				file = paperFile(t, invoiceMessage("Order confirmation SO-1001", tc.body, ""))
+				named := file + ".eml"
+				require.NoError(t, os.Rename(file, named))
+				file = named
+			} else {
+				file = kettleMail(t)("Order confirmation SO-1001", tc.body, "")
+			}
+			out := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", file)
+			paper, found := out["paper"].(map[string]any)
+			require.True(t, found, "%v", out)
+			if !tc.passes {
+				assert.NotEqual(t, paperConfirmed, paper["answer"], "%v", paper)
+				return
+			}
+			assert.Equal(t, paperConfirmed, paper["answer"], "%v", out)
+			assert.Equal(t, paperByAssistant, paper["change_to_terms"])
+			assert.Contains(t, paper["text"], "SO-1001")
+		})
+	}
+}
+
+// A picture asks nothing by itself: the assistant says what each shows, and the
+// same quiet rule reads that. A mail that is mostly picture asks.
+func TestAPictureInAMailIsDescribedByTheAssistant(t *testing.T) {
+	const words = "Thank you for your order. We are getting your parcel ready and will write again when it leaves our shop.\nOrder number: SO-1001\nDesk lamp, quantity 1\nOrder total: $60.00"
+	html := func(text string, pictures int) string {
+		body := "<html><head><style>p { margin: 0 }</style></head><body><p>" + strings.ReplaceAll(text, "\n", "</p><p>") + "</p>" +
+			strings.Repeat(`<img src="cid:logo">`, pictures) + "</body></html>"
+		return strings.Replace(strings.Replace(invoiceMessage("Order confirmation SO-1001", "", ""), "text/plain", "text/html", 1), "\r\n\r\n\r\n", "\r\n\r\n"+body+"\r\n", 1)
+	}
+	for name, tc := range map[string]struct {
+		mail   string
+		said   []string
+		passes bool
+	}{
+		"a plain logo":         {mail: html(words, 1), said: []string{"Company logo, no text"}, passes: true},
+		"a term in a picture":  {mail: html(words, 1), said: []string{"A banner: delivery now takes 30 days"}},
+		"money in a picture":   {mail: html(words, 1), said: []string{"A banner asking for a new payment"}},
+		"one picture left out": {mail: html(words, 2), said: []string{"Company logo, no text"}},
+		"all picture":          {mail: html("Order total: $60.00", 1), said: []string{"Company logo, no text"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := mailDeal(t)
+			file := kettleSigner(t)(tc.mail)
+			note := func(said ...string) map[string]any {
+				args := []string{"note", "--deal", dealID, "--kind", "evidence", "--email", file}
+				for _, s := range said {
+					args = append(args, "--picture", s)
+				}
+				paper, found := dealRun(t, args...)["paper"].(map[string]any)
+				require.True(t, found)
+				return paper
+			}
+			first := note()
+			assert.NotEqual(t, paperConfirmed, first["answer"], "%v", first)
+			got := note(tc.said...)
+			open := func() (n int) {
+				withSession(t, func(s *dealSession) {
+					events, err := s.v1StoredEvents(t.Context(), dealID)
+					require.NoError(t, err)
+					state, err := foldDeal(events)
+					require.NoError(t, err)
+					n = len(state.paperOpen)
+				})
+				return n
+			}
+			if tc.passes {
+				assert.Equal(t, paperPicturesUnread, first["answer"], "%v", first)
+				assert.Equal(t, paperConfirmed, got["answer"], "%v", got)
+				assert.Zero(t, open(), "describing the logo closes what waited for it")
+				return
+			}
+			assert.NotEqual(t, paperConfirmed, got["answer"], "%v", got)
+			assert.NotZero(t, open())
+		})
+	}
+}

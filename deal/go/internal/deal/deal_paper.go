@@ -98,8 +98,10 @@ type dealPaper struct {
 	Reading json.RawMessage `json:"reading,omitempty"`
 	Answer  string          `json:"answer"`
 	// Open are the fields the next payment asks the person about.
-	Open  []string `json:"open,omitempty"`
-	Bytes []byte   `json:"bytes,omitempty"`
+	Open []string `json:"open,omitempty"`
+	// Pictures is what the assistant says each picture of a noted mail shows.
+	Pictures []string `json:"pictures,omitempty"`
+	Bytes    []byte   `json:"bytes,omitempty"`
 }
 
 type paperAnswer struct {
@@ -116,6 +118,9 @@ type paperAnswer struct {
 	Next           []string        `json:"next"`
 	FollowsDiffers bool            `json:"follows_differs,omitempty"`
 	Recorded       bool            `json:"recorded"`
+	// Text is a confirmation's text, for the assistant to read.
+	Text   string `json:"text,omitempty"`
+	ReadBy string `json:"change_to_terms,omitempty"`
 }
 
 // paperField is one field's result. A difference shows the record's value and
@@ -140,10 +145,18 @@ type paperText struct {
 	// partsDiffer says a mail's HTML part states other figures or accounts
 	// than its plain part.
 	partsDiffer bool
+	// shownMore says the HTML part, the one a person is shown, states a
+	// figure the plain part does not.
+	shownMore bool
 	// attached counts the attached files that are not text, so were not read.
 	attached int
 	// layer says the text is a PDF's text layer, not what its pages show.
 	layer bool
+	// links are the addresses the mail's markup leads to.
+	links []string
+	// pictures are the mail's inline pictures, also counted in attached, and
+	// words the words of its text beside them.
+	pictures, words int
 }
 
 func runDealPaper(c *cobra.Command) error {
@@ -185,70 +198,111 @@ func runDealPaper(c *cobra.Command) error {
 		if !s.v1 {
 			return cli.InputError("--paper is for an x-deal-v1 deal; deal " + dealID + " is not one")
 		}
-		sum := sha256.Sum256(raw)
-		answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
-		// Written down before it is read, unless this paper was already read
-		// for this step.
-		if !slices.ContainsFunc(events, func(se sealedEvent) bool {
-			e := se.Event.Evidence
-			return e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.AboutTo == aboutTo && e.Paper.Answer != paperArrived
-		}) {
-			arrived := &dealPaper{Digest: answer.Paper, Name: filepath.Base(path), AboutTo: aboutTo, Answer: paperArrived, Open: []string{"bank_account", "amount"}, Bytes: raw}
-			if slices.ContainsFunc(events, func(se sealedEvent) bool {
-				return se.Event.Evidence != nil && se.Event.Evidence.Paper != nil && se.Event.Evidence.Paper.Digest == answer.Paper
-			}) {
-				arrived.Bytes = nil // the deal holds them
-			}
-			note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: paperArrived, Paper: arrived}
-			if _, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note}); err != nil {
-				return err
-			}
-			var err error
-			if events, err = s.v1Events(ctx, dealID); err != nil {
-				return err
-			}
-		}
-		open, err := s.comparePaper(ctx, c, events, aboutTo, raw, paper, &answer)
+		answer, _, err := s.recordPaper(ctx, c, dealID, events, aboutTo, filepath.Base(path), raw, reading, paper, nil)
 		if err != nil {
 			return err
 		}
-		record := &dealPaper{Digest: answer.Paper, Name: filepath.Base(path), AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open}
-		kept, known := false, false
-		for _, se := range events {
-			e := se.Event.Evidence
-			if se.Event.Kind != "evidence" || e == nil || e.Paper == nil || e.Paper.Digest != answer.Paper {
-				continue
-			}
-			kept = true
-			answer.FollowsDiffers = answer.FollowsDiffers || e.Paper.Answer == paperDiffers && answer.Answer != paperDiffers
-			stored, err := canonicalJSON(e.Paper.Reading)
-			if err != nil {
-				return err
-			}
-			known = known || e.Paper.AboutTo == aboutTo && e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && bytes.Equal(stored, record.Reading)
-		}
-		if answer.FollowsDiffers {
-			answer.Why = append(answer.Why, "an earlier reading of this paper differed")
-		}
-		// The paper goes in once; a new reading or answer is kept under it.
-		if !known {
-			// The sealed step commits to the paper, the reading and the answer.
-			committed, err := json.Marshal(record)
-			if err != nil {
-				return err
-			}
-			of := sha256.Sum256(committed)
-			if !kept {
-				record.Bytes = raw
-			}
-			note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: answer.Answer + " sha256:" + hex.EncodeToString(of[:]), Paper: record}
-			if _, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note}); err != nil {
-				return err
-			}
-			answer.Recorded = true
-		}
 		return json.NewEncoder(c.OutOrStdout()).Encode(answer)
 	})
+}
+
+// recordPaper seals a paper as arrived, reads it, seals what it says and
+// returns the answer, with the deal's events as they are after it. It is the
+// one path for `deal check --paper` and a mail noted with `deal note --email`.
+func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID string, events []sealedEvent, aboutTo, name string, raw, reading []byte, paper askPaper,
+	noted *dealEvidence, pictures ...string) (paperAnswer, []sealedEvent, error) {
+	none := paperAnswer{}
+	sum := sha256.Sum256(raw)
+	answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
+	// Written down before it is read, unless this paper was already read
+	// for this step.
+	if !slices.ContainsFunc(events, func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		return e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.AboutTo == aboutTo && e.Paper.Answer != paperArrived
+	}) {
+		arrived := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Answer: paperArrived, Open: []string{"bank_account", "amount"}, Bytes: raw}
+		if len(raw) > maxPaperOctets {
+			arrived.Bytes = nil
+		}
+		if slices.ContainsFunc(events, func(se sealedEvent) bool {
+			return se.Event.Evidence != nil && se.Event.Evidence.Paper != nil && se.Event.Evidence.Paper.Digest == answer.Paper
+		}) {
+			arrived.Bytes = nil // the deal holds them
+		}
+		note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: paperArrived, Paper: arrived}
+		se, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note})
+		if err != nil {
+			return none, nil, err
+		}
+		events = append(slices.Clip(events), se)
+	}
+	// A paper too large to read stays as it arrived: asked about.
+	if len(raw) > maxPaperOctets {
+		answer.Answer, answer.Fields, answer.Recorded = paperNotChecked, []paperField{}, true
+		answer.Why = append(answer.Why, "the paper is too large to be read")
+		return answer, events, nil
+	}
+	open, err := s.comparePaper(ctx, c, events, aboutTo, raw, paper, &answer)
+	if err != nil {
+		return none, nil, err
+	}
+	if noted != nil {
+		text := readPaperText(name, raw)
+		switch passes, unseen := confirmationPasses(events, *noted, text, answer, pictures); {
+		case passes:
+			open = nil
+			answer.Answer, answer.Next, answer.Text, answer.ReadBy = paperConfirmed, confirmedNext, text.text, paperByAssistant
+		case unseen > 0:
+			// Asked about until the pictures are described.
+			answer.Answer, answer.Next = paperPicturesUnread, picturesNext(unseen)
+		}
+	}
+	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, Pictures: pictures}
+	kept, known := false, false
+	for _, se := range events {
+		e := se.Event.Evidence
+		if se.Event.Kind != "evidence" || e == nil || e.Paper == nil || e.Paper.Digest != answer.Paper {
+			continue
+		}
+		kept = true
+		answer.FollowsDiffers = answer.FollowsDiffers || e.Paper.Answer == paperDiffers && answer.Answer != paperDiffers
+		stored, err := canonicalJSON(e.Paper.Reading)
+		if err != nil {
+			return none, nil, err
+		}
+		known = known || e.Paper.AboutTo == aboutTo && e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && slices.Equal(e.Paper.Pictures, record.Pictures) && bytes.Equal(stored, record.Reading)
+	}
+	if answer.FollowsDiffers {
+		answer.Why = append(answer.Why, "an earlier reading of this paper differed")
+	}
+	// The paper goes in once; a new reading or answer is kept under it.
+	if !known {
+		// The sealed step commits to the paper, the reading and the answer.
+		committed, err := json.Marshal(record)
+		if err != nil {
+			return none, nil, err
+		}
+		of := sha256.Sum256(committed)
+		if !kept {
+			record.Bytes = raw
+		}
+		note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: paperDetail(answer) + " sha256:" + hex.EncodeToString(of[:]), Paper: record}
+		se, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note})
+		if err != nil {
+			return none, nil, err
+		}
+		events = append(slices.Clip(events), se)
+		answer.Recorded = true
+	}
+	return answer, events, nil
+}
+
+// paperDetail is what a paper's step says of the answer.
+func paperDetail(a paperAnswer) string {
+	if a.ReadBy != "" {
+		return a.Answer + " (a change to the terms: " + a.ReadBy + ")"
+	}
+	return a.Answer
 }
 
 // paperDeal is the deal a paper is about when --deal names none: the one deal
@@ -582,13 +636,21 @@ func readPaperText(name string, raw []byte) paperText {
 	}
 	body, htmlText := strings.Join(parts.plain, "\n"), strings.Join(parts.marked, "\n")
 	if body != "" && htmlText != "" {
-		out.partsDiffer = !slices.Equal(figures(body), figures(htmlText))
+		plain, shown := figures(body), figures(htmlText)
+		out.partsDiffer = !slices.Equal(plain, shown)
+		out.shownMore = slices.ContainsFunc(shown, func(f string) bool { return !slices.Contains(plain, f) })
 	}
 	// Every version and every attached text is searched: one call.
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
 	out.readable = body != "" || htmlText != "" || parts.layers > 0
-	out.attached = parts.unread
+	out.pictures = max(parts.drawn, parts.images)
+	out.attached = parts.unread + out.pictures
+	out.words = len(strings.Fields(body))
+	if htmlText != "" { // what a person is shown
+		out.words = parts.words
+	}
 	out.layer = parts.layers > 0
+	out.links = parts.links
 	return out
 }
 
@@ -600,6 +662,10 @@ type mailText struct {
 	// layers counts the attached PDFs whose text layer is among files, of the
 	// pdfs tried.
 	layers, pdfs int
+	links        []string
+	// drawn are the pictures the markup draws, images the inline picture
+	// parts, words the words the markup shows.
+	drawn, images, words int
 }
 
 // maxMailPDFs is the most attached PDFs of one mail that are tried.
@@ -624,6 +690,10 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 	}
 	attached := strings.HasPrefix(strings.ToLower(strings.TrimSpace(disposition)), "attachment")
 	isPDF := media == "application/pdf" || media == "application/octet-stream"
+	if strings.HasPrefix(media, "image/") && !attached {
+		t.images++
+		return true
+	}
 	if media != "text/plain" && media != "text/html" && !isPDF {
 		// A picture or a file may say what the text does not; a signature
 		// says nothing of the order.
@@ -669,6 +739,7 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 	}
 	var b strings.Builder
 	z := html.NewTokenizer(bytes.NewReader(octets))
+	hidden := false
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
@@ -679,13 +750,39 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 			}
 			return true
 		case html.TextToken:
-			b.Write(z.Text())
+			text := z.Text()
+			b.Write(text)
 			b.WriteByte(' ')
+			if !hidden && !attached {
+				t.words += len(bytes.Fields(text))
+			}
+		case html.EndTagToken:
+			hidden = false
 		case html.StartTagToken, html.SelfClosingTagToken:
 			// A picture or an embedded file may say what the text does not.
-			switch name, _ := z.TagName(); string(name) {
-			case "img", "svg", "object", "embed", "iframe":
+			name, more := z.TagName()
+			switch string(name) {
+			case "img", "svg":
+				t.drawn++
+			case "object", "embed", "iframe":
 				t.unread++
+			case "style", "script", "title":
+				hidden = true
+			}
+			for more {
+				var key, value []byte
+				key, value, more = z.TagAttr()
+				switch string(key) {
+				case "href", "src", "action", "formaction", "background":
+					// A picture's own bytes are no link.
+					if lower := strings.ToLower(string(value)); string(name) != "img" || !strings.HasPrefix(lower, "cid:") && !strings.HasPrefix(lower, "data:") {
+						t.links = append(t.links, string(value))
+					}
+				case "style":
+					if strings.Contains(strings.ToLower(string(value)), "url(") {
+						t.drawn++
+					}
+				}
 			}
 		}
 	}

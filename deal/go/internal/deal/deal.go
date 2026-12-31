@@ -1677,6 +1677,10 @@ func dealNoteCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "note", Short: "Seal a message, claim, evidence, detail change, the user's answer to a check, an action taken, or something the agent told someone (disclosure)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		kind, _ := c.Flags().GetString("kind")
 		emailPath, _ := c.Flags().GetString("email")
+		pictures, _ := c.Flags().GetStringArray("picture")
+		if len(pictures) > 0 && emailPath == "" {
+			return cli.InputError("--picture goes with --email")
+		}
 		htmlPath, _ := c.Flags().GetString("html")
 		if htmlPath != "" && kind != "act" && !(kind == "evidence" && emailPath != "") {
 			return cli.InputError("--html writes the updated receipt page; it goes with --kind act or --kind evidence --email")
@@ -1978,6 +1982,20 @@ func dealNoteCommand() *cobra.Command {
 					return err
 				}
 			}
+			// A mail that arrives is read as `deal check --paper` reads one, so
+			// that noting it is the one call (actionstate#4515).
+			var mail *paperAnswer
+			if emailPath != "" && s.v1 {
+				raw, err := cli.ReadInput(emailPath)
+				if err != nil {
+					return err
+				}
+				answer, after, err := s.recordPaper(ctx, c, dealID, events, "recorded", filepath.Base(emailPath), raw, nil, askPaper{}, ev.Evidence, pictures...)
+				if err != nil {
+					return err
+				}
+				mail, events = &answer, after
+			}
 			open := events[0].Event.Open
 			switch kind {
 			case "message":
@@ -2272,6 +2290,9 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			out := stepOutput(dealID, se)
+			if mail != nil {
+				out["paper"] = mail
+			}
 			if s.v1 {
 				path, _ := c.Flags().GetString("out")
 				s.commitOrder(ctx, dealID, se.Event.Evidence, path, out)
@@ -2434,6 +2455,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("channel", "", "acceptance: the channel the counterparty accepted on (x-deal-v0's channel set)")
 	cmd.Flags().String("input", "", "JSON body for message, claim, evidence, change, intent or act (optional for evidence with --email)")
 	cmd.Flags().String("opening", "", "On an x-deal-v1 deal's first intent note: JSON of the deal's type, optional channel, who and recourse (the terms are the offer's)")
+	cmd.Flags().StringArray("picture", nil, "With --email: what you see in one picture of the mail, every word and number in it; one per picture")
 	cmd.Flags().String("email", "", "evidence: an email as a raw RFC 822 file (.eml), headers intact; sealed with its DKIM key records")
 	cmd.Flags().String("key-record", "", "evidence: the DKIM key record to check --email against instead of DNS (marked supplied)")
 	cmd.Flags().String("dmarc-record", "", "evidence: the sender's DMARC record, with --key-record (marked supplied)")

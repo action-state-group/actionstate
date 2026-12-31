@@ -1292,6 +1292,14 @@ func TestASentPaymentIsComparedUntilItFails(t *testing.T) {
 	}
 	check := merchantPayCheck(t, dealID, `,"payment_ref_after_payment":true`)
 	assert.Nil(t, record("confirmation.eml"), "a check alone is no payment")
+	// That mail is from another domain than the deal's seller and states
+	// another amount, so noting it, which reads it as a paper, leaves the
+	// payment asking (actionstate#4515): a new check and the person's yes.
+	assert.Contains(t, v1Err(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://shop.example"), "needs your yes")
+	asked := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref_after_payment":true`)))
+	require.Equal(t, "pause", asked["verdict"], "%v", asked)
+	check = asked["check_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check, "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, asked["card"].(string)))
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://shop.example")
 	got := record("confirmation-2.eml")
 	require.NotNil(t, got)
