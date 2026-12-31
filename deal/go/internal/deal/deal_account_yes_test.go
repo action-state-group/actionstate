@@ -190,6 +190,26 @@ func TestTheSellerIsNotToldTheAccountWasLeftOpen(t *testing.T) {
 	}
 }
 
+// Nor does an order that names none hide the account a later change recorded:
+// the card says that one, and both answers reach it.
+func TestAnAccountFromALaterChangeIsAnswered(t *testing.T) {
+	for _, open := range []bool{false, true} {
+		dealID := orderOf(t, false, termOnly, orderIntent, byInvoice)
+		dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the seller's mail","terms":{"conditions":{`+withFirst+`}}}`))
+		check := orderCheck(t, dealID, termOnly+`,"bank_account":"","delivery":"express"`, 6000)
+		require.Contains(t, check["card"], "ending 3000")
+		args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+			"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
+		if open {
+			require.Contains(t, check, "account_left_open")
+			args = append(args, "--left-open", "bank_account")
+		}
+		dealRun(t, args...)
+		pay := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
+		assert.Equal(t, open, slices.Contains(pausedOn(pay), agreedAccountField), "left open: %v\n%v", open, pay["card"])
+	}
+}
+
 // Leaving the account open counts over an account named when asking.
 func TestLeavingTheAccountOpenCountsOverTheRequest(t *testing.T) {
 	account := withAccount("ending 3000")

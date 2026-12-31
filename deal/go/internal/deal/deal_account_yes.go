@@ -30,15 +30,7 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	at := *s
 	snap.ComparedAccounts.applyTo(&at)
 	_, terms, _ := at.proposal(snap)
-	account := terms.Conditions[bankAccountCondition]
-	if snap.Terms != nil {
-		if named, stated := snap.Terms.Conditions[bankAccountCondition]; stated && strings.TrimSpace(named) == "" {
-			account = "" // it names none, whatever the deal's working terms hold
-		}
-	}
-	if strings.TrimSpace(account) == "" {
-		account = at.agreed.Conditions[bankAccountCondition] // the yes is then for the agreed one
-	}
+	account := strings.TrimSpace(at.namingNoAccount(snap, terms).Conditions[bankAccountCondition])
 	if account == "" {
 		return
 	}
@@ -74,7 +66,7 @@ func cardNamesAccount(ck *dealCheckResult, account string) bool {
 // has not said yes to, so that their answer may leave it open.
 func (s dealState) leavesAccountOpen(snap dealSnapshot, r dealCheckResult, card string) bool {
 	_, terms, _ := s.proposal(&snap)
-	account := terms.Conditions[bankAccountCondition]
+	account := s.namingNoAccount(&snap, terms).Conditions[bankAccountCondition]
 	r.Card = card
 	return snap.Action == "commit" && account != "" && !s.accountConfirmed(account) && cardNamesAccount(&r, account) &&
 		slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
