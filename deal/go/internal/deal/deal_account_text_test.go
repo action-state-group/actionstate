@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,10 +45,10 @@ func TestABanksNameIsRefusedAsAccountInput(t *testing.T) {
 	input := func(v string) error {
 		return checkAccountInput(&dealTerms{Conditions: map[string]string{bankAccountCondition: v}})
 	}
-	for _, v := range []string{"Acme Bank 12345678", "Fenwick Mutual, GB82 WEST 1234 5698 7654 32"} {
+	for _, v := range []string{"Acme Bank 12345678", "Fenwick Mutual, GB82 WEST 1234 5698 7654 32", ", 12345678"} {
 		assert.ErrorContains(t, input(v), "give the account number alone", v)
 	}
-	for _, v := range []string{"12345678", "GB82 WEST 1234 5698 7654 32", "NatWest ending 6819", "1234/5678"} {
+	for _, v := range []string{"12345678", " 12345678", "GB82 WEST 1234 5698 7654 32", "DE 89 3704 0044 0532 0130 00", "NatWest ending 6819", "1234/5678"} {
 		assert.NoError(t, input(v), v)
 	}
 }
@@ -101,6 +102,8 @@ func TestAnUnreadAccountStaysPrivateAndUncompared(t *testing.T) {
 	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"memo":"123456AB"}}}`)), "bank account")
 
 	unread := accountForm(make([]byte, 32), "123456AB") + unreadAccountMark
+	// The same digest read and unread is not the same account.
+	assert.False(t, strings.EqualFold(unread, accountForm(make([]byte, 32), "123456AB")))
 	paid := accountForm(make([]byte, 32), "12345678")
 	terms := func(v string) dealTerms { return dealTerms{Conditions: map[string]string{bankAccountCondition: v}} }
 	delivered := terms(paid)
