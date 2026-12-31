@@ -1992,7 +1992,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			// Nor is the account already agreed, paid again (actionstate#4286),
 			// once the person has said yes to it (actionstate#4532).
 			if snap.Action == "pay" && a.Field == "conditions."+bankAccountCondition &&
-				s.agreed.Conditions[bankAccountCondition] == proposed.Conditions[bankAccountCondition] &&
+				strings.EqualFold(agreedTo, goesTo) &&
 				s.accountConfirmed(proposed.Conditions[bankAccountCondition]) {
 				continue
 			}
@@ -2002,9 +2002,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			if _, sellers := sellerSet(a.Field); sellers && r.orderFits && s.materiality == nil {
 				continue
 			}
-			// An account the person left open is asked about whatever they pinned.
-			openAccount := s.accountOpen && snap.Action == "pay" && a.Field == agreedAccountField
-			if openAccount || s.materiality.IsMaterial(a) {
+			if s.materiality.IsMaterial(a) {
 				// With no item in what was recorded as asked, the person may
 				// still have named it: the check claims nothing (#2837).
 				if a.Field == "item" && strings.TrimSpace(intent.Asked.Item) == "" {
@@ -2020,6 +2018,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				}
 			}
 		}
+	}
+	// An account the person left open is asked about at the payment, whatever
+	// they pinned and whatever they first asked for (actionstate#4532).
+	if s.accountOpen && snap.Action == "pay" && goesTo != "" && !r.otherAccount && !s.accountConfirmed(goesTo) && !pickPausedOn(r, agreedAccountField) {
+		shown, _ := shownAccounts(goesTo, goesTo)
+		add("asked", ruleUnattributedPick, agreedAccountField, "I have no record that you confirmed bank account "+shown)
 	}
 	// A share that names what it gives is judged by its recipient (below),
 	// not by whether the user named the action: giving a merchant you have
@@ -2178,6 +2182,9 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
 			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
+			if s.accountOpen {
+				text = strings.Replace(text, "since it was agreed", "since the order", 1)
+			}
 		}
 		add("terms", "terms_changed", d.key, text)
 	}
@@ -4170,7 +4177,7 @@ func checkStatedAccount(snap dealSnapshot, state dealState, rail string) error {
 			return nil
 		}
 	}
-	return cli.InputError(`this deal has an agreed bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
+	return cli.InputError(`this order already names a bank account, and a payment by transfer or invoice states the one it goes to: give "terms": {"conditions": {"bank_account": ...}} with the account the invoice states, or "" when the invoice names none`)
 }
 
 // accountNotCompared says a transfer or invoice payment states that it names

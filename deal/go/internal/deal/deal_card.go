@@ -1147,6 +1147,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
 		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)
 	}
+	sealedPicks := r // before the seller's terms are taken out
 	sellerLines, sellerPaused := cardSellerTerms(w, state, terms, events, &r)
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
@@ -1375,6 +1376,9 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// A payment that states no amount still names the order's.
 	sayAccount(w, state, snap, r, payee, item, amount, &ask)
 	saySellerTerms(sellerLines, sellerPaused, &ask)
+	if state.leavesAccountOpen(snap, sealedPicks, strings.Join(append(slices.Clone(ask.Why), ask.Terms, ask.GoodToKnow), "\n")) {
+		ask.Next = strings.TrimSpace(ask.Next + " " + w.Line("card.next.account_open", nil))
+	}
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}

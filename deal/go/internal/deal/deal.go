@@ -2416,7 +2416,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("choice", "", "approval: the option id the user chose, or confirm_limits for an intent note")
 	cmd.Flags().String("said", "", "approval: the user's own words")
 	cmd.Flags().String("shown-options", "", "approval: JSON object of option id to the label the host showed for it, such as {\"hold\":\"Don't buy\",\"proceed\":\"Buy anyway\"}; sealed beside the card's option ids (the card's own labels are the default)")
-	cmd.Flags().StringSlice("left-open", nil, "approval: bank_account, when the person says yes to the order but has not decided on the account it names; the first payment asks about it")
+	cmd.Flags().StringSlice("left-open", nil, "approval: bank_account, when the person's yes to an order does not clearly include the account its card names. Without it the yes covers that account; with it the first payment asks")
 	cmd.Flags().String("shown-card", "", "approval: a file holding the exact card text the answer was given on, as `deal check` returned it")
 	cmd.Flags().String("platform", "", "platform_approval: the platform whose own approval interaction you observed (a name you choose)")
 	cmd.Flags().String("mechanism", "", "platform_approval: that platform's approval mechanism (a name you choose)")
@@ -3011,6 +3011,10 @@ func dealCheckCommand() *cobra.Command {
 			out["proceed"] = result.Verdict == "pass"
 			out["card"] = result.Card
 			out["options"] = result.Options
+			if state.leavesAccountOpen(snap, result, result.Card) {
+				// For the agent: without the flag a yes covers the account too.
+				out["account_left_open"] = "a yes to this card also covers the bank account it names. Whenever their answer does not clearly include the account, record it with --left-open bank_account: the first payment then asks about it"
+			}
 			out["differences"] = result.Differences
 			out["unverified"] = result.Unverified
 			out["asked_attributes"] = result.Asked

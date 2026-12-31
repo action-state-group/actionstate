@@ -395,9 +395,10 @@ A retail checkout is almost always the second shape.
    `CHECK_ID` is the `check_id` the check printed; `--choice` is one of the
    check's `options` (`proceed` or `hold`); `card.txt` holds the check's
    `card` field unchanged. Go on only if that returns `"proceed":
-   true`. A yes to an order also covers the bank account its card names. When the
-   user says yes to the order but not to the account ("I haven't decided on
-   that"), add `--left-open bank_account`: the first payment then asks about it.
+   true`. A yes to an order also covers the bank account its card names. Whenever
+   the user's answer does not clearly include the account ("yes to the order, I
+   haven't decided on the account"), add `--left-open bank_account`: the first
+   payment then asks about it. Without it the account counts as confirmed.
    When the user picks "Call the number I found" on the card, follow
    [Evidence that arrives later](evidence.md) for that choice.
 9. **The payment, in two calls.** Before handing it to the rail:

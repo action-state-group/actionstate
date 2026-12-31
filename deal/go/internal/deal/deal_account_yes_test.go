@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,11 +61,18 @@ func TestTheFirstPaymentToAnUnconfirmedAccountAsksOnce(t *testing.T) {
 // the account, and was agreed after the yes; open leaves the account undecided.
 func pausedOrder(t *testing.T, signed, open bool) (dealID string) {
 	t.Helper()
+	return pausedOrderTo(t, withFirst, signed, open)
+}
+
+func pausedOrderTo(t *testing.T, conditions string, signed, open bool) (dealID string) {
+	t.Helper()
 	const express = `,"delivery":"express"`
-	dealID = orderOf(t, signed, withFirst, orderIntent, byInvoice)
-	check := orderCheck(t, dealID, withFirst+express, 6000)
+	dealID = orderOf(t, signed, conditions, orderIntent, byInvoice)
+	check := orderCheck(t, dealID, conditions+express, 6000)
 	require.Equal(t, "pause", check["verdict"])
 	require.Contains(t, check["card"], "bank account ending 3000")
+	require.Contains(t, check["card"], "You can say yes to the order and leave the bank account open.")
+	require.Contains(t, check["account_left_open"], "--left-open bank_account")
 	args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
 		"--said", "yes to the order", "--shown-card", shownCardFile(t, check["card"].(string))}
 	if open {
@@ -143,6 +152,81 @@ func TestAYesToACardNamingTheAccountCoversIt(t *testing.T) {
 	assert.NotContains(t, fmt.Sprint(check["card"]), "haven't confirmed")
 	moved := dealCheckOf(t, dealID, invoicePay(withOther+`,"delivery":"express"`))
 	assert.Contains(t, moved["card"], "Agreed: ending 3000. Now: ending 2051.")
+}
+
+// The account the offer states in full is the order's too, where the order
+// leaves it out: both answers reach it.
+func TestAnAccountTheOrderLeavesToTheOfferIsAnswered(t *testing.T) {
+	const paid = withFirst + `,"delivery":"express"`
+	for _, open := range []bool{false, true} {
+		dealID := orderOf(t, false, withFirst, orderIntent, byInvoice)
+		check := orderCheck(t, dealID, termOnly+`,"delivery":"express"`, 6000)
+		args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+			"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
+		if open {
+			args = append(args, "--left-open", "bank_account")
+		}
+		dealRun(t, args...)
+		asked := slices.Contains(pausedOn(dealCheckOf(t, dealID, invoicePay(paid))), agreedAccountField)
+		assert.Equal(t, open, asked, "left open: %v", open)
+	}
+}
+
+// That the person left the account open is theirs to know: nothing the seller
+// gets says it.
+func TestTheSellerIsNotToldTheAccountWasLeftOpen(t *testing.T) {
+	dealID := pausedOrderTo(t, termOnly+`,"bank_account":"ending 3000"`, false, true)
+	dir := t.TempDir()
+	agreement, bundle := filepath.Join(dir, "agreement.json"), filepath.Join(dir, "shared.json")
+	dealRun(t, "agree", offerOf(t, dealID), "--admit", sealAdmit(t, "GO"), "--out", agreement)
+	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", bundle)
+	for _, path := range []string{agreement, bundle} {
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.NotEmpty(t, raw)
+		for _, word := range []string{"left_open", "left-open", "leave the bank account open"} {
+			assert.NotContains(t, string(raw), word, filepath.Base(path))
+		}
+	}
+}
+
+// Leaving the account open counts over an account named when asking.
+func TestLeavingTheAccountOpenCountsOverTheRequest(t *testing.T) {
+	account := withAccount("ending 3000")
+	state := dealState{intent: dealIntent{Asked: account}, agreed: account, terms: account}
+	snap := dealSnapshot{Action: "pay", Terms: &account}
+	assert.False(t, pickPausedOn(evaluateDeal(state, snap), agreedAccountField))
+	assert.True(t, state.accountByPerson())
+	state.accountOpen = true
+	assert.True(t, pickPausedOn(evaluateDeal(state, snap), agreedAccountField))
+	assert.False(t, state.accountByPerson())
+}
+
+// The account is one account however its bank is written.
+func TestAnAccountInOtherLettersIsTheSame(t *testing.T) {
+	was, now := withAccount("NatWest ending 6819"), withAccount("NATWEST ending 6819")
+	state := dealState{agreed: was, terms: was}
+	snap := dealSnapshot{Action: "pay", Terms: &now}
+	r := evaluateDeal(state, snap)
+	require.True(t, pickPausedOn(r, agreedAccountField))
+	a, ok := state.cardAccount(snap, r)
+	assert.True(t, ok && a.unconfirmed, "%+v", a)
+	state.accountYes = "NatWest ending 6819"
+	assert.False(t, pickPausedOn(evaluateDeal(state, snap), agreedAccountField))
+}
+
+// A yes covers a bank account the card calls one, not a card that ends alike.
+func TestAnotherNumberWithTheSameEndingIsNoAccountNamed(t *testing.T) {
+	listed := []dealcheck.MaterialityAttribute{{Field: agreedAccountField, Label: "bank account"}}
+	for card, named := range map[string]bool{
+		"Good to know: Also in this order: bank account ending 3000, payment term.": true,
+		`Saying yes also agrees to bank account "NatWest ending 3000".`:             true,
+		"Paid with the card ending 3000.":                                           false,
+		"Also in this order: bank account (not shown), card ending 3000.":           false,
+	} {
+		assert.Equal(t, named, cardNamesAccount(&dealCheckResult{Verdict: "pause", Card: card, Unattributed: listed}, "ending 3000"), card)
+	}
+	assert.False(t, cardNamesAccount(&dealCheckResult{Verdict: "pause", Card: "bank account ending 3000"}, "ending 3000"), "not listed by the check")
 }
 
 // Only a yes to an order that names an account can leave it open.

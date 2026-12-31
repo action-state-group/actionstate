@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -24,7 +25,11 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	if ck == nil || snap == nil {
 		return
 	}
-	_, terms, _ := s.proposal(snap)
+	// As the check compared them: an account the order left to the offer is a
+	// full number there, and its fingerprint here.
+	at := *s
+	snap.ComparedAccounts.applyTo(&at)
+	_, terms, _ := at.proposal(snap)
 	account := terms.Conditions[bankAccountCondition]
 	if snap.Terms != nil {
 		if named, stated := snap.Terms.Conditions[bankAccountCondition]; stated && strings.TrimSpace(named) == "" {
@@ -32,10 +37,7 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 		}
 	}
 	if strings.TrimSpace(account) == "" {
-		// The yes is then for the agreed one, in the form it was compared in.
-		if account = s.agreed.Conditions[bankAccountCondition]; snap.ComparedAccounts != nil && snap.ComparedAccounts.Agreed != "" {
-			account = snap.ComparedAccounts.Agreed
-		}
+		account = at.agreed.Conditions[bankAccountCondition] // the yes is then for the agreed one
 	}
 	if account == "" {
 		return
@@ -52,11 +54,30 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 }
 
 // cardNamesAccount is whether a yes to the check's card covers account: the
-// check asked about it, or its card says the ending.
+// check asked about it, or it is among the terms nobody named, which the card
+// lists, and the card calls this ending a bank account's. Any other number
+// that ends the same is no account named.
 func cardNamesAccount(ck *dealCheckResult, account string) bool {
+	if ck.Verdict == "pass" {
+		return false
+	}
+	if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) {
+		return true
+	}
 	_, ending, _ := compareAccounts(account, account)
-	return ck.Verdict != "pass" && (slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) ||
-		ending != "" && strings.Contains(ck.Card, "ending "+ending))
+	listed := func(a dealcheck.MaterialityAttribute) bool { return a.Field == agreedAccountField }
+	return ending != "" && (slices.ContainsFunc(ck.Picked, listed) || slices.ContainsFunc(ck.Unattributed, listed)) &&
+		regexp.MustCompile(`bank account [^.,;\n]*\bending `+ending).MatchString(ck.Card)
+}
+
+// leavesAccountOpen is whether the card of an order says an account the person
+// has not said yes to, so that their answer may leave it open.
+func (s dealState) leavesAccountOpen(snap dealSnapshot, r dealCheckResult, card string) bool {
+	_, terms, _ := s.proposal(&snap)
+	account := terms.Conditions[bankAccountCondition]
+	r.Card = card
+	return snap.Action == "commit" && account != "" && !s.accountConfirmed(account) && cardNamesAccount(&r, account) &&
+		slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })
 }
 
 // noteAccountYes reads a yes: it covers the account its card named, unless the
@@ -101,10 +122,10 @@ func judgeLeftOpen(events []sealedEvent, a *dealApproval) error {
 }
 
 // accountByPerson is whether the agreed account is the person's own word: they
-// said yes to it, or named it when they asked.
+// said yes to it, or named it when they asked and have not left it open since.
 func (s dealState) accountByPerson() bool {
 	agreed := s.agreed.Conditions[bankAccountCondition]
-	return s.accountConfirmed(agreed) || strings.EqualFold(agreed, s.intent.Asked.Conditions[bankAccountCondition])
+	return s.accountConfirmed(agreed) || !s.accountOpen && strings.EqualFold(agreed, s.intent.Asked.Conditions[bankAccountCondition])
 }
 
 // holdOrderAccount makes the account of an order that passed the agreed one,

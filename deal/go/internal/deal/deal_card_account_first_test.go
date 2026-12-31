@@ -46,7 +46,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 			"The bank account is not the one on this order.\nBoth end in 6819, but they are not the same account.",
 			"Pay $45 to the new account?", "Pay $45 to this account"},
 		{"only the ending was agreed", "ending 6819", agreed,
-			"I cannot tell whether this is the bank account on this order.\nThe offer said only \"ending 6819\". This invoice gives a full number with the same ending.",
+			"I cannot tell whether this is the bank account on this order.\nThis order said only \"ending 6819\". This invoice gives a full number with the same ending.",
 			"Pay $45 to this account?", "Pay $45 to this account"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -66,7 +66,7 @@ func TestAChangedAccountComesFirst(t *testing.T) {
 					assert.NotContains(t, strings.Join(ask.Why, " "), "terms changed")
 				} else {
 					assert.True(t, strings.HasSuffix(ask.Next, "If you pay, this becomes the agreed account for this order."), ask.Next)
-					assert.Contains(t, strings.Join(ask.Why, " "), "the terms changed since you agreed")
+					assert.NotContains(t, strings.Join(ask.Why, " "), "since you agreed", "the person agreed to no account")
 				}
 				assert.NotContains(t, ask.Terms, "account")
 				assert.NotContains(t, ask.GoodToKnow, "account", "not said as the agent's pick")
@@ -416,7 +416,7 @@ func TestEveryBankTransferStatesItsAccount(t *testing.T) {
 				in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"`+rail+`","refundable":false}`)
 				return writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{`+conditions, 1))
 			}
-			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this deal has an agreed bank account")
+			assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", pay("")), "this order already names a bank account")
 			check := dealRun(t, "check", "--deal", dealID, "--input", pay(`"conditions":{"bank_account":""},`))
 			assert.Contains(t, fmt.Sprint(check["card"]), "I could not compare the bank account")
 		})

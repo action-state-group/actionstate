@@ -531,11 +531,11 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{first: true, now: now}, now != ""
 	}
-	if agreed != "" && agreed == named && pickPausedOn(r, agreedAccountField) {
+	if agreed != "" && strings.EqualFold(agreed, named) && pickPausedOn(r, agreedAccountField) {
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{unconfirmed: true, now: now}, now != ""
 	}
-	if agreed == "" || named == "" || agreed == named {
+	if agreed == "" || named == "" || strings.EqualFold(agreed, named) {
 		return cardAccount{}, false
 	}
 	change, was, now := compareAccounts(agreed, named)
@@ -587,9 +587,10 @@ func sayAccount(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRe
 		ask.Why = slices.DeleteFunc(ask.Why, func(why string) bool { return why == same })
 	}
 	// Where only the ending was agreed, the card cannot tell that anything
-	// changed, so it does not say so unless another term did.
+	// changed, and where the person agreed to no account, nothing they agreed to
+	// did: it does not say so unless another term did.
 	unknown := a.change == accountFullNumber
-	if unknown && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+	if (unknown || a.open) && !slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
 		return d.Rule == "terms_changed" && d.Field != "conditions."+bankAccountCondition
 	}) {
 		changed := w.Line("card.why.terms_changed", nil)
