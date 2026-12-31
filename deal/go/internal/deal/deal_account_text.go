@@ -93,6 +93,9 @@ func accountBegin(value string) (int, bool) {
 	}
 	// Two capitals before the number may be part of it.
 	before := strings.FieldsFunc(value[:start], func(r rune) bool { return unicode.IsSpace(r) || r == ',' })
+	if len(before) == 0 {
+		return 0, false
+	}
 	if last := before[len(before)-1]; len(last) == 2 && strings.ToUpper(last) == last && strings.ToLower(last) != last {
 		return 0, false
 	}
@@ -117,7 +120,8 @@ func accountStart(value string) int {
 // accountAlone reports that value is an account number with nothing before it.
 func accountAlone(value string) bool {
 	_, ok := accountText(value)
-	return ok && (accountStart(strings.TrimSpace(value)) == 0 || accountEnding.MatchString(strings.TrimSpace(value)))
+	start, _ := accountBegin(strings.TrimSpace(value))
+	return ok && (start == 0 || accountEnding.MatchString(strings.TrimSpace(value)))
 }
 
 // accountUnreadText is the difference of an account that reads as none.
@@ -132,9 +136,10 @@ func accountUnread(r dealCheckResult) bool {
 // rule, and the other side's.
 var refuseNamedOfferAccounts = true
 
-// unreadAccountPrefix opens the sealed form of a text no account could be read
+// unreadAccountMark follows the sealed form of a text no account could be read
 // from: fingerprinted, so it is never carried in full, and never compared.
-// The lower case is no account's ending: an ending is read in capitals.
-const unreadAccountPrefix = "ending xxxx sha256-"
+// The form before it is as any other, so the scan for an account written
+// elsewhere knows it too.
+const unreadAccountMark = " unread"
 
-func unreadAccount(v string) bool { return strings.HasPrefix(v, unreadAccountPrefix) }
+func unreadAccount(v string) bool { return strings.HasSuffix(v, unreadAccountMark) }

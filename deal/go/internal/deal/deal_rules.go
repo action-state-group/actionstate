@@ -2184,7 +2184,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 
 	uncompared := accountNotCompared(s, snap)
 	if uncompared {
-		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
+		why := "The bank account was not compared: this payment names none"
+		if unreadAccount(s.agreed.Conditions[bankAccountCondition]) {
+			why = accountUnreadText
+		}
+		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, why)
 	}
 
 	// Under the business rules an agreed condition a check does not give again
