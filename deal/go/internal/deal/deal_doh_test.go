@@ -58,7 +58,6 @@ func newDoHStub(t *testing.T, records map[string]string) *dohStub {
 	}))
 	t.Cleanup(d.srv.Close)
 	t.Setenv(dohEnv, d.url())
-	allowLookups(t)
 	old := dohClient
 	client := d.srv.Client()
 	client.CheckRedirect = old.CheckRedirect
@@ -118,18 +117,38 @@ func (d *dohStub) reply(w http.ResponseWriter, _ dnsmessage.Message, m dnsmessag
 // reached it.
 func proxiedResolver(t *testing.T, addr string, records map[string]string) *atomic.Int32 {
 	t.Helper()
-	var asked atomic.Int32
+	return &stubSystemResolver(t, addr, records).keys
+}
+
+// systemStub is a system resolver of the test's own, that counts what it is
+// asked. While down it answers no key lookup; onKey runs before each one.
+type systemStub struct {
+	keys, probes atomic.Int32
+	down         atomic.Bool
+	onKey        func()
+}
+
+func stubSystemResolver(t *testing.T, addr string, records map[string]string) *systemStub {
+	t.Helper()
+	s := &systemStub{onKey: func() {}}
 	oldProbe, oldLookup := systemProbe, dkimLookup
-	systemProbe = func(string) ([]net.IP, error) { return []net.IP{net.ParseIP(addr)}, nil }
+	systemProbe = func(string) ([]net.IP, error) {
+		s.probes.Add(1)
+		return []net.IP{net.ParseIP(addr)}, nil
+	}
 	dkimLookup = func(name string) ([]string, error) {
-		asked.Add(1)
+		s.keys.Add(1)
+		s.onKey()
+		if s.down.Load() {
+			return nil, &net.DNSError{Err: "server misbehaving", Name: name, IsTemporary: true}
+		}
 		if txt, ok := records[name]; ok {
 			return []string{txt}, nil
 		}
 		return nil, &net.DNSError{Err: "no such host", Name: name, IsNotFound: true}
 	}
 	t.Cleanup(func() { systemProbe, dkimLookup = oldProbe, oldLookup })
-	return &asked
+	return s
 }
 
 func merchantRecords(t *testing.T) map[string]string {
@@ -142,6 +161,7 @@ func merchantRecords(t *testing.T) map[string]string {
 func TestMerchantEmailKeyIsReadOverDoHWhenTheResolverIsProxied(t *testing.T) {
 	dealFixture(t)
 	doh := newDoHStub(t, merchantRecords(t))
+	allowLookups(t)
 	id := openMerchantDeal(t)
 	system := proxiedResolver(t, "198.18.0.7", nil)
 
@@ -186,6 +206,7 @@ func TestAnIPv6PlaceholderSkipsTheSystemResolver(t *testing.T) {
 func TestNoDoHWhenTheSystemResolverWorks(t *testing.T) {
 	dealFixture(t)
 	doh := newDoHStub(t, merchantRecords(t))
+	allowLookups(t)
 	stubDNS(t, merchantRecords(t))
 	id := openMerchantDeal(t)
 	sealed := dealRun(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
@@ -249,6 +270,7 @@ func TestDealNoteSaysAnAbsentKeyWentUnchecked(t *testing.T) {
 // One answer without AD makes the whole capture not_validated.
 func TestOneUnvalidatedAnswerMakesTheCaptureNotValidated(t *testing.T) {
 	doh := newDoHStub(t, merchantRecords(t))
+	allowLookups(t)
 	doh.unsigned = map[string]bool{dmarcName + ".": true}
 	proxiedResolver(t, "198.18.0.7", nil)
 	e, err := captureEmail(readMerchantFixture(t), nil)
@@ -265,6 +287,7 @@ func TestDeferredWhenNeitherDNSNorDoHAnswers(t *testing.T) {
 	stubDNS(t, merchantRecords(t))
 	id := openMerchantDeal(t)
 	doh := newDoHStub(t, nil)
+	allowLookups(t)
 	doh.answer = func(w http.ResponseWriter, q dnsmessage.Message) {
 		doh.reply(w, q, dnsmessage.Message{Header: dnsmessage.Header{Response: true, RecursionAvailable: true, RCode: dnsmessage.RCodeServerFailure}, Questions: q.Questions})
 	}

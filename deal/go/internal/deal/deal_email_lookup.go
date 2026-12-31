@@ -48,11 +48,13 @@ type emailLookup struct {
 	asked             []string // the services the question named
 	inUse             []string
 	usual             bool // inUse are the built-in ones
+	// unusable is why the services in use can't be put to the person.
+	unusable error
 }
 
 // covered is whether the question the person answered named every service in use.
 func (l emailLookup) covered() bool {
-	return l.answered && !slices.ContainsFunc(l.inUse, func(h string) bool { return !slices.Contains(l.asked, h) })
+	return l.answered && l.unusable == nil && !slices.ContainsFunc(l.inUse, func(h string) bool { return !slices.Contains(l.asked, h) })
 }
 
 func (l emailLookup) yes() bool { return l.allowed && l.covered() }
@@ -88,9 +90,7 @@ func lookupServices() (hosts []string, usual bool, err error) {
 // readEmailLookup reads the answer from the profile's own store, and closes
 // it. It writes nothing; a store that can't be read is an error, never a yes.
 func readEmailLookup(ctx context.Context, p cli.Profile) (l emailLookup, err error) {
-	if l.inUse, l.usual, err = lookupServices(); err != nil {
-		return l, err
-	}
+	l.inUse, l.usual, l.unusable = lookupServices()
 	if p.Type != "sqlite" {
 		return l, cli.InputError("deal commands need a sqlite profile; create one with `deal init`")
 	}
@@ -122,7 +122,7 @@ func readEmailLookup(ctx context.Context, p cli.Profile) (l emailLookup, err err
 		return emailLookup{}, err
 	}
 	l.answered = true
-	if services != noServices {
+	if services != "" && services != noServices {
 		l.asked = strings.Split(services, ",")
 	}
 	return l, nil
@@ -145,11 +145,15 @@ func (l emailLookup) command(p cli.Profile, allow string) string {
 	if len(l.inUse) > 0 {
 		services = strings.Join(l.inUse, ",")
 	}
-	return "capsulectl --profile " + p.Name + " deal email-lookup --allow " + allow + " --services '" + services + "' --said \"THE PERSON'S WORDS\""
+	return "capsulectl --profile " + p.Name + " deal email-lookup --allow " + allow + " --services '" + services + "' --said WORDS"
 }
 
+// wordsLiterally goes with a command that takes the person's words: a shell
+// reads some characters in them as its own, also inside double quotes.
+const wordsLiterally = "WORDS is what the person said, as one literal argument: in a shell inside single quotes, each ' in it written as '\\''"
+
 func (l emailLookup) next(p cli.Profile) string {
-	return "put the question in `say` to the person, word for word. After a yes: `" + l.command(p, "yes") + "`; after a no: `" + l.command(p, "no") + "`"
+	return "put the question in `say` to the person, word for word. After a yes: `" + l.command(p, "yes") + "`; after a no: `" + l.command(p, "no") + "`. " + wordsLiterally
 }
 
 // mayLookUp is nil when a merchant's email may be filed: the person said yes to
@@ -164,8 +168,11 @@ func mayLookUp(c *cobra.Command, supplied bool) error {
 	if err != nil {
 		return err
 	}
-	if l.yes() || supplied && !l.refused() {
+	switch {
+	case l.yes(), supplied && !l.refused():
 		return nil
+	case l.unusable != nil && !l.refused():
+		return l.unusable
 	}
 	out := map[string]any{"filed": false}
 	if l.refused() {
@@ -174,7 +181,7 @@ func mayLookUp(c *cobra.Command, supplied bool) error {
 			again = "`capsulectl --profile " + p.Name + " deal email-lookup`, which prints the question to ask them first"
 		}
 		out["result"], out["reason_code"] = "not_filed", reasonLookupRefused
-		out["next"] = "nothing of the email was kept: leave its file with the person. Don't ask them again by yourself. If they say yes later: " + again + ", then run this deal note command again"
+		out["next"] = "nothing of the email was kept: leave its file with the person. Don't ask them again by yourself. If they say yes later: " + again + ", then run this deal note command again. " + wordsLiterally
 		cli.Speak(out, p, func(w cli.Wording) cli.Narration { return line(w.Line("say.email.lookup_refused", nil)) })
 	} else {
 		out["result"], out["reason_code"] = "ask_the_person", reasonLookupNotAsked
@@ -192,6 +199,8 @@ func (l emailLookup) waitsForLookup() (reason, code string) {
 	switch {
 	case l.yes():
 		return "", ""
+	case l.unusable != nil && !l.refused():
+		return l.unusable.Error(), reasonLookupNotAsked
 	case l.refused():
 		return "the person said no to looking up senders on the internet: the email stays here unsealed, and the first tick after a yes checks it", reasonLookupRefused
 	}
@@ -201,13 +210,15 @@ func (l emailLookup) waitsForLookup() (reason, code string) {
 func dealEmailLookupCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "email-lookup", Short: "Keep the person's yes or no to looking up an email's sender on the internet; without options, print it", Long: `Checking that a seller's email is really from the seller looks up the sender's
 domain on the internet. The person is asked once, before the first such email:
-without --allow this prints the question and the answer kept, if any.
+without --allow this prints the answer kept, and the question where there is
+something to ask.
 
 --allow yes or no keeps the answer, with their own words in --said and, in
 --services, the services the question named, as the printed command gives them.
 A yes covers those services only; another one is asked about first. A no stops
-every lookup, by deal note --email and by deal tick, until a later yes. The
-answer stays on this device, in no record, report or copy.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+every lookup, by deal note --email and by deal tick, until a later yes; one
+that takes a yes back needs no --services. The answer stays on this device, in
+no record, report or copy.`, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		p, err := cli.Selected(c)
 		if err != nil {
 			return err
@@ -227,9 +238,11 @@ answer stays on this device, in no record, report or copy.`, Args: cli.NoArgs, R
 		if strings.TrimSpace(said) == "" {
 			return cli.InputError("--said is the person's own words")
 		}
-		hosts, err := askedServices(services)
-		if err != nil {
-			return err
+		var hosts string
+		if allow == "yes" || c.Flags().Changed("services") {
+			if hosts, err = askedServices(services); err != nil {
+				return err
+			}
 		}
 		return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 			if _, err := s.db.ExecContext(ctx, emailLookupTable); err != nil {
@@ -237,11 +250,11 @@ answer stays on this device, in no record, report or copy.`, Args: cli.NoArgs, R
 			}
 			at := cli.Clock().UTC().Format(time.RFC3339)
 			if _, err := s.db.ExecContext(ctx, `INSERT INTO deal_email_lookup (id, allowed, said, answered_at, services) VALUES (1,?,?,?,?)
-				ON CONFLICT(id) DO UPDATE SET allowed=excluded.allowed, said=excluded.said, answered_at=excluded.answered_at, services=excluded.services`,
+				ON CONFLICT(id) DO UPDATE SET allowed=excluded.allowed, said=excluded.said, answered_at=excluded.answered_at, services=CASE excluded.services WHEN '' THEN services ELSE excluded.services END`,
 				allow == "yes", said, at, hosts); err != nil {
 				return err
 			}
-			return cli.Output(c, map[string]any{"answer": allow, "said": said, "answered_at": at, "services_asked": hosts})
+			return cli.Output(c, map[string]any{"answer": allow, "said": said, "answered_at": at})
 		})
 	}}
 	cmd.Flags().String("allow", "", "The person's answer: yes or no")
@@ -270,14 +283,19 @@ func showEmailLookup(c *cobra.Command, p cli.Profile) error {
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"answer": "none", "covers_services_in_use": l.covered()}
+	if l.unusable != nil {
+		return l.unusable
+	}
+	out := map[string]any{"answer": "none", "covers_services_in_use": l.covered(), "services_in_use": append([]string{}, l.inUse...)}
 	if l.answered {
-		out["answer"], out["said"], out["answered_at"] = "no", l.said, l.at
+		out["answer"], out["said"], out["answered_at"], out["services_asked"] = "no", l.said, l.at, append([]string{}, l.asked...)
 		if l.allowed {
 			out["answer"] = "yes"
 		}
 	}
-	if !l.yes() {
+	if l.yes() {
+		out["next"] = "nothing to do. If the person takes it back: `capsulectl --profile " + p.Name + " deal email-lookup --allow no --said WORDS`. " + wordsLiterally
+	} else {
 		out["next"] = l.next(p)
 		if l.refused() {
 			out["next"] = "the person said no: don't ask again by yourself. When they bring it up, " + l.next(p)

@@ -1,7 +1,6 @@
 package deal
 
 import (
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,17 +14,14 @@ import (
 	"golang.org/x/net/dns/dnsmessage"
 )
 
-// allowLookups keeps a yes to the services in use now, in the profile named
-// deal where there is one.
+// allowLookups keeps a yes to the services in use now, in the test's own
+// profile named deal.
 func allowLookups(t *testing.T) {
 	t.Helper()
-	p, err := cli.LoadProfile("deal")
-	if err != nil {
-		return
-	}
+	require.NotEmpty(t, os.Getenv("XDG_CONFIG_HOME"), "a profile of the test's own")
 	hosts, _, err := lookupServices()
 	require.NoError(t, err)
-	answerLookups(t, p, true, hosts)
+	answerLookups(t, v1Profile(t), true, hosts)
 }
 
 func answerLookups(t *testing.T, p cli.Profile, allowed bool, hosts []string) {
@@ -56,44 +52,30 @@ func neverAsked(t *testing.T) {
 // waysOut counts every way a check of an email leaves the device: the key
 // lookup, the probe of the sender's domain, and the DNS-over-HTTPS service.
 type waysOut struct {
-	keys, probe, doh atomic.Int32
-	service          string
-	records          map[string]string
-	down             atomic.Bool // no lookup is answered
+	*systemStub
+	doh     atomic.Int32
+	service string
 }
 
 func (w *waysOut) none(t *testing.T, msg string) {
 	t.Helper()
-	assert.Zero(t, w.keys.Swap(0)+w.probe.Swap(0)+w.doh.Swap(0), msg)
+	assert.Zero(t, w.keys.Swap(0)+w.probes.Swap(0)+w.doh.Swap(0), msg)
 }
 
 func (w *waysOut) some(t *testing.T, msg string) {
 	t.Helper()
-	assert.NotZero(t, w.keys.Swap(0)+w.probe.Swap(0)+w.doh.Swap(0), msg)
+	assert.NotZero(t, w.keys.Swap(0)+w.probes.Swap(0)+w.doh.Swap(0), msg)
 }
 
 func countWaysOut(t *testing.T) *waysOut {
 	t.Helper()
-	w := &waysOut{records: merchantRecords(t)}
+	w := &waysOut{systemStub: stubSystemResolver(t, "93.184.216.34", merchantRecords(t))}
 	stub := newDoHStub(t, nil)
 	stub.answer = func(rw http.ResponseWriter, q dnsmessage.Message) {
 		w.doh.Add(1)
 		stub.reply(rw, q, dnsmessage.Message{Header: dnsmessage.Header{Response: true, RCode: dnsmessage.RCodeServerFailure}, Questions: q.Questions})
 	}
 	w.service = strings.TrimSuffix(strings.TrimPrefix(stub.url(), "https://"), "/dns-query")
-	oldProbe, oldLookup := systemProbe, dkimLookup
-	t.Cleanup(func() { systemProbe, dkimLookup = oldProbe, oldLookup })
-	systemProbe = func(string) ([]net.IP, error) {
-		w.probe.Add(1)
-		return []net.IP{net.ParseIP("93.184.216.34")}, nil
-	}
-	dkimLookup = func(name string) ([]string, error) {
-		w.keys.Add(1)
-		if txt, ok := w.records[name]; ok && !w.down.Load() {
-			return []string{txt}, nil
-		}
-		return nil, &net.DNSError{Err: "server misbehaving", Name: name, IsTemporary: true}
-	}
 	return w
 }
 
@@ -243,14 +225,71 @@ func TestANoBetweenTwoHeldEmailsLeavesTheSecond(t *testing.T) {
 		require.Equal(t, "deferred", held["state"])
 	}
 	w.down.Store(false)
-	lookup, p := dkimLookup, v1Profile(t)
-	dkimLookup = func(name string) ([]string, error) {
-		answerLookups(t, p, false, nil)
-		return lookup(name)
-	}
+	p := v1Profile(t)
+	w.onKey = func() { answerLookups(t, p, false, nil) }
+	w.probes.Store(0)
 	waiting := tickWaiting(t)
 	require.Len(t, waiting, 1)
 	assert.Equal(t, reasonLookupRefused, waiting[0].(map[string]any)["reason_code"])
+	assert.EqualValues(t, 1, w.probes.Load(), "only the first email's sender is looked up")
+}
+
+// A store whose answer can't be read is an error, never a yes.
+func TestAnAnswerThatCannotBeReadIsNoYes(t *testing.T) {
+	dealFixture(t)
+	setDealClock(t, "2026-10-03T21:00:00Z")
+	id := openMerchantDeal(t)
+	w := countWaysOut(t)
+	w.down.Store(true)
+	allowLookups(t)
+	held, _ := filing(t, id)
+	require.Equal(t, "deferred", held["state"])
+	w.some(t, "the first try")
+
+	neverAsked(t)
+	db, _, err := cli.SqliteConnection(v1Profile(t))
+	require.NoError(t, err)
+	_, err = db.ExecContext(t.Context(), `CREATE TABLE deal_email_lookup (id INTEGER)`)
+	require.NoError(t, err)
+	require.NoError(t, db.Close())
+	assert.Error(t, dealRunErr(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	assert.Contains(t, dealRun(t, "tick")["merchant_emails"], "error")
+	w.none(t, "an unreadable answer")
+}
+
+// The answer is the profile's: a deal in a seller's own store follows it, and
+// that store holds no answer of its own.
+func TestASellersStoreFollowsTheProfilesAnswer(t *testing.T) {
+	kestrel, buyer := newV1Side(t), newV1Side(t)
+	buyer.act(t)
+	dealRun(t, "seller", "on")
+	offer, id := offerFromSeller(t, kestrel, keyFor(t, buyer, "Kestrel"))
+	buyer.act(t)
+	dealRun(t, "receive", offer, "--with", "Kestrel")
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--opening", writeJSON(t, v1Opening), "--input", writeJSON(t, `{"verbatim":"a lamp"}`))
+	w := countWaysOut(t)
+
+	asked, paused := filing(t, id)
+	assert.True(t, paused)
+	assert.Equal(t, reasonLookupNotAsked, asked["reason_code"])
+	lookupAnswer(t, "no", "no", w.service)
+	asked, paused = filing(t, id)
+	assert.True(t, paused)
+	assert.Equal(t, reasonLookupRefused, asked["reason_code"])
+	w.none(t, "without a yes")
+	lookupAnswer(t, "yes", "yes", w.service)
+	_, paused = filing(t, id)
+	assert.False(t, paused)
+	w.some(t, "after a yes")
+
+	stores, err := filepath.Glob(filepath.Join(filepath.Dir(v1Profile(t).Connection.Database), sellersDir, "*", "*.db"))
+	require.NoError(t, err)
+	require.NotEmpty(t, stores)
+	for _, store := range stores {
+		held, err := os.ReadFile(store)
+		require.NoError(t, err)
+		assert.NotContains(t, string(held), "deal_email_lookup")
+	}
 }
 
 // A yes covers the services the question named, and no other one.
@@ -280,6 +319,7 @@ func TestAYesCoversOnlyTheServicesItWasAskedAbout(t *testing.T) {
 	lookupAnswer(t, "yes", "yes, that one too", w.service)
 	_, paused = filing(t, id)
 	assert.False(t, paused)
+	w.some(t, "after a yes to the service in use")
 
 	// With the services turned off only the device's own is asked.
 	t.Setenv(dohEnv, "off")
@@ -294,6 +334,12 @@ func TestAYesCoversOnlyTheServicesItWasAskedAbout(t *testing.T) {
 
 	t.Setenv(dohEnv, "https://a$(id).example/dns-query")
 	assert.Error(t, dealRunErr(t, "email-lookup"), "a host that can't be printed in a command")
+	neverAsked(t)
+	w.none(t, "so far")
+	assert.ErrorContains(t, dealRunErr(t, "note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")), dohEnv)
+	w.none(t, "a service the person can't be asked about")
+	_, paused = filing(t, id, "--key-record", filepath.Join(merchantFixture, "key-record.txt"))
+	assert.False(t, paused, "supplied keys ask no service")
 }
 
 func TestEmailLookupKeepsOnlyAWholeAnswer(t *testing.T) {
@@ -311,9 +357,15 @@ func TestEmailLookupKeepsOnlyAWholeAnswer(t *testing.T) {
 	shown := dealRun(t, "email-lookup")
 	assert.Equal(t, "none", shown["answer"])
 	assert.NotEmpty(t, shown["say"])
-	lookupAnswer(t, "no", "no thanks", noServices)
+	lookupAnswer(t, "yes", "yes", "a.example,b.example")
+	shown = dealRun(t, "email-lookup")
+	assert.Equal(t, []any{"a.example", "b.example"}, shown["services_asked"])
+	assert.Contains(t, shown["next"], "email-lookup --allow no --said WORDS`")
+	// A yes is taken back without naming the services again.
+	dealRun(t, "email-lookup", "--allow", "no", "--said", "no thanks")
 	shown = dealRun(t, "email-lookup")
 	assert.Equal(t, "no", shown["answer"])
 	assert.Equal(t, "no thanks", shown["said"])
+	assert.Equal(t, []any{"a.example", "b.example"}, shown["services_asked"])
 	assert.Contains(t, shown["next"], "don't ask again by yourself")
 }
