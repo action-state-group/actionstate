@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"slices"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -178,7 +177,7 @@ func VerifyCounterpartyHalf(holderAgreement, ext []byte) (HalfRead, error) {
 	if err := strictUnmarshal(ext, &half); err != nil || half.Bundle == nil {
 		return bad("not {bundle, stamp_proof}: %v", err)
 	}
-	if err := exactObject(ext, reflect.TypeOf(half), false, "the half"); err != nil {
+	if err := exactAs(ext, half, false, "the half"); err != nil {
 		return bad("%v", err)
 	}
 	holder, err := VerifyBook(holderAgreement)

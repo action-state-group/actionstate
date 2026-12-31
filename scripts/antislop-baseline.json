@@ -5,7 +5,7 @@
  "deal/go/dealprofile/xdealv1": {
   "noanyreturn": 1,
   "nomonkeypatch": 5,
-  "noreflect": 3,
+  "noreflect": 2,
   "nountypedmap": 4
  },
  "deal/go/internal/deal": {
