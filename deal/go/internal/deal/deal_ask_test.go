@@ -73,7 +73,7 @@ func TestAQuestionAboutAPaperComparesAndChangesNothing(t *testing.T) {
 	assert.Equal(t, askDiffers, got["conditions.bank_account"], "%v", other)
 	assert.Equal(t, askNotAgreed, got["order_number"])
 	assert.Equal(t, askNotAgreed, got["quantity"])
-	assert.Contains(t, other["next"], "deal check --deal "+h.dealID)
+	assert.Contains(t, other["next"], "deal note --deal "+h.dealID)
 
 	stranger := ask(`{"seller":"Somebody Else","amount":"40000"}`)
 	assert.Equal(t, "no", stranger["seller_fits"])
@@ -132,4 +132,46 @@ func TestAQuestionNeverGuessesBetweenDeals(t *testing.T) {
 	assert.Equal(t, h.dealID, named["deal_id"])
 	empty := v1Err(t, "check", "--ask", "--deal", "deal-nope", "--input", writeJSON(t, `{"amount":"5"}`))
 	assert.Contains(t, empty, "no deal deal-nope")
+}
+
+func TestAQuestionReadsAmountsAsWritten(t *testing.T) {
+	for written, want := range map[string]int64{"$40,000.00": 4000000, "USD 40000": 4000000, "40000.5 USD": 4000050} {
+		n, other, ok := askMinor(written, "USD")
+		assert.True(t, ok && !other, written)
+		assert.Equal(t, want, n, written)
+	}
+	for _, written := range []string{"40,00", "4,0000", "-40", "forty", "40.001"} {
+		_, _, ok := askMinor(written, "USD")
+		assert.False(t, ok, written)
+	}
+	_, other, _ := askMinor("€40.00", "USD")
+	assert.True(t, other)
+	_, err := readAskPaper([]byte(`{"amount":"oops","quantity":"many"}`))
+	assert.ErrorContains(t, err, "amount")
+	assert.ErrorContains(t, err, "quantity")
+}
+
+// What `next` names runs as written, on a deal that differs, and files the paper.
+func TestAQuestionsNextCommandFilesThePaper(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "12345678"}`))
+	paper := writeJSON(t, `{"seller":"Kettle Shop","bank_account":"99990000"}`)
+	out := dealRun(t, "check", "--ask", "--input", paper)
+	assert.Equal(t, true, out["agreed"], "%v", out)
+	next := out["next"].(string)
+	assert.Contains(t, out["say"], next)
+	args := strings.Fields(strings.ReplaceAll(next[strings.LastIndex(next, " deal ")+len(" deal "):], "'", ""))
+	dealRun(t, args...)
+	assert.Contains(t, args, h.dealID)
+}
+
+// An older store is read as it is.
+func TestAQuestionMigratesNothing(t *testing.T) {
+	placeDealOffering(t, offerTo)
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.Exec(`ALTER TABLE deal_v1_events DROP COLUMN record_type`)
+		require.NoError(t, err)
+	})
+	before := storeBytes(t)
+	_, _ = invoke(t, "", "--profile", "deal", "deal", "check", "--ask", "--input", writeJSON(t, `{"amount":"5"}`))
+	assert.Equal(t, before, storeBytes(t))
 }

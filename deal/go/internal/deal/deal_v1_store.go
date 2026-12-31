@@ -71,6 +71,7 @@ func (s *dealSession) dealStore(ctx context.Context) (*dealapi.Store, error) {
 		// The first-act gate's profile: set when the shelf was opened for
 		// x-deal-v1 records (v1ReceiveContext), which every act verb does.
 		ReceiveProfile: s.v1Profile,
+		ReadOnly:       s.askOnly,
 	})
 	return s.store, err
 }

@@ -139,6 +139,8 @@ type Config struct {
 	// with (ShelfConfig.Receive), whose first-act gate a gated act passes.
 	// Only Perform needs it.
 	ReceiveProfile *xdealv1.ReceiveProfile
+	// ReadOnly opens the store for a caller that writes nothing.
+	ReadOnly bool
 	// ScheduleRunning reports whether the witness schedule is sending. While
 	// it is, an agreement nobody waits on (NoLayer) takes no stamp of its own.
 	// Nil is never.
@@ -173,6 +175,11 @@ func Open(ctx context.Context, cfg Config) (*Store, error) {
 	}
 	if cfg.Random == nil {
 		cfg.Random = rand.Reader
+	}
+	// A read-only store creates and migrates nothing: a schema an older
+	// release left is read as it is, and what it lacks fails the read.
+	if cfg.ReadOnly {
+		return &Store{cfg: cfg}, nil
 	}
 	for _, stmt := range tables {
 		if _, err := cfg.DB.ExecContext(ctx, stmt); err != nil {

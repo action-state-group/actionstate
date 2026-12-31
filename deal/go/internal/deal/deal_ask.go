@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/action-state-group/actionstate/deal/go/dealcheck"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
@@ -58,14 +58,19 @@ type askDealRef struct {
 
 type askAnswer struct {
 	Asked bool `json:"asked"`
-	// SellerFits is "yes", "no" or "not_stated".
-	SellerFits string       `json:"seller_fits"`
-	DealID     string       `json:"deal_id,omitempty"`
-	DealState  string       `json:"deal_state,omitempty"`
-	AgreedOn   string       `json:"agreed_on,omitempty"`
-	Values     []askValue   `json:"values,omitempty"`
-	Choose     []askDealRef `json:"choose,omitempty"`
-	Next       string       `json:"next,omitempty"`
+	// SellerFits is "yes", "no", "other_deal" (the chosen deal is another
+	// seller's) or "not_stated".
+	SellerFits string `json:"seller_fits"`
+	DealID     string `json:"deal_id,omitempty"`
+	DealState  string `json:"deal_state,omitempty"`
+	// Agreed is false while the deal compared with is an offer only.
+	Agreed bool `json:"agreed"`
+	// Unread counts the records that could not be read.
+	Unread   int          `json:"unread,omitempty"`
+	AgreedOn string       `json:"agreed_on,omitempty"`
+	Values   []askValue   `json:"values,omitempty"`
+	Choose   []askDealRef `json:"choose,omitempty"`
+	Next     string       `json:"next,omitempty"`
 	// RecordChecked is false until the record itself is verified
 	// (actionstate#4309).
 	RecordChecked bool   `json:"record_checked"`
@@ -154,27 +159,44 @@ func readAskPaper(raw []byte) (askPaper, error) {
 			p.other = append(p.other, k)
 		}
 	}
+	if p.amountText != "" {
+		_, other, ok := askMinor(p.amountText, p.Currency)
+		switch {
+		case p.Amount != nil:
+			unread = append(unread, "amount and amount_minor (give one of them)")
+		case !ok || other:
+			unread = append(unread, "amount (one number, for example \"$40,000.00\", with the thousands apart by commas and the decimals after a point)")
+		}
+	}
 	if len(unread) > 0 {
 		return p, cli.InputError("cannot read these values of the paper: " + strings.Join(unread, "; "))
 	}
 	return p, nil
 }
 
-// askMinor reads an amount as a paper writes it ("$40,000.00", "USD 40000").
-func askMinor(written, currency string) (int64, bool) {
-	s := strings.ToUpper(strings.TrimSpace(written))
-	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(s, currency), currency))
-	for _, sym := range currencySymbols {
-		s = strings.TrimPrefix(s, strings.ToUpper(sym))
+// askAmount is an amount as a paper writes it: at most a currency mark, the
+// number with its thousands apart or not, and at most a mark again.
+var askAmount = regexp.MustCompile(`^([^0-9,.\-]*?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^0-9,.\-]*)$`)
+
+// askMinor reads written in currency. other says it carries another
+// currency's mark, so its number is not one of currency's.
+func askMinor(written, currency string) (minor int64, other, ok bool) {
+	m := askAmount.FindStringSubmatch(strings.TrimSpace(written))
+	if m == nil {
+		return 0, false, false
 	}
-	s = strings.ReplaceAll(strings.TrimSpace(s), ",", "")
-	whole, frac, _ := strings.Cut(s, ".")
-	decimals := currencyDecimals(currency)
-	if whole == "" || len(frac) > decimals {
-		return 0, false
+	for _, mark := range []string{m[1], m[4]} {
+		mark = strings.ToUpper(strings.TrimSpace(mark))
+		if mark != "" && mark != currency && !strings.EqualFold(mark, currencySymbols[currency]) {
+			other = currency != ""
+		}
 	}
-	n, err := strconv.ParseInt(whole+frac+strings.Repeat("0", decimals-len(frac)), 10, 64)
-	return n, err == nil && n >= 0
+	decimals, frac := currencyDecimals(currency), strings.TrimPrefix(m[3], ".")
+	if len(frac) > decimals {
+		return 0, other, false
+	}
+	n, err := strconv.ParseInt(strings.ReplaceAll(m[2], ",", "")+frac+strings.Repeat("0", decimals-len(frac)), 10, 64)
+	return n, other, err == nil
 }
 
 func runDealAsk(c *cobra.Command) (err error) {
@@ -197,7 +219,8 @@ func runDealAsk(c *cobra.Command) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, s.close()) }()
-	deals, err := s.askDeals(ctx, p)
+	s.askOnly = true
+	deals, unread, err := s.askDeals(ctx, p)
 	if err != nil {
 		return err
 	}
@@ -228,49 +251,58 @@ func runDealAsk(c *cobra.Command) (err error) {
 			return cli.InputError("there is no deal " + chosen + " here")
 		}
 		if answer.SellerFits == "yes" && !slices.ContainsFunc(candidates, func(d askDeal) bool { return d.DealID == chosen }) {
-			answer.SellerFits = "no"
+			answer.SellerFits = "other_deal"
 		}
 		candidates = []askDeal{deals[i]}
 	}
-	var compared *askDeal
-	switch len(candidates) {
-	case 0:
-	case 1:
-		compared = &candidates[0]
-		answer.DealID, answer.DealState = compared.DealID, compared.State
-		answer.AgreedOn, _, _ = strings.Cut(compared.at, "T")
-		if answer.Values, err = compared.store.askCompare(ctx, p, *compared, paper); err != nil {
+	answer.Unread = len(unread)
+	switch {
+	// With records unread, one deal found may not be the only one.
+	case len(candidates) == 1 && (len(unread) == 0 || chosen != ""):
+		d := candidates[0]
+		answer.DealID, answer.DealState = d.DealID, d.State
+		terms, at := d.state.agreed, d.at
+		if v1, err := d.store.isV1Deal(ctx, d.DealID); err != nil {
+			return err
+		} else if v1 {
+			_, at, _, _ = d.store.offerAgreedTo(ctx, d.DealID)
+		}
+		answer.Agreed = at != ""
+		answer.AgreedOn, _, _ = strings.Cut(at, "T")
+		if answer.Values, err = d.store.askCompare(ctx, d, terms, paper); err != nil {
 			return err
 		}
 		if slices.ContainsFunc(answer.Values, func(v askValue) bool { return v.Result == askDiffers }) {
-			answer.Next = "capsulectl --profile " + p.Name + " deal check --deal " + compared.DealID + " --input pay.json"
+			// The paper as it was read is filed: a closed deal takes it too.
+			answer.Next = "capsulectl --profile " + p.Name + " deal note --deal " + d.DealID + " --kind evidence --object " + shellWord(path) + " --object-type invoice"
 		}
-	default:
+	case len(candidates) > 0:
 		for _, d := range candidates {
 			answer.Choose = append(answer.Choose, d.askDealRef)
 		}
-		answer.Next = "capsulectl --profile " + p.Name + " deal check --ask --deal ID --input FILE"
+		answer.Next = "capsulectl --profile " + p.Name + " deal check --ask --deal ID --input " + shellWord(path)
 	}
 	answer.Say = sayAsk(c, answer)
 	return json.NewEncoder(c.OutOrStdout()).Encode(answer)
 }
 
 // askDeals reads every purchase of every store, finished ones too.
-func (s *dealSession) askDeals(ctx context.Context, p cli.Profile) ([]askDeal, error) {
-	stores, _, err := s.readableStores(ctx)
+func (s *dealSession) askDeals(ctx context.Context, p cli.Profile) (_ []askDeal, unread []string, err error) {
+	stores, unread, err := s.readableStores(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var out []askDeal
 	for _, st := range stores {
 		st.askOnly = true
 		logs, err := st.dealLogs(ctx)
-		if err != nil {
-			return nil, err
+		var v1 []dealListing
+		if err == nil {
+			v1, err = st.v1Listings(ctx, p, nil, false)
 		}
-		v1, err := st.v1Listings(ctx, p, nil, false)
 		if err != nil {
-			return nil, err
+			unread = append(unread, err.Error())
+			continue
 		}
 		listings := make([]dealListing, 0, len(logs))
 		for _, l := range logs {
@@ -281,12 +313,19 @@ func (s *dealSession) askDeals(ctx context.Context, p cli.Profile) ([]askDeal, e
 				continue
 			}
 			events, err := st.accountSteps(ctx, l.DealID)
-			if err != nil {
-				return nil, err
-			}
 			// A deal with nothing sealed to compare against is left out.
-			state, err := foldDeal(events)
-			if err != nil || dealRole(events) == dealRoleSeller {
+			if err == nil && len(events) == 0 {
+				continue
+			}
+			var state dealState
+			if err == nil {
+				state, err = foldDeal(events)
+			}
+			if err != nil {
+				unread = append(unread, err.Error())
+				continue
+			}
+			if dealRole(events) == dealRoleSeller {
 				continue
 			}
 			ref := askDealRef{DealID: l.DealID, State: l.State, Seller: cli.FirstNonEmpty(state.who.Name, state.who.Payee, state.who.Domain)}
@@ -294,17 +333,14 @@ func (s *dealSession) askDeals(ctx context.Context, p cli.Profile) ([]askDeal, e
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].at < out[j].at })
-	return out, nil
+	return out, unread, nil
 }
 
-// askCompare says of each value whether it is the one agreed.
-func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, paper askPaper) ([]askValue, error) {
+// askCompare says of each value whether it is the one agreed, by the check's
+// own comparison of terms (termFieldDiffs).
+func (s *dealSession) askCompare(ctx context.Context, d askDeal, agreed dealTerms, paper askPaper) ([]askValue, error) {
 	state := d.state
-	predicate, err := dealcheck.PinnedMateriality(p)
-	if err != nil {
-		return nil, err
-	}
-	state.materiality = predicate
+	state.agreed = agreed
 	account := askAccountKnown
 	stated := &dealTerms{Currency: paper.Currency, Quantity: paper.Quantity, When: paper.Date}
 	if paper.Account != "" {
@@ -312,7 +348,7 @@ func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, 
 	}
 	// The accounts as the check compares them: by fingerprint. Where the key
 	// of sealed fingerprints is gone, the account is not compared.
-	err = s.fingerprintState(ctx, d.DealID, d.events, &state)
+	err := s.fingerprintState(ctx, d.DealID, d.events, &state)
 	if err == nil {
 		err = s.fingerprintAccount(ctx, d.DealID, d.events, stated)
 	}
@@ -323,16 +359,10 @@ func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, 
 		account = askAccountUnknown
 		delete(stated.Conditions, bankAccountCondition)
 	}
-	result := evaluateDeal(state, dealSnapshot{Action: "pay", AmountMinor: paper.Amount, Terms: stated})
-	agreed := state.agreed
-	// differs is what the check's own comparison found for a field.
-	differs := func(field string) (found, uncompared bool) {
-		for _, diff := range result.Differences {
-			if diff.Field == field && diff.Rule != "account_not_agreed" {
-				return true, diff.Rule == ruleTermsNotCompared
-			}
-		}
-		return false, false
+	agreed = state.agreed
+	diffs := termFieldDiffs(agreed, overlayTerms(agreed, *stated))
+	differs := func(field string) bool {
+		return slices.ContainsFunc(diffs, func(d termField) bool { return d.key == field })
 	}
 	var values []askValue
 	add := func(field, paperValue, agreedValue, outcome string) {
@@ -346,25 +376,21 @@ func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, 
 			add(field, "", agreedValue, askNotCompared)
 		case agreedValue == "":
 			add(field, paperValue, "", askNotAgreed)
+		case differs(field):
+			add(field, paperValue, agreedValue, askDiffers)
 		default:
-			outcome := askMatches
-			if found, uncompared := differs(field); uncompared {
-				outcome = askNotCompared
-			} else if found {
-				outcome = askDiffers
-			}
-			add(field, paperValue, agreedValue, outcome)
+			add(field, paperValue, agreedValue, askMatches)
 		}
 	}
 
 	currency := cli.FirstNonEmpty(paper.Currency, agreed.Currency)
-	amount := paper.Amount
+	amount, otherMark := paper.Amount, false
 	if amount == nil && paper.amountText != "" {
-		n, ok := askMinor(paper.amountText, currency)
+		n, other, ok := askMinor(paper.amountText, currency)
 		if !ok {
 			return nil, cli.InputError("cannot read these values of the paper: amount (" + paper.amountText + " is not an amount in " + currency + ")")
 		}
-		amount = &n
+		amount, otherMark = &n, other
 	}
 	total, _ := orderTotal(agreed.PriceMinor, agreed.Quantity)
 	paperTotal, agreedTotal := "", ""
@@ -375,6 +401,8 @@ func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, 
 		agreedTotal = formatMoney(*total, agreed.Currency)
 	}
 	switch {
+	case otherMark:
+		add("amount", paper.amountText, agreedTotal, askDiffers)
 	case amount == nil:
 		add("amount", "", agreedTotal, askNotCompared)
 	case total == nil:
@@ -396,7 +424,7 @@ func (s *dealSession) askCompare(ctx context.Context, p cli.Profile, d askDeal, 
 	term("quantity", quantity(paper.Quantity), quantity(agreed.Quantity))
 	term("when", paper.Date, agreed.When)
 	s.askAccount(paper, stated, agreed, account, term, add)
-	askOrderNumber(d.events, paper.OrderNumber, agreed, add)
+	askOrderNumber(paper.OrderNumber, agreed, add)
 	for _, k := range paper.other {
 		add(k, "stated", "", askNotCompared)
 	}
@@ -425,22 +453,17 @@ func (s *dealSession) askAccount(paper askPaper, stated *dealTerms, agreed dealT
 	switch {
 	case !known:
 		add(field, short(paper.Account), short(agreedAccount), askNotCompared)
-	case unreadAccount(agreedAccount) && paper.Account != "":
+	case unreadAccount(agreedAccount) && paper.Account != "" && agreedAccount != "":
 		add(field, short(stated.Conditions[bankAccountCondition]), short(agreedAccount), askNotCompared)
 	default:
 		term(field, short(stated.Conditions[bankAccountCondition]), short(agreedAccount))
 	}
 }
 
-// askOrderNumber compares the order number with the one agreed, or else with the
-// reference an earlier check of the deal recorded.
-func askOrderNumber(events []sealedEvent, paper string, agreed dealTerms, add func(string, string, string, string)) {
+// askOrderNumber compares the order number with the one agreed. A payment's
+// reference is not one: it may be a payment hash or an authorization nonce.
+func askOrderNumber(paper string, agreed dealTerms, add func(string, string, string, string)) {
 	recorded := agreed.Conditions["order_number"]
-	for _, se := range events {
-		if sn := se.Event.Snapshot; recorded == "" && sn != nil {
-			recorded = sn.PaymentRef
-		}
-	}
 	switch {
 	case paper == "":
 		add("order_number", "", recorded, askNotCompared)
@@ -461,8 +484,13 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 		switch a.SellerFits {
 		case "no":
 			line("seller_differs", cli.V{})
+		case "other_deal":
+			line("seller_differs_chosen", cli.V{})
 		case "not_stated":
 			line("seller_not_stated", cli.V{})
+		}
+		if a.Unread > 0 {
+			line("unread", cli.V{})
 		}
 		switch {
 		case len(a.Choose) > 0:
@@ -473,11 +501,18 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 		case a.DealID == "":
 			line("no_deal", cli.V{})
 		default:
-			line("compared", cli.V{"deal": a.DealID, "state": a.DealState, "date": a.AgreedOn})
+			if a.Agreed {
+				line("compared", cli.V{"deal": a.DealID, "state": a.DealState, "date": a.AgreedOn})
+			} else {
+				line("compared_offer", cli.V{"deal": a.DealID, "state": a.DealState})
+			}
 			for _, v := range a.Values {
 				name := strings.ReplaceAll(strings.TrimPrefix(v.Field, "conditions."), "_", " ")
 				line(v.Result, cli.V{"name": name, "paper": cli.FirstNonEmpty(v.Paper, "—"), "agreed": cli.FirstNonEmpty(v.Agreed, "—")})
 			}
+		}
+		if a.Next != "" {
+			line("next", cli.V{"command": a.Next})
 		}
 		line("limits", cli.V{})
 		return cli.Narration{Voice: cli.VoiceReport, Say: strings.Join(lines, "\n")}
