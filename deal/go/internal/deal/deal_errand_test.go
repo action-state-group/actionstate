@@ -217,6 +217,8 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	got := dealRun(t, "note", "--from", "shop", "--input", stated, "--deal", id)
 	dealID := got["offer_deal_id"].(string)
 	require.Regexp(t, dealIDPattern, dealID)
+	assert.Equal(t, errandOffered, got["state"])
+	assert.Equal(t, dealID, got["offer"])
 	assert.NotContains(t, got, "held")
 	deals, _ := v1List(t)
 	assert.Equal(t, "offered", deals[dealID]["state"], "no paper makes an agreement, a payment or a delivery")
@@ -224,6 +226,16 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	again := dealRun(t, "note", "--from", "shop", "--input", stated, "--deal", id)
 	assert.Equal(t, dealID, again["offer_deal_id"])
 	assert.Contains(t, again["held"], "already has an offer")
+
+	// A run that stopped before it kept the errand's deal resumes its offer.
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_errand_deals`)
+		require.NoError(t, err)
+	})
+	other := writeJSON(t, `{"item": "desk lamp", "price_minor": 7000, "currency": "USD", "paid_by": "card"}`)
+	resumed := dealRun(t, "note", "--from", "shop", "--input", other, "--deal", id)
+	assert.Equal(t, dealID, resumed["offer_deal_id"])
+	assert.Contains(t, resumed["held"], "earlier statement")
 }
 
 func TestAStatedOfferIsHeldWithoutApprovedRules(t *testing.T) {
@@ -269,7 +281,7 @@ func TestAStatedOffersDatesAndAmount(t *testing.T) {
 	assert.Equal(t, "agree_by, window_end", body.Terms.Conditions[datesNotStated])
 	assert.Equal(t, "2099-01-01T00:00:00Z", body.TermsRows.Rows[0].Due.At)
 	_, body = offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "pay_by": "2026-09-27T20:00:00Z"}`)
-	assert.Equal(t, "window_end", body.Terms.Conditions[datesNotStated])
+	assert.Equal(t, "agree_by, window_end", body.Terms.Conditions[datesNotStated])
 	assert.Equal(t, "2026-09-27T20:00:00Z", body.AgreeBy)
 
 	got, _ := offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "pay_by": "2020-01-01T00:00:00Z"}`)

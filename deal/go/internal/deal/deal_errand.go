@@ -224,8 +224,11 @@ func noteErrand(c *cobra.Command) (err error) {
 	}
 	answer := errandAnswer{dealListing: listings[i], Filed: filed}
 	if stated != nil {
-		if answer.Deal, answer.Held, err = s.offerFromStatement(c, id, stated, []byte(words)); err != nil {
+		if answer.Deal, answer.Held, err = s.offerFromStatement(c, id, stated); err != nil {
 			return err
+		}
+		if answer.Deal != "" {
+			answer.State, answer.Offer = errandOffered, answer.Deal
 		}
 	}
 	return json.NewEncoder(c.OutOrStdout()).Encode(answer)
@@ -289,10 +292,18 @@ func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_
 		return nil, err
 	}
 	for i := range out {
-		err := s.db.QueryRowContext(ctx, `SELECT deal_id FROM deal_errand_deals WHERE errand_id=?`, out[i].DealID).Scan(&out[i].Offer)
+		var offer, madeAt string
+		err := s.db.QueryRowContext(ctx, `SELECT deal_id, made_at FROM deal_errand_deals WHERE errand_id=?`, out[i].DealID).Scan(&offer, &madeAt)
 		switch {
 		case err == nil:
-			out[i].State = errandOffered
+			at, err := time.Parse(time.RFC3339, madeAt)
+			if err != nil {
+				return nil, err
+			}
+			// A past list names only what was there then.
+			if in == nil || in.until.IsZero() || at.Before(in.until) {
+				out[i].Offer, out[i].State = offer, errandOffered
+			}
 		case errors.Is(err, sql.ErrNoRows), strings.Contains(err.Error(), "no such table"):
 		default:
 			return nil, err
@@ -371,9 +382,9 @@ const (
 // buyer's record to no key, under the rules the person approved. It seals no
 // agreement: that takes the person's yes. It returns the errand's deal, or why
 // there is none yet.
-func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *statedOffer, raw []byte) (dealID, held string, err error) {
+func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *statedOffer) (dealID, held string, err error) {
 	ctx := c.Context()
-	if _, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS deal_errand_deals (errand_id TEXT PRIMARY KEY, deal_id TEXT NOT NULL)`); err != nil {
+	if _, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS deal_errand_deals (errand_id TEXT PRIMARY KEY, deal_id TEXT NOT NULL, made_at TEXT NOT NULL)`); err != nil {
 		return "", "", err
 	}
 	err = s.db.QueryRowContext(ctx, `SELECT deal_id FROM deal_errand_deals WHERE errand_id=?`, errand).Scan(&dealID)
@@ -403,7 +414,7 @@ func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *sta
 		}
 		// No yes is taken after the date to pay by.
 		if due.Before(agreeBy) {
-			agreeBy, unstated = due, []string{"window_end"}
+			agreeBy = due
 		}
 	}
 	amount, ok := orderTotal(&o.PriceMinor, statedQuantity(o.Quantity))
@@ -442,12 +453,21 @@ func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *sta
 	if err = s.counterWithinLimit(ctx, &propose); err != nil {
 		return "", "", sayRulesRefusal(c, s.p, err)
 	}
-	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand), raw))
+	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand)))
 	if err != nil {
 		return "", "", libErr(err)
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO deal_errand_deals (errand_id, deal_id) VALUES (?, ?)`, errand, sent.DealID)
-	return sent.DealID, "", err
+	// A run that stopped before it kept the errand's deal left its offer: an
+	// errand has one, whatever this statement says.
+	if rec, derr := s.offerByDigest(ctx, sent.Digest); derr != nil {
+		return "", "", derr
+	} else if rec != nil {
+		if was, ok := rec.Record.Body.(*xdealv1.ProposeBody); ok && (was.Terms.Item != o.Item || was.Terms.PriceMinor == nil || *was.Terms.PriceMinor != o.PriceMinor || was.Terms.Currency != o.Currency) {
+			held = "this errand already has an offer from an earlier statement; the shop's new statement is kept beside it"
+		}
+	}
+	_, err = s.db.ExecContext(ctx, `INSERT INTO deal_errand_deals (errand_id, deal_id, made_at) VALUES (?, ?, ?)`, errand, sent.DealID, now.Format(time.RFC3339))
+	return sent.DealID, held, err
 }
 
 // approvedRules is the digest of the rules pack this order is under, as
