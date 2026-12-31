@@ -1,0 +1,142 @@
+package deal
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/action-state-group/actionstate/deal/go/dealcheck"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// The terms a seller sets (actionstate#4506): how to pay and to which account,
+// the refund and return terms, and the mark of a test payment. One the user
+// never named is not the agent's pick. What an agent does choose between a
+// shop's offers (a delivery, a rate) is no member here and stays its pick.
+var sellerSetConditions = map[string]bool{
+	"payment_term":        true,
+	bankAccountCondition:  true,
+	refundTermsCondition:  true,
+	refundPolicyCondition: true,
+	"refund_policy":       true,
+	"return_terms":        true,
+	"return_policy":       true,
+	"return_days":         true,
+	"return_window":       true,
+	"test_payment":        true,
+}
+
+// sellerSet reports whether field is a condition the seller sets, and its name
+// among the conditions.
+func sellerSet(field string) (string, bool) {
+	name, ok := strings.CutPrefix(field, "conditions.")
+	return name, ok && sellerSetConditions[name]
+}
+
+// unpickSellerTerms moves the seller's own terms from the agent's picks to the
+// ones said as nobody's pick, so neither the check's note nor the report says
+// the agent picked them.
+func unpickSellerTerms(picked, unattributed []dealcheck.MaterialityAttribute) (agents, unknown []dealcheck.MaterialityAttribute) {
+	agents, unknown = []dealcheck.MaterialityAttribute{}, unattributed
+	for _, a := range picked {
+		if _, ok := sellerSet(a.Field); ok {
+			unknown = append(unknown, a)
+		} else {
+			agents = append(agents, a)
+		}
+	}
+	return agents, unknown
+}
+
+// sellerTerms are the conditions of the offer a buyer's deal rests on where the
+// seller signed it, their account fingerprinted as the check's own is; nil
+// where the offer is the holder's own or is not held.
+func (s *dealSession) sellerTerms(ctx context.Context, dealID string, events []sealedEvent) (map[string]string, error) {
+	if !s.v1 {
+		return nil, nil
+	}
+	d, offer := s.agreedOfferOf(ctx, dealID)
+	if offer == nil || d.Role != xdealv1.RoleBuyer {
+		return nil, nil
+	}
+	held, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || held == nil || held.Own {
+		return nil, err
+	}
+	terms := dealTerms{Conditions: maps.Clone(offer.Terms.Conditions)}
+	if err := s.fingerprintAccount(ctx, dealID, events, &terms); err != nil {
+		return nil, err
+	}
+	return terms.Conditions, nil
+}
+
+// cardSellerTerms takes out of r, a card's copy of the check, the picks the
+// card says in words of their source, and returns those words: the seller's
+// terms where the offer it signed states the same value, and the shop's refund
+// sentences where the deal was opened on a refund page of the shop's own site
+// (actionstate#4323). Any other stays said as nobody's pick; the refund link
+// keeps its own sentence (pickNoteList). paused is whether the check paused on
+// one of them.
+func cardSellerTerms(w cli.Wording, state dealState, terms dealTerms, events []sealedEvent, r *dealCheckResult) (lines []string, paused bool) {
+	shopPage := len(events) > 0 && events[0].Event.Open != nil &&
+		ownOrigin(events[0].Event.Open.Terms.Conditions[refundPolicyCondition], onlyDomain(events)) != ""
+	var rest []dealcheck.MaterialityAttribute
+	var sellers []string
+	var refunds string
+	picked := slices.Clone(r.Picked)
+	for _, a := range withoutTestPick(state, r.Unattributed) {
+		name, ok := sellerSet(a.Field)
+		switch {
+		case name == refundPolicyCondition && ok:
+			picked = append(picked, a)
+			continue
+		case ok && state.sellerTerms[name] != "" && state.sellerTerms[name] == terms.Conditions[name]:
+			sellers = append(sellers, sellerTermPhrase(a))
+		case name == refundTermsCondition && shopPage && quotedShopText(a.Value) != "":
+			refunds = quotedShopText(a.Value)
+		default:
+			rest = append(rest, a)
+			continue
+		}
+		paused = paused || pickPausedOn(*r, a.Field)
+	}
+	r.Picked, r.Unattributed = picked, rest
+	if len(sellers) > 0 {
+		lines = append(lines, w.Line("card.pick.seller_terms", cli.V{"terms": strings.Join(sellers, ", ")}))
+	}
+	if refunds != "" {
+		lines = append(lines, w.Line("card.pick.shop_refund_terms", cli.V{"terms": refunds}))
+	}
+	return lines, paused
+}
+
+// saySellerTerms puts cardSellerTerms' lines on the card: among the reasons
+// when the check paused on one and there is room for it, else under good to
+// know. They are never dropped.
+func saySellerTerms(lines []string, paused bool, ask *cli.Ask) {
+	if len(lines) == 0 {
+		return
+	}
+	if paused && len(ask.Why) < 2 {
+		ask.Why = append(ask.Why, strings.Join(lines, ". "))
+		return
+	}
+	ask.GoodToKnow = strings.TrimSpace(strings.Join(lines, ". ") + ". " + ask.GoodToKnow)
+}
+
+// sellerTermPhrase names one of the seller's terms. Its words are text from
+// outside, so they are quoted; an account's ending is this device's own.
+func sellerTermPhrase(a dealcheck.MaterialityAttribute) string {
+	switch {
+	case a.Field == fieldTestPayment && a.Value == "yes":
+		return pickPhrase(a)
+	case a.Field == "conditions."+bankAccountCondition && accountEnding.MatchString(a.Value):
+		return a.Label + " " + a.Value
+	}
+	if v := quotedShopText(a.Value); v != "" {
+		return a.Label + " " + v
+	}
+	return a.Label + " (not shown)"
+}

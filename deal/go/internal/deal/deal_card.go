@@ -1147,6 +1147,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 		r.Picked = slices.DeleteFunc(slices.Clone(r.Picked), isAccount)
 		r.Unattributed = slices.DeleteFunc(slices.Clone(r.Unattributed), isAccount)
 	}
+	sellerLines, sellerPaused := cardSellerTerms(w, state, terms, events, &r)
 	currency := checkCurrency(state, snap)
 	money := func(v int64) string { return markedMoney(v, currency) }
 	// The user's limit and floor are in their intent's currency (the one they
@@ -1373,6 +1374,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	ask.Why = firstReason(ask.Why, repeatHere)
 	// A payment that states no amount still names the order's.
 	sayAccount(w, state, snap, r, payee, item, amount, &ask)
+	saySellerTerms(sellerLines, sellerPaused, &ask)
 	for _, o := range r.Options {
 		ask.Options = append(ask.Options, cli.AskOption{Label: o.Label, Choice: o.ID})
 	}

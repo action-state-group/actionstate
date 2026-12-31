@@ -91,7 +91,10 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account, so the yes given to it, which covers the agreed account only, does not cover this payment. Nothing was sent")
 	}
 	// Judged as the check was: one that could not say who picked still cannot.
-	state.pickerUnknown = len(orig.Unattributed) > 0
+	state.pickerUnknown = slices.ContainsFunc(orig.Unattributed, func(a dealcheck.MaterialityAttribute) bool {
+		_, seller := sellerSet(a.Field)
+		return !seller
+	})
 	now := evaluateDeal(state, snap)
 	var added []string
 	for _, d := range now.Differences {
