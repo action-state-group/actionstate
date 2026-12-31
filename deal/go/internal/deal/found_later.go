@@ -180,7 +180,7 @@ const (
 )
 
 // kind is "purchase" only for a Goose action the source says succeeded: what
-// `succeeded` means in Muse's list is not known (actionstate-muse#432).
+// `succeeded` means in Muse's list is not known.
 // "approval" is an approval the source shows as given; anything else is an
 // attempt.
 func (r foundRecord) kind() string {

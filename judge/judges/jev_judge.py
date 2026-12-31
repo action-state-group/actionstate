@@ -210,8 +210,8 @@ MODEL_HOSTING = "hosted"
 # #96 fixes that field's FORMAT (64 lowercase hex, _SHA256_HEX_RE) but not the
 # hashing algorithm -- this schema and this digest construction are this
 # repo's own choice ([open]: not read from any authoritative source for this
-# exact field; capsule-judge's own prompt_digest/schema machinery, a
-# different repo not vendored here, may compute it differently).
+# exact field; an earlier internal harness's prompt_digest/schema machinery,
+# which is not vendored here, may compute it differently).
 ANSWER_SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",

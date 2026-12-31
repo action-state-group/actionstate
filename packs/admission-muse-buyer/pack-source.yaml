@@ -7,9 +7,9 @@
 #   1. No platform rows. Muse is no release platform, so it holds no release
 #      attestation to read; the baseline's `attestation` row would read
 #      not_read and the missing default would LIMIT every offer, under $1 too
-#      (Sherlock2, on actionstate-muse#361). The owner-signed fact is gone with it.
+#      (Sherlock2's ruling). The owner-signed fact is gone with it.
 #   2. The own-settled lift (profile section 4.1), Steven's ruling of
-#      2026-11-17 (muse#314, What 1; narrow): the person's own settled deals
+#      2026-11-17 (narrow): the person's own settled deals
 #      lift a merchant that served no card to GO, for a deal in T1 only
 #      (under $10), when the book holds at least 3 settled deals, no deal with
 #      the merchant is CONFLICTING and no adjudication against it fell in the
@@ -27,8 +27,8 @@
 # share of them that did not hold. The thresholds are unchanged (actionstate#2734;
 # Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).
 #
-# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card
-# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still
+# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card:
+# /5 plus counts by row kind, returns and deliveries. A /5 card is still
 # read. The thresholds are unchanged (actionstate#2829).
 #
 # Outcomes are quoted: YAML 1.1 reads a plain NO as false.

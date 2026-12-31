@@ -15,8 +15,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// A deal's grade, as the user's own report states it (evidencebook-deal#64,
-// actionstate-muse#311 §3.3): the rung of the grade ladder the deal reached,
+// A deal's grade, as the user's own report states it (evidencebook-deal#64): the rung of the grade ladder the deal reached,
 // where its witnessing stands with the witnessed checkpoint's time, and the
 // countersignatures kept with the exact bundles they cover. It is what
 // capsulectl checked when the report was made, carried beside the bundle and

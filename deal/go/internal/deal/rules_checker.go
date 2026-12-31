@@ -621,7 +621,7 @@ const rulesDeclaredNotMeasured = "declared, not measured"
 // (xdealv1.RulesUnevaluated). This reads both, so the two differ only on a
 // finding that names no check with another reason: the check pauses on it
 // and the verifier reads it as declared, the fail-closed direction
-// (Sherlock2, u250, ops evidence-network/inbox.md:704, 2026-11-26, condition 1).
+// (Sherlock2, u250, 2026-11-26, condition 1).
 func isDeclaredRule(f dealRulesFinding) bool {
 	return f.Verdict == "not_evaluable" && f.Reason == rulesDeclaredNotMeasured && f.Check == ""
 }
@@ -946,7 +946,7 @@ func rulesDifferences(r *dealRules) []dealDifference {
 // rules_not_evaluable per measured rule the checker could not evaluate. A cap
 // that cannot be evaluated never allows, whatever the checker's overall
 // verdict says, so the check pauses for the person (u503; Sherlock2's ruling
-// u249, ops evidence-network/inbox.md:703, 2026-11-26; evidencebook#982), and a standing intent never approves it.
+// u249, 2026-11-26; evidencebook#982), and a standing intent never approves it.
 func unevaluatedUnderAllow(r *dealRules) []dealDifference {
 	var out []dealDifference
 	for _, f := range r.Findings {

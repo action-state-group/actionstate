@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentactioncapsule.org/schemas/judge/calibration-summary-v1.json",
   "title": "Calibration Summary v1",
-  "description": "Companion schema for agent-action-capsule spec/evidence-result-v0.md section 4.6. The root schema validates a Calibration Summary record: per-clause k-of-n tallies for a judge pin's agreement and drift history. Never a rate -- no field in this schema is a computed ratio or percentage; a reader who wants a rate divides k by n at read time, mirroring capsule-judge's own JudgeCalibrationStats discipline (rates are None, not 0.0, when unmeasured -- a stored rate would silently assert a measurement that never happened). epistemic_type is fixed to derived_metric -- a value computed or aggregated from other records.",
+  "description": "Companion schema for agent-action-capsule spec/evidence-result-v0.md section 4.6. The root schema validates a Calibration Summary record: per-clause k-of-n tallies for a judge pin's agreement and drift history. Never a rate -- no field in this schema is a computed ratio or percentage; a reader who wants a rate divides k by n at read time, mirroring an earlier internal harness's JudgeCalibrationStats discipline (rates are None, not 0.0, when unmeasured -- a stored rate would silently assert a measurement that never happened). epistemic_type is fixed to derived_metric -- a value computed or aggregated from other records.",
   "$ref": "#/$defs/CalibrationSummary",
   "$defs": {
     "HexDigest": {

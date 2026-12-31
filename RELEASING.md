@@ -413,7 +413,7 @@ The module ships the page runtime as built (`go/pageruntime`). Pull requests
 do not commit it (#623): CI builds one from a pull request's tree for its
 tests (`scripts/pageruntime.sh --stage`), so parallel `ts/` pull requests do not
 conflict on it. `main` is not refreshed after a merge: the committed runtime is
-refreshed once per release, by the release flow (asg-agent-team-ethan#1553), and
+refreshed once per release, by the release flow, and
 between releases it is older than `ts/`. `scripts/pageruntime.sh` (the plain check
 CI runs on `main`) still passes then: when `pageruntime.Commit` is no longer an
 ancestor (a squash dropped it), it rebuilds at the newest commit whose `ts/` tree

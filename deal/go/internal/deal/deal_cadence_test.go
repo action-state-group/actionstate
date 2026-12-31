@@ -276,7 +276,7 @@ func TestDealWitnessStatesAreShownAsTheyAre(t *testing.T) {
 
 // A receipt that does not verify under the profile's witness is a witness
 // check that failed, which the report tells apart from one not yet made
-// (evidencebook-deal#113, actionstate-muse#311 §3.3).
+// (evidencebook-deal#113).
 func TestDealReceiptUnderAnotherKeyIsUnverified(t *testing.T) {
 	public, _, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)

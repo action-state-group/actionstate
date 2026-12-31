@@ -6,7 +6,7 @@ document defines the **judge record family**: the record shapes a compile-time c
 semantic evaluation, a period close, a sampling manifest, a human rating, a twin adjudication and
 its responses, and a calibration summary all use to report what was judged and on what basis. It
 exists because two families currently encode the same two capsules for the same purpose —
-`evaluation-compiler` fixtures and `capsule-judge`'s `judge_judgment`/`judge_adjudication` — and
+`evaluation-compiler` fixtures and an earlier internal harness's `judge_judgment`/`judge_adjudication` — and
 the planned book-verb and skills tooling that consumes these records
 needs exactly one.
 
@@ -94,7 +94,7 @@ record cites, never a boolean this record sets on itself.
 ## 2. Evaluation Report — `evaluation-report/v1`
 
 `epistemic_type: semantic_judgment` — a judgment reached by interpretation, not direct observation.
-Unifies capsule-judge's `judge_judgment`/`judge_adjudication` and capsule-compiler's
+Unifies an earlier internal harness's `judge_judgment`/`judge_adjudication` and its
 `judge_judgment_adapter` row convention into one schema: a per-case verdict in the Evidence Contract's vocabulary,
 each case citing the acts it grounds on and the method it was judged against, all cases sharing one
 judge pin.
@@ -368,7 +368,7 @@ adjudication:
 `verdict: contradicted` is a fixed token; the *which party* half of mesh's own
 `"contradicted:<owner_id>"` string is split out into `contradicted_party` rather than colon-encoded
 inside what would otherwise need to be an open string this schema cannot close. `basis.sampling`
-carries only `int`/`string`/`bool` values, mirroring capsule-judge's own `JudgePin.sampling_params`
+carries only `int`/`string`/`bool` values, mirroring an earlier internal harness's `JudgePin.sampling_params`
 discipline: a judge pin's reproducible call shape must not drift from float serialization.
 
 ## 7. Adjudication Response — `adjudication-response/v1`
@@ -405,26 +405,26 @@ kind-conditional `required`, not only at the python call site that built it befo
 
 ## 9. Field mapping — old families → this family
 
-This table maps every field capsule-judge and capsule-emit-mesh's existing judge/adjudication
-record builders carry today onto this family, so capsule-judge's pin/drift port is mechanical.
-Where two systems already agreed on a name (capsule-judge's `EVENT_JUDGMENT = "judge_judgment"` and
-capsule-compiler's `judge_agent/satellite.py` sealing under the same event name and
+This table maps every field an earlier internal harness and capsule-emit-mesh's existing judge/adjudication
+record builders carry today onto this family, so that harness's pin/drift port is mechanical.
+Where two systems already agreed on a name (that harness's `EVENT_JUDGMENT = "judge_judgment"` and
+its judge agent sealing under the same event name and
 `judge_pin_digest` computation — the runtime convergence already happened before this document), this
 table is the schema-level unification that convergence did not itself produce.
 
 | Old field (source) | New field (this family) | Note |
 |---|---|---|
-| capsule-judge `judge_judgment.detail.prompt_digest`, `.model_id` | `evaluation-report/v1 judge_pin.prompt_digest`, `.model_id` | same names; `prompt_digest` becomes a `digest-ref` object, was a bare digest string |
-| capsule-judge `judge_judgment.detail.label` | `evaluation-report/v1 cases[].verdict` | renamed and revocabularied: `label` was an open string; `verdict` is the closed set owned by the Evidence Contract (`met`/`not_met`/`not_evaluable`, and `out_of_scope` where the requirement allows it) |
-| capsule-judge `judge_judgment.detail.confidence_micros` | *(no counterpart)* | a confidence figure has no field in this family — the same "never a score above the fold" discipline `evidence-result-v0.md` §3 rules; `calibration-summary/v1` reports k-of-n counts, never a confidence value |
-| capsule-judge `judge_judgment.detail.evidence.turn_capsule_ids[]` | `evaluation-report/v1 cases[].acts[]` | renamed and typed: bare ids become `citation` objects (`citation_purpose: grounds`), by digest only — the identical `evidenceIds` → digest-ref rename `evidence-result-v0.md` §9 already made for its own family |
-| capsule-judge `judge_judgment.detail.judge_pin.judge_pin_digest` | *(no counterpart — recomputed, not carried)* | this family cites the judge pin's own fields directly; a reader who wants the digest computes it over the same canonicalization, same discipline as every other digest here |
-| capsule-judge `judge_judgment.detail.judge_pin.sampling_params` | `evaluation-report/v1 judge_pin.sampling` / `adjudication/v1 basis.sampling` | same name, same int/string/bool-only discipline |
-| capsule-judge `judge_judgment.detail.judge_pin.adjudication_sampling_rate_micros` | `sample-manifest/v1` (policy-level) | a sampling rate is a manifest-level policy fact, not a per-judgment field — moved out of the judgment record entirely |
-| capsule-judge `judge_judgment.detail.judge_pin.measured_agreement_rate_micros` | `calibration-summary/v1 clauses[].agreement {k, n}` | a stored micros-scaled rate becomes a k-of-n count pair — never a rate; computed at read time |
-| capsule-judge `judge_adjudication.detail.judgment_capsule_id` + `chain.relation: confirms` | folded into `evaluation-report/v1`'s single-party `Case` | capsule-judge's two-capsule pattern (judgment, then a separate confirming capsule) collapses to one record for the single-party case; the two-party case is `adjudication/v1` |
-| capsule-judge `judge_adjudication.detail.agrees_with_judge` (bool) | `evaluation-report/v1 cases[].verdict` (direct) | no separate agree/disagree field — a case's `verdict` IS the adjudicated outcome |
-| capsule-judge `calibration.py` `JudgeCalibrationStats.{judgment,adjudicated,agreement,drift_check,drift}_count` | `calibration-summary/v1 clauses[].agreement{k,n}` / `.drift{k,n}` | same never-store-a-rate discipline, now per-clause rather than judge-pin-global, cited to a `judge_pin` by digest rather than an embedded `judge_pin_digest` string |
+| earlier harness `judge_judgment.detail.prompt_digest`, `.model_id` | `evaluation-report/v1 judge_pin.prompt_digest`, `.model_id` | same names; `prompt_digest` becomes a `digest-ref` object, was a bare digest string |
+| earlier harness `judge_judgment.detail.label` | `evaluation-report/v1 cases[].verdict` | renamed and revocabularied: `label` was an open string; `verdict` is the closed set owned by the Evidence Contract (`met`/`not_met`/`not_evaluable`, and `out_of_scope` where the requirement allows it) |
+| earlier harness `judge_judgment.detail.confidence_micros` | *(no counterpart)* | a confidence figure has no field in this family — the same "never a score above the fold" discipline `evidence-result-v0.md` §3 rules; `calibration-summary/v1` reports k-of-n counts, never a confidence value |
+| earlier harness `judge_judgment.detail.evidence.turn_capsule_ids[]` | `evaluation-report/v1 cases[].acts[]` | renamed and typed: bare ids become `citation` objects (`citation_purpose: grounds`), by digest only — the identical `evidenceIds` → digest-ref rename `evidence-result-v0.md` §9 already made for its own family |
+| earlier harness `judge_judgment.detail.judge_pin.judge_pin_digest` | *(no counterpart — recomputed, not carried)* | this family cites the judge pin's own fields directly; a reader who wants the digest computes it over the same canonicalization, same discipline as every other digest here |
+| earlier harness `judge_judgment.detail.judge_pin.sampling_params` | `evaluation-report/v1 judge_pin.sampling` / `adjudication/v1 basis.sampling` | same name, same int/string/bool-only discipline |
+| earlier harness `judge_judgment.detail.judge_pin.adjudication_sampling_rate_micros` | `sample-manifest/v1` (policy-level) | a sampling rate is a manifest-level policy fact, not a per-judgment field — moved out of the judgment record entirely |
+| earlier harness `judge_judgment.detail.judge_pin.measured_agreement_rate_micros` | `calibration-summary/v1 clauses[].agreement {k, n}` | a stored micros-scaled rate becomes a k-of-n count pair — never a rate; computed at read time |
+| earlier harness `judge_adjudication.detail.judgment_capsule_id` + `chain.relation: confirms` | folded into `evaluation-report/v1`'s single-party `Case` | the earlier harness's two-capsule pattern (judgment, then a separate confirming capsule) collapses to one record for the single-party case; the two-party case is `adjudication/v1` |
+| earlier harness `judge_adjudication.detail.agrees_with_judge` (bool) | `evaluation-report/v1 cases[].verdict` (direct) | no separate agree/disagree field — a case's `verdict` IS the adjudicated outcome |
+| earlier harness `JudgeCalibrationStats.{judgment,adjudicated,agreement,drift_check,drift}_count` | `calibration-summary/v1 clauses[].agreement{k,n}` / `.drift{k,n}` | same never-store-a-rate discipline, now per-clause rather than judge-pin-global, cited to a `judge_pin` by digest rather than an embedded `judge_pin_digest` string |
 | mesh `adjudication.detail.half_a_capsule_id` / `half_b_capsule_id` | `adjudication/v1 parties[]` (`citation_purpose: adjudicated_party`) | unified into one order-independent array of `citation` |
 | mesh `adjudication.detail.referee_capsule_id` / `referee_id` | `adjudication/v1 referee` | unified into one citation; a referee's model identity belongs in `basis.model_id`, not a second bare id |
 | mesh `adjudication.detail.verdict` (`"corroborated"`\|`"inconclusive"`\|`"contradicted:<owner_id>"`) | `adjudication/v1 verdict` + `contradicted_party` | split: a fixed three-value enum plus a separate field for the dynamic owner id |
@@ -435,14 +435,14 @@ table is the schema-level unification that convergence did not itself produce.
 | mesh `rebuttal.detail.adjudication_capsule_id` / `verdict` / `basis` | `adjudication-response/v1 adjudication` / `verdict` / `basis` (`kind: rebuttal`) | same fields, unified schema; `basis`'s non-empty requirement is now structural (schema `minLength: 1` + kind-conditional `required`), not only a python call-site check |
 
 **On "tau2 fixtures".** No judge-shaped tau2 fixture exists anywhere today
-to validate against directly — capsule-compiler's `examples/data/tau2_airline/` holds raw
+to validate against directly — the existing tau2 airline data holds raw
 conversation transcripts and a separate `hand_labels.json` (`{sim_id, hand_label, predicted}`), not
-`judge_judgment`-shaped records, and that repo is private. `evaluation-report/v1`'s
+`judge_judgment`-shaped records, and it is not in this repository. `evaluation-report/v1`'s
 positive fixture (`testdata/judge/evaluation-report/pos-example-org-evaluation-report.json`) is instead built
 from content shaped like that conversation family, with `hand_label: true` rewritten onto
 `verdict: "met"` — the one-line rewrite this family's schema requires — documented in
-`testdata/judge/README.md`. Wiring capsule-compiler's actual tau2 fixtures through this schema is
-follow-up work for whichever task ports capsule-judge/capsule-compiler onto this family; it is not
+`testdata/judge/README.md`. Wiring the actual tau2 fixtures through this schema is
+follow-up work for whichever task ports the earlier internal harness onto this family; it is not
 schema-blocking.
 
 ## 10. Capsule record kinds this family reads
@@ -470,6 +470,6 @@ redefine that mode.
 - **`capsule-registry` Home-2 registration.** The item header notes profile ids for this family are
   registered in `capsule-registry` Home-2. Filing it is follow-up work once these eight
   `record_version` strings are reviewed.
-- **capsule-judge / capsule-compiler port.** §9's table is the mechanical map; the port itself
-  (capsule-judge emitting `evaluation-report/v1`/`adjudication/v1` instead of its own
-  `judge_judgment`/`judge_adjudication` shapes) is a separate implementation task in a private repo.
+- **Earlier internal harness port.** §9's table is the mechanical map; the port itself
+  (that harness emitting `evaluation-report/v1`/`adjudication/v1` instead of its own
+  `judge_judgment`/`judge_adjudication` shapes) is a separate implementation task outside this repository.

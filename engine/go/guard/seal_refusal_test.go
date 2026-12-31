@@ -10,7 +10,7 @@ import (
 // exits non-zero (plugins/internal/plugin/rules_checker.go runRulesChecker
 // and firstLine): its prefix, then the checker's stderr cut to its first
 // line and its first 300 bytes. The checker's stderr is its own line
-// (actionstate-muse internal/plugin/plugin.go: "capsulectl actionstate: "
+// (the Muse plugin writes "capsulectl actionstate: "
 // and the error).
 func capsuleCLIShown(err error) string {
 	why := "capsulectl actionstate: " + err.Error()

@@ -146,7 +146,7 @@ subdirectory (`pageruntime.sh:50-55,192-221`, `ci-local.sh:112-120` at
 `10e03803`), and `scripts/pageruntime-refresh.sh` is pointed at `action-state-group/evidencebook` and `report/viewer/go/pageruntime`
 (it references `go/pageruntime`, `go/emitter/runtime-style-hashes.txt` and
 `origin/main`, found by `git grep` over `scripts/` and `.github/`), and the
-watchdog change is the coordinator's, in asg-agent-team-ethan. Until it is
+watchdog change is the coordinator's. Until it is
 switched, the old repository's watchdog would open refresh PRs against a
 frozen tree, so the switch is part of the same day as the merge.
 
@@ -260,7 +260,7 @@ from the old repository's `main`), with `rg capsule-viewer --glob 'go.mod' --glo
    eb-2125-er-responder.
 3. **Required checks.** After the first green run, `viewer result` is added to the
    required checks (branch protection, an admin step).
-4. **The watchdog switch** for the page-runtime refresh (coordinator, asg-agent-team-ethan).
+4. **The watchdog switch** for the page-runtime refresh (coordinator).
 
 None of these is a one-way door: the import adds a subtree and workflows, the
 merge setting is flipped back, and the source repository stays intact until

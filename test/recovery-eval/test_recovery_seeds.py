@@ -295,7 +295,7 @@ class SeedLints(Base):
         self.edit("terms-airline", lambda d: d["seeds"][0].update(docs=["docs/not-a-file.md"]))
         with self.assertRaisesRegex(rs.Invalid, "not a file of this repository"):
             rs.load_seeds(self.seeds)
-        self.edit("terms-airline", lambda d: d["seeds"][0].update(docs=["actionstate-muse:AGENTS.md"]))
+        self.edit("terms-airline", lambda d: d["seeds"][0].update(docs=["other-repo:AGENTS.md"]))
         rs.load_seeds(self.seeds)
         for bad in ("/etc/hosts", ":", "example:", "../x.md", "a b:c", "muse:../other.md", "..:README.md", "muse:docs/../../README.md"):
             self.edit("terms-airline", lambda d, b=bad: d["seeds"][0].update(docs=[b]))

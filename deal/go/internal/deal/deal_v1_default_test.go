@@ -86,8 +86,8 @@ func TestAFailedNewStoreMoveIsFinishedBySetVersion(t *testing.T) {
 	assert.NotEmpty(t, dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))["deal_id"])
 }
 
-// The card given on a signed ask defaults to standard_history/6 (Steven,
-// asg-agent-team-ethan#465: one commerce card; evidencebook#1958). On an old-layout store with no --derivation it says both ways on;
+// The card given on a signed ask defaults to standard_history/6 (Steven:
+// one commerce card; evidencebook#1958). On an old-layout store with no --derivation it says both ways on;
 // /1 stays an explicit choice; a store holding an x-deal-v0 deal gets the
 // note naming /1.
 func TestTheCardDefaultsToStandardHistory6(t *testing.T) {

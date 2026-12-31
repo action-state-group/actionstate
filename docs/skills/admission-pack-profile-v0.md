@@ -362,7 +362,7 @@ its received disputes without `decided` (§5), the row reads `not_read` with
 `{open, of}` without `decided`.
 
 The baseline and Muse packs ask for the one commerce card at T1,
-`standard_history/6` (the one commerce card, asg-agent-team-ethan#465: `/5` plus counts by row kind, returns
+`standard_history/6` (the one commerce card: `/5` plus counts by row kind, returns
 and deliveries; a `/5` card is still read; `served_summary/1` is no longer
 asked, Steven, 2026-11-25, Q6, #380). That card carries the tally, so their
 `card.disputes_against` row has no `on_unread`: a verified card with no tally

@@ -403,7 +403,7 @@ func gatheredSideOut(s xdealv1.CaseSide) map[string]any {
 }
 
 // notShownToAdjudicator is how a source the adjudicator did not read is
-// named (Sherlock2's string, ledger-cloud#35): never "refused".
+// named (Sherlock2's string): never "refused".
 const notShownToAdjudicator = "not shown to the adjudicator"
 
 // rulingSourcesWords is a received ruling's sources as `deal receive`

@@ -27,7 +27,7 @@
   },
   "excluded": {
     "buzz-agent-plugin": "not built (evidencebook#2161)",
-    "muse": "not run: private source (actionstate-muse) and no read credential"
+    "muse": "not run: private source and no read credential"
   },
   "agent_sees": {
     "ard": [

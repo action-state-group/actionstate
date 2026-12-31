@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The release set's manifest check and the drift check every product reuses (RULES v2.1 R9 and R19, company-internal-all#214).
+"""The release set's manifest check and the drift check every product reuses (RULES v2.1 R9 and R19).
 
 ``release-set/release-set.json`` names one release-set version and the exact versions it carries (docs/RELEASE-SET.md).
 A product pins that one version; this script fails when what the product pins or installs differs from it. Python

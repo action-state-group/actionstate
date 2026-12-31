@@ -76,7 +76,7 @@ func (f *authFlow) check(action string) Ref {
 func (f *authFlow) verdict(check Ref, result string) Ref {
 	// Every verdict records its rules, as capsulectl's deal check always
 	// does (not_configured when no checker is pinned): a standing-intent
-	// act on a verdict with none escalates (u234, ops evidence-network/inbox.md:669), which
+	// act on a verdict with none escalates (u234), which
 	// TestStandingIntentVerdictWithNoRulesEscalates covers.
 	return f.verdictRules(check, result, &dealprofile.VerdictBodyRules{Status: "not_configured"})
 }
@@ -477,7 +477,7 @@ func TestApprovalMigration(t *testing.T) {
 	run("check-not-held", "an act citing a check the journal does not hold is refused", f, false)
 
 	// A standing intent never stands in for the person on caps the rules
-	// could not evaluate (u503; Sherlock2's ruling u249, ops evidence-network/inbox.md:703, 2026-11-26,
+	// could not evaluate (u503; Sherlock2's ruling u249, 2026-11-26,
 	// evidencebook#982). Each case states the person-signature answer it
 	// expects, so a regenerated vector never records a wrong one.
 	for _, rc := range unevaluatedRulesCases {
@@ -614,7 +614,7 @@ func TestCheckAuthorizationsRefusesASharedNonce(t *testing.T) {
 }
 
 // A standing-intent act whose verdict carries no rules block escalates to
-// the person (Sherlock2's ruling u234, ops evidence-network/inbox.md:669, 2026-11-25, after u503): it needs the
+// the person (Sherlock2's ruling u234, 2026-11-25, after u503): it needs the
 // person's signature over its approval digest. With the rules block it
 // needs none, as before.
 func TestStandingIntentVerdictWithNoRulesEscalates(t *testing.T) {

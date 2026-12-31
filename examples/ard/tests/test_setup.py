@@ -1396,7 +1396,7 @@ def test_a_viewer_that_does_not_build_with_evidencebook_stops_the_set_up_naming_
 
 @pytest.mark.skipif(shutil.which("go") is None or shutil.which("jq") is None, reason="needs go and jq")
 def test_the_page_runtime_is_built_from_the_commits_own_ts_in_a_work_tree(tmp_path):
-    """asg-agent-team-ethan#1553: the committed runtime is refreshed only per release, so a build from a checkout whose
+    """The committed runtime is refreshed only per release, so a build from a checkout whose
     committed runtime is older than ts/ replaces the viewer with a work tree holding the current one."""
     eb, out = tmp_path / "eb", tmp_path / "out dir" / "modfile"
     viewer, ctl = eb / "report" / "viewer", tmp_path / "ctl"

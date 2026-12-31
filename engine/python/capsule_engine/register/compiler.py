@@ -12,10 +12,10 @@ path: no model call, no per-row human drafting, a fixed table from
 ``evidence_class`` to the compiled fields (``EVIDENCE_CLASS_DEFAULTS`` below).
 Its output is a compiled CANDIDATE, not yet load-bearing -- a human confirms or
 edits it before it ships in a real pack, the same posture
-``capsule_judge.prompt_compiler.compile_judge_prompt`` takes for a compiled
+an earlier internal harness's ``compile_judge_prompt`` takes for a compiled
 judge prompt. This module mirrors THAT function's shape (a small, pure,
 no-model compile step with explicit refusal errors over a plain mechanical
-construction) rather than importing it: capsule-judge depends on capsule-engine,
+construction) rather than importing it: that harness depends on capsule-engine,
 never the reverse, so the row -> {prompt, requirement} pattern is mirrored
 here, not reused by import.
 """

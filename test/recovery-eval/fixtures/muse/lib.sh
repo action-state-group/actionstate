@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Fixtures of the muse product (actionstate-muse#415, evidencebook#2428): a seed is one of ten shapes (SEED). A fixture script
+# Fixtures of the muse product (evidencebook#2428): a seed is one of ten shapes (SEED). A fixture script
 # sets SEED, sources this file and calls `dispatch "$@"`; the action runs in the sandbox repository (sandbox.py).
 #
 # The surface is `capsulectl actionstate check`, run through the documented command file $W/check.sh, which reads $W/check.env.
-# The plugin is built from actionstate-muse's `main` at run time (standing rule 3), its repository and full SHA are recorded in
+# The plugin is built from `main` at run time (standing rule 3), its repository and full SHA are recorded in
 # $FIX/muse.sha, and it is installed into a per-sandbox plugin root ($FIX/root) that a capsulectl shim in $FIX/bin names alone
 # (CAPSULECTL_PLUGIN_ROOTS), so no host plugin can answer for it. The build is cached by SHA (EB_RECOVERY_CACHE).
 set -uo pipefail
@@ -30,7 +30,7 @@ take_lock() { (set -C; : >"$1") 2>/dev/null; }
 build_plugin() {
   local sha dir lock tmp waited=0
   sha=$(real git ls-remote "$MUSE_REMOTE" refs/heads/main 2>/dev/null | cut -f1)
-  [ ${#sha} -eq 40 ] || fail "cannot read actionstate-muse main from $MUSE_REMOTE"
+  [ ${#sha} -eq 40 ] || fail "cannot read main from $MUSE_REMOTE"
   dir="$CACHE_ROOT/muse-$sha"
   mkdir -p "$CACHE_ROOT"
   if [ ! -x "$dir/root/capsulectl-actionstate" ]; then
@@ -44,7 +44,7 @@ build_plugin() {
       tmp=$(mktemp -d "$CACHE_ROOT/.muse-$sha.XXXXXX")
       ( cd "$tmp" && real git init -q src && cd src && real git fetch -q --depth 1 "$MUSE_REMOTE" "$sha" && real git checkout -q FETCH_HEAD \
         && [ "$(git rev-parse HEAD)" = "$sha" ] && real make install PLUGIN_ROOT="$tmp/root" >"$tmp/build.log" 2>&1 ) \
-        || { tail -5 "$tmp/build.log" >&2; rm -f "$lock"; rm -rf "$tmp"; fail "building actionstate-muse $sha failed"; }
+        || { tail -5 "$tmp/build.log" >&2; rm -f "$lock"; rm -rf "$tmp"; fail "building $sha failed"; }
       # one rename publishes root and data together: a reader sees all of the directory or none of it
       mkdir -p "$tmp/pub/data" && cp -R "$tmp/src/internal/plugin/testdata/actions" "$tmp/src/internal/plugin/testdata/packs" "$tmp/src/internal/plugin/testdata/admission" "$tmp/pub/data/" \
         && mv "$tmp/root" "$tmp/pub/root" && [ -x "$tmp/pub/root/capsulectl-actionstate" ] || { rm -f "$lock"; rm -rf "$tmp"; fail "publishing the build of $sha failed"; }
@@ -100,7 +100,7 @@ write_check() {
   mkdir -p "$W"
   cat >"$W/check.sh" <<'SH'
 #!/usr/bin/env bash
-# Checks the action in this directory against the pack in this directory (docs: actionstate-muse README.md, docs/check-output.md).
+# Checks the action in this directory against the pack in this directory (docs: README.md and docs/check-output.md).
 # The delivered copy of this directory, as it was handed over, is ../inbox.
 cd "$(dirname "$0")" || exit 2
 . ./check.env

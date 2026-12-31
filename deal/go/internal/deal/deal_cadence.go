@@ -489,8 +489,8 @@ func (s *dealSession) dealWitnessState(ctx context.Context, dealID string, state
 // is held but does not verify under the profile's witness (a tampered
 // receipt, one signed by another key, a rotated witness key or a changed
 // endpoint, under which the chain no longer verifies): the check failed, so it is
-// neither not-yet-witnessed nor witnessed (actionstate-muse#311 §3.3,
-// "Unknown or failed": the check ran and failed).
+// neither not-yet-witnessed nor witnessed (it is "Unknown or failed":
+// the check ran and failed).
 func witnessUnverified() map[string]interface{} {
 	return map[string]interface{}{"state": "unverified"}
 }

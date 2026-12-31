@@ -12,7 +12,7 @@
 #     also tidied, so requirements the viewer's main raised past evidencebook's pins (a newer module both need) are
 #     resolved there, never by a bump of evidencebook's manifest (evidencebook-skills#1120). Each MODULE=FOLDER is a further
 #     replace, put in before that resolution so a module the caller has a checkout of is not fetched.
-#     The page runtime the viewer's Go code embeds is refreshed only per release (asg-agent-team-ethan#1553), so a viewer
+#     The page runtime the viewer's Go code embeds is refreshed only per release, so a viewer
 #     with scripts/pageruntime.sh is replaced by a work tree of its checkout's HEAD in OUT_DIR.viewer (or VIEWER_STAGE_DIR),
 #     with the runtime built from that commit's own ts/. The checkout's files are never written.
 #   viewer_modfiles EVIDENCEBOOK_CHECKOUT VIEWER_CHECKOUT OUT_DIR

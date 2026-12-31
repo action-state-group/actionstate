@@ -18,7 +18,7 @@ provenance and the drop-vendoring-once-shipped note).
 never self-declares that it satisfies a requirement"), nothing in this module
 computes sufficiency or verdict from data it also emits as evidence -- both
 are supplied by the caller, who is expected to have derived them from real
-Evidence Contract evaluation (a fold's own verdict, or a capsule-judge
+Evidence Contract evaluation (a fold's own verdict, or a judge
 verdict record). This module's job is projection and validation: build a
 schema-shaped ``Claim``/``EvidenceResult``, refuse to construct one that
 violates the ruled vocabulary rules, and compute the aggregate (coverage +

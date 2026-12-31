@@ -17,22 +17,20 @@ Section 9 lists the questions for Sherlock and, through him, Steven.
 ## 1. What this is for
 
 Muse's History verb, `actionstate history`, runs `capsulectl deal history --to <who> --deal <id>...`
-(actionstate-muse `internal/plugin/history.go:382` at `7a5169e`), then `capsulectl presentation
+, then `capsulectl presentation
 build` with the History module and `capsulectl verify --bundle` on the file. Its receipt reads
-`capsulectl deal checkpoint status --deal` (actionstate-muse `internal/plugin/receipt.go:80-120`),
-and its offer staple runs `deal standard-history staple` (`history_staple.go:108`). On capsulectl-deal
+`capsulectl deal checkpoint status --deal`,
+and its offer staple runs `deal standard-history staple`. On capsulectl-deal
 `capsulectl/v0.1.16`, with x-deal-v1 the default for new deals (`deal_v1.go:36-56`, the `dealVersionSetting` default), none of them
-serve a v1 deal (#2568's reproduction). Muse cannot ship x-deal-v1
-([actionstate-muse#423](https://github.com/action-state-group/actionstate-muse/issues/423)) until
+serve a v1 deal (#2568's reproduction). Muse cannot ship x-deal-v1 until
 they do.
 
-**Decided: the History stays.** Steven's u631 and u632 (ops `company-oss/inbox.md`, 2026-11-25, on
-asg-agent-team-ethan#391 Q5 and Q2) froze `personal_history_basic/1` and moved Muse's History to the
+**Decided: the History stays.** Steven's decision of 2026-11-25 (u631 and u632) froze `personal_history_basic/1` and moved Muse's History to the
 commerce card (`standard_history/5` then, the one commerce card) plus the continuity proof
-(`history_card/2`), with per-deal copies for a named recipient (`deal history --to`), as #391's
+(`history_card/2`), with per-deal copies for a named recipient (`deal history --to`), as the
 approved proposal reads. That superseded u544, so capsule-cli#264's plan to emit
 `personal_history_basic/1` envelopes no longer applies. `x-history-selection/v0` stays the one
-History file form (u876, ops `neutral/inbox.md`, 2026-10-12: "ONE History shape"; u1708, 2026-12-09:
+History file form (u876, 2026-10-12: "ONE History shape"; u1708, 2026-12-09:
 one history spec, current versions only). So #2568 is answered by serving v1 deals in `deal history`,
 not by moving History to another verb.
 
@@ -77,7 +75,7 @@ not by moving History to another verb.
 | Option | What it is | Against the constraints |
 |---|---|---|
 | A. The withheld form | `v1WithheldBundle` and `withheldForm` (`deal_v1_countersign.go:76-148`): the deal book's bundle at a checkpoint with every disclosure removed, of the extensions only `producer-key/v1` (`:107`), each Capsule limited to `withheldCapsuleMembers` (`:53-57`) and checked as a reader checks it. Built for the countersigner, who also sees no payload. | Fits 3, 4, 7 and 8 as it is. Fails 5 alone: nothing in it names the deal (section 3.3). |
-| B. The audit copy | `deal report --share audit` (`PROFILE.md:714-731`): the counterparty report with no witness evidence, the agreement, the records the rows rely on, and the offer when it names no `ask`. | Discloses payloads (the agreement's rows and amounts, the offer's item and price) to anyone the History is sent to, against 3 and u874's privacy blocker (ops `neutral/inbox.md`, 2026-10-12: a History is "a file a person SENDS"). Would make a v1 History show more than a v0 one. |
+| B. The audit copy | `deal report --share audit` (`PROFILE.md:714-731`): the counterparty report with no witness evidence, the agreement, the records the rows rely on, and the offer when it names no `ask`. | Discloses payloads (the agreement's rows and amounts, the offer's item and price) to anyone the History is sent to, against 3 and u874's privacy blocker (2026-10-12: a History is "a file a person SENDS"). Would make a v1 History show more than a v0 one. |
 | C. A new `x-deal-v1` history block | A v1 counterpart of v0's `{"audience": "history", "deal_id"}`. | Against 4: changes what PROFILE.md lets travel to anyone, a public profile text change. |
 
 **Proposed: option A.** It discloses the kinds of member a v0 History copy discloses (section 3.4),
@@ -260,7 +258,7 @@ outside this step.
 
 Today it refuses (`deal_checkpoint_status.go:81`). Muse reads the result by name: `spec_version`
 `capsule-cli-result/v1`, `deal_id`, `log_entries`, `checkpoint.{id, at, entries}` and
-`witness.{state, extent, witnessed_mmr_size}` (actionstate-muse `receipt.go:96-120`).
+`witness.{state, extent, witnessed_mmr_size}`.
 
 **Proposed.** The command opens the store once, with `openDealStoreRead`
 (`deal_checkpoint_status.go:151-216`, which provisions nothing, never migrates, and takes the shelf's
@@ -314,13 +312,12 @@ witness, as the command's help says (`deal_checkpoint_status.go:29`).
 **Decided: no change.** The staple is `history_card/2` only (`deal_standard_history_staple.go:36-41`):
 the profile's cadence chain as of the newest finished tick, with no deal counts, built by
 `cadence.HistoryCard2` (`:75-88`). It reads no deal, so it serves a profile whose deals are x-deal-v1
-as it serves one whose deals are v0. Staples always carry `history_card/2` (Steven's u539, 2026-11-22,
-cited in asg-agent-team-ethan#391), and `history_card/1` is no longer an asked form (u632 Q3).
+as it serves one whose deals are v0. Staples always carry `history_card/2` (Steven's u539, 2026-11-22), and `history_card/1` is no longer an asked form (u632 Q3).
 
 What #2568 saw is Muse's side: Muse asks `--derivation history_card/1`, and with `--standard-asked`
-also `standard_history/1 --deal` (actionstate-muse `history_staple.go:32-33,82-91,108`). The staple
-refuses both by design (`deal_standard_history_staple.go:92-101`). Muse's change under
-actionstate-muse#423 is to staple `history_card/2`, and to get the standard card by a signed ask
+also `standard_history/1 --deal`. The staple
+refuses both by design (`deal_standard_history_staple.go:92-101`). Muse's change
+is to staple `history_card/2`, and to get the standard card by a signed ask
 (`deal respond`) rather than a staple.
 
 Step 2 adds a regression test: a staple on an x-deal-v1 profile with one v1 deal after a tick.
@@ -341,14 +338,14 @@ Every finding a reader adds names the deal, as today's do: `deal_not_withheld_fo
 to 4), `deal_not_of_its_log:<id>` (check 5) and `deal_book_repeated:<id>` (check 6).
 
 **Muse does not reach these readers today.** Muse checks a History with the core's
-`capsulectl verify --bundle` and requires it to read the History extension
-(actionstate-muse `history.go:581-629`). The core's verb passes no extension reader
+`capsulectl verify --bundle` and requires it to read the History extension.
+The core's verb passes no extension reader
 (capsule-evidence capsulectl v0.1.18 `cli/verify_bundle.go:72-74`) and reports an extension it does
 not read as `uninterpreted` (`:368-370`). So on capsulectl v0.1.18 Muse finds the History extension
 with a status that is not `pass` and refuses every History, v0 or v1, with "reads the History as ...
 not a pass for history; nothing is attached" (`history.go:621-622`). The History check is the
-plugin's `capsulectl deal verify --bundle` (`deal_verify_reader.go:237-244`). Muse's change under
-actionstate-muse#423 is to call that verb; it is outside this repository and is handed to Muse's lane
+plugin's `capsulectl deal verify --bundle` (`deal_verify_reader.go:237-244`). Muse's change
+is to call that verb; it is outside this repository and is handed to Muse's lane
 with this note.
 
 ## 8. Step 2: files and tests
@@ -440,8 +437,7 @@ What confirmation on user-visible behavior:
 
 **Open for Steven: may a History sent to someone else include paid deals?** Sherlock: matching v0 is
 not enough, because v0 already goes past the Muse personal-evidence PRD. Its FR-6 keeps only each
-record's `timestamp` and `effect.status`, and its FR-10 rules out any price of a former counterparty
-(action-state-ops `_work/history-interop/prd/PRD_MUSE_PERSONAL_EVIDENCE_V0_1.md:118,122`). A settle
+record's `timestamp` and `effect.status`, and its FR-10 rules out any price of a former counterparty. A settle
 leg carries the amount. A merchant order carries the shop's domain and order number, which the share
 gate lets through by design (section 3.4). Sherlock recommends:
 
