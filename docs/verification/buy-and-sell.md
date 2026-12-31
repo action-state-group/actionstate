@@ -22,7 +22,12 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/a
 `~/ard-demo` here and below is where the demo's files are unless `ARD_DEMO_DIR` is set: then they are in the folder it names, so read `~/ard-demo` as `$ARD_DEMO_DIR`.
 
 Then follow [The testbed](https://github.com/action-state-group/actionstate/blob/main/examples/ard/RUNBOOK.md#the-testbed-every-role-in-one-step)
-from step 7, and Runs 1 to 16, as written. **Not yet run.** Simulated money only. When done:
+from step 7, and Runs 1 to 16, as written. Simulated money only.
+
+The windows are quarter size, so a long reply can show only its first lines: click the window and scroll to the end
+before you type.
+
+When done:
 
 ```bash
 (cd ~/ard-demo/evidencebook-skills && .venv/bin/python examples/ard/testbed.py down)
@@ -38,7 +43,21 @@ At the first screen that differs from its `Expect` line.
 
 ## What to save
 
-Screenshots per run, both books' reports.
+Screenshots per run, and each History card page and receipt page a window opened, saved from the browser.
+
+## Results at v0.52.2 (2026-12-30)
+
+By hand in Goose Desktop 1.59.2, macOS on Apple silicon, local witness, simulated money. The set-up, testbed
+steps 7 and 8, and Runs 1 to 16 were done, and all 16 runs met their `Expect` line. Run 16 used the demo's own
+countersigner; the other example countersigner was not tried. The findings are on
+[actionstate#4074](https://github.com/action-state-group/actionstate/issues/4074).
+
+**The Mac was not clean:** an earlier `capsulectl`, its plugins, the demo's settings and Goose were already there.
+One change to the sheet: under a throwaway `HOME` Goose did not start, so it ran with the real `HOME`, with
+`CAPSULECTL` and `PATH` pointing at the throwaway install.
+
+**Still untested:** the demo's own set-up from start to finish on a clean machine. On 2026-12-29 it got as far as
+choosing the model.
 
 ## Results at v0.51.0 (2026-12-29)
 
