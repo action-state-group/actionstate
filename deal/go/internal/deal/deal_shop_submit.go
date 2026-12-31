@@ -41,8 +41,9 @@ const (
 	pageReviewHidden = "The shop's answer holds payment details, which this tool doesn't keep. So it can't record what you would be saying yes to. Please check the order and finish it on the shop's page."
 	pageReviewMoved  = "The checkout changed after it was last shown. The item, article number, quantity, currency and total are the same, so something else changed, such as the delivery address. The whole answer as it is now is in %s; the one shown before %s."
 	pageYesUnused    = "The yes was not used: it does not name the answer that was shown last."
+	pageYesOutdated  = "The yes was not used, since it was for the answer shown before."
 	reviewYesLine    = "Your agent recorded your yes after the shop's review step."
-	noOrderLine      = "Your agent recorded your word that the shop has no order. The shop's own answers did not show whether it has one."
+	noOrderLine      = "Your agent recorded your word that the shop has no order. That rests on your word, not on an answer of the shop."
 )
 
 // What `deal shop submit` answers, beside shopDifferent, shopUnknown and
@@ -386,12 +387,14 @@ func (v v1ConfirmationSection) withShopWords(events []sealedEvent) v1Confirmatio
 type orderKnown int
 
 const (
-	orderNone    orderKnown = iota // none was sent, or the shop showed there is none
+	orderNone    orderKnown = iota // no order request, or one the shop refused before it could order
 	orderUnknown                   // only the person can say
 	orderExists
 )
 
-// orderOf is what the folder's kept state says of the order for a check.
+// orderOf is what the folder's kept state says of the order for a check. In a
+// browser others can order too, before and after anything this tool read, so
+// there it is never known that the shop has none.
 func (h *shopHold) orderOf(check string) orderKnown {
 	p, err := h.page()
 	if err != nil {
@@ -401,30 +404,14 @@ func (h *shopHold) orderOf(check string) orderKnown {
 		return orderExists
 	}
 	st, err := readShopOrder(filepath.Join(h.dir, "order-"+check+".json"))
-	none := errors.Is(err, os.ErrNotExist)
-	switch {
-	case !none && err != nil:
-		return orderUnknown
-	case !none && st.Page == nil:
+	if err == nil && st.Page == nil {
 		return h.storeOrder(st.N)
-	case !none && (p == nil || st.Page.Was != wasReview && st.Page.Was != wasChanged):
-		return orderUnknown
-	case p != nil && (p.ReadOnly != "" || !h.onlyOurs(p, st.Page)):
-		return orderUnknown
 	}
-	return orderNone
-}
-
-// onlyOurs is whether the recorder noted everything since the checkout was first
-// read, in one tab, and no submit but this tool's.
-func (h *shopHold) onlyOurs(p *pageState, ours *pageSubmits) bool {
-	w, err := h.watched()
-	if err != nil || w.run != p.Run || len(w.tabs) != 1 || w.tabs[0] != p.Tab || h.free(shopWatchLock) && !w.ended {
-		return false
+	_, watched := os.Stat(filepath.Join(h.dir, shopWatchFile))
+	if errors.Is(err, os.ErrNotExist) && p == nil && errors.Is(watched, os.ErrNotExist) {
+		return orderNone
 	}
-	return !slices.ContainsFunc(w.calls, func(c watchLine) bool {
-		return c.Tool != pageReadTool && (ours == nil || !slices.Contains(ours.Calls, c.Call))
-	})
+	return orderUnknown
 }
 
 // closeFailed is what stands before a payment of an order at a test shop is
@@ -1194,7 +1181,7 @@ func (r *pageRun) decide(ctx context.Context, got *pageSeen, yes string) (*pageO
 	if r.order != nil {
 		was = r.order.Page.Was
 	}
-	settle := "deal settle --deal " + r.h.Deal + " --check " + r.b.check + " --status failed --rail simulated --out FILE"
+	settle := "deal settle --deal " + r.h.Deal + " --check " + r.b.check + " --status failed --no-order \"THEIR WORDS\" --rail simulated --out FILE once they have looked at the shop and say it has no order"
 	switch {
 	case was == wasHidden && got.step == stepReview:
 		if err := r.state.onlyRead(ctx, r.h, "the shop's review answer holds payment data"); err != nil {
@@ -1216,7 +1203,11 @@ func (r *pageRun) decide(ctx context.Context, got *pageSeen, yes string) (*pageO
 	case !blocked && was == wasReview && got.step == stepReview:
 		o, err := r.askReview(ctx, got)
 		if err == nil && yes != "" {
-			o.Note = strings.TrimSpace(pageYesUnused + " " + o.Note)
+			why := pageYesUnused
+			if r.order.Page.Shown != got.digest && r.reviewed == r.order.Page.Shown {
+				why = pageYesOutdated
+			}
+			o.Note = strings.TrimSpace(o.Note + " " + why)
 		}
 		return o, err
 	}

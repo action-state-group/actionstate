@@ -299,6 +299,9 @@ func (p *pagePurchase) edit(change func(submits int, answer map[string]any)) {
 // settle closes the payment and returns what was printed.
 func (p *pagePurchase) settle(status string, extra ...string) string {
 	p.t.Helper()
+	if status == "failed" && !slices.Contains(extra, "--no-order") {
+		extra = append(extra, "--no-order", "the shop has none")
+	}
 	out, err := invoke(p.t, "", append([]string{"--profile", "deal", "deal", "settle", "--deal", p.dealID, "--check", p.check, "--status", status, "--rail", "simulated",
 		"--out", filepath.Join(p.t.TempDir(), "leg.json")}, extra...)...)
 	require.NoError(p.t, err, "%s", out)
@@ -907,8 +910,7 @@ func TestWebShopCleanUp(t *testing.T) {
 		p.quit()
 		assert.DirExists(t, p.profile(), "the payment is open")
 		p.browse()
-		// Nobody recorded what happened between the two browsers.
-		assert.Contains(t, p.settle("failed", "--no-order", "the shop has none"), "close that browser")
+		assert.Contains(t, p.settle("failed"), "close that browser")
 		assert.DirExists(t, p.profile())
 		p.quit()
 		assert.NoDirExists(t, p.profile())
@@ -1490,6 +1492,7 @@ func TestWebShopYesNamesTheReview(t *testing.T) {
 	old := strconv.Itoa(p.review)
 	again := p.submit("--yes", "yes to the first", "--review", old)
 	require.Equal(t, pageReview, again["result"], "%v", again)
+	assert.Contains(t, again["note"], pageYesOutdated)
 	assert.Contains(t, again["next"], "--review "+strconv.Itoa(p.review))
 	retried := p.submit("--yes", "yes to the first", "--review", old)
 	assert.Equal(t, pageReview, retried["result"], "the same command once more is no yes to the new answer")
@@ -1602,41 +1605,24 @@ func TestWebShopUnknownIsFailedOnTheWord(t *testing.T) {
 	}
 }
 
-// Where the shop showed that it has no order, no word is needed.
-func TestWebShopNotOrderedIsFailed(t *testing.T) {
-	p := webSent(t, "review")
-	require.Equal(t, pageReview, p.submit()["result"])
-	p.settle("failed")
-	assert.False(t, p.open())
-	assert.Empty(t, p.records(noOrderSource))
-}
-
-// Another program's submit that no command of this tool has seen yet, or a
-// recorder that ended before its browser, makes the order unknown.
-func TestWebShopFailedReadsTheRecorder(t *testing.T) {
-	t.Run("another submit", func(t *testing.T) {
-		p := webSent(t, "review")
-		require.Equal(t, pageReview, p.submit()["result"])
-		p.other()
-		assert.Contains(t, p.refusedFailed(), "it is not known whether")
-	})
-	t.Run("the browser closed", func(t *testing.T) {
-		p := webSent(t, "review")
-		require.Equal(t, pageReview, p.submit()["result"])
-		p.quit()
-		p.settle("failed")
-	})
-	t.Run("no end noted", func(t *testing.T) {
-		p := webSent(t, "review")
-		require.Equal(t, pageReview, p.submit()["result"])
-		p.quit()
-		path := filepath.Join(p.root, shopWatchFile)
-		raw, err := os.ReadFile(path)
-		require.NoError(t, err)
-		require.Contains(t, string(raw), `{"end":true}`)
-		require.NoError(t, os.WriteFile(path, bytes.ReplaceAll(raw, []byte("{\"end\":true}\n"), nil), 0o600))
-		assert.Contains(t, p.refusedFailed(), "it is not known whether")
-	})
+// Whatever this tool read last, somebody else can have ordered in the browser
+// since: a checkout there is closed as failed only on the word.
+func TestWebShopFailedNeedsTheWord(t *testing.T) {
+	for name, at := range map[string]func(p *pagePurchase){
+		"at the review":        func(p *pagePurchase) { require.Equal(t, pageReview, p.submit()["result"]) },
+		"nothing submitted":    func(*pagePurchase) {},
+		"another submit":       func(p *pagePurchase) { p.submit(); p.other() },
+		"the browser is gone":  func(p *pagePurchase) { p.submit(); p.quit() },
+		"no checkout was read": func(p *pagePurchase) { require.NoError(t, os.Remove(filepath.Join(p.root, shopPageFile))) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := webSent(t, "review")
+			at(p)
+			assert.Contains(t, p.refusedFailed(), "it is not known whether the shop has an order")
+			p.settle("failed")
+			assert.Len(t, p.records(noOrderSource), 1)
+		})
+	}
 }
 
 // A run that stopped after it sealed the failed leg is finished by the same
@@ -1650,18 +1636,16 @@ func TestWebShopFailedFinished(t *testing.T) {
 		require.NoError(t, err)
 	})
 	require.True(t, p.open())
-	p.other()
-	p.settle("failed")
+	// No word this time: the leg is sealed.
+	dealRunText(t, "settle", "--deal", p.dealID, "--check", p.check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	assert.False(t, p.open())
+	assert.Len(t, p.records(noOrderSource), 1)
 }
 
-// The word is sealed only with a payment that can be closed, and not where the
-// shop has shown that there is no order.
+// The word is sealed only with a payment that can be closed.
 func TestWebShopWordNotSealed(t *testing.T) {
 	p := webSent(t, "review")
 	require.Equal(t, pageReview, p.submit()["result"])
-	assert.Contains(t, p.refusedFailed("--no-order", "none"), "that is not so here")
-	p.other()
 	taken := writeFile(t, "leg.json", []byte("x"))
 	assert.NotEmpty(t, v1Err(t, "settle", "--deal", p.dealID, "--check", p.check, "--status", "failed", "--rail", "simulated", "--out", taken, "--no-order", "none"))
 	assert.Empty(t, p.records(noOrderSource))

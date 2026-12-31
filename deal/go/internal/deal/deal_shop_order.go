@@ -612,8 +612,12 @@ func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
 		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
-	if result == shopUnknown && b.h.orderOf(b.check) == orderUnknown { // else its answer named an order
-		next += ". " + noOrderNext
+	if result == shopUnknown {
+		if b.h.orderOf(b.check) == orderExists {
+			next = "the shop's answer names an order, and this tool could not check it. Tell the person to look at it at the shop. The payment stays open; never order again for it. This command can be run again: it sends no second order"
+		} else {
+			next += ". " + noOrderNext
+		}
 	}
 	return &shopOutcome{Result: result, DealID: b.h.Deal, Hold: b.h.id, TestShop: true, Check: b.check, Scope: shopScope, Next: next, OrderNumber: number, Compared: parts}
 }

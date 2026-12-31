@@ -195,8 +195,6 @@ type watchLine struct {
 	Tab  string `json:"tab,omitempty"`
 	Call string `json:"call,omitempty"`
 	Tool string `json:"tool,omitempty"`
-	// End is the last line: the recorder listened until the browser was gone.
-	End bool `json:"end,omitempty"`
 }
 
 // shopWatched is what the recorder noted.
@@ -204,7 +202,6 @@ type shopWatched struct {
 	run   string
 	tabs  []string
 	calls []watchLine
-	ended bool
 }
 
 // watched reads the recorder's notes. A last line without its end is one being
@@ -224,8 +221,6 @@ func (h *shopHold) watched() (w shopWatched, err error) {
 		switch {
 		case l.Run != "":
 			w.run = l.Run
-		case l.End:
-			w.ended = true
 		case l.Call != "":
 			w.calls = append(w.calls, l)
 		case l.Tab != "" && !slices.Contains(w.tabs, l.Tab):
@@ -488,15 +483,7 @@ func (r *shopRecorder) record(ctx context.Context, c *cobra.Command, chrome stri
 	for {
 		if _, err := r.conn.next(time.Time{}); err != nil {
 			if errors.Is(err, errBrowserLost) {
-				if ctx.Err() != nil {
-					return nil // this command was ended
-				}
-				select {
-				case <-exited:
-					return r.note(watchLine{End: true})
-				case <-time.After(5 * time.Second):
-					return nil // the connection went, and not the browser
-				}
+				return nil // the browser was closed, or this command was ended
 			}
 			return err
 		}

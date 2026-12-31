@@ -303,12 +303,14 @@ func TestShopOrderResults(t *testing.T) {
 			word := append(slices.Clone(failed), "--no-order", "the shop has none")
 			switch {
 			case c.want == shopRefused:
+				assert.Contains(t, v1Err(t, word...), "that is not so here")
 				dealRun(t, failed...)
 			case c.want == shopUnknown && name != "no key" && name != "another order":
 				assert.Contains(t, got["next"], "--no-order")
 				assert.Contains(t, v1Err(t, failed...), "it is not known whether the shop has an order")
 				dealRun(t, word...)
 			default:
+				assert.NotContains(t, got["next"], "not known whether")
 				assert.NotContains(t, got["next"], "--no-order")
 				assert.Contains(t, v1Err(t, failed...), "the shop has an order")
 				assert.Contains(t, v1Err(t, word...), "the shop has an order")
