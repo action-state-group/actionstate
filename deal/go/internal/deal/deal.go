@@ -2902,6 +2902,14 @@ func dealCheckCommand() *cobra.Command {
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
+			// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
+			said, stop, err := s.listedPayment(ctx, dealID, events, snap, snapped.Digest)
+			if err != nil {
+				return err
+			}
+			if result.Listed = said; stop != "" {
+				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
+			}
 			// A payment to this seller recorded as failed may still have
 			// gone through: any new one asks (actionstate#3587).
 			failedBefore := ""

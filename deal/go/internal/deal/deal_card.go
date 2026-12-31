@@ -177,10 +177,12 @@ var cardReasons = []cardReason{
 		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && (repeatInAnotherDeal(r) || repeatsSameAmount(r) && !f.amountActedHere)
 	}},
 	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != ""
+		// A payment the offer lists twice says which of them it is (Listed).
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != "" && r.Listed == ""
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
+	{key: "card.why.listed_payment_none", rules: []string{ruleListedPaymentNone}},
 	{key: "card.why.attributed_claim", rules: []string{ruleAttributedClaim}},
 	{key: "card.why.representation_outside", rules: []string{ruleRepresentationOutside}},
 	// To someone dealt with before, only what is new to them.
@@ -1344,7 +1346,7 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	// What changed is the hold's own text: the card says it, and --summary
 	// keeps the card (design section 8).
 	for _, d := range r.Differences {
-		if d.Rule == ruleAdmissionNotCovering || d.Rule == ruleSellerCommitUnchecked {
+		if d.Rule == ruleAdmissionNotCovering || d.Rule == ruleSellerCommitUnchecked || d.Rule == ruleListedPaymentNone {
 			ask.Next = d.Text
 		}
 	}
@@ -1653,6 +1655,7 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 			parts = append(parts, text)
 		}
 	}
+	parts = append(parts, r.Listed)
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
 }
 

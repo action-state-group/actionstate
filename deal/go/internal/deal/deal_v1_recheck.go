@@ -57,6 +57,17 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if events[si].Event.Snapshot.Action == "pay" && promiseUnasked(events, ci) {
 		return cli.InputError("a card said you would be asked again before paying, and check " + checkDigest + " did not ask that. Nothing was sent")
 	}
+	// Counted on the whole deal as it is now, not on what the check read
+	// (actionstate#3898).
+	said, stop, err := s.listedPayment(ctx, dealID, events, *events[si].Event.Snapshot, checkDigest)
+	switch {
+	case err != nil:
+		return err
+	case stop != "":
+		return cli.InputError(stop + " Nothing was sent")
+	case said != orig.Listed:
+		return cli.InputError("the yes given to check " + checkDigest + " does not cover this payment, because the payments of this deal changed since. It is now: " + cli.FirstNonEmpty(said, "a payment the offer lists once") + " Nothing was sent")
+	}
 	var sealed *xdealv1.ReceivedHistoryDigests
 	if orig.Rules != nil {
 		sealed = orig.Rules.ReceivedHistory

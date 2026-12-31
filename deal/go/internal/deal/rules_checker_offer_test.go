@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/internal/plugin/testtmp"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -77,7 +78,7 @@ func TestAV1SellerCommitCheckCarriesTheDealsOffer(t *testing.T) {
 	validateOfferInput(t, mustRead(t, checker+".input"))
 }
 
-// Only the seller's commit check carries it: a buyer's pay check, and a
+// Of the other checks, a buyer's payment the offer lists once, and a
 // check on an x-deal-v0 deal, are sent what they were sent before.
 func TestTheOfferIsOnlyOnAV1SellersCommitCheck(t *testing.T) {
 	t.Run("a v1 buyer's pay check", func(t *testing.T) {
@@ -92,6 +93,82 @@ func TestTheOfferIsOnlyOnAV1SellersCommitCheck(t *testing.T) {
 		checker := pinCapture(t)
 		dealRun(t, "check", "--deal", id, "--input", writeJSON(t, payCheck("card", 454, 480)))
 		assert.NotContains(t, checkerInput(t, checker), "offer")
+	})
+}
+
+// A buyer's pay check carries the agreed offer when that offer lists the
+// payment twice, and only then (actionstate#3898).
+func TestTheOfferIsOnTheCheckOfAPaymentListedTwice(t *testing.T) {
+	b := listedDeal(t, 4000, 4000, 2000)
+	checker := pinCapture(t)
+	b.check(4000)
+	stated, recomputed, _ := offerMember(t, checkerInput(t, checker))
+	assert.Equal(t, stated, recomputed)
+	withSession(t, func(s *dealSession) {
+		ag, _, _, _ := s.offerAgreedTo(t.Context(), b.dealID)
+		assert.Equal(t, ag.Offer.Digest, stated, "the offer the buyer agreed to")
+	})
+	validateOfferInput(t, mustRead(t, checker+".input"))
+	b.check(2000)
+	assert.NotContains(t, checkerInput(t, checker), "offer")
+}
+
+// An accepted counter-offer decides, not the offer the buyer opened with.
+func TestTheListedPaymentsAreTheAcceptedCountersOnes(t *testing.T) {
+	seller, buyer := newV1Side(t), newV1Side(t)
+	buyer.act(t)
+	first := filepath.Join(t.TempDir(), "first.json")
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offerTo(seller.party.signer)), "--out", first)
+	seller.act(t)
+	dealRun(t, "receive", first)
+	row := func(id string) string {
+		return `{"id": "` + id + `", "owed_by": "buyer", "owed": {"amount_minor": 3000, "currency": "USD"}, "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}}`
+	}
+	terms := strings.Replace(offerTo(buyer.party.signer), `"role": "buyer"`, `"role": "seller"`, 1)
+	i, j := strings.Index(terms, `"rows": [`)+len(`"rows": [`), strings.Index(terms, `],`)
+	second := filepath.Join(t.TempDir(), "counter.json")
+	counter := dealRun(t, "offer", "--input", writeJSON(t, terms[:i]+row("deposit")+","+row("balance")+terms[j:]), "--counter-to", offered["offer"].(string), "--out", second)
+	buyer.act(t)
+	got := dealRun(t, "receive", second)
+	b := &listedBuy{t: t, dealID: got["deal_id"].(string)}
+	dealRun(t, "note", "--deal", b.dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", counter["offer"].(string), "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(t.TempDir(), "a.json"))
+	checker := pinCapture(t)
+	b.says(b.check(3000), "Payment 1 of 2, $30. $30 is left after this.")
+	assert.Contains(t, checkerInput(t, checker), "offer")
+}
+
+// The Everyday Rules 0.4.1 ask for each payment the offer lists twice; 0.4.0,
+// which knows no such payment, asks about the second as a repeat, and the card
+// still says which payment it is.
+func TestTheEverydayRulesOnAPaymentListedTwice(t *testing.T) {
+	t.Run("0.4.1 asks for both", func(t *testing.T) {
+		root := t.TempDir()
+		t.Setenv("CAPSULECTL_PLUGIN_ROOTS", root)
+		// This repository's engine: the pinned release does not hold 0.4.1 yet.
+		engine := filepath.Join(root, "capsule-engine")
+		out, err := testtmp.Exec("go", "build", "-C", filepath.Join("..", "..", "..", "..", "engine", "go"), "-o", engine, "./cmd/capsule-engine")
+		require.NoError(t, err, string(out))
+		b := listedDeal(t, 4000, 4000)
+		pinChecker(t, map[string]any{"command": []string{engine, "guard", "check", "--pack", "asg/everyday/0.4.1"}})
+		const listed = "the offer lists this amount more than once"
+		first := b.pay(4000, "settled")
+		assert.Equal(t, "pause", first["verdict"])
+		assert.Contains(t, differenceTexts(first), listed)
+		second := b.pay(4000, "settled")
+		assert.Equal(t, "pause", second["verdict"])
+		assert.Contains(t, differenceTexts(second), listed)
+		b.says(second, "Balance, $40. This is the last payment.")
+	})
+	t.Run("0.4.0 asks about a repeat", func(t *testing.T) {
+		b := listedDeal(t, 4000, 4000)
+		pinEverydayLimits(t, 7000, 10000)
+		b.pay(4000, "settled")
+		second := b.check(4000)
+		assert.Equal(t, "pause", second["verdict"])
+		assert.Contains(t, differenceTexts(second), "a payment of the same amount to the same payee was recorded")
+		assert.Contains(t, second["card"], "Balance, $40. This is the last payment.")
+		assert.NotContains(t, second["card"], "I can't tell if this is the same thing again")
 	})
 }
 

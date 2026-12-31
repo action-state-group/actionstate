@@ -3,7 +3,7 @@
   "source_repo": "action-state-group/actionstate",
   "source_commit": "6cb95c95bc0bb23c990435e9f642056c79d87341",
   "files": {
-    "external-check-input-v0.schema.json": {"source_path": "deal/go/dealprofile/x-deal-v0/external-check-input-v0.schema.json", "sha256": "ea53aaa70d34a2e5ba16cbc3629facec1c59cc187aa569a82098d31972602efe"},
+    "external-check-input-v0.schema.json": {"source_path": "deal/go/dealprofile/x-deal-v0/external-check-input-v0.schema.json", "sha256": "b8af5576ba86c43dd71b26ebc0b5bbef41be58bf60d5bc57d664c3fedcb8287d"},
     "external-check-result-v0.schema.json": {"source_path": "dealprofile/x-deal-v0/external-check-result-v0.schema.json", "sha256": "ba935f28a50e6b89673682a7e2eeed228c393ac33b9da57168151904e3c6e6bd", "source_commit": "f9e9933eabebbb78aa4521cd86faf4ee22fcb791"}
   }
 }
