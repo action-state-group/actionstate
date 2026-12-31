@@ -457,7 +457,12 @@ func TestTheOwnCheckpointLooksAgainBeforeItWrites(t *testing.T) {
 		"a host": {func(t *testing.T, p evidencecli.Profile, _ *ownCheckpoint) {
 			dir, err := profileDir(p)
 			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), []byte("not json"), 0o600))
+			raw, err := json.Marshal(hostMember{HostDir: t.TempDir()})
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), raw, 0o600))
+			host, err := joinedHost(p)
+			require.NoError(t, err)
+			require.NotEmpty(t, host)
 		}, 0},
 		"made meanwhile": {func(t *testing.T, _ evidencecli.Profile, need *ownCheckpoint) {
 			c := &cobra.Command{}
