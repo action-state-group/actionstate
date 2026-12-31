@@ -27,7 +27,8 @@ func nodeVerb(t *testing.T, verb string, args ...string) (map[string]any, error)
 		return nil, err
 	}
 	var got map[string]any
-	require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+	// A flag to be removed says so on stderr, ahead of the answer.
+	require.NoError(t, json.Unmarshal([]byte(out[max(0, strings.Index(out, "{")):]), &got), out)
 	return got, nil
 }
 
