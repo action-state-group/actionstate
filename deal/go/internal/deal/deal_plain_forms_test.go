@@ -171,6 +171,27 @@ func TestWhatTheSecondHandRunAskedFor(t *testing.T) {
 	assert.Empty(t, plainNote([]byte(`{"say":"OK, I've held off."}`), run))
 }
 
+// A refusal names the limit that refused, once, and not the one that passed
+// (actionstate#3964).
+func TestADeniedCheckNamesTheRefusingLimitOnce(t *testing.T) {
+	refused := func(finding string) string {
+		id := stickerDeal(t, "card", false)
+		pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules", checkerPrints("deny", finding))}})
+		got := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, payCheck("card", 454, 454)))
+		b, err := json.Marshal(got)
+		require.NoError(t, err)
+		return onScreen(plainCheck(b, run))
+	}
+	ours := refused(`{"id":"spend#per_purchase","check":"caps/1","verdict":"fail","disposition":"deny","reason":"the amount is over the per-purchase limit you set","limit":300,"value":454}`)
+	assert.Contains(t, ours, "Why I stopped: it's over the $3 per purchase in your rules.")
+	assert.Equal(t, 1, strings.Count(ours, "$3"), ours)
+	assert.NotContains(t, ours, "$5 per-order limit")
+
+	foreign := refused(`{"id":"per-purchase","check":"caps/1","verdict":"fail","reason":"over the per-purchase limit you set","limit":25,"value":50}`)
+	assert.NotContains(t, foreign, "within your $5 per-order limit")
+	assert.Contains(t, foreign, "Your rule per-purchase: over the per-purchase limit you set.")
+}
+
 // Over real results: what the JSON warns of, refuses for or offers next is on
 // the screen, and the printed command records the answer.
 func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {

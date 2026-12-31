@@ -239,6 +239,9 @@ func plainCheck(result []byte, run string) string {
 		if card == "" {
 			return ""
 		}
+		if verdict == "deny" {
+			card = refusalOnce(card)
+		}
 		said = append(said, card)
 		// cli.PlainForm appends the checker's findings, numbers and all.
 		if f.object("rules")["findings"] != nil {
@@ -259,7 +262,7 @@ func plainCheck(result []byte, run string) string {
 		}
 	}
 	if verdict != "pass" {
-		said = append(said, failedRules(f)...)
+		said = append(said, failedRules(f, card)...)
 	}
 	said = append(said, named("Your agent chose this, not you", f["picked_by_agent"])...)
 	said = append(said, unnamed(f["picked_unattributed"])...)
@@ -284,7 +287,7 @@ func plainCheck(result []byte, run string) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
-	said = append(said, otherSentences(f, said, "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
+	said = append(said, otherSentences(f, said, "differences", "say", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
 	said = append(said, valid+"Deal "+deal+", check "+check+".")
 	switch verdict {
 	case "pause":
@@ -390,7 +393,7 @@ func unnamed(list json.RawMessage) []string {
 // failedRules is each failing rule of the user's by its id and words. Its
 // words say money for our own spending limits; a checker's raw numbers have no
 // known unit and stay out.
-func failedRules(f plainFields) []string {
+func failedRules(f plainFields, card string) []string {
 	var findings []plainFields
 	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
 	var out []string
@@ -399,11 +402,39 @@ func failedRules(f plainFields) []string {
 		if words == "" {
 			words = finding.text("reason")
 		}
-		if finding.text("verdict") == "fail" && words != "" {
+		if finding.text("verdict") == "fail" && words != "" && !saidByCard(finding, card) {
 			out = append(out, "Your rule "+finding.text("id")+": "+words+".")
 		}
 	}
 	return out
+}
+
+// stoppedLine starts the refusal card's reason.
+const stoppedLine = "Why I stopped: it's over"
+
+// saidByCard reports that the refusal card already names this finding: a
+// spending limit of our own rules, which the card says in money.
+func saidByCard(finding plainFields, card string) bool {
+	b, _ := json.Marshal(finding)
+	var f dealRulesFinding
+	if json.Unmarshal(b, &f) != nil {
+		return false
+	}
+	_, _, _, over := exceededLimit(f)
+	return over && strings.Contains(card, stoppedLine)
+}
+
+// cardLimit is a limit among a card's facts.
+var cardLimit = regexp.MustCompile(` · (?:within|over) your [^·\n]*limit`)
+
+// refusalOnce leaves the limits out of a refusal card's facts where its reason
+// line names the limit that refused: one that passed reads as the refusing one
+// beside it, and the refusing one would stand twice.
+func refusalOnce(card string) string {
+	if !strings.Contains(card, stoppedLine) {
+		return card
+	}
+	return cardLimit.ReplaceAllString(card, "")
 }
 
 // repeatsFinding reports that a difference is one of this computer's findings
