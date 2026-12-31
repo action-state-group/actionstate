@@ -1,0 +1,1 @@
+- The ARD demo's set-up keeps a Goose Desktop of the version it was checked at or later; only an older one is offered for replacement (#4543).

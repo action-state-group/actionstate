@@ -547,28 +547,32 @@ install_goose() {
   fi
   rm -rf "$dl"
 }
-# Another Goose is in Applications, newer or older: nothing of it is quit or moved without a yes (#4321). It is
-# kept, never removed, so that the person can go back.
+# Whether Goose $1 is the pinned version or a later one.
+goose_new_enough() {
+  [ -n "$1" ] && [ "$(printf '%s\n%s\n' "$GOOSE_VERSION" "$1" | sort -V | head -n 1)" = "$GOOSE_VERSION" ]
+}
+# An older Goose is in Applications, or one whose version cannot be read: nothing of it is quit or moved without a
+# yes (#4321). It is kept, never removed, so that the person can go back.
 ask_to_replace_goose() {  # ask_to_replace_goose <its version, or empty when unreadable>
   local have=${1:-unknown}
   GOOSE_KEPT="$HOME/ard-goose-before/Goose-$have.app"
   [ ! -e "$GOOSE_KEPT" ] || GOOSE_KEPT="${GOOSE_KEPT%.app}-$(date +%Y%m%d-%H%M%S).app"
-  say "  Applications has Goose ${1:-of a version that cannot be read}. The demo needs Goose $GOOSE_VERSION."
+  say "  Applications has Goose ${1:-of a version that cannot be read}. The demo needs Goose $GOOSE_VERSION or later."
   say "  Replacing it quits Goose and moves your copy to $GOOSE_KEPT."
   printf '  Replace it? [y/N] '
   read -r REPLY || REPLY=""
   say ""  # ends the prompt's line when no newline was echoed: the failure object must be a line of its own
   case $REPLY in
     y|Y|yes|Yes|YES) ;;
-    *) stop "Goose was not quit or changed. The demo's windows need Goose $GOOSE_VERSION: run this again and answer y to replace it (your copy is kept)." ;;
+    *) stop "Goose was not quit or changed. The demo's windows need Goose $GOOSE_VERSION or later: update Goose yourself, or run this again and answer y to replace it (your copy is kept)." ;;
   esac
 }
 goose_step() {
   local have
   say "Goose Desktop $GOOSE_VERSION ..."
   have=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null) || have=""
-  if [ "$have" = "$GOOSE_VERSION" ]; then
-    already "already installed"; return 0
+  if goose_new_enough "$have"; then
+    already "already installed ($have)"; return 0
   fi
   if [ -d "$APP" ]; then ask_to_replace_goose "$have"
   else say "  Installing it into Applications ..."; fi

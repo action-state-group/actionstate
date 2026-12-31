@@ -970,30 +970,31 @@ def _goose(mac, version: str | None) -> Path:
     return app
 
 
-def test_the_pinned_goose_is_asked_nothing(mac):
-    app = _goose(mac, PIN["GOOSE_VERSION"])
+@pytest.mark.parametrize("version", [PIN["GOOSE_VERSION"], "1.100.0", "99.0.0"])
+def test_the_pinned_goose_or_a_later_one_is_asked_nothing(mac, version):
+    app = _goose(mac, version)
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
     assert "Replace it?" not in run.stdout and (app / "which").read_text() == "the person's own"
 
 
 @pytest.mark.parametrize("answer", ["n\n", "\n", ""])  # no, just Return, nobody to ask
-def test_a_newer_goose_stays_without_a_yes(mac, answer):
-    app = _goose(mac, "99.0.0")
+def test_an_older_goose_stays_without_a_yes(mac, answer):
+    app = _goose(mac, "1.9.0")
     run = mac.run(stdin=answer)
     assert run.returncode == 1, run.stdout + run.stderr
-    assert f"Applications has Goose 99.0.0. The demo needs Goose {PIN['GOOSE_VERSION']}." in run.stdout
+    assert f"Applications has Goose 1.9.0. The demo needs Goose {PIN['GOOSE_VERSION']} or later." in run.stdout
     assert "Goose was not quit or changed." in run.stderr
     assert json.loads(run.stdout.splitlines()[-1])["error_class"] == "not_set_up"
     assert (app / "which").read_text() == "the person's own" and not (mac.home / "ard-goose-before").exists()
     assert not any(c.startswith("osascript") for c in mac.calls()) and (mac.stubs / "running").exists()
 
 
-def test_a_newer_goose_is_replaced_on_a_yes_and_kept(mac):
-    app = _goose(mac, "99.0.0")
+def test_an_older_goose_is_replaced_on_a_yes_and_kept(mac):
+    app = _goose(mac, "1.9.0")
     run = mac.run(stdin="y\n")
     assert run.returncode == 0, run.stdout + run.stderr
-    kept = mac.home / "ard-goose-before" / "Goose-99.0.0.app"
+    kept = mac.home / "ard-goose-before" / "Goose-1.9.0.app"
     assert (app / "which").read_text() == "pinned\n" and (kept / "which").read_text() == "the person's own"
     assert f"Your earlier Goose is in {kept}." in run.stdout
     assert run.stdout.index("Replace it?") < run.stdout.index("Quitting Goose")
