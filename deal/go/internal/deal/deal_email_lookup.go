@@ -178,7 +178,7 @@ func mayLookUp(c *cobra.Command, supplied bool) error {
 	out, ended := map[string]any{"filed": false}, cli.ErrPaused
 	if l.refused() {
 		// No approval is waited for: the person has answered.
-		ended = cli.Hint(cli.ErrPaused, "the email wasn't filed: the person said no to looking up the sender's domain")
+		ended = cli.Hint(cli.ErrRefused, "the email was not filed: the person said no to looking up the sender's domain")
 		out["reason"], out["retryable"] = "You said no to looking up the sender's domain.", false
 		again := "`" + l.command(p, "yes") + "`"
 		if !l.covered() {

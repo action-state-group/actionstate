@@ -80,7 +80,7 @@ func countWaysOut(t *testing.T) *waysOut {
 }
 
 // filing runs the command that files the merchant's email, and gives what it
-// printed and whether it ended as a pause.
+// printed and whether it was held back: by the question, or by a no.
 func filing(t *testing.T, id string, more ...string) (map[string]any, bool) {
 	t.Helper()
 	return pausedRun(t, append([]string{"note", "--deal", id, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")}, more...)...)
@@ -90,7 +90,11 @@ func pausedRun(t *testing.T, args ...string) (map[string]any, bool) {
 	t.Helper()
 	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
 	if err != nil {
-		require.ErrorIs(t, err, cli.ErrPaused, out)
+		want := cli.ErrPaused
+		if strings.Contains(out, reasonLookupRefused) {
+			want = cli.ErrRefused
+		}
+		require.ErrorIs(t, err, want, out)
 	}
 	return decodeOut(t, out), err != nil
 }
