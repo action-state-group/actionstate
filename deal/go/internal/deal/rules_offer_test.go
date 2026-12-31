@@ -41,7 +41,7 @@ func buyerPin(t *testing.T, ids ...string) cli.ProfileRulesChecker {
 
 func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
-	newest := embedded(t, "asg/everyday/0.4.0")
+	newest := embedded(t, "asg/everyday/0.4.1")
 	dir, pin := t.TempDir(), buyerPin(t, "asg/everyday/0.3.13")
 	before := pin
 
@@ -49,15 +49,15 @@ func TestANewerRuleVersionIsOfferedOnceAndNeverTaken(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, offer)
 	assert.Equal(t, "0.3.13", offer.From)
-	assert.Equal(t, "0.4.0", offer.To)
-	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.0. You're using 0.3.13.\n"+
-		"8 rules would change. With 0.4.0:\n"+
+	assert.Equal(t, "0.4.1", offer.To)
+	assert.Equal(t, "A newer version of your shopping rules is out: 0.4.1. You're using 0.3.13.\n"+
+		"9 rules would change. With 0.4.1:\n"+
+		"- My spending limits would be higher: I'd ask above $200 for one purchase (today: $25) and above $500 over seven days (today: $100). Other rules can still make me ask below that. Limits you set yourself stay.\n"+
 		"- I no longer ask about a possible double payment when the last one like it was recorded as repeating weekly or monthly, and the next comes no more than 3 days early.\n"+
-		"- I ask before a purchase paid by gift card, crypto or person-to-person transfer, not only before a money transfer.\n"+
-		"- I ask before a purchase that sets up a repeating charge, if that charge is stated.\n"+
+		"- I always ask when an offer lists the same payment amount more than once.\n"+
 		"Ask me for the full list.\n"+
-		"Do you want to use 0.4.0? Until you say yes, I keep using 0.3.13. I won't ask about 0.4.0 again.", offer.Say)
-	assert.Len(t, offer.FullList, 8)
+		"Do you want to use 0.4.1? Until you say yes, I keep using 0.3.13. I won't ask about 0.4.1 again.", offer.Say)
+	assert.Len(t, offer.FullList, 9)
 	assert.NotContains(t, offer.Say, "{")
 	assert.Equal(t, newest.ID, offer.RePin.Pack)
 	assert.Equal(t, newest.DefinitionDigest, offer.RePin.DefinitionDigest)

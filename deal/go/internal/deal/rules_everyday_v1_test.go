@@ -172,7 +172,7 @@ func payOn(t *testing.T, dealID string, check map[string]any) {
 
 // engineEveryday is the buyer rules the pinned engine's `guard check` runs by
 // default: one place to move with the engine pin.
-const engineEveryday = "asg/everyday/0.4.0"
+const engineEveryday = "asg/everyday/0.4.1"
 
 func TestEverydayLimitsOnAV1Deal(t *testing.T) {
 	t.Run("within the limits", func(t *testing.T) {
