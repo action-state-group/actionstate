@@ -40,20 +40,23 @@ func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly 
 	if err != nil {
 		return nil, err
 	}
-	to := ""
-	if who := legWho(events); who.Payee != "" {
-		to = " to " + who.Payee
-	} else if who.Name != "" {
-		to = " to " + who.Name
-	}
 	for _, p := range sends {
-		on := ""
+		on, to, failed := "", "", false
 		for _, se := range events {
 			if int64(se.Event.N) == p.n {
+				// A failed payment's act keeps no amount (failedActStep).
+				failed = p.leg != "" && se.Event.Act != nil && se.Event.Act.AmountMinor == nil
+				// Each payment's own payee: a later switch does not rename it.
+				if name := actPayee(events, se.CapsuleID); name != "" {
+					to = " to " + name
+				}
 				if at, err := time.Parse(time.RFC3339Nano, se.Event.At); err == nil {
 					on = " on " + at.Local().Format("Jan 2, 2006")
 				}
 			}
+		}
+		if failed {
+			continue
 		}
 		state := "its result is not recorded yet, so do not send it again"
 		if p.leg != "" {

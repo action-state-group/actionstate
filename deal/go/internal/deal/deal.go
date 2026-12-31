@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -1690,7 +1691,7 @@ func dealNoteCommand() *cobra.Command {
 		}
 		// The record's text in place of the file is the usual slip.
 		if keyPath != "" && keyPath != "-" {
-			if _, err := os.Stat(keyPath); err != nil {
+			if _, err := os.Stat(keyPath); err != nil && (errors.Is(err, fs.ErrNotExist) || strings.Contains(keyPath, "p=")) {
 				return cli.InputError("--key-record takes a file that holds the key record's text, not the text itself, and there is no such file. " + keyRecordCall(c, emailPath))
 			}
 		}
@@ -4146,6 +4147,16 @@ func (s *dealSession) fingerprintState(ctx context.Context, dealID string, event
 func keyRecordCall(c *cobra.Command, emailPath string) string {
 	profile, _ := c.Flags().GetString("profile")
 	dealID, _ := c.Flags().GetString("deal")
+	rest := ""
+	for _, name := range []string{"input", "dmarc-record"} {
+		if v, _ := c.Flags().GetString(name); v != "" {
+			rest += " --" + name + " " + shellWord(v)
+		}
+	}
+	// An id as the store writes it needs no quoting.
+	if strings.Trim(dealID, "abcdefghijklmnopqrstuvwxyz0123456789-_") != "" {
+		dealID = shellWord(dealID)
+	}
 	return "With the sender's DKIM key record saved in a file, run `capsulectl --profile " + profile + " deal note --deal " + dealID +
-		" --kind evidence --email " + shellWord(emailPath) + " --key-record KEY_FILE`: KEY_FILE holds the record's text (v=DKIM1; k=...; p=...), and a check against it is marked as supplied, not looked up."
+		" --kind evidence --email " + shellWord(emailPath) + rest + " --key-record KEY_FILE`: KEY_FILE holds the record's text (v=DKIM1; k=...; p=...), and a check against it is marked as supplied, not looked up."
 }

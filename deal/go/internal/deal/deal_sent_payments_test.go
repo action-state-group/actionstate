@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -25,4 +26,13 @@ func TestASentPaymentIsSaidBySettlementAndList(t *testing.T) {
 	plain, err := invoke(t, "", "--profile", "deal", "deal", "list")
 	require.NoError(t, err, plain)
 	assert.Contains(t, plain, h.dealID+": A payment of $45")
+}
+
+// A payment recorded as failed is not said as sent.
+func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
+	h, check := buyerChecked(t, v1LnHash)
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "failed", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	dealRun(t, "tick", "--unless-scheduled")
+	assert.Nil(t, dealRun(t, "settlement", "--deal", h.dealID)["payments_sent"])
 }
