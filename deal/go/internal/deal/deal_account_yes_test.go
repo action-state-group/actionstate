@@ -190,18 +190,32 @@ func TestTheSellerIsNotToldTheAccountWasLeftOpen(t *testing.T) {
 	}
 }
 
+// An approved replacement is not said as the seller's, who signed another.
+func TestAReplacementAccountIsNotTheSellersWord(t *testing.T) {
+	dealID := orderOf(t, true, withOther, orderIntent, byInvoice)
+	card := orderCheck(t, dealID, withFirst+`,"delivery":"express"`, 6000)["card"].(string)
+	seller, _, _ := strings.Cut(card[strings.Index(card, "The seller's terms:"):], ".")
+	assert.NotContains(t, seller, "3000")
+	assert.Contains(t, card, "Also in this order: bank account ending 3000")
+}
+
 // Nor does an order that names none hide the account a later change recorded:
 // the card says that one, and both answers reach it.
 func TestAnAccountFromALaterChangeIsAnswered(t *testing.T) {
 	for _, c := range []struct {
 		offered, says string
-		open          bool
-	}{{termOnly, "3000", false}, {termOnly, "3000", true}, {withOther, "2051", false}, {withOther, "2051", true}} {
+		signed, open  bool
+	}{{termOnly, "3000", false, false}, {termOnly, "3000", false, true}, {withOther, "2051", false, false}, {withOther, "2051", false, true}, {withOther, "2051", true, true}} {
 		open := c.open
-		dealID := orderOf(t, false, c.offered, orderIntent, byInvoice)
+		dealID := orderOf(t, c.signed, c.offered, orderIntent, byInvoice)
 		dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the seller's mail","terms":{"conditions":{`+withFirst+`}}}`))
 		check := orderCheck(t, dealID, termOnly+`,"bank_account":"","delivery":"express"`, 6000)
 		require.Contains(t, check["card"], "ending "+c.says)
+		if c.signed {
+			require.Contains(t, check["card"], "The seller's terms: bank account ending 2051")
+		} else {
+			require.NotContains(t, check["card"], "The seller's terms")
+		}
 		if c.offered == withOther {
 			require.NotContains(t, check["card"], "3000", "the order names none, so it is about the offer's")
 		}

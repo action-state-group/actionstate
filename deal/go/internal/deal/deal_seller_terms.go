@@ -67,7 +67,7 @@ func orderTermLines(w cli.Wording, state dealState, snap dealSnapshot, events []
 	if !r.orderFits {
 		return nil
 	}
-	_, terms, _ := state.proposal(&snap)
+	terms := state.checkTerms(snap)
 	lines, _ := cardSellerTerms(w, state, terms, events, &r)
 	for i := range lines {
 		lines[i] += "."

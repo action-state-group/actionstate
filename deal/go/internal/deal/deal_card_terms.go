@@ -55,10 +55,10 @@ func (s dealState) cardChangedTerms(snap dealSnapshot) (keys []string, agreed, p
 		return nil, nil, nil
 	}
 	agreed, proposed = s.materialSides(&snap)
-	// A check that names no account is about the agreed one, as evaluateDeal
-	// reads it, never the working one. The sealed count is left as it is.
-	if _, terms, _ := s.proposal(&snap); terms.Conditions[bankAccountCondition] != s.namingNoAccount(&snap, terms).Conditions[bankAccountCondition] {
-		proposed["terms.conditions"] = s.namingNoAccount(&snap, terms).Conditions
+	// The sealed count reads the working account where the check names none;
+	// the card doesn't.
+	if terms := s.checkTerms(snap); len(terms.Conditions) > 0 {
+		proposed["terms.conditions"] = terms.Conditions
 	}
 	for _, k := range materialChangedKeys2(agreed, proposed, s.agreedRecourse) {
 		if k != "who.payee" {
@@ -87,9 +87,8 @@ func (s dealState) checkedOn(se sealedEvent, snap *dealSnapshot, snapRuleInputs 
 	if ck == nil || snap == nil || !adoptsNamedTermsOnly(snapRuleInputs) {
 		return checkedTerms{}, false
 	}
-	_, terms, recourse := s.proposal(snap)
-	terms = s.namingNoAccount(snap, terms)
-	c := checkedTerms{terms: terms, recourse: recourse}
+	_, _, recourse := s.proposal(snap)
+	c := checkedTerms{terms: s.checkTerms(*snap), recourse: recourse}
 	if ck.Card != "" && ck.Verdict != "deny" {
 		keys, _, _ := s.cardChangedTerms(*snap)
 		c.named = make(map[string]bool, len(keys))
@@ -111,8 +110,8 @@ func (s *dealState) adoptChecked(a dealApproval, snap *dealSnapshot) {
 	c, ok := s.checked[a.Check]
 	if !ok {
 		// An approval of a check this fold did not see: no card named anything.
-		_, c.terms, c.recourse = s.proposal(snap)
-		c.terms = s.namingNoAccount(snap, c.terms)
+		_, _, c.recourse = s.proposal(snap)
+		c.terms = s.checkTerms(*snap)
 	}
 	named := c.named
 	if a.Approver == "standing_intent" {
@@ -459,6 +458,14 @@ func conditionName(key string) string {
 	return name
 }
 
+// checkTerms are the terms a check is about: the proposal, on the agreed
+// account where it states that it names none. What is evaluated, said on the
+// card and covered by a yes reads them here, so all three mean one account.
+func (s dealState) checkTerms(snap dealSnapshot) dealTerms {
+	_, terms, _ := s.proposal(&snap)
+	return s.namingNoAccount(&snap, terms)
+}
+
 // namingNoAccount is proposed, with the agreed account where the snapshot
 // says it names none: not the deal's working one, which a yes since may have
 // left behind.
@@ -530,7 +537,7 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		_, was, _ := compareAccounts(agreed, agreed)
 		return cardAccount{none: true, was: was}, was != ""
 	}
-	_, proposed, _ := s.proposal(&snap)
+	proposed := s.checkTerms(snap)
 	named := proposed.Conditions[bankAccountCondition]
 	if firstAccount(s, snap, proposed) {
 		_, now, _ := compareAccounts(named, named)

@@ -29,8 +29,7 @@ func (s *dealState) noteAccount(se sealedEvent, snap *dealSnapshot) {
 	// full number there, and its fingerprint here.
 	at := *s
 	snap.ComparedAccounts.applyTo(&at)
-	_, terms, _ := at.proposal(snap)
-	account := strings.TrimSpace(at.namingNoAccount(snap, terms).Conditions[bankAccountCondition])
+	account := strings.TrimSpace(at.checkTerms(*snap).Conditions[bankAccountCondition])
 	if account == "" {
 		return
 	}
@@ -65,8 +64,7 @@ func cardNamesAccount(ck *dealCheckResult, account string) bool {
 // leavesAccountOpen is whether the card of an order says an account the person
 // has not said yes to, so that their answer may leave it open.
 func (s dealState) leavesAccountOpen(snap dealSnapshot, r dealCheckResult, card string) bool {
-	_, terms, _ := s.proposal(&snap)
-	account := s.namingNoAccount(&snap, terms).Conditions[bankAccountCondition]
+	account := s.checkTerms(snap).Conditions[bankAccountCondition]
 	r.Card = card
 	return snap.Action == "commit" && account != "" && !s.accountConfirmed(account) && cardNamesAccount(&r, account) &&
 		slices.ContainsFunc(r.Options, func(o dealOption) bool { return o.ID == "proceed" })

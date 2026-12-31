@@ -1125,9 +1125,8 @@ func checkCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckRes
 
 // markedCheckCard is checkCard with its Lightning amounts still marked.
 func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCheckResult, events []sealedEvent) cli.Ask {
-	terms := state.terms
+	terms := state.checkTerms(snap)
 	if snap.Terms != nil {
-		terms = overlayTerms(terms, *snap.Terms)
 		// A price carried over from another currency is not this one's: no
 		// breakdown is claimed from it.
 		if t := snap.Terms; t.PriceMinor == nil && snap.AmountMinor != nil && t.Currency != "" && !strings.EqualFold(t.Currency, state.terms.Currency) {
