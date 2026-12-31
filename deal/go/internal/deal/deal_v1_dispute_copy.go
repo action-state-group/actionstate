@@ -766,7 +766,7 @@ func (s *dealSession) disputeBundle(ctx context.Context, logID string, report xd
 }
 
 // disputeObject reads a bundle keeping every number as written.
-func disputeObject(raw []byte) (map[string]any, error) {
+func disputeObject(raw []byte) (map[string]any, error) { //nolint:antislop // the whole bundle, member for member: a struct would drop what it does not name
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var top map[string]any
