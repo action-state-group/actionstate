@@ -71,7 +71,7 @@ gcloud run deploy SELLER --image $IMAGE --region us-central1 --args serve,SELLER
   --no-invoker-iam-check
 ```
 
-Every service and job carries `--labels app=ard-demo`: the 20 USD budget `ard-demo-sellers` filters on that label, so without it the alert never fires. They run as `ard-seller-runtime@fluxxom.iam.gserviceaccount.com`, an account with object admin on the state bucket only, not the project's default compute account (which has Editor). The hash-form `run.app` name exists only once the service does: a first deploy ships the two names you know (`SELLER-svc.yzhang.io` and
+Every service and job carries `--labels app=ard-demo`: the 20 USD budget `ard-demo-sellers` filters on that label, so without it the alert never fires. They run as `ard-seller-runtime@fluxxom.iam.gserviceaccount.com`, an account with object admin on the state bucket only. The hash-form `run.app` name exists only once the service does: a first deploy ships the two names you know (`SELLER-svc.yzhang.io` and
 `SELLER-1020437450833.us-central1.run.app`), then run the redeploy workflow (it reads the service's own URLs and sets all of them) or redeploy by hand
 with the hash name read from `gcloud run services describe SELLER --format 'value(status.url)'`; `signed_check.py` against `status.url` fails until that is done.
 `ARD_HOSTED_EVIDENCE_HTTP=1` turns on the sellers' evidence requests over HTTPS (DESIGN.md section 9), which the
