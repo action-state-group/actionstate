@@ -13,6 +13,38 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// A yes to one term the user never named covers no other: a term that became
+// material after the check is asked about before the money leaves
+// (actionstate#4506).
+func TestAYesToOnePickCoversNoOtherAtSend(t *testing.T) {
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	material := func(fields string) string {
+		return writePredicate(t, `{"type":"materiality-predicate/v0","name":"picks","version":"1","material":[`+fields+`]}`)
+	}
+	both := material(`{"field":"conditions.delivery"},{"field":"conditions.rate"}`)
+	pin(t, both)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	pin(t, material(`{"field":"conditions.delivery"}`))
+	in := strings.Replace(payInput, `"currency":"USD"`, `"currency":"USD","conditions":{"delivery":"slower","rate":"non-refundable"}`, 1)
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(in, `,"payment_ref":"T-1001"`)))
+	require.Equal(t, "pause", out["verdict"], "%v", out)
+	_, err := answer(t, h.dealID, out["check_id"].(string), "Yes", shownCard(t, out["card"].(string)))
+	require.NoError(t, err)
+	var check string
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), h.dealID)
+		require.NoError(t, err)
+		check = checkDigest(t, journal)
+	})
+
+	pin(t, both)
+	msg := v1Err(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ucp.order_id")
+	assert.Contains(t, msg, "no longer passes")
+	assert.Contains(t, msg, "rate non-refundable")
+	assert.Nil(t, sendRow(t, h.dealID, check))
+}
+
 // Two pay checks that each fit the rules' 7-day cap of 5000, made before
 // either payment leaves: the first send is accepted, and the second, which the first
 // now puts over the cap, is refused at --sent and seals nothing (#718,

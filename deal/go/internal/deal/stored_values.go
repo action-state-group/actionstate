@@ -73,6 +73,9 @@ type sealedRecord struct {
 
 // sealedJournal is the journal's records by payload digest.
 func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecord, error) {
+	if s.journalRead != nil {
+		return maps.Clone(s.journalRead), nil
+	}
 	out := map[string]sealedRecord{}
 	if s.shelf == nil {
 		return out, nil
@@ -206,6 +209,7 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 		if _, err := st.Steps(ctx, dealID); err != nil {
 			return nil, libErr(err)
 		}
+		s.journalRead = nil // it was read before the append
 	}
 }
 

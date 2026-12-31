@@ -63,12 +63,21 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 	if err != nil || len(unread) > 0 {
 		return ""
 	}
+	defer func() {
+		for _, store := range stores {
+			store.journalRead = nil
+		}
+	}()
 	compared := 0
 	for _, store := range stores {
 		// From the sends, the payments' own rows, so a deal whose local acts
 		// are gone is still read.
 		deals, err := store.dealsThatSent(ctx)
 		if err != nil {
+			return ""
+		}
+		// The journal is read once for all the store's deals, not once each.
+		if store.journalRead, err = store.sealedJournal(ctx); err != nil {
 			return ""
 		}
 		for _, deal := range deals {

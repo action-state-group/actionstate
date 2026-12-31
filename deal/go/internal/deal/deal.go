@@ -127,6 +127,9 @@ type dealSession struct {
 	decides    string
 	badRecords map[string]bool
 	uncompared []string
+	// journalRead, while set, is the journal as one read of it found it, for a
+	// read of many deals that writes nothing of its own (accountNotice).
+	journalRead map[string]sealedRecord
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.
