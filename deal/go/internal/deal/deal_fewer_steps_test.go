@@ -1,9 +1,8 @@
 package deal
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -61,34 +60,33 @@ func TestTheYesComesWithTheNextCall(t *testing.T) {
 	assert.NotNil(t, sent["sent"], "%v", sent)
 }
 
-// One call records and agrees an order; run again it goes on with the same deal.
+// One call records and agrees an order. Refused part way, it names the
+// commands left, and they finish it; run again, it makes no second offer.
 func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
 	approvedRetail(t)
-	out := filepath.Join(t.TempDir(), "offer.json")
 	opening := writeJSON(t, v1Opening)
-	call := func(intent string) []string {
+	call := func(out, intent string) []string {
 		return []string{"offer", "--input", writeJSON(t, retailOffer(4000)), "--out", out,
 			"--intent", writeJSON(t, intent), "--opening", opening, "--pack", retailPackPath(t)}
 	}
 	const request = `{"verbatim":"a lamp","max_total_minor":10000,"asked":{"item":"lamp"}}`
-	assert.Contains(t, v1Err(t, call(`{"verbatim":""}`)...), "run the same command again")
-	done := dealRun(t, call(request)...)
+	out := filepath.Join(t.TempDir(), "offer.json")
+	done := dealRun(t, call(out, request)...)
 	assert.Equal(t, []any{"offer", "request", "admission", "agreement"}, done["recorded"], "%v", done)
-	again := dealRun(t, call(request)...)
-	assert.Equal(t, done["deal_id"], again["deal_id"])
+	assert.Contains(t, v1Err(t, call(out, request)...), "names a new file")
 	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(4000)), "--intent", writeJSON(t, request)), "--opening")
-	// Another order, or another request, is not taken for this one.
-	assert.Contains(t, v1Err(t, "offer", "--input", writeJSON(t, retailOffer(3000)), "--out", out, "--intent", writeJSON(t, request), "--opening", opening), "another --out")
-	assert.Contains(t, v1Err(t, call(`{"verbatim":"two lamps"}`)...), "another --out")
-	assert.Contains(t, v1Err(t, append(call(request), "--forum", "https://forum.example")...), "another --out")
-	// A run that stopped with the request sealed and not yet marked goes on.
-	var marker joinedOffer
-	raw, err := os.ReadFile(out + ".deal")
-	require.NoError(t, err)
-	require.NoError(t, json.Unmarshal(raw, &marker))
-	marker.Requested, marker.Answer = false, nil
-	require.NoError(t, keepJoined(out+".deal", marker))
-	assert.Equal(t, marker.DealID, dealRun(t, call(request)...)["deal_id"])
+
+	stopped := filepath.Join(t.TempDir(), "offer.json")
+	refusal := v1Err(t, call(stopped, `{"verbatim":""}`)...)
+	var id, offer string
+	for _, m := range regexp.MustCompile("deal note --deal (\\S+)|deal agree (\\S+)").FindAllStringSubmatch(refusal, -1) {
+		id, offer = id+m[1], offer+m[2]
+	}
+	require.NotEmpty(t, id, refusal)
+	require.NotEmpty(t, offer, refusal)
+	dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, request), "--opening", opening)
+	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", id, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offer, "--out", stopped+".agreement")
 }
 
 // A written report makes the checkpoint it needs: nothing else is run.

@@ -129,8 +129,6 @@ var errorInstructionsLeft = map[string]string{
 	"this check went stale at : run deal check again before paying. Nothing w": refusedInput,
 	"The person's yes is recorded and stays usable for that check: run the co": finishFirst,
 	"the person's yes comes with its words and its card: give --said":          refusedInput,
-	"is written; %s is not recorded. Fix this and run the same command again":  finishFirst,
-	"made from another --input, --intent or --opening: nothing was recorded":   refusedInput,
 	"to record the order in one call give --intent and --opening together":     refusedInput,
 	"a refund you make is a payer leg: it rests on your cancel check (--check": refusedInput,
 	"you owe this row: a payment you make rests on your pay check (--check), ": refusedInput,
