@@ -138,3 +138,29 @@ func TestAnotherAccountOnAPaperPausesTheCheckAndStopsTheSend(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "account ending 6666")
 }
+
+// A check that names no account is paid to the agreed one, and is compared
+// with the papers as that; a card payment is to no account.
+func TestAPaperStopsASendWhoseCheckNamedNoAccount(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for _, rail := range []string{"bank_transfer", "card"} {
+		t.Run(rail, func(t *testing.T) {
+			dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`)).dealID
+			errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+			in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"`+rail+`","refundable":false}`)
+			in = strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1)
+			dealRun(t, "note", "--from", "shop", "--words", "Pay to account 87654321.", "--deal", errand)
+			said := fmt.Sprint(dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in)))
+			if rail == "card" {
+				assert.NotContains(t, said, "outside this deal")
+				return
+			}
+			assert.Contains(t, said, "account ending 4321")
+			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+			dealRun(t, "note", "--from", "shop", "--words", "Pay to account 55556666.", "--deal", errand)
+			assert.Contains(t, v1Err(t, "settle", "--deal", dealID, "--check", check["check_id"].(string), "--sent", "--paid-account", agreed,
+				"--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"), "account ending 6666")
+		})
+	}
+}

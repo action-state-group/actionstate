@@ -217,7 +217,7 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 		// A check that names none is paid to the agreed one: the send holds
 		// --paid-account to it.
 		agreed := &dealTerms{Conditions: map[string]string{bankAccountCondition: state.agreed.Conditions[bankAccountCondition]}}
-		if agreed.Conditions[bankAccountCondition] != "" {
+		if accountNotCompared(state, snap) {
 			if err := s.fingerprintAccount(ctx, dealID, events, agreed); err != nil {
 				return "", nil, err
 			}
