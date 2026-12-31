@@ -11,7 +11,9 @@ before it can quote gets the city or region without a question; tell the person
 afterwards what you gave. A street, a full postcode or a pickup spot still asks,
 as below.
 
-**With an order: one question.** When the checkout shows the total before it
+**With an order: one question.** This is for a checkout paid at once, not an
+order paid later by invoice or bank transfer, which is asked apart from its
+payment. When the checkout shows the total before it
 needs the person's contact details, and this seller has not had them from you,
 don't check them on their own: put
 `"disclosing_to": "counterparty"` and `"disclosing"` on the order's pay check

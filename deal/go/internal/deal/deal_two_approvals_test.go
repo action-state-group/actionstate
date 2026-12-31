@@ -66,7 +66,7 @@ func TestAPayCheckTellsOnlyTheSeller(t *testing.T) {
 
 // The same through a business order's typed records: one yes, then the
 // address goes to the seller and the payment is sent.
-func TestOneQuestionOnABusinessOrder(t *testing.T) {
+func TestNoCardForBothOnAnOrderPaidLater(t *testing.T) {
 	newV1Side(t)
 	keys := pinAdapter(t, checkerPrints("allow", ""), checkerPrints("allow", ""), nil)
 	approve := func(more ...string) (string, error) {
@@ -91,16 +91,11 @@ func TestOneQuestionOnABusinessOrder(t *testing.T) {
 
 	in := `{"action":"pay","amount_minor":120000,"authorized_max_minor":120000,"disclosing_to":"counterparty","disclosing":["name","address"],` + terms +
 		`,"recourse":{"rail":"invoice","refundable":false},"payment_ref_after_payment":true,"who":` + kettleWho + `}`
-	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
-	require.Equal(t, "pause", check["verdict"], "%v", check)
-	assert.Contains(t, check["card"], "and give them your", "%v", check["card"])
-	approval := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
-	require.Equal(t, true, approval["proceed"], "%v", approval)
-	told := dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
-		`{"channel":"web","fields":[{"class":"name","value":"Ada"},{"class":"address","value":"1 Elm St"}]}`))
-	assert.Equal(t, true, told["approved"], "%v", told)
-	sent := dealRun(t, "settle", "--deal", dealID, "--sent", "--check", check["check_id"].(string), "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
-	assert.NotEmpty(t, sent["sent"], "the same yes covers the payment: %v", sent)
+	before := len(checkLogCapsules(t))
+	out, err = invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "leave disclosing out of the pay check and check the telling on its own")
+	assert.Len(t, checkLogCapsules(t), before, "nothing was sealed or asked")
 }
 
 // The one answer is two records. With either missing, neither act happens.

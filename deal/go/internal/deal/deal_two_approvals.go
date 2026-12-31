@@ -163,6 +163,7 @@ func sameQuestionRecords(events []sealedEvent, i int) map[string]bool {
 // oneQuestionAllowed refuses, before anything is sealed, a pay check that
 // cannot ask about the telling in the same question: it names nobody, so the
 // party in play is paid and told, and tells them something for the first time.
+// The order is the payment there: one paid later is not.
 func oneQuestionAllowed(events []sealedEvent, snap dealSnapshot, given *dealWho, state dealState, memory *dealCounterpartyMemory, leg dealWho, channel string) error {
 	who := state.who
 	const apart = ": leave disclosing out of the pay check and check the telling on its own"
@@ -178,6 +179,11 @@ func oneQuestionAllowed(events []sealedEvent, snap dealSnapshot, given *dealWho,
 	// A payment to a bank account has its own question.
 	if accountsOf(state) != nil || snap.Terms != nil && snap.Terms.Conditions[bankAccountCondition] != "" {
 		return cli.InputError("a payment to a bank account is asked on its own" + apart)
+	}
+	// An order paid later is asked on its own: a yes to it would read as a
+	// yes to a payment the person has not been asked about.
+	if namesAnAccount(state.agreedRecourse.Rail) || snap.Recourse != nil && namesAnAccount(snap.Recourse.Rail) {
+		return cli.InputError("an order paid later, by invoice or bank transfer, is asked about apart from the payment" + apart)
 	}
 	// The total is on the card.
 	if snap.AmountMinor == nil {
