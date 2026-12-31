@@ -127,6 +127,9 @@ func accountAlone(value string) bool {
 // accountUnreadText is the difference of an account that reads as none.
 const accountUnreadText = "The bank account was not compared: what was agreed is not written as one account number"
 
+// askedAccountUnreadText is the same for the account the person asked for.
+const askedAccountUnreadText = "The bank account was not compared with what you asked: it is not written as one account number"
+
 // accountUnread reports that difference among r's.
 func accountUnread(r dealCheckResult) bool {
 	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Text == accountUnreadText })

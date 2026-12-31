@@ -1956,8 +1956,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// A picked account is said by its last four, never its digest (#3827).
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {
-			if p.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(p.Value) {
-				picks[i].Value = p.Value[:len("ending 0000")]
+			if p.Field == "conditions."+bankAccountCondition {
+				picks[i].Value = shortAccount(p.Value)
 			}
 		}
 	}
@@ -2013,6 +2013,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	askedFields := map[string]bool{}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
+		// A text no number could be read from is compared with nothing: it is
+		// neither what was asked nor another account.
+		if d.key == "conditions."+bankAccountCondition && (unreadAccount(intent.Asked.Conditions[bankAccountCondition]) || unreadAccount(proposed.Conditions[bankAccountCondition])) {
+			add("asked", ruleTermsNotCompared, d.key, askedAccountUnreadText)
+			continue
+		}
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
 	// The user's limit and floor are in the currency of their intent: the one
