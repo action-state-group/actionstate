@@ -33,6 +33,8 @@ type wordsCase struct {
 	Intent        string          `json:"intent"`
 	Words         json.RawMessage `json:"words"`
 	OK            bool            `json:"ok"`
+	// AgreedAt is the agreement's time, where a case turns on it.
+	AgreedAt string `json:"agreed_at,omitempty"`
 }
 
 func wordsCases(t *testing.T) []wordsCase {

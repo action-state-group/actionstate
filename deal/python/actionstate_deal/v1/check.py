@@ -399,6 +399,10 @@ def _check_record(r: Record) -> None:
     b, t = r.block, r.record_type
     place = placement_of(r)
     seen_present = b["seen"] is not ABSENT
+    # A later intent names the one it replaces, and cites nothing else; no
+    # other record carries such a ref (actionstate#3472).
+    if replaced(r.block) and (place != PLACEMENT_JOURNAL or t != TYPE_INTENT or len(b["refs"]) != 1):
+        raise _err(STAGE_RECORD, "only a later intent carries a replaces ref, and it carries that one ref alone")
     if place in (PLACEMENT_DEAL_BOOK, PLACEMENT_CASE_BOOK):
         if b["seq"] < 1:
             raise _err(STAGE_RECORD, f"a {t} record in a {place} carries its seq")
@@ -440,12 +444,25 @@ def _check_record(r: Record) -> None:
     _check_body(r)
 
 
+REPLACES = "replaces"
+
+
+def replaced(block: dict) -> str:
+    """The digest a later intent's replaces ref names, "" for a record with
+    none (Go ``replaced``)."""
+    return next((ref["digest"] for ref in block.get("refs") or () if ref.get("rel") == REPLACES), "")
+
+
 def _check_deal_id(r: Record, place: str) -> None:
     t, has = r.record_type, r.block["deal_id"] != ""
     required = absent = False
     if place != PLACEMENT_JOURNAL:
         required = True
     elif t in _JOURNEY_TYPES or t in _ASK_TYPES:
+        pass
+    elif t == TYPE_INTENT and replaced(r.block):
+        # A later intent made for one deal carries its deal_id; one that
+        # serves more than one deal, or none yet, does not.
         pass
     elif t in _NO_DEAL_ID:
         absent = True

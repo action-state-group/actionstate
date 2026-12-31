@@ -381,6 +381,17 @@ fn check_record(r: &Record) -> Result<(), Error> {
     let b = &r.block;
     let t = b.record_type.as_str();
     let place = placement_of(r);
+    // A later intent names the one it replaces, and cites nothing else; no
+    // other record carries such a ref (actionstate#3472).
+    if !replaced(r).is_empty()
+        && (place != Placement::Journal
+            || t != TYPE_INTENT
+            || b.refs.as_ref().is_some_and(|refs| refs.len() != 1))
+    {
+        return Err(bad(
+            "only a later intent carries a replaces ref, and it carries that one ref alone".into(),
+        ));
+    }
     match place {
         Placement::DealBook | Placement::CaseBook => {
             if b.seq < 1 {
@@ -450,6 +461,19 @@ fn check_record(r: &Record) -> Result<(), Error> {
     check_body(r)
 }
 
+const REPLACES: &str = "replaces";
+
+/// The digest a later intent's replaces ref names, "" for a record with none
+/// (Go `replaced`).
+fn replaced(r: &Record) -> &str {
+    r.block
+        .refs
+        .iter()
+        .flatten()
+        .find(|rf| rf.rel == REPLACES)
+        .map_or("", |rf| rf.digest.as_str())
+}
+
 fn check_deal_id(r: &Record, place: Placement) -> Result<(), Error> {
     let t = r.block.record_type.as_str();
     let has = !r.block.deal_id.is_empty();
@@ -457,6 +481,9 @@ fn check_deal_id(r: &Record, place: Placement) -> Result<(), Error> {
     if place != Placement::Journal {
         required = true;
     } else if JOURNEY_TYPES.contains(&t) || ASK_TYPES.contains(&t) {
+    } else if t == TYPE_INTENT && !replaced(r).is_empty() {
+        // A later intent made for one deal carries its deal_id; one that
+        // serves more than one deal, or none yet, does not.
     } else if NO_DEAL_ID.contains(&t) {
         absent = true;
     } else if t == TYPE_APPROVAL {

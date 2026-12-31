@@ -392,12 +392,13 @@ pub(super) fn verify_bundle(report: &[u8], ext: &[u8], dispute: bool) -> Result<
     }
     if let Some(words) = &book.words {
         let intent = ag.intent.as_ref().map_or("", |i| i.digest.as_str());
-        verify_words(
+        verify_words_agreed(
             words,
             &r.audience,
             &first.record.block.deal_id,
             &ag.checkpoint_key,
             intent,
+            &first.record.block.at,
         )
         .map_err(bad)?;
     }
@@ -805,12 +806,36 @@ pub fn verify_words(
     checkpoint_key: &str,
     intent: &str,
 ) -> Result<(), String> {
+    verify_words_agreed(words, audience, deal_id, checkpoint_key, intent, "")
+}
+
+/// [`verify_words`] with the agreement's time, `""` for none (Go
+/// `verifyWords`'s `agreedAt`).
+pub fn verify_words_agreed(
+    words: &Value,
+    audience: &str,
+    deal_id: &str,
+    checkpoint_key: &str,
+    intent: &str,
+    agreed_at: &str,
+) -> Result<(), String> {
     if audience != AUDIENCE_KEEP {
         return Err(format!(
             "the words are carried on a keep copy only, not a {audience} copy"
         ));
     }
-    let words = object(words, &["checkpoints", "lines"], &[], "member")?;
+    let words = object(
+        words,
+        &["checkpoints", "lines"],
+        &["limit_changed_outside"],
+        "member",
+    )?;
+    if words
+        .get("limit_changed_outside")
+        .is_some_and(|v| *v != Value::Bool(true))
+    {
+        return Err("the words' limit_changed_outside is true or left out".into());
+    }
     let (Some(listed), Some(lines)) = (words["checkpoints"].as_array(), words["lines"].as_array())
     else {
         return Err("the words carry no checkpoint or no line".into());
@@ -822,7 +847,19 @@ pub fn verify_words(
         .iter()
         .map(|c| words_checkpoint(c, checkpoint_key))
         .collect::<Result<Vec<_>, _>>()?;
+    // The intents the copy carries, so that a confirmation of any of them is
+    // read as this deal's; words_chain says which it may carry.
+    let mut intents = BTreeSet::new();
+    if !intent.is_empty() {
+        intents.insert(intent.to_string());
+    }
+    for line in lines {
+        if line["record"]["x-deal-v1"]["record_type"] == "intent" {
+            intents.insert(line["record_id"].as_str().unwrap_or_default().to_string());
+        }
+    }
     let mut seen = BTreeSet::new();
+    let mut records = Vec::new();
     for line in lines {
         let line = object(
             line,
@@ -846,7 +883,202 @@ pub fn verify_words(
         if !seen.insert(line["record_id"].as_str().unwrap_or_default().to_string()) {
             return Err("the words repeat a record".into());
         }
-        words_line(line, checkpoint, deal_id, intent)?;
+        words_line(line, checkpoint, deal_id, &intents)?;
+        let record = &line["record"];
+        let at = gotime::parse(record["x-deal-v1"]["at"].as_str().unwrap_or_default())
+            .map_err(|_| "a line's record states no time")?;
+        records.push(WordsRecord {
+            digest: line["record_id"].as_str().unwrap_or_default(),
+            block: &record["x-deal-v1"],
+            body: &record["body"],
+            at,
+            log: checkpoint.log_id.clone(),
+            leaf: line["inclusion"]["leaf_index"].as_u64().unwrap_or_default(),
+        });
+    }
+    let agreed = match agreed_at {
+        "" => None,
+        at => Some(gotime::parse(at).map_err(|_| "the agreement states no time")?),
+    };
+    words_chain(&records, deal_id, intent, agreed)
+}
+
+/// One verified line of the words with its place in the journal.
+struct WordsRecord<'a, T> {
+    digest: &'a str,
+    block: &'a Value,
+    body: &'a Value,
+    at: T,
+    log: String,
+    leaf: u64,
+}
+
+impl<T: PartialOrd> WordsRecord<'_, T> {
+    /// Earlier in the journal: by time, which never goes back in a journal,
+    /// then by place in one window's log.
+    fn before(&self, other: &Self) -> bool {
+        if self.at != other.at {
+            return self.at < other.at;
+        }
+        self.log == other.log && self.leaf < other.leaf
+    }
+
+    fn is(&self, record_type: &str) -> bool {
+        self.block["record_type"] == record_type
+    }
+
+    fn deal(&self) -> &str {
+        self.block["deal_id"].as_str().unwrap_or_default()
+    }
+
+    fn refs(&self, rel: &str) -> Vec<&str> {
+        self.block["refs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|r| r["rel"] == rel)
+            .map(|r| r["digest"].as_str().unwrap_or_default())
+            .collect()
+    }
+
+    /// The digest a later intent replaces, "" for none.
+    fn replaced(&self) -> &str {
+        self.refs("replaces").first().copied().unwrap_or_default()
+    }
+}
+
+/// Whether an intent asks for more than the one it replaces, by what a copy
+/// shows (Go `raises`).
+fn raises(body: &Value, over: &Value) -> bool {
+    let total = |v: &Value| v["max_total_minor"].as_i64();
+    if total(body).zip(total(over)).is_some_and(|(a, b)| a > b) {
+        return true;
+    }
+    body["allowed"]
+        .as_array()
+        .zip(over["allowed"].as_array())
+        .is_some_and(|(a, b)| a.iter().any(|action| !b.contains(action)))
+}
+
+/// The checks of the deal's chain of intents on its own copy (Go
+/// `verifyWordsChain`; actionstate#3472).
+fn words_chain<T: PartialOrd>(
+    records: &[WordsRecord<'_, T>],
+    deal_id: &str,
+    cited: &str,
+    agreed_at: Option<T>,
+) -> Result<(), String> {
+    let intents: BTreeMap<&str, &WordsRecord<'_, T>> = records
+        .iter()
+        .filter(|r| r.is("intent"))
+        .map(|r| (r.digest, r))
+        .collect();
+    // The cited one may serve more than one deal, never another deal.
+    if intents
+        .get(cited)
+        .is_some_and(|r| !r.deal().is_empty() && r.deal() != deal_id)
+    {
+        return Err("the intent the agreement cites is another deal's".into());
+    }
+    let later: Vec<_> = intents
+        .values()
+        .filter(|r| r.digest != cited && !r.replaced().is_empty())
+        .collect();
+    if later.iter().any(|r| r.deal() != deal_id) {
+        return Err("a later intent the agreement does not cite is not this deal's".into());
+    }
+    let named: BTreeSet<&str> = intents
+        .values()
+        .filter(|r| r.deal() == deal_id && !r.replaced().is_empty())
+        .map(|r| r.replaced())
+        .collect();
+    let openings: Vec<_> = intents
+        .values()
+        .filter(|r| r.replaced().is_empty())
+        .collect();
+    if openings
+        .iter()
+        .any(|r| r.digest != cited && !named.contains(r.digest))
+    {
+        return Err("a line's intent is not the intent the agreement cites, and no later intent of the deal replaces it".into());
+    }
+    if openings.len() > 1 {
+        return Err("the words carry two opening intents".into());
+    }
+    if !later.is_empty() && !intents.contains_key(cited) {
+        return Err("the words carry a later intent without the intent the agreement cites".into());
+    }
+
+    // The confirmations of each intent that said yes, and the intents that
+    // were only answered too late.
+    let mut yes: BTreeMap<&str, Vec<&WordsRecord<'_, T>>> = BTreeMap::new();
+    let mut answered = BTreeSet::new();
+    for r in records {
+        if !r.is("approval") || r.body["choice"] != "confirm_limits" {
+            continue;
+        }
+        for &digest in intents.keys() {
+            if r.refs("approves") == [digest] {
+                answered.insert(digest);
+                if r.body["proceed"] == true {
+                    yes.entry(digest).or_default().push(r);
+                }
+            }
+        }
+    }
+
+    // The agreement cites an intent that waits for no yes when it is sealed.
+    if let Some(c) = intents.get(cited) {
+        let raised = intents
+            .get(c.replaced())
+            .is_some_and(|over| raises(c.body, over.body));
+        let in_time = yes.get(cited).is_some_and(|all| {
+            all.iter()
+                .any(|a| agreed_at.as_ref().is_none_or(|sealed| a.at <= *sealed))
+        });
+        // The opening intent never waits, whatever was asked about it later.
+        if !in_time && (answered.contains(cited) && !c.replaced().is_empty() || raised) {
+            return Err("the agreement cites a change that never had its yes".into());
+        }
+    }
+
+    for new in intents.values() {
+        if new.deal() != deal_id {
+            continue;
+        }
+        let Some(old) = intents.get(new.replaced()) else {
+            continue;
+        };
+        if !old.before(new) {
+            return Err("a later intent replaces one the journal does not hold before it".into());
+        }
+        if answered.contains(old.digest)
+            && !old.replaced().is_empty()
+            && !yes.contains_key(old.digest)
+        {
+            return Err("a later intent replaces one that never took effect".into());
+        }
+        // One that raised what it replaced waited for its yes.
+        let had_yes = yes
+            .get(old.digest)
+            .is_some_and(|all| all.iter().any(|a| a.before(new)));
+        if intents
+            .get(old.replaced())
+            .is_some_and(|over| raises(old.body, over.body))
+            && !had_yes
+        {
+            return Err("a later intent replaces a raise that had no yes before it".into());
+        }
+        let passed_over = intents.values().any(|between| {
+            old.before(between)
+                && between.before(new)
+                && yes
+                    .get(between.digest)
+                    .is_some_and(|all| all.iter().any(|a| a.before(new)))
+        });
+        if passed_over {
+            return Err("a later intent replaces one that was no longer in force: another of the chain had its yes".into());
+        }
     }
     Ok(())
 }
@@ -964,22 +1196,18 @@ fn words_line(
     line: &Object,
     checkpoint: &cll::checkpoint::DecodedCheckpointCose,
     deal_id: &str,
-    intent: &str,
+    intents: &BTreeSet<String>,
 ) -> Result<(), String> {
-    let digest = journal_record(line, checkpoint)?;
+    journal_record(line, checkpoint)?;
     let record = &line["record"];
 
     let block = &record["x-deal-v1"];
     let body = &record["body"];
     let member = match block["record_type"].as_str() {
-        Some("intent") => {
-            if intent.is_empty() || intent != digest {
-                return Err("a line's intent is not the intent the agreement cites".into());
-            }
-            "verbatim_commitment"
-        }
+        Some("intent") => "verbatim_commitment",
         Some("approval") => {
-            // The limits confirmed for the cited intent may precede the deal's id.
+            // The limits confirmed for an intent of the chain may precede the
+            // deal's id.
             let approved: Vec<&Value> = block["refs"]
                 .as_array()
                 .into_iter()
@@ -987,9 +1215,10 @@ fn words_line(
                 .filter(|r| r["rel"] == "approves")
                 .collect();
             let cites = body["choice"] == "confirm_limits"
-                && !intent.is_empty()
                 && approved.len() == 1
-                && approved[0]["digest"] == intent;
+                && approved[0]["digest"]
+                    .as_str()
+                    .is_some_and(|d| intents.contains(d));
             if block["deal_id"].as_str().unwrap_or_default() != deal_id && !cites {
                 return Err("a line's approval is another deal's".into());
             }

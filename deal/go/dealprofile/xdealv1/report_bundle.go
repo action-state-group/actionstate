@@ -67,6 +67,9 @@ type ReportBook struct {
 type ReportWords struct {
 	Checkpoints []json.RawMessage `json:"checkpoints"`
 	Lines       []WordsLine       `json:"lines"`
+	// LimitChangedOutside is true or left out: a change the copy does not
+	// carry helped set the limits this deal ran under (actionstate#3472).
+	LimitChangedOutside json.RawMessage `json:"limit_changed_outside,omitempty"`
 }
 
 // WordsLine is one intent or approval record of the deal. RecordID is the
@@ -411,7 +414,7 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 		}
 	}
 	if x.Book.Words != nil {
-		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag)); err != nil {
+		if err := u.passes(verifyWords(*x.Book.Words, r.Audience, first.Record.Block.DealID, ag, first.Record.Block.At)); err != nil {
 			return bad("%v", err)
 		}
 	}

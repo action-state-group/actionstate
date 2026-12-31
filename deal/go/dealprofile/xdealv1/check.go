@@ -356,6 +356,11 @@ func checkRecord(r Record) error {
 	b := r.Block
 	t := b.RecordType
 	place := PlacementOf(r)
+	// A later intent names the one it replaces, and cites nothing else; no
+	// other record carries such a ref (actionstate#3472).
+	if replaced(r) != "" && (place != PlacementJournal || t != TypeIntent || len(b.Refs) != 1) {
+		return bad("only a later intent carries a replaces ref, and it carries that one ref alone")
+	}
 	switch place {
 	case PlacementDealBook, PlacementCaseBook:
 		if b.Seq < 1 {
@@ -425,6 +430,9 @@ func checkDealID(r Record, place Placement) error {
 	case place != PlacementJournal:
 		required = true
 	case slices.Contains(journeyTypes, t) || slices.Contains(askTypes, t):
+	case t == TypeIntent && replaced(r) != "":
+		// A later intent made for one deal carries its deal_id; one that
+		// serves more than one deal, or none yet, does not.
 	case slices.Contains(noDealID, t):
 		absent = true
 	case t == TypeApproval:

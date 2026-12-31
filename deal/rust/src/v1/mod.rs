@@ -100,8 +100,8 @@ pub use report::{
     SIDE_ADJUDICATOR,
 };
 pub use report_bundle::{
-    verify_report_bundle, verify_words, Opened, OpeningTexts, ReportBook, ReportBundle,
-    ReportOpening,
+    verify_report_bundle, verify_words, verify_words_agreed, Opened, OpeningTexts, ReportBook,
+    ReportBundle, ReportOpening,
 };
 pub use report_verify::{report_pair, verify_report, ReportRead, STAGE_REPORT};
 pub use sent::{
