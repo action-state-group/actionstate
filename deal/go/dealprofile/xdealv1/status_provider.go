@@ -1012,16 +1012,17 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 // status, each as text.
 func statesLegAndStatus(pair []byte) bool {
 	var p struct {
-		Record map[string]any `json:"record"`
+		Record map[string]json.RawMessage `json:"record"`
 	}
-	if json.Unmarshal(pair, &p) != nil {
+	var member map[string]json.RawMessage
+	if json.Unmarshal(pair, &p) != nil || json.Unmarshal(p.Record[SettlementMember], &member) != nil {
 		return false
 	}
-	member, _ := p.Record[SettlementMember].(map[string]any)
-	_, leg := member["leg"].(string)
-	_, status := member["status"].(string)
-	return leg && status
+	return isText(member["leg"]) && isText(member["status"])
 }
+
+// isText says a decoded member's value is a JSON string.
+func isText(value json.RawMessage) bool { return len(value) > 0 && value[0] == '"' }
 
 // otherTerms are the record digests, sorted, of the settles held that do not
 // answer the offer's terms leg (StatusBooks.OtherTerms). Without the offer's

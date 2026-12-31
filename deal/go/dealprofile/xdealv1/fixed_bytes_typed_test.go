@@ -130,3 +130,26 @@ func TestHalfMembersAreRefusedAsBefore(t *testing.T) {
 		assert.Equal(t, fixedRefusals["half "+name], got, name)
 	}
 }
+
+// A settlement member states its leg and status only as text, under those
+// exact names (actionstate#4053).
+func TestALegAndStatusAreStatedAsText(t *testing.T) {
+	for pair, want := range map[string]bool{
+		`{"record":{"settlement":{"leg":"payment","status":"completed"}}}`: true,
+		`{"record":{"settlement":{"leg":"","status":""}}}`:                 true,
+		`{"Record":{"settlement":{"leg":"a","status":"b"}}}`:               true,
+		`{"record":{"settlement":{"leg":null,"status":"b"}}}`:              false,
+		`{"record":{"settlement":{"leg":"a","status":1}}}`:                 false,
+		`{"record":{"settlement":{"LEG":"a","status":"b"}}}`:               false,
+		`{"record":{"SETTLEMENT":{"leg":"a","status":"b"}}}`:               false,
+		`{"record":{"settlement":{"leg":"a"}}}`:                            false,
+		`{"record":{"settlement":["leg","status"]}}`:                       false,
+		`{"record":{"settlement":null}}`:                                   false,
+		`{"record":[]}`:                                                    false,
+		`{"record":null}`:                                                  false,
+		`{}`:                                                               false,
+		`not JSON`:                                                         false,
+	} {
+		assert.Equal(t, want, statesLegAndStatus([]byte(pair)), pair)
+	}
+}

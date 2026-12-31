@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -567,7 +566,7 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 	if err := strictUnmarshal(ext, &x); err != nil {
 		return bad("%v", err)
 	}
-	if err := exactObject(ext, reflect.TypeOf(x), false, "the extension"); err != nil {
+	if err := exactAs(ext, x, false, "the extension"); err != nil {
 		return bad("%v", err)
 	}
 	if x.Book.Agreement == nil || x.Book.ReliedOn == nil {
@@ -978,7 +977,7 @@ func termsRefOf(pair json.RawMessage) string {
 		Record map[string]json.RawMessage `json:"record"`
 	}
 	var member settlementWire
-	if json.Unmarshal(pair, &p) != nil || exactObject(p.Record[SettlementMember], reflect.TypeOf(member), true, "the settlement member") != nil ||
+	if json.Unmarshal(pair, &p) != nil || exactAs(p.Record[SettlementMember], member, true, "the settlement member") != nil ||
 		json.Unmarshal(p.Record[SettlementMember], &member) != nil {
 		return ""
 	}
