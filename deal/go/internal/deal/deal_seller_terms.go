@@ -94,8 +94,8 @@ func cardSellerTerms(w cli.Wording, state dealState, terms dealTerms, events []s
 			continue
 		case ok && state.sellerTerms[name] != "" && state.sellerTerms[name] == terms.Conditions[name]:
 			sellers = append(sellers, sellerTermPhrase(a))
-		case name == refundTermsCondition && shopPage && quotedShopText(a.Value) != "":
-			refunds = quotedShopText(a.Value)
+		case name == refundTermsCondition && shopPage && outsideTerm(a.Value) != "":
+			refunds = outsideTerm(a.Value)
 		default:
 			rest = append(rest, a)
 			continue
@@ -135,8 +135,23 @@ func sellerTermPhrase(a dealcheck.MaterialityAttribute) string {
 	case a.Field == "conditions."+bankAccountCondition && accountEnding.MatchString(a.Value):
 		return a.Label + " " + a.Value
 	}
-	if v := quotedShopText(a.Value); v != "" {
+	if v := outsideTerm(a.Value); v != "" {
 		return a.Label + " " + v
 	}
 	return a.Label + " (not shown)"
+}
+
+// outsideTerm quotes a term's words on one line, at most shopTextMax
+// characters, and isolated. Unlike quotedShopText it drops no sign, so a
+// term such as "damage < 10%" keeps its meaning: what would end the quotes or
+// cannot be seen is written out (escapeSaid).
+func outsideTerm(raw string) string {
+	out := []rune(strings.Join(strings.Fields(raw), " "))
+	if len(out) == 0 {
+		return ""
+	}
+	if len(out) > shopTextMax {
+		out = append(out[:shopTextMax-1], '…')
+	}
+	return "\"⁨" + escapeSaid(string(out)) + "⁩\""
 }

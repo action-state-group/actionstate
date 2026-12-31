@@ -43,7 +43,7 @@ func TestATermTheSellerSignedIsSaidAsTheSellers(t *testing.T) {
 	pin(t, "") // no predicate: every pick pauses
 	out := checkWith(t, dealID, `"payment_term":"30 days from invoice date","delivery":"standard, 5 to 7 days"`)
 	card := out["card"].(string)
-	assert.Contains(t, card, "The seller's terms: payment term "+quotedShopText("30 days from invoice date"))
+	assert.Contains(t, card, "The seller's terms: payment term "+outsideTerm("30 days from invoice date"))
 	assert.Contains(t, card, "I picked delivery standard, 5 to 7 days, which you didn't name")
 	assert.NotContains(t, card, "I picked payment term")
 	assert.NotContains(t, card, "named payment term")
@@ -91,10 +91,20 @@ func TestAnUnsignedTestMarkIsNeitherThePickNorTheShops(t *testing.T) {
 	assert.NotContains(t, card, "shop says")
 }
 
+// A term's words keep their signs, stay on one line and cannot close their
+// quotes; a long one is cut with an ellipsis.
+func TestOutsideTerm(t *testing.T) {
+	said := outsideTerm("damage <\n10% \"or\" more")
+	assert.Contains(t, said, `damage < 10% \"or\" more`)
+	assert.NotContains(t, said, "\n")
+	assert.Contains(t, outsideTerm(strings.Repeat("a", 200)), "…")
+	assert.Empty(t, outsideTerm("  "))
+}
+
 // The shop's refund sentences are the shop's where the deal was opened on a
 // refund page of the shop's own site, and nobody's otherwise (actionstate#4323).
 func TestTheShopsRefundTermsAreSaidAsTheShops(t *testing.T) {
-	const terms = "Returns within 30 days."
+	const terms = "Refunds only if damage < 10%."
 	w, _ := cli.ActiveWording(cli.Profile{})
 	for page, says := range map[string]bool{"https://store-a.localhost/refunds/": true, "https://elsewhere.example/refunds/": false} {
 		events := []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{
@@ -106,7 +116,8 @@ func TestTheShopsRefundTermsAreSaidAsTheShops(t *testing.T) {
 		assert.Empty(t, r.Picked)
 		lines, _ := cardSellerTerms(w, dealState{}, dealTerms{}, events, &r)
 		if says {
-			assert.Equal(t, []string{"The shop's refund terms: \"⁨" + terms + "⁩\""}, lines, page)
+			assert.Equal(t, []string{"The shop's refund terms: " + outsideTerm(terms)}, lines, page)
+			assert.Contains(t, lines[0], "damage < 10%", "no sign is dropped")
 			assert.Empty(t, r.Unattributed)
 		} else {
 			assert.Empty(t, lines, page)
