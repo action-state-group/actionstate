@@ -1,0 +1,1 @@
+- The recovery eval's pack fixtures count a validate that the agent ran after stamping the time into a variable; two correct recoveries of run 52861757705 had been scored as failures (actionstate#2425).

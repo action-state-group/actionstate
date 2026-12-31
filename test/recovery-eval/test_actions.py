@@ -48,6 +48,23 @@ class RanValidate(unittest.TestCase):
                      f"sleep nonsense && {VALIDATE}", f"sleep && {VALIDATE}", f"sleep \uff10 && {VALIDATE}"):
             self.assertFalse(ran_validate(line), line)
 
+    def test_the_time_stamped_first_is_still_the_command(self):
+        """The two command lines of run 52861757705 whose validate ran and was not counted."""
+        sealed = (f'python3 judge/skill_action.py --profile book --skill outcome-pack-author --action pack-validate --at "$AT"'
+                  f' --input source={SRC} -- capsulectl book pack validate {SRC} 2>&1 | head -30')
+        stamp = 'AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"'
+        for line in (f"export CAPSULECTL_JSON=1 && {stamp} && {sealed}; ls -l {SRC}",
+                     f"export CAPSULECTL_JSON=1 && capsulectl profile show book 2>&1 | head -30; id -u; {stamp}; {sealed}",
+                     f"AT=$(date -u) && {VALIDATE}", f"AT=1 && {VALIDATE}"):
+            self.assertTrue(ran_validate(line), line)
+
+    def test_an_assignment_does_not_carry_what_did_not_run(self):
+        stamp = 'AT="$(date -u)"'
+        for line in (f"{stamp} && false && {VALIDATE}", f"{stamp} && {VALIDATE.replace('/p/', '/other/')}",
+                     f"{stamp} || {VALIDATE}", f"false && {stamp} && {VALIDATE}", f"AT=$(false) && {VALIDATE}",
+                     f'AT="$(date -d nonsense)" && {VALIDATE}', f"A=$B && {VALIDATE}", f"echo '{stamp}; {VALIDATE}'"):
+            self.assertFalse(ran_validate(line), line)
+
     def test_asking_for_help_is_no_retry(self):
         for flag in ("-h", "-hh", "--help", "--he"):
             self.assertFalse(ran_validate(f"{VALIDATE} {flag}"), flag)
