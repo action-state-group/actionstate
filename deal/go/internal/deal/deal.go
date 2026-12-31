@@ -3793,7 +3793,7 @@ func loneSurrogateEscape(raw string) bool {
 var (
 	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{4,34}$`)
 	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
-	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
+	accountFingerprint = regexp.MustCompile(`^ending (?:[A-Z0-9]{4}|xxxx) sha256-[0-9a-f]{64}$`)
 	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
 )
 
@@ -3922,7 +3922,13 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 		return err
 	}
 	if !ok {
-		form := accountForm(key, strings.ToUpper(strings.TrimSpace(value)))
+		// Digested as an account number where it reads as one, so the scan for
+		// a number written elsewhere still knows it.
+		written, plain := normalizedAccount(value)
+		if !plain {
+			written = strings.ToUpper(strings.TrimSpace(value))
+		}
+		form := accountForm(key, written)
 		terms.Conditions[bankAccountCondition] = unreadAccountPrefix + form[strings.LastIndex(form, "-")+1:]
 		return nil
 	}

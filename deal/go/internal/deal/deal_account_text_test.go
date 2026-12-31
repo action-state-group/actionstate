@@ -18,13 +18,17 @@ func TestAnAccountIsReadFromItsText(t *testing.T) {
 		"A1234":                                       "A1234",
 		"1234AB":                                      "1234AB",
 		"DE86 3704 0044 0532 0130 54":                 "DE86370400440532013054",
+		"DE 89 3704 0044 0532 0130 00":                "DE89370400440532013000",
+		"Acme Bank, DE 89 3704 0044 0532 0130 00":     "DE89370400440532013000",
+		" 12345678":                                   "12345678",
+		"123456XXXX":                                  "123456XXXX",
 	} {
 		n, ok := accountText(text)
 		assert.True(t, ok, text)
 		assert.Equal(t, want, n, text)
 	}
 	for _, text := range []string{
-		"", "Acme Bank", "ending 4471", "Acme Bank ending 4471", "123456 AB", "123456 CD",
+		"", "Acme Bank", "AB 123456", "ending 4471", "Acme Bank ending 4471", "123456 AB", "123456 CD",
 		"12345678 Acme Bank", "GB29NWBK60161331926819 or 12345678",
 		"GB29NWBK60161331926819 12345678", "DE89 3704 0044 0532 0130 00 12345678",
 		"GB29NWBK60161331926819 DE89370400440532013000",
@@ -61,6 +65,8 @@ func TestAnOfferNamingTheBankIsComparedByItsNumber(t *testing.T) {
 		{"unpunctuated name", "Acme Bank 12345678", "12345678", "", "different bank account"},
 		{"another number", named, "GB29 NWBK 6016 1331 9268 19", "different bank account", ""},
 		{"same last four", "Acme Bank 12345678", "99945678", "not the same account", ""},
+		{"letters of its own", "DE 89 3704 0044 0532 0130 00", "89370400440532013000", "different bank account", ""},
+		{"real XXXX ending", "123456XXXX", "987654XXXX", "not the same account", ""},
 		{"two numbers", "12345678 or 87654321", "12345678", "isn't written as one account number", "different bank account"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
