@@ -209,6 +209,7 @@ describe("the formatters a value's text comes from", () => {
   it("no_account: account-shaped numbers inside text, never a date", () => {
     expect(f["no_account"]!("pay to DE89 3700 0400 4400 5432 19 by 2027-01-07")).toBe("pay to ending 3219 by 2027-01-07");
     expect(f["no_account"]!("123456789012")).toBe("ending 9012");
+    expect(f["account_ending"]!("Jane Doe")).toBe("Jane Doe");
     expect(f["no_account"]!("40 on 2027-01-05, 60 on 2027-01-12")).toBe("40 on 2027-01-05, 60 on 2027-01-12");
   });
   it("account_ending: the last four only, however the account was recorded", () => {

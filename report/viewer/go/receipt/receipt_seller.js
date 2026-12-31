@@ -2973,10 +2973,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     Object.keys(cond).sort().filter(function (k) { return said.indexOf(k) < 0; }).forEach(function (k) {
       var path = "/conditions/" + k.replace(/~/g, "~0").replace(/\//g, "~1");
       // An account number is drawn by its last four only, whatever the term is called (Sherlock, Buzz f1c62cb7): the
-      // whole value where the name says it holds one, else any account-shaped number inside it. A reference the name
-      // says is an order's or an invoice's own number stays.
-      var account = /account|iban|bank|payee|payment_|pay_to|destination|remit|sort_code|routing|wire/i.test(k);
-      var fmt = account ? "account_ending" : /order|invoice|reference|tracking/i.test(k) ? "trim" : "no_account";
+      // whole value where the name says it is one, else any account-shaped number inside it. Only a name that says the
+      // value is an order's, an invoice's or a shipment's own number keeps a long number whole.
+      var account = /(^|_)(account|acct|iban|sort_code|routing|pay_to)(_|$)/i.test(k);
+      var fmt = account ? "account_ending" : /^((order|invoice)(_(number|no|id|ref|reference))?|(tracking|reference)(_(number|no|id))?)$/i.test(k) ? "trim" : "no_account";
       if (k === "bank_account") put("bank_account", str(get(cond, k)), path, "account_ending");
       else put("condition", str(get(cond, k)), path, fmt, k);
     });
@@ -4339,6 +4339,8 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     // keyed digest after it), else from the number itself. The number is never drawn whole.
     account_ending: function (v) {
       var s = String(v), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
+      // A value with no number in it (an account holder's name) is no account number.
+      if (m === null && !/\d(?:[ -]?\d){3}/.test(s)) return s.trim();
       return "ending " + (m !== null ? m[1] : s.replace(/[^0-9A-Za-z]/g, "").slice(-4));
     },
     // Free text with any account-shaped number inside it cut to its last four (actionstate#4506): an IBAN, or nine or
@@ -7573,7 +7575,7 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     var copyAt = copy ? stepTime(null, copy.at) : null;
     if (copy && copyAt !== null && validUtcTime(copyAt)) {
       var through = copy.k < copy.n ? "partial_copy" : "filled_copy";
-      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", independent: typeof copy.independent === "boolean" ? copy.independent : null, signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
+      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent === false ? through + "_not_listed" : through, independent: typeof copy.independent === "boolean" ? copy.independent : null, signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
         at: copyAt, at_src: at(S.countersigned_copy, "/at"), k: this.val(copy.k, at(S.countersigned_copy, "/k")), n: this.val(copy.n, at(S.countersigned_copy, "/n")) };
     }
     var list = model.countersigned;
@@ -10535,6 +10537,9 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
     DERIVATIONS: DERIVATIONS,
     // The agreed terms read from a sealed offer's terms (actionstate#4506), unit-tested in js-tests.
     offerTerms: offerTerms,
+    // The buyer's request and its limit (actionstate#4506), unit-tested in js-tests.
+    requestOf: requestOf,
+    recordDigest: recordDigest,
     // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
     // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
     reportOf: function (capsuleId, raw) { return report(capsuleId, raw); },

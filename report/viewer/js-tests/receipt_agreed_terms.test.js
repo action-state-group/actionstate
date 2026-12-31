@@ -39,6 +39,8 @@ describe("the agreement's box lists what the offer agreed", () => {
       supplier_iban: "DE89 3700 0400 4400 5432 19",
       payment_destination: "123456789012",
       note: "send it to 9876 5432 1098",
+      invoice_notes: "Pay to 555566667777",
+      payment_terms: "Net 30 days",
       order_number: "100234567",
       refund_policy_url: "https://shop.example/returns",
       delivery_date_from: "shop",
@@ -58,8 +60,8 @@ describe("the agreement's box lists what the offer agreed", () => {
 
   it("on the holder's own page, every term, an account number by its last four only", async () => {
     const text = await drawn("keep", read("buyer-paid/keep-copy.bundle.json"));
-    for (const said of ["Quantity", "Delivery date", "January 5", "Deliver by", "Unit 4, Dock Road", "Bank account", "ending 5432", "Delivery schedule", "40 on 2027-01-05, 60 on 2027-01-12", "Supplier iban", "ending 3219", "ending 9012", "send it to ending 1098", "100234567", "https://shop.example/returns"]) expect(text).toContain(said);
-    for (const whole of ["sha256-" + "a".repeat(64), "3700 0400", "123456789012", "9876 5432", "delivery_schedule", "Delivery date from"]) expect(text).not.toContain(whole);
+    for (const said of ["Quantity", "Delivery date", "January 5", "Deliver by", "Unit 4, Dock Road", "Bank account", "ending 5432", "Delivery schedule", "40 on 2027-01-05, 60 on 2027-01-12", "Supplier iban", "ending 3219", "ending 9012", "send it to ending 1098", "Pay to ending 7777", "Net 30 days", "100234567", "https://shop.example/returns"]) expect(text).toContain(said);
+    for (const whole of ["sha256-" + "a".repeat(64), "3700 0400", "123456789012", "9876 5432", "555566667777", "delivery_schedule", "Delivery date from"]) expect(text).not.toContain(whole);
   });
   it("on a shared copy, none of them", async () => {
     const text = await drawn(null, read("counterparty-copy.bundle.json"));
@@ -92,7 +94,19 @@ describe("asked to buy", () => {
     // This vector's intent notes no currency beside its amount, so no limit is said.
     expect(said.querySelector("[data-asked-limit]")).toBeNull();
   });
-  it("says a limit noted with its currency", async () => {
+  it("reads a limit only from the cited intent, with its currency", () => {
+    const api = loadScript("deal").api;
+    const limitOf = (body) => {
+      const record = structuredClone(line().record);
+      Object.assign(record.body, body);
+      const steps = [{ record: "a", kind: { value: "agree" }, role: { value: "buyer" }, intent_ref: api.recordDigest(record) }];
+      return api.requestOf(steps, { said: { lines: [{ record, openings: line().openings }] } }, "a").limit;
+    };
+    expect([limitOf({ max_total_minor: 4500, asked: { currency: "USD" } }).minor.value, limitOf({ max_total_minor: 4500, asked: { currency: "USD" } }).currency.value]).toEqual([4500, "USD"]);
+    expect(limitOf({ max_total_minor: 4500, asked: { currency: "" } })).toBeNull();
+    expect(limitOf({ max_total_minor: 4500 })).toBeNull();
+  });
+  it("draws a limit as money", async () => {
     const at = { bundle: "/records" };
     const said = await block(() => {}, (model) => { model.request.limit = { minor: { value: 4500, src: at }, currency: { value: "USD", src: at } }; });
     expect(said.querySelector("[data-asked-limit]").textContent).toBe("Limit: $45.00");
