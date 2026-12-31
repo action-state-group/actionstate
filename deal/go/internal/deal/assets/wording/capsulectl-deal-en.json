@@ -331,6 +331,7 @@
     "card.why.said_no.too_late": "An earlier request had already gone ahead when you said no, so I'm asking again",
     "card.why.sold_once": "you already promised this item to another buyer",
     "card.why.terms_changed": "the terms changed since you agreed",
+    "card.why.account_unread": "the bank account you agreed isn't written as one account number, so nothing was compared there",
     "card.why.terms_not_compared": "this payment doesn't state the {what} you agreed, so nothing was compared there",
     "card.why.unapproved_before": "it went out without your OK, so I can't count {payee} as already told",
     "card.why.unattributed_pick": "I have no record that you named {what}",
