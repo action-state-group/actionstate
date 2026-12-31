@@ -376,10 +376,6 @@ ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ 
 
 Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-goose`.
 
-## Variant: the experimental wake (off by default)
-
-EXPERIMENTAL. A window answers the adjudicator's request on its own background loop; nothing here changes that. With `ARD_EVENTS_WAKE=1` in front of the command that opens the windows, each window's server also offers the MCP Events extension (`io.modelcontextprotocol/events`, SEP-3415) with one event, `evidence_request.arrived`, that carries only `kind` and `request_digest`. No Goose build subscribes to Events yet ([goose#13930](https://github.com/aaif-goose/goose/issues/13930)), so Goose does not act on it and a run with the flag looks the same as one without. It is there for a client that does support Events, and to show what a wake would carry.
-
 ## Variant: an evidence request over HTTPS to a hosted seller
 
 A hosted seller (Cloud Run, `examples/ard/hosted`) answers a signed evidence request over HTTPS when it runs with `ARD_HOSTED_EVIDENCE_HTTP=1`. The sellers' deploy sets it ([hosted/DEPLOY.md](hosted/DEPLOY.md)); a seller deployed before that answers 401 "not signed" to step 1. Nothing above depends on it. The ask is capsule-cli's own `capsulectl http ask` ([Evidence Request -04](https://github.com/action-state-group/agent-action-capsule/blob/91c6df7f63366d028ccf6f6db38c694b509477e7/spec/draft-mih-agent-evidence-request-04.md), "HTTP API"); the seller answers only a request signed under a key you hold. The request below is under `evidence-interop/3`, so it needs a capsulectl newer than v0.1.27 (an earlier one stops with "profile is not supported") and a seller that was moved to that release ([hosted/DEPLOY.md](hosted/DEPLOY.md), section 11). Step 4 also needs the `capsulectl-book` plugin, which the release install installs: without it the card is not checked and the verdict is `NOT_ACCEPTED` (exit 3). The steps below use Aldermoss's origin; any hosted seller with the switch on takes the same.

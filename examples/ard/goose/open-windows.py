@@ -106,9 +106,7 @@ PARTIES = {
         "prompt": "Show me the case. To show a case call ard_case only; call ard_case_activity only when I ask whether "
                   "each party entered the ruling. "
                   "Each time I ask to see the ruling (\"Show the ruling.\"), call ard_ruling again, even if you showed it before, "
-                  "and only that, writing nothing before it. When I ask to see the case as a page or in the browser, call "
-                  "ard_open_case_page only, writing nothing before it, then copy every line it printed and write nothing "
-                  "else; no other rule here applies to that reply. For this first message call the tool at once, writing nothing before it. "
+                  "and only that, writing nothing before it. For this first message call the tool at once, writing nothing before it. "
                   "Later, each time I ask to see the case, first write exactly this line and only then call ard_case: "
                   "\"Reading the case. This can take about a minute.\" Each time I ask whether each party entered the ruling, "
                   "first write exactly this line and only then call ard_case_activity: \"Checking whether both sides entered "
@@ -327,7 +325,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     if src.get("CAPSULECTL_ACTIONSTATE"):  # the buyer's spending limit runs through this launcher (limits.py)
         env.append(f"CAPSULECTL_ACTIONSTATE={src['CAPSULECTL_ACTIONSTATE']}")
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
-    for var in ("ARD_HOME", "ARD_DEMO_DIR", "ARD_SCENARIO", "ARD_NARRATE", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_DIALOG_GIVE_UP_S", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE", "ARD_EVENTS_WAKE"):
+    for var in ("ARD_HOME", "ARD_DEMO_DIR", "ARD_SCENARIO", "ARD_NARRATE", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_DIALOG_GIVE_UP_S", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
         if src.get(var):
             value = src[var]
             if var == "ARD_DEMO_DIR":  # a window starts in Goose's work folder, not where this command ran
