@@ -369,7 +369,10 @@ fn same(got: &Value, want: &Value, at: &str) {
 }
 
 /// Rust's refusal of a record a marked transcript seals.
-fn unread(marked: bool, record: &Value, at: &str) -> Result<(), String> {
+fn unread(marked: bool, step: &Value, at: &str) -> Result<(), String> {
+    let record = step
+        .get("record")
+        .unwrap_or_else(|| panic!("{at}: no record"));
     match v1::check(&jcs(record).unwrap()) {
         Err(e) if marked => Err(format!("{at}: {e}")),
         _ => Ok(()),
@@ -412,7 +415,7 @@ fn replay(case: &Value, marked: bool) -> Result<(), String> {
         match op {
             "reopen" => p.reopen(),
             "send_offer" => {
-                unread(marked, &step["record"], &at)?;
+                unread(marked, step, &at)?;
                 p.tick();
                 let members: BTreeMap<String, Value> = step["members"]
                     .as_object()
@@ -432,7 +435,7 @@ fn replay(case: &Value, marked: bool) -> Result<(), String> {
                 assert_eq!(hex::encode(pair), step["out"].as_str().unwrap(), "{at}");
             }
             "seal" => {
-                unread(marked, &step["record"], &at)?;
+                unread(marked, step, &at)?;
                 p.tick();
                 let book = p.shelf.open(step["log"].as_str().unwrap()).unwrap();
                 let mut e = entry_of(&step["record"]);
@@ -590,8 +593,9 @@ fn replay(case: &Value, marked: bool) -> Result<(), String> {
                     Err(e) => (outcome(&e.result, true), Some(e.to_string())),
                 };
                 let want = nulls(&step["out"]);
-                // A pair Rust stored was read: a refused proof beside it is not one.
-                let taken = got["record"]["stored"] == true && got["record"]["refused"] != true;
+                // A pair Rust took, stored or held already, was read: a refused proof
+                // beside it is not a refusal of it.
+                let taken = got["record"]["refused"] == false;
                 match why.filter(|_| !taken) {
                     Some(why) if marked && got != want => return Err(format!("{at}: {why}")),
                     _ => same(&got, &want, &at),
@@ -692,7 +696,11 @@ fn holder_transcripts_replay_as_go_recorded_them() {
     let expected: Vec<&str> = EXPECTED_SKIPS
         .iter()
         .copied()
-        .filter(|n| rust.iter().any(|c| c["name"] == *n))
+        .filter(|n| {
+            !cases
+                .iter()
+                .any(|c| c["name"] == *n && !readers::rust_reads(SET, c))
+        })
         .collect();
     assert_eq!(skipped, expected);
     assert_eq!(replayed, rust.len() - expected.len());
