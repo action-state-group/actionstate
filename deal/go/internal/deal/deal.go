@@ -3832,6 +3832,9 @@ var (
 // ending with a space more is that ending, not a number.
 func accountText(value string) string { return strings.Join(strings.Fields(value), " ") }
 
+// isEnding is whether an account is given by its last four alone, however it is spaced.
+func isEnding(value string) bool { return accountEnding.MatchString(accountText(value)) }
+
 // sameAccountText is whether two accounts are written alike, spaces and case aside.
 func sameAccountText(a, b string) bool { return strings.EqualFold(accountText(a), accountText(b)) }
 
@@ -3840,7 +3843,7 @@ func sameAccountText(a, b string) bool { return strings.EqualFold(accountText(a)
 // other than an ending. "account ending 4471" stays as written.
 func normalizedAccount(value string) (string, bool) {
 	n := strings.ToUpper(accountSeparators.Replace(value))
-	if accountEnding.MatchString(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
+	if isEnding(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
 		return "", false
 	}
 	return n, true
@@ -3889,7 +3892,7 @@ func checkAccountInput(terms *dealTerms) error {
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !ok && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
+	case !ok && !isEnding(value) && numbersIn(value) >= 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3957,7 +3960,7 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	if !ok {
 		// An offer signed with an account no check would take as input is
 		// compared as written, and never carried on in full.
-		if accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4 {
+		if accountFingerprint.MatchString(value) || isEnding(value) || numbersIn(value) < 4 {
 			return nil
 		}
 		n = strings.ToUpper(strings.TrimSpace(value))
@@ -4030,7 +4033,7 @@ func compareAccounts(a, b string) (change accountChange, endingA, endingB string
 		switch {
 		case accountFingerprint.MatchString(v):
 			return v[len("ending "):len("ending 0000")]
-		case accountEnding.MatchString(v):
+		case isEnding(v):
 			return v[len(v)-4:]
 		}
 		return ""

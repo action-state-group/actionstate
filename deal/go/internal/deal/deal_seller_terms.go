@@ -177,7 +177,7 @@ func sellerTermPhrase(a dealcheck.MaterialityAttribute) string {
 	case a.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(a.Value):
 		// Never more than the last four, as everywhere on the card.
 		return a.Label + " " + a.Value[:len("ending 0000")]
-	case a.Field == "conditions."+bankAccountCondition && accountEnding.MatchString(a.Value):
+	case a.Field == "conditions."+bankAccountCondition && isEnding(a.Value):
 		// Without the words before it ("NatWest ending 6819").
 		return a.Label + " ending " + a.Value[len(a.Value)-4:]
 	}

@@ -4199,7 +4199,7 @@ func firstAccount(s dealState, snap dealSnapshot, proposed dealTerms) bool {
 // isAccountValue says v reads as an account number or an ending of one.
 func isAccountValue(v string) bool {
 	v = strings.TrimSpace(v)
-	return accountEnding.MatchString(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
+	return isEnding(v) || accountFingerprint.MatchString(v) || numbersIn(v) >= accountMinDigits
 }
 
 // bankAccountCondition is the condition the skill agrees a bank account as.

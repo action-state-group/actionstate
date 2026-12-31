@@ -1001,7 +1001,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		return out, err
 	}
 	to := terms.Conditions[bankAccountCondition]
-	if !accountFingerprint.MatchString(to) && !accountEnding.MatchString(to) {
+	if !accountFingerprint.MatchString(to) && !isEnding(to) {
 		out.unreadable = true
 		return out, bad
 	}
@@ -1025,7 +1025,7 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 		if err != nil {
 			return out, err
 		}
-		out.endingYes = predicate == nil && accountEnding.MatchString(state.accountYes) || slices.ContainsFunc(events, func(se sealedEvent) bool {
+		out.endingYes = predicate == nil && isEnding(state.accountYes) || slices.ContainsFunc(events, func(se sealedEvent) bool {
 			ck := se.Event.Check
 			return ck != nil && ck.Snapshot == events[i].CapsuleID && pickPausedOn(*ck, agreedAccountField)
 		})

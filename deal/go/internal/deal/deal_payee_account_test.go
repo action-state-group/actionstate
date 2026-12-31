@@ -110,7 +110,7 @@ func TestAPayCheckSaysAnAccountNeverPaid(t *testing.T) {
 	third := accountCheck(t, anotherPurchase(t, kettle), "FR14 2004 1010 0505 0001 3000 6819")
 	assert.Equal(t, fmt.Sprintf(neverPaid, "6819"), third["account_notice"])
 	// An ending alone, or no account, is compared with nothing.
-	for _, account := range []string{"ending 1111", " ending 1111 ", ""} {
+	for _, account := range []string{"ending 1111", " ending 1111 ", "ending  1111", ""} {
 		assert.NotContains(t, accountCheck(t, anotherPurchase(t, kettle), account), "account_notice", "%q", account)
 	}
 	other := accountCheck(t, anotherPurchase(t, `{"name": "Lamp House", "domain": "lamps.example"}`), firstIBAN)
