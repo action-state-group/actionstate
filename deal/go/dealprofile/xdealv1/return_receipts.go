@@ -130,10 +130,12 @@ func HeldReturnReceipts(ctx context.Context, shelf *evidencebook.Shelf, r Report
 }
 
 // oneChain is why the carried records cannot all be of one chain: two at one
-// position, or neighbours where the later does not follow the earlier. No
-// chain is carried, so records further apart are not compared.
+// position, neighbours where the later does not follow the earlier, or two
+// that name different agreements. No chain is carried, so nothing else is
+// compared between records further apart.
 func oneChain(records map[string]json.RawMessage) error {
 	at := map[uint64]BookRead{}
+	agreement := ""
 	for _, id := range slices.Sorted(maps.Keys(records)) {
 		b, err := VerifyBook(records[id])
 		if err != nil {
@@ -143,6 +145,12 @@ func oneChain(records map[string]json.RawMessage) error {
 			return fmt.Errorf("%s and %s are both at position %d", other.RecordID, id, b.Seq)
 		}
 		at[uint64(b.Seq)] = b
+		if ref := b.Record.Block.AgreementRef; ref != nil {
+			if agreement != "" && agreement != ref.Digest {
+				return fmt.Errorf("%s names another agreement than the other records", id)
+			}
+			agreement = ref.Digest
+		}
 	}
 	for seq, b := range at {
 		if last, ok := at[seq-1]; ok && !follows(last, b) {
@@ -193,7 +201,15 @@ func VerifyReturnReceipts(report, section, ext []byte) ([]string, error) {
 			return bad("%v", err)
 		}
 	}
-	if err := oneChain(carried.Records); err != nil {
+	// Against relied_on too: what the copy already establishes of the
+	// seller's book counts.
+	all := maps.Clone(carried.Records)
+	for id, pair := range x.Book.ReliedOn {
+		if b, err := VerifyBook(pair); err == nil && b.LogID == c.r.RestsOn.Counterparty.LogID {
+			all[id] = pair
+		}
+	}
+	if err := oneChain(all); err != nil {
 		return bad("%v", err)
 	}
 	return ids, nil

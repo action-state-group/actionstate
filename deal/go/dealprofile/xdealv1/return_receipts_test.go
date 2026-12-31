@@ -4,6 +4,7 @@ package xdealv1
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -76,8 +77,15 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 	next, nextPair := seal(&PerformBody{Act: ActReturnReceivedUsed, Observed: "carrier_scan", Statements: []StatementItem{}})
 	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, next: nextPair}), "does not follow")
 
+	other := gateAct(seq+1, &PerformBody{Act: ActReturnReceivedUsed, Observed: "carrier_scan", Statements: []StatementItem{}})
+	elsewhere := RefTo(strings.Repeat("0", 64))
+	other.Block.Prev, other.Block.AgreementRef, other.Block.Seen = &elsewhere, &elsewhere, NullOf[string]()
+	seq++
+	_, gap := h.seller.seal(h.sellerLog, other)
+	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, "0001": gap}), "another agreement")
+
 	// The two below sit later in their book.
-	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 6}
+	c.r.RestsOn.Counterparty = &ReportCounterpartLog{LogID: h.sellerLog, Counted: 7}
 	statement, pair := seal(&StatementBody{Statements: statements(item("delivered", ValueMet))})
 	assert.ErrorContains(t, c.check(statement, pair, none), "not a seller's receipt")
 	returned, pair := seal(&PerformBody{Act: ActReturnUnused, Observed: "carrier_scan", Statements: []StatementItem{}})
