@@ -4,10 +4,10 @@ Every deal receipt names how far it can be trusted, in rungs. The receipt,
 the report JSON and the page each carry a `countersign` field. With no
 countersignature it says:
 
-> Not countersigned: no other party has signed this record. It stands on the
-> agent's own seal and any witness signature this file carries.
+> Not countersigned: this copy carries no separate signature by a third party over the whole copy.
 
-That is the honest value for every receipt today.
+A copy without the other side's signed agreement adds that it stands on the
+agent's own seal and any witness signature the file carries.
 
 ## What a countersignature is here
 

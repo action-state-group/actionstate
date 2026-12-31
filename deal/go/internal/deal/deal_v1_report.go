@@ -1457,9 +1457,82 @@ type v1HeldOrder struct {
 	Limits      []v1HeldLimit `json:"limits,omitempty"`
 	AmountMinor *int64        `json:"amount_minor,omitempty"`
 	Currency    string        `json:"currency,omitempty"`
+	// Account is how the bank account of a paused payment stood against the
+	// one agreed, when the check found a difference in it (actionstate#4300).
+	Account *v1HeldAccount `json:"account,omitempty"`
 	// Answer is the person's own applied answer to this check, null when they
 	// have given none.
 	Answer *v1HeldAnswer `json:"answer"`
+}
+
+// v1HeldAccount is a paused payment's bank account difference: "other" (two
+// endings), "same_ending" (two numbers, one ending) or "unknown" (no account
+// given, or only part of a number). Was and Now are last four digits, never
+// more.
+type v1HeldAccount struct {
+	Change string `json:"change"`
+	Was    string `json:"was,omitempty"`
+	Now    string `json:"now,omitempty"`
+}
+
+// v1HeldAccountOf reads it from the check's difference on the bank account, by
+// its rule and field, never its words.
+func v1HeldAccountOf(ck *dealCheckResult, state dealState, snap dealSnapshot) *v1HeldAccount {
+	if ck.Action != "pay" {
+		return nil
+	}
+	for _, d := range ck.Differences {
+		if d.Field != "conditions."+bankAccountCondition {
+			continue
+		}
+		// The accounts the check compared, as it sealed them.
+		compared := comparedAccounts{Asked: state.intent.Asked.Conditions[bankAccountCondition], Agreed: state.agreed.Conditions[bankAccountCondition]}
+		if c := snap.ComparedAccounts; c != nil {
+			compared = *c
+		}
+		switch d.Rule {
+		case "terms_changed", "not_asked":
+		case ruleTermsNotCompared:
+			return &v1HeldAccount{Change: "unknown"}
+		default:
+			continue
+		}
+		// The page says "Agreed", so the other side of the comparison is the
+		// agreement's account, also where the difference is from the request.
+		was := compared.Agreed
+		_, terms, _ := state.proposal(&snap)
+		now := terms.Conditions[bankAccountCondition]
+		if snap.Terms == nil || snap.Terms.Conditions[bankAccountCondition] == "" {
+			now = cli.FirstNonEmpty(compared.Terms, now)
+		}
+		wasEnding, wasNumber := accountLastFour(was)
+		nowEnding, nowNumber := accountLastFour(now)
+		switch {
+		case !wasNumber || !nowNumber || was == now:
+		case wasEnding != nowEnding:
+			return &v1HeldAccount{Change: "other", Was: wasEnding, Now: nowEnding}
+		default:
+			return &v1HeldAccount{Change: "same_ending", Was: wasEnding, Now: nowEnding}
+		}
+		return &v1HeldAccount{Change: "unknown"}
+	}
+	return nil
+}
+
+// accountLastFour is the last four digits of an account as written or sealed,
+// and whether the whole number stood behind them.
+func accountLastFour(v string) (ending string, number bool) {
+	switch {
+	case accountFingerprint.MatchString(v):
+		return v[len("ending "):len("ending 0000")], true
+	case accountEnding.MatchString(v):
+		return v[len(v)-4:], false
+	}
+	n, ok := normalizedAccount(v)
+	if !ok {
+		return "", false
+	}
+	return lastFour(n), true
 }
 
 // v1HeldLimit is a failing finding's figures as the checker sealed them; ID and
@@ -1499,6 +1572,7 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 		h := v1HeldOrder{CheckID: se.CapsuleID, At: se.Event.At, Action: ck.Action, Result: ck.Verdict,
 			AmountMinor: snap.AmountMinor, Currency: checkCurrency(state, snap)}
 		h.Reasons = v1HeldReasons(w, ck, state, snap, events)
+		h.Account = v1HeldAccountOf(ck, state, snap)
 		if r := ck.Rules; r != nil {
 			for _, f := range r.Findings {
 				if _, _, _, over := exceededLimit(f); over && !isDeclaredRule(f) {

@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -110,8 +112,21 @@ func TestDealReceiptIsNotCountersignedByDefault(t *testing.T) {
 	assert.Nil(t, pageCountersign(t, html), "the page's verify report checked no countersignature")
 	email, err := os.ReadFile(eml)
 	require.NoError(t, err)
-	assert.Contains(t, string(email), "Not countersigned: no other party has signed this record.")
+	assert.Contains(t, string(email), "Not countersigned: this copy carries no separate signature")
 	assert.Contains(t, out["email"].(map[string]any)["text"], dealNotCountersignedText)
+}
+
+// The second sentence is left out on a copy that carries the other side's
+// signed agreement (actionstate#4305).
+func TestNotCountersignedLeavesOutTheOwnSealBesideTheOtherHalf(t *testing.T) {
+	text := func(b map[string]interface{}) string {
+		view, err := dealCountersignVerify(context.Background(), b, "", cli.Profile{})
+		require.NoError(t, err)
+		return view.Text
+	}
+	assert.Equal(t, dealNotCountersignedText+dealOwnSealText, text(map[string]interface{}{}))
+	two := map[string]interface{}{"extensions": map[string]interface{}{xdealv1.CounterpartyHalfExtension: map[string]interface{}{}}}
+	assert.Equal(t, dealNotCountersignedText, text(two))
 }
 
 // TestDealCountersignAttachesAndRendersTheSigner: an existing countersignature

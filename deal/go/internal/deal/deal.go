@@ -3462,11 +3462,11 @@ func dealReportCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			countersign := dealNotCountersigned()
-			if fromBundle != "" {
-				if countersign, err = dealCountersignVerify(ctx, b, directory, s.p); err != nil {
-					return err
-				}
+			// A bundle just written carries no countersignature, so this asks
+			// no directory.
+			countersign, err := dealCountersignVerify(ctx, b, directory, s.p)
+			if err != nil {
+				return err
 			}
 			out["countersign"] = countersign
 			// The page's verify run resolves them again, against the same

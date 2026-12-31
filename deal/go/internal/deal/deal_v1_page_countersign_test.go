@@ -159,7 +159,7 @@ func TestPresentationV1ReceiptCountersigned(t *testing.T) {
 		return got.State, got.Text
 	}
 	// Technical details say what the stamp says (capsule-viewer#518, #545):
-	// they list the countersigned copy and not "No countersignature in this copy".
+	// they list the countersigned copy and not "Not countersigned in this copy".
 	techFile := filepath.Join(t.TempDir(), "tech.html")
 	dealRun(t, "report", "--deal", h.dealID, "--html", techFile)
 	var tech struct {
@@ -168,7 +168,7 @@ func TestPresentationV1ReceiptCountersigned(t *testing.T) {
 	chrome.open(t, "file://"+techFile, presentationViews[1]).eval(t, `(() => ({details: [...document.querySelectorAll("details")].filter((d) => /Technical details/i.test(d.querySelector("summary")?.textContent || "")).map((d) => d.textContent)}))()`, &tech)
 	require.Len(t, tech.Details, 1)
 	assert.Contains(t, tech.Details[0], "Countersigned by Example Countersigner")
-	assert.NotContains(t, tech.Details[0], "No countersignature in this copy")
+	assert.NotContains(t, tech.Details[0], "Not countersigned")
 	state, text := stamp("receipt.html")
 	assert.Equal(t, "filled", state)
 	assert.Regexp(t, `^Countersigned by Example Countersigner at .+, through record 1 of 1\. Its directory entry does not list it as independent of the parties\.$`, text)

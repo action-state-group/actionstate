@@ -441,9 +441,7 @@ conversation transcripts and a separate `hand_labels.json` (`{sim_id, hand_label
 positive fixture (`testdata/judge/evaluation-report/pos-example-org-evaluation-report.json`) is instead built
 from content shaped like that conversation family, with `hand_label: true` rewritten onto
 `verdict: "met"` — the one-line rewrite this family's schema requires — documented in
-`testdata/judge/README.md`. Wiring capsule-compiler's actual tau2 fixtures through this schema is
-follow-up work for whichever task ports capsule-judge/capsule-compiler onto this family; it is not
-schema-blocking.
+`testdata/judge/README.md`.
 
 ## 10. Capsule record kinds this family reads
 
@@ -470,6 +468,3 @@ redefine that mode.
 - **`capsule-registry` Home-2 registration.** The item header notes profile ids for this family are
   registered in `capsule-registry` Home-2. Filing it is follow-up work once these eight
   `record_version` strings are reviewed.
-- **capsule-judge / capsule-compiler port.** §9's table is the mechanical map; the port itself
-  (capsule-judge emitting `evaluation-report/v1`/`adjudication/v1` instead of its own
-  `judge_judgment`/`judge_adjudication` shapes) is a separate implementation task in a private repo.

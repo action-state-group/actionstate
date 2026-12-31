@@ -526,7 +526,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     );
   });
 
-  it("a counterparty half capsulectl verified is said, and the countersign line does not read as unsigned", async () => {
+  it("a counterparty half capsulectl verified is said, and the countersign line says nothing about the other side", async () => {
     const r = report();
     v1Entry(r)["counterparty_half"] = {
       key: "67d55ab77af8e004",
@@ -539,7 +539,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.",
     );
     expect(root.querySelector('[data-rung="countersign"]')?.textContent).toBe(
-      "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.",
+      "Not countersigned in this copy. Another copy of this deal may carry its own countersignature.",
     );
   });
 

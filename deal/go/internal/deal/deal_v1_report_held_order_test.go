@@ -338,3 +338,58 @@ func TestTakingTheHeldOrdersOutKeepsTheDigestOfTextWithAngleBrackets(t *testing.
 	require.NoError(t, reencoded.Encode(carried))
 	assert.Contains(t, texts.String(), item)
 }
+
+// actionstate#4300: a payment paused over the bank account says how the account
+// stood, by the difference's rule and field, with last four digits only, on the
+// holder's own report and on no copy made for someone else.
+func TestAHeldPaymentSaysHowTheBankAccountChanged(t *testing.T) {
+	const agreed = "GB29NWBK60161331926819"
+	for name, tc := range map[string]struct {
+		now  string
+		want map[string]any
+	}{
+		"another ending":            {"GB94BARC10201530093459", map[string]any{"change": "other", "was": "6819", "now": "3459"}},
+		"the same ending":           {"GB94BARC10201533336819", map[string]any{"change": "same_ending", "was": "6819", "now": "6819"}},
+		"only the ending given":     {"ending 6819", map[string]any{"change": "unknown"}},
+		"only another ending given": {"ending 6820", map[string]any{"change": "unknown"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+agreed+`"}`))
+			dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":1000,"authorized_max_minor":1000,"payment_ref":"order-4300","terms":{"conditions":{"bank_account":"`+tc.now+`"}}}`))
+			list := held(t, h.dealID)
+			require.Len(t, list, 1)
+			assert.Equal(t, tc.want, list[0].(map[string]any)["account"])
+
+			// An agreement that names the account is shared with nobody: the
+			// copy gate refuses it (actionstate#3827), so no copy carries the
+			// member. TestNoSharedCopyCarriesAHeldOrder covers the copies made.
+			shared := filepath.Join(t.TempDir(), "shared.json")
+			out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", shared)
+			require.ErrorContains(t, err, "terms.conditions.bank_account", out)
+			assert.NoFileExists(t, shared)
+		})
+	}
+}
+
+// A pay check that states no terms compares the account of an earlier change,
+// and "was" is the agreement's account, never the request's.
+func TestAHeldPaymentReadsTheAccountOfAnEarlierChange(t *testing.T) {
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the shop","terms":{"conditions":{"bank_account":"GB94BARC10201530093459"}}}`))
+	dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":1000,"authorized_max_minor":1000,"payment_ref":"order-4300"}`))
+	list := held(t, h.dealID)
+	require.Len(t, list, 1)
+	assert.Equal(t, map[string]any{"change": "other", "was": "6819", "now": "3459"}, list[0].(map[string]any)["account"])
+}
+
+func TestTheHeldAccountIsComparedWithTheAgreement(t *testing.T) {
+	account := func(v string) map[string]string { return map[string]string{bankAccountCondition: v} }
+	const asked, agreed = "GB29NWBK60161331920001", "GB29NWBK60161331926819"
+	state := dealState{}
+	state.intent.Asked.Conditions = account(asked)
+	ck := &dealCheckResult{Action: "pay", Differences: []dealDifference{{Rule: "not_asked", Field: "conditions." + bankAccountCondition}}}
+	paying := dealSnapshot{Terms: &dealTerms{Conditions: account(agreed)}}
+	assert.Equal(t, &v1HeldAccount{Change: "unknown"}, v1HeldAccountOf(ck, state, paying), "nothing agreed")
+	state.agreed.Conditions = account(agreed)
+	assert.Equal(t, &v1HeldAccount{Change: "unknown"}, v1HeldAccountOf(ck, state, paying), "the agreed account, another than asked")
+}
