@@ -614,6 +614,32 @@ func TestShopPageAtTheGate(t *testing.T) {
 	}
 }
 
+// A refused order request says nothing of a browser that ran in the same folder.
+func TestShopFailedAfterABrowser(t *testing.T) {
+	for name, set := range map[string]func(w *testShop){
+		"refused": func(w *testShop) {
+			w.checkout = func(rw http.ResponseWriter, _ *http.Request) {
+				w.say(rw, 400, `{"code":"rest_invalid_param","data":{"status":400}}`)
+			}
+		},
+		"another cart": func(w *testShop) { w.sku = "LAMP-2" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, hold, dealID, check := shopSent(t)
+			set(w)
+			withSession(t, func(s *dealSession) {
+				require.NoError(t, os.WriteFile(filepath.Join(s.shopRoot(), hold, shopWatchFile), nil, 0o600))
+			})
+			got := ordered(t, hold, check)
+			require.Contains(t, []any{shopRefused, shopNotOrdered}, got["result"], "%v", got)
+			assert.Contains(t, got["next"], "--status failed --no-order")
+			failed := []string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
+			assert.Contains(t, v1Err(t, failed...), "it is not known whether")
+			dealRun(t, append(failed, "--no-order", "the shop has none")...)
+		})
+	}
+}
+
 // A folder that cannot be read holds up only a payment to a test shop, whose
 // folder it may be.
 func TestShopFailedBesideADamagedFolder(t *testing.T) {

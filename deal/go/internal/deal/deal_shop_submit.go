@@ -403,15 +403,18 @@ func (h *shopHold) orderOf(check string) orderKnown {
 	if p != nil && p.Done {
 		return orderExists
 	}
+	known := orderUnknown
 	st, err := readShopOrder(filepath.Join(h.dir, "order-"+check+".json"))
-	if err == nil && st.Page == nil {
-		return h.storeOrder(st.N)
+	if errors.Is(err, os.ErrNotExist) {
+		known = orderNone
+	} else if err == nil && st.Page == nil {
+		known = h.storeOrder(st.N)
 	}
 	_, watched := os.Stat(filepath.Join(h.dir, shopWatchFile))
-	if errors.Is(err, os.ErrNotExist) && p == nil && errors.Is(watched, os.ErrNotExist) {
-		return orderNone
+	if known == orderNone && (p != nil || !errors.Is(watched, os.ErrNotExist)) {
+		return orderUnknown
 	}
-	return orderUnknown
+	return known
 }
 
 // closeFailed is what stands before a payment of an order at a test shop is
