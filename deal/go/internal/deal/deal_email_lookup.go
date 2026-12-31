@@ -152,8 +152,9 @@ func (l emailLookup) command(p cli.Profile, allow string) string {
 // reads some characters in them as its own, also inside double quotes.
 const wordsLiterally = "WORDS is what the person said, as one literal argument: in a shell inside single quotes, each ' in it written as '\\''"
 
-func (l emailLookup) next(p cli.Profile) string {
-	return "put the question in `say` to the person, word for word. After a yes: `" + l.command(p, "yes") + "`; after a no: `" + l.command(p, "no") + "`. " + wordsLiterally
+// next says what to do with the question, which the output holds in member.
+func (l emailLookup) next(p cli.Profile, member string) string {
+	return "put the question in `" + member + "` to the person, word for word. After a yes: `" + l.command(p, "yes") + "`; after a no: `" + l.command(p, "no") + "`. " + wordsLiterally
 }
 
 // mayLookUp is nil when a merchant's email may be filed: the person said yes to
@@ -174,8 +175,11 @@ func mayLookUp(c *cobra.Command, supplied bool) error {
 	case l.unusable != nil && !l.refused():
 		return l.unusable
 	}
-	out := map[string]any{"filed": false}
+	out, ended := map[string]any{"filed": false}, cli.ErrPaused
 	if l.refused() {
+		// No approval is waited for: the person has answered.
+		ended = cli.Hint(cli.ErrPaused, "the email wasn't filed: the person said no to looking up the sender's domain")
+		out["reason"], out["retryable"] = "You said no to looking up the sender's domain.", false
 		again := "`" + l.command(p, "yes") + "`"
 		if !l.covered() {
 			again = "`capsulectl --profile " + p.Name + " deal email-lookup`, which prints the question to ask them first"
@@ -185,13 +189,13 @@ func mayLookUp(c *cobra.Command, supplied bool) error {
 		cli.Speak(out, p, func(w cli.Wording) cli.Narration { return line(w.Line("say.email.lookup_refused", nil)) })
 	} else {
 		out["result"], out["reason_code"] = "ask_the_person", reasonLookupNotAsked
-		out["next"] = l.next(p) + ". After a yes run this deal note command again: nothing of the email was kept"
+		out["next"] = l.next(p, "say") + ". After a yes run this deal note command again: nothing of the email was kept"
 		cli.Speak(out, p, func(w cli.Wording) cli.Narration { return line(l.question(w)) })
 	}
 	if err := cli.Output(c, out); err != nil {
 		return err
 	}
-	return cli.ErrPaused
+	return ended
 }
 
 // waitsForLookup is why a tick leaves a held email alone, or "".
@@ -295,11 +299,13 @@ func showEmailLookup(c *cobra.Command, p cli.Profile) error {
 	}
 	if l.yes() {
 		out["next"] = "nothing to do. If the person takes it back: `capsulectl --profile " + p.Name + " deal email-lookup --allow no --said WORDS`. " + wordsLiterally
+	} else if l.refused() {
+		// Not a line to say: the person isn't asked again unless they bring it up.
+		w, _ := cli.ActiveWording(p)
+		out["question"] = l.question(w)
+		out["next"] = "the person said no: don't ask again by yourself. When they bring it up, " + l.next(p, "question")
 	} else {
-		out["next"] = l.next(p)
-		if l.refused() {
-			out["next"] = "the person said no: don't ask again by yourself. When they bring it up, " + l.next(p)
-		}
+		out["next"] = l.next(p, "say")
 		cli.Speak(out, p, func(w cli.Wording) cli.Narration { return line(l.question(w)) })
 	}
 	return cli.Output(c, out)

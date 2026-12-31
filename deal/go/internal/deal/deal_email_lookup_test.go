@@ -134,6 +134,8 @@ func TestFilingAnEmailAsksBeforeItLooksUpTheSender(t *testing.T) {
 	assert.Equal(t, first, again, "the same line each time")
 	assert.Equal(t, words("say.email.lookup_refused"), first["say"])
 	assert.Equal(t, reasonLookupRefused, first["reason_code"])
+	assert.Equal(t, false, first["retryable"], "no approval is waited for")
+	assert.NotContains(t, first["reason"], "OK")
 	w.none(t, "after a no")
 
 	lookupAnswer(t, "yes", "fine, look it up", w.service)
@@ -372,4 +374,6 @@ func TestEmailLookupKeepsOnlyAWholeAnswer(t *testing.T) {
 	assert.Equal(t, "no thanks", shown["said"])
 	assert.Equal(t, []any{"a.example", "b.example"}, shown["services_asked"])
 	assert.Contains(t, shown["next"], "don't ask again by yourself")
+	assert.NotContains(t, shown, "say", "nothing to put to the person")
+	assert.NotEmpty(t, shown["question"])
 }
