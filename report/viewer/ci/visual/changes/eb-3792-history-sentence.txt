@@ -6,3 +6,8 @@ history-owner-1280-dark
 history-owner-1280-light
 history-owner-393-dark
 history-owner-393-light
+# The standalone card carries the same sentences.
+history-card-standalone-1280-light
+history-card-standalone-393-light
+history-card-standalone-v6-1280-light
+history-card-standalone-v6-393-light
