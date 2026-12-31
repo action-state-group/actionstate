@@ -638,6 +638,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -2384,7 +2388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3100,6 +3104,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -4668,7 +4676,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5384,6 +5392,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -6952,7 +6964,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7673,6 +7685,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -8495,7 +8511,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9112,6 +9128,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -9824,7 +9844,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10447,6 +10467,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -11157,7 +11181,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11790,6 +11814,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -13034,7 +13062,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13673,6 +13701,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -14915,7 +14947,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15554,6 +15586,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -16796,7 +16832,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17444,6 +17480,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -18439,7 +18479,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19143,6 +19183,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -20018,7 +20062,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20722,6 +20766,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -21597,7 +21645,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22330,6 +22378,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -23333,7 +23385,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24037,6 +24089,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -24912,7 +24968,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25616,6 +25672,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -26491,7 +26551,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27212,6 +27272,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -28207,7 +28271,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28911,6 +28975,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -29786,7 +29854,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30490,6 +30558,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -31365,7 +31437,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32078,6 +32150,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -33205,7 +33281,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33909,6 +33985,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -34908,7 +34988,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35612,6 +35692,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -36611,7 +36695,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -37358,6 +37442,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -38682,7 +38770,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39398,6 +39486,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -40627,7 +40719,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41343,6 +41435,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -42572,7 +42668,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43287,6 +43383,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -44077,7 +44177,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44719,6 +44819,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -45509,7 +45613,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46151,6 +46255,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -46941,7 +47049,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47587,6 +47695,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -48467,7 +48579,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49109,6 +49221,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -49989,7 +50105,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50631,6 +50747,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -51511,7 +51631,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52179,6 +52299,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -53493,7 +53617,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54209,6 +54333,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -55426,7 +55554,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56142,6 +56270,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -57359,7 +57491,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58104,6 +58236,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -59418,7 +59554,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60134,6 +60270,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -61351,7 +61491,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62067,6 +62207,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -63284,7 +63428,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64029,6 +64173,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -65343,7 +65491,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66059,6 +66207,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -67276,7 +67428,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67992,6 +68144,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -69209,7 +69365,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69930,6 +70086,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -71324,7 +71484,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72024,6 +72184,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -73278,7 +73442,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73978,6 +74142,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -75232,7 +75400,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75953,6 +76121,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the buyer"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -77347,7 +77519,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78047,6 +78219,10 @@
     "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -79301,7 +79477,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80001,6 +80177,10 @@
     "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -81255,7 +81435,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82004,6 +82184,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -83326,7 +83510,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84042,6 +84226,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -85263,7 +85451,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85979,6 +86167,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -87200,7 +87392,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87970,6 +88162,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -88925,7 +89121,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89634,6 +89830,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -90589,7 +90789,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91298,6 +91498,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -92253,7 +92457,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92952,6 +93156,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -93901,7 +94109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94602,6 +94810,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -95549,7 +95761,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96250,6 +96462,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -97197,7 +97413,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97907,6 +98123,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -99006,7 +99226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99722,6 +99942,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -100819,7 +101043,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101535,6 +101759,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -102632,7 +102860,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103385,6 +103613,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "The payment record names the simulated rail. No real money moved."
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -104915,7 +105147,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105666,6 +105898,10 @@
     "text": "The payment record names the simulated rail. No real money moved."
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -107194,7 +107430,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107945,6 +108181,10 @@
     "text": "The payment record names the simulated rail. No real money moved."
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -109473,7 +109713,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -110184,6 +110424,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -111183,7 +111427,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111938,6 +112182,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -112817,7 +113065,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -113572,6 +113820,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -114451,7 +114703,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 88acf1ee… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 7eede0b0… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

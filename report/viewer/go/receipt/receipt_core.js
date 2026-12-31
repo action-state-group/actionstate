@@ -2678,7 +2678,7 @@
     });
     var offer = holderOffer(steps, book, v.assurance.deal_offer);
     var seller = sellerOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
-    var asked = askedOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
+    var request = requestOf(steps, book, str(get(get(book.agreement, "record"), "capsule_id")));
     var held = keep ? heldOrders(v.assurance.held_orders) : [];
     var model = {
       deal_id: or(str(get(content, "deal_id")), ""),
@@ -2752,7 +2752,7 @@
       quantity: offer === null ? null : offer.quantity,
       price: offer === null ? null : offer.price,
       offer_terms: offer === null ? [] : offer.terms,
-      asked: asked,
+      request: request,
       log_id: str(get(map(get(content, "deal_checkpoint")), "log_id")),
       checkpoint_size: int(get(map(get(content, "deal_checkpoint")), "mmr_size")),
       proof_file: proofFile(v.bundle),
@@ -3002,9 +3002,10 @@
   // What the buyer asked for (actionstate#4506), from the holder's own words (book.words, the holder's own copy only):
   // the line whose record is the intent the holder's sealed agreement cites, and only when its words open to the
   // commitment that intent seals. The limit is the one that intent notes, with its currency; without both, none is said.
-  function askedOf(steps, book, agreementId) {
+  function requestOf(steps, book, agreementId) {
+    if (book.said === null) return null;
     var agree = steps.find(function (s) { return s.record === agreementId && vof(s.kind) === "agree" && s.intent_ref !== null; });
-    if (book.said === null || !agree || vof(agree.role) !== "buyer") return null;
+    if (!agree || vof(agree.role) !== "buyer") return null;
     var lines = seq(get(book.said, "lines"));
     for (var i = 0; i < lines.length; i++) {
       var record = get(lines[i], "record"), opening = seq(get(lines[i], "openings"))[0];
@@ -8134,7 +8135,7 @@
     var own = this.ownPage(model);
     var count = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
     var head = [d.el("h4", { class: "cv-rcpt-h" }, [w("deal.happened.title")])];
-    if (own && !drawShared && model.asked) head.push(this.askedBlock(model.asked));
+    if (own && !drawShared && model.request) head.push(this.askedBlock(model.request));
     // The count is the whole line (Sherlock2 ruled the lede out, #713 step 6b): "3 steps".
     // Sealed steps and private notes are counted apart (#3401): a held order is the holder's own note, never a sealed record.
     var sealed = w(steps.length === 1 ? "deal.steps.count.one" : "deal.steps.count", { count: count });
@@ -8229,17 +8230,20 @@
     var d = this.d;
     return [this.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-verify-command": what }, [].concat(command))])];
   };
-  // "Check again" under the status marks (actionstate#4506, #3754 point 3): the command that checks the saved file, with
-  // the file to save, closed until asked for. Nothing is re-run here: the page has already run what it can. Where the
-  // copy cannot be written back there is no file to check, and nothing is drawn.
+  // "Check again ↗" at the foot of the checks (actionstate#4506, #3754 point 3): it takes the reader to the commands that
+  // check the saved file, under Technical details. No command or tool is named above that (#549), and nothing is re-run
+  // here. Where the copy cannot be written back there is no file to check, and nothing is drawn.
   P.checkAgain = function (model) {
     if (model.proof_file === null) return null;
-    var d = this.d, S = model.sources;
-    var whose = model.mldsa ? (model.audience === "keep" ? "own" : "shared") : null;
-    var command = w("deal.check.download.command", { file: this.val(model.deal_id, S.deal_id, "proof_file") });
-    return d.el("details", { class: "cv-rcpt-check", "data-check-again": "" }, [d.el("summary", {}, [w("deal.check.again")])]
-      .concat(this.commandRow("deal.check.download", "download", whose === null ? command : [command, w("deal.check.mldsa.flag." + whose)]),
-        [this.proofDownload(model, "cv-rcpt-button", "deal.surface.save")]));
+    var button = this.d.el("button", { type: "button", class: "cv-rcpt-button", "data-check-again": "" }, [w("deal.check.again")]);
+    button.addEventListener("click", function () {
+      var root = button.getRootNode();
+      var target = root.querySelector('[data-surface="check"]');
+      if (target === null) return;
+      for (var at = target; at !== null; at = at.parentElement) if (at.tagName === "DETAILS") at.open = true;
+      if (typeof target.scrollIntoView === "function") target.scrollIntoView();
+    });
+    return button;
   };
   P.checkYourself = function (model) {
     var d = this.d, S = model.sources;
@@ -9409,9 +9413,8 @@
       ].concat(notices, [
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict, model),
-        dr.checkAgain(model),
       ]))]),
-      block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
+      block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict), dr.checkAgain(model)])]),
       block(d, "body", [
         dr.timeline(model),
         dr.nextSection(model, more.next),

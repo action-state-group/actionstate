@@ -997,7 +997,7 @@
     "deal.proof.status.pass": "passed",
     "deal.proof.status.fail": "failed",
     "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy",
-    "deal.check.again": "Check again",
+    "deal.check.again": "Check again ↗",
     "deal.check.tool": "The verifier is capsulectl verify, the command that checks this file.",
     "deal.check.title": "Check it yourself",
     "deal.check.no_command": "Download the proof file and run capsulectl deal verify --bundle on it.",

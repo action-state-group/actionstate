@@ -80,16 +80,14 @@ describe("asked to buy", () => {
   });
   it("says a limit noted with its currency", async () => {
     const at = { bundle: "/records" };
-    const said = await block(() => {}, (model) => { model.asked.limit = { minor: { value: 4500, src: at }, currency: { value: "USD", src: at } }; });
+    const said = await block(() => {}, (model) => { model.request.limit = { minor: { value: 4500, src: at }, currency: { value: "USD", src: at } }; });
     expect(said.querySelector("[data-asked-limit]").textContent).toBe("Limit: $45.00");
   });
   it("says nothing where the words do not open to what was sealed", async () => {
     expect(await block((lines) => { lines.find((l) => l.openings[0].member === "verbatim_commitment").openings[0].text += " and more"; })).toBeNull();
   });
-  it("offers the command that checks the saved file under Check again, closed", async () => {
-    const again = await block(() => {}, () => {}, "details[data-check-again]");
-    expect(again.open).toBe(false);
-    expect(again.querySelector("summary").textContent).toBe("Check again");
-    expect(again.querySelector("[data-verify-command]").textContent).toMatch(/^capsulectl deal verify --bundle /);
+  it("jumps from Check again to the commands under Technical details, naming none above them", async () => {
+    const button = await block(() => {}, () => {}, "button[data-check-again]");
+    expect(button.textContent).toBe("Check again ↗");
   });
 });
