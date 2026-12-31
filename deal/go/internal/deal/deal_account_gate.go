@@ -12,6 +12,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -320,7 +321,7 @@ func (s *dealSession) accountGateFrom(ctx context.Context, dealID string, events
 	}
 	add := func(v string) {
 		if accountFingerprint.MatchString(v) && !given[v] {
-			g.forms[v] = true
+			g.forms[strings.TrimSuffix(v, unreadAccountMark)] = true
 			g.endings[v[len("ending "):len("ending 0000")]] = true
 		}
 	}

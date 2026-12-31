@@ -1712,7 +1712,7 @@ func termFieldDiffs(ref, got dealTerms) []termField {
 	var out []termField
 	add := func(key, label, a, b string) {
 		if key == "conditions."+bankAccountCondition {
-			a, b = accountText(a), accountText(b)
+			a, b = spacedAccount(a), spacedAccount(b)
 		}
 		if a != "" && b != "" && !strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) && !(key == "place" && samePlace(a, b)) {
 			out = append(out, termField{key, label, a, b})
@@ -1897,7 +1897,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The working terms count too: a change noted since the agreement moves
 	// the account of a payment that states none.
 	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-	r.otherAccount = agreedTo != "" && goesTo != "" && !sameAccountText(agreedTo, goesTo)
+	r.otherAccount = agreedTo != "" && goesTo != "" && !sameAccountText(agreedTo, goesTo) && !unreadAccount(agreedTo) && !unreadAccount(goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
@@ -2180,6 +2180,10 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
+			if unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(proposed.Conditions[bankAccountCondition]) {
+				add("terms", ruleTermsNotCompared, d.key, accountUnreadText)
+				continue
+			}
 			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
 			if s.accountOpen {
 				text = strings.Replace(text, "since it was agreed", "since the order", 1)
@@ -2196,7 +2200,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 
 	uncompared := accountNotCompared(s, snap)
 	if uncompared {
-		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
+		why := "The bank account was not compared: this payment names none"
+		if unreadAccount(s.agreed.Conditions[bankAccountCondition]) {
+			why = accountUnreadText
+		}
+		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, why)
 	}
 
 	// Under the business rules an agreed condition a check does not give again
@@ -2801,11 +2809,17 @@ func closeDeal(s dealState, in dealCloseInput) dealCloseResult {
 	}
 	if in.Delivered != nil {
 		for _, d := range termFieldDiffs(s.agreed, *in.Delivered) {
+			// A text no account is read from is not a different delivery
+			// (actionstate#4513).
+			if d.key == "conditions."+bankAccountCondition && (unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(in.Delivered.Conditions[bankAccountCondition])) {
+				r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: ruleTermsNotCompared, Field: d.key, Text: accountUnreadText})
+				continue
+			}
 			r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: "delivered_differs", Field: d.key, Text: fmt.Sprintf("%s: agreed %s, delivered %s", d.label, d.a, d.b)})
 		}
 	}
 	r.Outcome = "completed"
-	if len(r.Differences) > 0 {
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule != ruleTermsNotCompared }) {
 		r.Outcome = "mismatch"
 	}
 	return r

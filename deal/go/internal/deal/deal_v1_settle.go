@@ -977,8 +977,9 @@ func (s *dealSession) paidTo(ctx context.Context, events []sealedEvent, in settl
 	}
 	agreed := state.agreed.Conditions[bankAccountCondition]
 	_, was, _ := compareAccounts(agreed, agreed)
-	// An agreed value with no ending is no account to compare with.
-	if was == "" {
+	// An agreed value with no ending is no account to compare with, nor is a
+	// text no account is read from (actionstate#4513).
+	if was == "" || unreadAccount(agreed) {
 		return paidAccount{}, nil
 	}
 	out = paidAccount{asked: true, agreed: was, ending: was}

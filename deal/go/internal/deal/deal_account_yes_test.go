@@ -136,7 +136,7 @@ func yesNeedsConfirming(t *testing.T, dealID string, check map[string]any) {
 	t.Helper()
 	answer := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
 		"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
-	assert.Contains(t, v1Err(t, answer...), "The person left the order's bank account (")
+	assert.Contains(t, v1Err(t, answer...), "The person left the order's bank account")
 	assert.Equal(t, true, dealRun(t, append(answer, "--confirms", "bank_account")...)["proceed"])
 }
 
@@ -243,6 +243,44 @@ func TestTheRefusalNamesBothAccounts(t *testing.T) {
 	assert.Contains(t, refusal, "ending 3000) open, and this payment goes to a different one (ending 2051)")
 	assert.NotContains(t, refusal, "DE89")
 	assert.NotContains(t, refusal, "sha256")
+}
+
+// An order whose offer writes the account with the bank's name, or so that no
+// account is read from it, and whose account was left open (actionstate#4513
+// beside #4532): the payment asks, and calls nothing a change it can't tell.
+func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
+	refuseNamedOfferAccounts = false
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
+	const express = `,"delivery":"express"`
+	open := func(t *testing.T, offered string) string {
+		dealID := orderOf(t, false, termOnly+`,"bank_account":"`+offered+`"`, orderIntent, byInvoice)
+		order := orderCheck(t, dealID, termOnly+express, 6000)
+		require.Equal(t, "pause", order["verdict"])
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", order["check_id"].(string), "--choice", "proceed",
+			"--said", "yes to the order", "--shown-card", shownCardFile(t, order["card"].(string)), "--left-open", "bank_account")
+		return dealID
+	}
+	t.Run("the bank's name", func(t *testing.T) {
+		dealID := open(t, "Fenwick Mutual, DE89 3704 0044 0532 0130 00")
+		same := dealCheckOf(t, dealID, invoicePay(withFirst+express))
+		assert.Contains(t, same["card"], stillOpen)
+		assert.NotContains(t, same["card"], "not the same account")
+		yesNeedsConfirming(t, dealID, same)
+		moved := dealCheckOf(t, open(t, "Fenwick Mutual, DE89 3704 0044 0532 0130 00"), invoicePay(withOther+express))
+		assert.Contains(t, moved["card"], "On this order: ending 3000. Now: ending 2051.")
+	})
+	t.Run("two numbers", func(t *testing.T) {
+		dealID := open(t, "12345678 or 87654321")
+		check := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":"12345678"`+express))
+		require.Equal(t, "pause", check["verdict"])
+		assert.Contains(t, check["account_still_open"], "nothing was compared")
+		for _, said := range []any{check["card"], check["account_still_open"]} {
+			assert.NotContains(t, said, "a different one")
+			assert.NotContains(t, said, "not the same account")
+			assert.NotContains(t, said, "4321")
+		}
+		yesNeedsConfirming(t, dealID, check)
+	})
 }
 
 // The payment itself waits for that yes, and goes with it.

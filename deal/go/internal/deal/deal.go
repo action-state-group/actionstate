@@ -3824,25 +3824,25 @@ func loneSurrogateEscape(raw string) bool {
 var (
 	accountNumber      = regexp.MustCompile(`^[A-Z0-9]{4,34}$`)
 	accountSeparators  = strings.NewReplacer(" ", "", "-", "", ".", "", "/", "")
-	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}$`)
+	accountFingerprint = regexp.MustCompile(`^ending [A-Z0-9]{4} sha256-[0-9a-f]{64}(?: unread)?$`)
 	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
 )
 
-// accountText is an account as given with single spaces, none at the ends: an
+// spacedAccount is an account as given with single spaces, none at the ends: an
 // ending with a space more is that ending, not a number.
-func accountText(value string) string { return strings.Join(strings.Fields(value), " ") }
+func spacedAccount(value string) string { return strings.Join(strings.Fields(value), " ") }
 
 // isEnding is whether an account is given by its last four alone, however it is spaced.
-func isEnding(value string) bool { return accountEnding.MatchString(accountText(value)) }
+func isEnding(value string) bool { return accountEnding.MatchString(spacedAccount(value)) }
 
 // sameAccountText is whether two accounts are written alike, spaces and case aside.
-func sameAccountText(a, b string) bool { return strings.EqualFold(accountText(a), accountText(b)) }
+func sameAccountText(a, b string) bool { return strings.EqualFold(spacedAccount(a), spacedAccount(b)) }
 
 // normalizedAccount is value without spaces, hyphens, dots and slashes,
 // letters upper case, when that is an account number: four or more digits,
 // other than an ending. "account ending 4471" stays as written.
 func normalizedAccount(value string) (string, bool) {
-	n := strings.ToUpper(accountSeparators.Replace(accountText(value)))
+	n := strings.ToUpper(accountSeparators.Replace(spacedAccount(value)))
 	if isEnding(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
 		return "", false
 	}
@@ -3887,12 +3887,11 @@ func checkAccountInput(terms *dealTerms) error {
 	if terms == nil {
 		return nil
 	}
-	value := accountText(terms.Conditions[bankAccountCondition])
-	_, ok := normalizedAccount(value)
+	value := spacedAccount(terms.Conditions[bankAccountCondition])
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !ok && !isEnding(value) && numbersIn(value) >= 4:
+	case !accountAlone(value) && !isEnding(value) && numbersIn(value) >= 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3952,22 +3951,29 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	if terms == nil {
 		return nil
 	}
-	value := accountText(terms.Conditions[bankAccountCondition])
+	value := spacedAccount(terms.Conditions[bankAccountCondition])
 	if value != terms.Conditions[bankAccountCondition] {
 		terms.Conditions[bankAccountCondition] = value
 	}
-	n, ok := normalizedAccount(value)
-	if !ok {
-		// An offer signed with an account no check would take as input is
-		// compared as written, and never carried on in full.
-		if accountFingerprint.MatchString(value) || isEnding(value) || numbersIn(value) < 4 {
-			return nil
-		}
-		n = strings.ToUpper(strings.TrimSpace(value))
+	n, ok := accountText(value)
+	// An offer signed with an account no check would take as input, and that
+	// reads as none, is never carried on in full, nor compared.
+	if !ok && (accountFingerprint.MatchString(value) || isEnding(value) || numbersIn(value) < 4) {
+		return nil
 	}
 	key, err := s.accountKey(ctx, dealID, events)
 	if err != nil {
 		return err
+	}
+	if !ok {
+		// Digested as an account number where it reads as one, so the scan for
+		// a number written elsewhere still knows it.
+		written, plain := normalizedAccount(value)
+		if !plain {
+			written = strings.ToUpper(strings.TrimSpace(value))
+		}
+		terms.Conditions[bankAccountCondition] = accountForm(key, written) + unreadAccountMark
+		return nil
 	}
 	terms.Conditions[bankAccountCondition] = accountForm(key, n)
 	return nil
@@ -4028,7 +4034,7 @@ const (
 // compareAccounts reads two accounts as written or sealed, never as a check
 // says them: what a user typed can then pass for no such saying.
 func compareAccounts(a, b string) (change accountChange, endingA, endingB string) {
-	a, b = accountText(a), accountText(b)
+	a, b = spacedAccount(a), spacedAccount(b)
 	ending := func(v string) string {
 		switch {
 		case accountFingerprint.MatchString(v):
@@ -4056,7 +4062,7 @@ func compareAccounts(a, b string) (change accountChange, endingA, endingB string
 // number by its last four, never its digest, and marked when the other side
 // reads the same.
 func shownAccounts(a, b string) (string, string) {
-	a, b = accountText(a), accountText(b)
+	a, b = spacedAccount(a), spacedAccount(b)
 	short := func(v string) string {
 		if accountFingerprint.MatchString(v) {
 			return v[:len("ending 0000")]

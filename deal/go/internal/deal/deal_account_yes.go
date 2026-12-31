@@ -139,6 +139,10 @@ func (s dealState) openAccountAsked(snap dealSnapshot, r dealCheckResult) string
 
 // openAccountWords sets the account left open beside the one a payment goes to.
 func (s dealState) openAccountWords(goesTo string) string {
+	if agreed := s.agreed.Conditions[bankAccountCondition]; unreadAccount(agreed) || unreadAccount(goesTo) {
+		// No ending of a text no account is read from is said (actionstate#4513).
+		return "The person left the order's bank account open. An account here isn't written as one account number, so nothing was compared: a yes confirms the account this payment's card names."
+	}
 	was, now := shownAccounts(s.agreed.Conditions[bankAccountCondition], goesTo)
 	if sameAccountText(s.agreed.Conditions[bankAccountCondition], goesTo) {
 		return "The person left the order's bank account (" + was + ") open, and this card asks about it."

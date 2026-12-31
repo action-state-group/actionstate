@@ -200,6 +200,15 @@ func changedAccountLine(w cli.Wording, agreed, proposed map[string]interface{}) 
 	if a == "" || b == "" || a == b {
 		return "", proposed
 	}
+	// A text no account is read from is not said to be another one
+	// (actionstate#4513): the reason says it was not compared.
+	if unreadAccount(a) || unreadAccount(b) {
+		rest := maps.Clone(proposed)
+		conditions := maps.Clone(now)
+		conditions[bankAccountCondition] = a
+		rest["terms.conditions"] = conditions
+		return "", rest
+	}
 	var line string
 	switch change, old, ending := compareAccounts(a, b); change {
 	case accountSameEnding:
@@ -539,6 +548,10 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 		return cardAccount{}, false
 	}
 	agreed := s.agreed.Conditions[bankAccountCondition]
+	// No ending of a text no account is read from is shown to check against.
+	if unreadAccount(agreed) {
+		return cardAccount{}, false
+	}
 	if accountNotCompared(s, snap) {
 		_, was, _ := compareAccounts(agreed, agreed)
 		return cardAccount{none: true, was: was}, was != ""
@@ -548,6 +561,9 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 	if firstAccount(s, snap, proposed) {
 		_, now, _ := compareAccounts(named, named)
 		return cardAccount{first: true, now: now}, now != ""
+	}
+	if unreadAccount(named) {
+		return cardAccount{}, false
 	}
 	if agreed != "" && sameAccountText(agreed, named) && pickPausedOn(r, agreedAccountField) {
 		_, now, _ := compareAccounts(named, named)
