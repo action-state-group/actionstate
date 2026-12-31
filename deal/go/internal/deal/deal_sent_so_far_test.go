@@ -312,22 +312,25 @@ func TestARetailRefundableCardRuleCountsWhatWasSent(t *testing.T) {
 		{"at", 500, "with the 5.00 USD already sent on this deal, the total is 10.00 USD; orders of $10 or more need a refundable card payment"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			dealID := retailAgreed(t, int64(c.each), 5000)
-			check := func() map[string]any {
+			// Two payments agreed at twice one, each checkout listing one, so
+			// each alone is under the bound. Each has its own reference: a later
+			// check of the same reference would replace the earlier one.
+			dealID := retailAgreed(t, int64(2*c.each), 5000)
+			check := func(ref string) map[string]any {
 				in := strings.Replace(retailOrderPay(c.each, "lightning", false), `"price_minor":4000`, fmt.Sprintf(`"price_minor":%d`, c.each), 1)
-				in = strings.Replace(in, `"payment_ref_after_payment":true`, `"payment_ref":"`+sentRef("a6")+`"`, 1)
+				in = strings.Replace(in, `"payment_ref_after_payment":true`, `"payment_ref":"`+sentRef(ref)+`"`, 1)
 				return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
 			}
-			first := check()
+			first := check("a6")
 			sayYes(t, dealID, first)
-			second := check()
+			second := check("a7")
 			sayYes(t, dealID, second)
 			noCheckPlugin(t)
 			sendLN(t, dealID, first)
 			err := v1Err(t, "settle", "--deal", dealID, "--check", second["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 			assert.Contains(t, err, c.reads)
 
-			held := check()
+			held := check("a8")
 			require.Equal(t, "pause", held["verdict"], "%v", held)
 			assert.Contains(t, held["card"], c.reads)
 			assert.NotContains(t, held["card"], "was already sent on this deal")
