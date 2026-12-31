@@ -225,6 +225,9 @@ func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
 
 func plainCheck(result []byte, run string) string {
 	f := fieldsOf(result)
+	if string(f["asked"]) == "true" {
+		return f.text("say")
+	}
 	deal, check, verdict := f.text("deal_id"), f.text("check_id"), f.text("verdict")
 	if deal == "" || check == "" {
 		return ""

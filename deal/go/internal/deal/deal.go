@@ -167,6 +167,9 @@ type dealSession struct {
 	// does close record the mutation counter as seen, so a failed or
 	// interrupted repair is run again on the next open.
 	migrated bool
+	// askOnly is a session of `deal check --ask`, which writes nothing.
+	askOnly bool
+	askKey  []byte
 }
 
 // HoldsPluginStore is the session's proof, to cli.OpenOwnedTarget, that it
@@ -2624,6 +2627,9 @@ var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unver
 
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		if ask, _ := c.Flags().GetBool("ask"); ask {
+			return runDealAsk(c)
+		}
 		path, _ := c.Flags().GetString("input")
 		raw, err := cli.ReadInput(path)
 		if err != nil {
@@ -3151,6 +3157,7 @@ func dealCheckCommand() *cobra.Command {
 			return cli.Output(c, out)
 		})
 	}}
+	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce. On a pay, give the tax and shipping the checkout lists, part of amount_minor, as tax_minor and shipping_minor: they only word the question and never let a payment pass")
@@ -3943,10 +3950,19 @@ func (s *dealSession) accountKey(ctx context.Context, dealID string, events []se
 			return nil, cli.ErrConflict
 		}
 		return key, nil
-	case !errors.Is(err, sql.ErrNoRows):
+	case !errors.Is(err, sql.ErrNoRows) && !(s.askOnly && strings.Contains(err.Error(), "no such table")):
 		return nil, err
 	case sealedAccountForm(events):
 		return nil, cli.InputError("cannot compare the bank account: this store no longer holds the deal's account key, so a new fingerprint would not match the sealed one")
+	case s.askOnly:
+		// A question writes nothing: it compares under a key kept in memory.
+		if s.askKey == nil {
+			s.askKey = make([]byte, 32)
+			if _, err = rand.Read(s.askKey); err != nil {
+				return nil, err
+			}
+		}
+		return s.askKey, nil
 	}
 	key = make([]byte, 32)
 	if _, err = rand.Read(key); err != nil {
