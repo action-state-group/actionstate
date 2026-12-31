@@ -531,7 +531,13 @@ func dealTermsOf(t dealprofile.Terms) dealTerms {
 	if len(t.Conditions) > 0 {
 		out.Conditions = make(map[string]string, len(t.Conditions))
 		for k, v := range t.Conditions {
-			out.Conditions[k] = v
+			// Who set a date is a note on the offer, not a term a check holds.
+			if k != datesNotStated {
+				out.Conditions[k] = v
+			}
+		}
+		if len(out.Conditions) == 0 {
+			out.Conditions = nil
 		}
 	}
 	return out

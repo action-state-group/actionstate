@@ -235,3 +235,46 @@ func TestAStatedOfferIsHeldWithoutApprovedRules(t *testing.T) {
 	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", writeJSON(t, `{"item": "desk lamp"}`), "--deal", id), "item, price_minor and currency")
 	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", writeJSON(t, `{}`)), "no errand is named")
 }
+
+func TestAStatedOffersDatesAndAmount(t *testing.T) {
+	approvedRetail(t)
+	offered := func(stated string) (map[string]any, xdealv1.ProposeBody) {
+		id := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+		got := dealRun(t, "note", "--from", "shop", "--input", writeJSON(t, stated), "--deal", id)
+		var body xdealv1.ProposeBody
+		if dealID, ok := got["offer_deal_id"].(string); ok {
+			deals, _ := v1List(t)
+			assert.Equal(t, errandOffered, deals[id]["state"])
+			assert.Equal(t, dealID, deals[id]["offer"])
+			withSession(t, func(s *dealSession) {
+				d, err := s.v1DealOf(t.Context(), dealID)
+				require.NoError(t, err)
+				held, err := s.offerByDigest(t.Context(), d.OfferDigest)
+				require.NoError(t, err)
+				var ok bool
+				var p *xdealv1.ProposeBody
+				p, ok = held.Record.Body.(*xdealv1.ProposeBody)
+				require.True(t, ok, "%T", held.Record.Body)
+				body = *p
+			})
+		}
+		return got, body
+	}
+	// Nothing stated: all three are ours. A stated date is never listed.
+	_, body := offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "quantity": 2}`)
+	assert.Equal(t, "agree_by, due, window_end", body.Terms.Conditions[datesNotStated])
+	assert.JSONEq(t, `{"amount_minor": 6000, "currency": "USD"}`, string(body.TermsRows.Rows[0].Owed))
+	assert.NotContains(t, dealTermsOf(body.Terms).Conditions, datesNotStated, "no check holds it as a term")
+	_, body = offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "pay_by": "2099-01-01T02:00:00+02:00"}`)
+	assert.Equal(t, "agree_by, window_end", body.Terms.Conditions[datesNotStated])
+	assert.Equal(t, "2099-01-01T00:00:00Z", body.TermsRows.Rows[0].Due.At)
+	_, body = offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "pay_by": "2026-09-27T20:00:00Z"}`)
+	assert.Equal(t, "window_end", body.Terms.Conditions[datesNotStated])
+	assert.Equal(t, "2026-09-27T20:00:00Z", body.AgreeBy)
+
+	got, _ := offered(`{"item": "lamp", "price_minor": 3000, "currency": "USD", "pay_by": "2020-01-01T00:00:00Z"}`)
+	assert.Contains(t, got["held"], "has passed")
+	id := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	over := writeJSON(t, `{"item": "lamp", "price_minor": 4294967297, "currency": "USD", "quantity": 4294967297}`)
+	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", over, "--deal", id), "no amount")
+}

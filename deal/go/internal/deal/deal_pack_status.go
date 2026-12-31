@@ -150,6 +150,28 @@ func packStatus(c *cobra.Command, profile cli.Profile, rail string, standing fun
 	if business.say != "" {
 		business.say = businessKeyPrefix + business.say
 	}
+	a := choosePack(retail, business, rail)
+	out := map[string]any{"state": a.state, "next": a.next}
+	for k, v := range map[string]string{"pack_id": a.id, "pack_digest": a.digest, "approval": a.approval, "path": a.path, "restore": a.restore, "stop": a.stop} {
+		if v != "" {
+			out[k] = v
+		}
+	}
+	if a.say != "" {
+		cli.Speak(out, profile, func(w cli.Wording) cli.Narration {
+			text := w.Line(a.say, nil)
+			if a.say == "retail.refused.no_rail_term" {
+				text += " " + w.Line("retail.refused.nothing", nil)
+			}
+			return line(text)
+		})
+	}
+	return cli.Output(c, out)
+}
+
+// choosePack is the pack an order paid by rail is under, of the two packs'
+// answers: the business pack is for an order paid by invoice.
+func choosePack(retail, business packAnswer, rail string) packAnswer {
 	a := retail
 	switch r := normRail(rail); {
 	case !business.usable() && retail.state == packNone && business.state != packNone:
@@ -167,22 +189,7 @@ func packStatus(c *cobra.Command, profile cli.Profile, rail string, standing fun
 	case retail.state == packNone && business.state == packApproved:
 		a.say = "retail.refused.other_rules"
 	}
-	out := map[string]any{"state": a.state, "next": a.next}
-	for k, v := range map[string]string{"pack_id": a.id, "pack_digest": a.digest, "approval": a.approval, "path": a.path, "restore": a.restore, "stop": a.stop} {
-		if v != "" {
-			out[k] = v
-		}
-	}
-	if a.say != "" {
-		cli.Speak(out, profile, func(w cli.Wording) cli.Narration {
-			text := w.Line(a.say, nil)
-			if a.say == "retail.refused.no_rail_term" {
-				text += " " + w.Line("retail.refused.nothing", nil)
-			}
-			return line(text)
-		})
-	}
-	return cli.Output(c, out)
+	return a
 }
 
 // packState is the answer for one pack by itself.

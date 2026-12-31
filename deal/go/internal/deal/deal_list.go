@@ -34,6 +34,8 @@ type dealListing struct {
 	Result string `json:"result,omitempty"`
 	// Noted is what was said for an errand, which has no offer yet.
 	Noted []errandNote `json:"noted,omitempty"`
+	// Offer is the deal of the offer written for an errand.
+	Offer string `json:"offer,omitempty"`
 	// Summary is the deal in plain words, read from the steps the list
 	// reads. It is the user's own view: what they asked, the counterparty's
 	// name and the amount are private, and no shared copy carries them.
