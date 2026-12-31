@@ -349,13 +349,16 @@ func TestADeliveredAccountIsComparedAsTheAgreedOne(t *testing.T) {
 // actionstate#3827: an account a signed offer wrote as no check would take it
 // is still compared, and no later step or card carries its number.
 func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
+	refuseNamedOfferAccounts = false
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "12345:67890"}`))
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"conditions":{"bank_account":"GB94BARC10201533336819"}}}`))
 	raw, err := json.Marshal(out)
 	require.NoError(t, err)
 	assert.NotContains(t, string(raw), "12345:67890")
 	assert.NotContains(t, string(raw), "sha256-")
-	assert.Contains(t, out["card"], "ending 7890")
+	assert.Contains(t, out["card"], "isn't written as one account number")
+	assert.NotContains(t, out["card"], "different bank account")
 	withSession(t, func(s *dealSession) {
 		var n int
 		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_account_keys`).Scan(&n))

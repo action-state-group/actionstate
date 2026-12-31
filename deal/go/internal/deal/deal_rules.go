@@ -1901,7 +1901,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The working terms count too: a change noted since the agreement moves
 	// the account of a payment that states none.
 	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo)
+	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo) && !unreadAccount(agreedTo) && !unreadAccount(goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
@@ -1943,6 +1943,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// an attribute the user's; the user's own words alone never do, and only
 	// keep it from being said to be the agent's pick.
 	r.Asked, r.Picked = attributeProvenance(intent.Asked, proposed)
+	// An account that was not compared is not one the person is said to have
+	// asked for.
+	if accountAskedUnread(intent.Asked, proposed) {
+		r.Asked = slices.DeleteFunc(r.Asked, func(a dealcheck.MaterialityAttribute) bool { return a.Field == "conditions."+bankAccountCondition })
+	}
 	if s.pickerUnknown {
 		r.Picked, r.Unattributed = s.splitDelegated(r.Picked)
 	} else {
@@ -1960,8 +1965,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// A picked account is said by its last four, never its digest (#3827).
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {
-			if p.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(p.Value) {
-				picks[i].Value = p.Value[:len("ending 0000")]
+			if p.Field == "conditions."+bankAccountCondition {
+				picks[i].Value = shortAccount(p.Value)
 			}
 		}
 	}
@@ -2015,8 +2020,17 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("asked", "not_asked", "action", "You didn't ask for this: "+actionNames[snap.Action])
 	}
 	askedFields := map[string]bool{}
+	// A text no number could be read from is compared with nothing, the same
+	// text twice included: it is neither what was asked nor another account.
+	if accountAskedUnread(intent.Asked, proposed) {
+		askedFields["conditions."+bankAccountCondition] = true
+		add("asked", ruleTermsNotCompared, "conditions."+bankAccountCondition, askedAccountUnreadText)
+	}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
+		if d.key == "conditions."+bankAccountCondition && accountAskedUnread(intent.Asked, proposed) {
+			continue
+		}
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
 	// The user's limit and floor are in the currency of their intent: the one
@@ -2169,6 +2183,10 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
+			if unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(proposed.Conditions[bankAccountCondition]) {
+				add("terms", ruleTermsNotCompared, d.key, accountUnreadText)
+				continue
+			}
 			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
 		}
 		add("terms", "terms_changed", d.key, text)
@@ -2184,7 +2202,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 
 	uncompared := accountNotCompared(s, snap)
 	if uncompared {
-		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, "The bank account was not compared: this payment names none")
+		why := "The bank account was not compared: this payment names none"
+		if unreadAccount(s.agreed.Conditions[bankAccountCondition]) {
+			why = accountUnreadText
+		}
+		add("terms", ruleTermsNotCompared, "conditions."+bankAccountCondition, why)
 	}
 
 	// Under the business rules an agreed condition a check does not give again
@@ -2793,11 +2815,17 @@ func closeDeal(s dealState, in dealCloseInput) dealCloseResult {
 	}
 	if in.Delivered != nil {
 		for _, d := range termFieldDiffs(s.agreed, *in.Delivered) {
+			// A text no account is read from is not a different thing received
+			// (actionstate#4513).
+			if d.key == "conditions."+bankAccountCondition && (unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(in.Delivered.Conditions[bankAccountCondition])) {
+				r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: ruleTermsNotCompared, Field: d.key, Text: accountUnreadText})
+				continue
+			}
 			r.Differences = append(r.Differences, dealDifference{Question: "delivered", Rule: "delivered_differs", Field: d.key, Text: fmt.Sprintf("%s: agreed %s, delivered %s", d.label, d.a, d.b)})
 		}
 	}
 	r.Outcome = "completed"
-	if len(r.Differences) > 0 {
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule != ruleTermsNotCompared }) {
 		r.Outcome = "mismatch"
 	}
 	return r
