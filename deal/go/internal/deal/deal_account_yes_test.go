@@ -71,8 +71,9 @@ func pausedOrderTo(t *testing.T, conditions string, signed, open bool) (dealID s
 	check := orderCheck(t, dealID, conditions+express, 6000)
 	require.Equal(t, "pause", check["verdict"])
 	require.Contains(t, check["card"], "bank account ending 3000")
-	require.Contains(t, check["card"], "You can say yes to the order and leave the bank account open.")
+	require.Contains(t, check["card"], "You can say yes to the order and leave the bank account open. It then stays in this order, marked open.")
 	require.Contains(t, check["account_left_open"], "--left-open bank_account")
+	require.Contains(t, check["account_left_open"], "Do not make a new order")
 	args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
 		"--said", "yes to the order", "--shown-card", shownCardFile(t, check["card"].(string))}
 	if open {
@@ -82,6 +83,7 @@ func pausedOrderTo(t *testing.T, conditions string, signed, open bool) (dealID s
 	require.Equal(t, true, yes["proceed"], "%v", yes)
 	if open {
 		require.Equal(t, []any{"bank_account"}, yes["left_open"])
+		require.Contains(t, yes["next"], "go on with this order, not a new one")
 	} else {
 		require.NotContains(t, yes, "left_open")
 	}
@@ -115,6 +117,15 @@ func TestAnAccountLeftOpenIsAskedAtTheFirstPayment(t *testing.T) {
 			assert.NotContains(t, fmt.Sprint(again["card"]), "haven't confirmed")
 		})
 	}
+}
+
+// An account left open stays in the order: a payment that leaves it out is sent
+// back, never let through with nothing compared.
+func TestAPaymentCannotDropTheAccountLeftOpen(t *testing.T) {
+	dealID := pausedOrder(t, false, true)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, invoicePay(termOnly+`,"delivery":"express"`)))
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.ErrorContains(t, err, "this order already names a bank account")
 }
 
 // Another account than the one left open stops, and nothing is called agreed.

@@ -165,7 +165,7 @@
     "card.good_to_know.unattributed": "I have no record that you named {what}.",
     "card.good_to_know.unverified": "{claim} (not checked).",
     "card.money.unnamed": "{amount} (no currency was named)",
-    "card.next.account_open": "You can say yes to the order and leave the bank account open.",
+    "card.next.account_open": "You can say yes to the order and leave the bank account open. It then stays in this order, marked open.",
     "card.next.new_order_site": "If you're sure {domain} is right, type only {domain} and I'll start a new order there, or say no. I'll ask you again before paying.",
     "card.next.new_order_site_commit": "If you're sure {domain} is right, type only {domain} and I'll start a new order there, or say no. I'll ask you again before going ahead.",
     "card.next.pay": "I'll ask you again before paying.",

@@ -398,7 +398,8 @@ A retail checkout is almost always the second shape.
    true`. A yes to an order also covers the bank account its card names. Whenever
    the user's answer does not clearly include the account ("yes to the order, I
    haven't decided on the account"), add `--left-open bank_account`: the first
-   payment then asks about it. Without it the account counts as confirmed.
+   payment then asks about it. Without it the account counts as confirmed. Go on
+   with the same order: the account stays in it, and the invoice is compared with it.
    When the user picks "Call the number I found" on the card, follow
    [Evidence that arrives later](evidence.md) for that choice.
 9. **The payment, in two calls.** Before handing it to the rail:

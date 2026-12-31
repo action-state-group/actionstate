@@ -2293,6 +2293,7 @@ func dealNoteCommand() *cobra.Command {
 				out["reason"] = ev.Approval.Reason
 				if len(ev.Approval.LeftOpen) > 0 {
 					out["left_open"] = ev.Approval.LeftOpen
+					out["next"] = "the bank account stays in this order, marked open: go on with this order, not a new one without the account, and give the account the invoice states at the payment check, which compares the two and asks about it"
 				}
 				if state, err := foldDeal(append(events, se)); err == nil {
 					cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
@@ -3013,7 +3014,7 @@ func dealCheckCommand() *cobra.Command {
 			out["options"] = result.Options
 			if state.leavesAccountOpen(snap, result, result.Card) {
 				// For the agent: without the flag a yes covers the account too.
-				out["account_left_open"] = "a yes to this card also covers the bank account it names. Whenever their answer does not clearly include the account, record it with --left-open bank_account: the first payment then asks about it"
+				out["account_left_open"] = "a yes to this card also covers the bank account it names. Whenever their answer does not clearly include the account, record it with --left-open bank_account: the account stays in this order, marked open, the invoice is still compared with it, and the first payment asks about it. Do not make a new order or offer without the account"
 			}
 			out["differences"] = result.Differences
 			out["unverified"] = result.Unverified
