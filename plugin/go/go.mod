@@ -5,9 +5,9 @@ go 1.27.5
 require (
 	github.com/action-state-group/actionstate/engine/go v0.52.1
 	github.com/action-state-group/actionstate/internal/plugin v0.0.0-20261223185458-b8e8477880f5
-	github.com/action-state-group/agent-action-capsule/go v0.39.0
-	github.com/action-state-group/capsule-evidence/capsulectl v0.1.32
-	github.com/action-state-group/capsule-evidence/go v0.19.0
+	github.com/action-state-group/agent-action-capsule/go v0.40.0
+	github.com/action-state-group/capsule-evidence/capsulectl v0.1.33
+	github.com/action-state-group/capsule-evidence/go v0.21.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 )
