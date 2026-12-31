@@ -40,6 +40,7 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // The local store, in the profile's SQLite file. It never leaves the device:
@@ -1062,6 +1063,7 @@ const (
 func dealCommands() *cobra.Command {
 	deal := &cobra.Command{Use: "deal", Short: "Seal a deal's baseline and check every point of no return against it", Long: "Seal a deal's baseline and check every point of no return against it.\n\nNew deals are x-deal-v1, which start with `deal offer`. `deal close` and `deal terms-result` are for x-deal-v0 deals opened before; no new x-deal-v0 deal can be started."}
 	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealFoundLaterCommand(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealAdmissionCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealWitnessCommand(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), refusedWithSellers(dealStandardHistoryCommand(), standardHistoryWithSellers), dealTermsResultCommand(), dealRulesResultCommand(), dealOrderChecksCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealSellerCommand(), dealOfferCommand(), dealAdmitCommand(), dealPackCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealShopCommand(), dealNodeCommands(), refusedWithSellers(dealWindowCommands(), windowWithSellers), dealHostCommands())
+	registerDealPlainForms(deal)
 	// A deal profile's copies: asked for, answered, composed.
 	deal.AddCommand(dealEvidenceCommands()...)
 	// A scheduled demo deal and the watcher that alarms when it stops.
@@ -1552,7 +1554,10 @@ func dealInitCommand() *cobra.Command {
 		}
 		// The window, or its absence, is fixed now: said once, when it is
 		// chosen (Sherlock2 on evidencebook#797).
-		fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
+		// A person at a terminal reads init's plain form instead.
+		if !atTerminal(dealNoticeOut) {
+			fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
+		}
 		out := map[string]any{
 			"profile": name, "store": p.Connection.Database, "public_key": printedKey, "witness": witness, "cadence_log": p.LogID,
 			"window": dealWindowPeriod(window), "notice": dealWindowNotice(window),
@@ -1801,6 +1806,9 @@ func dealNoteCommand() *cobra.Command {
 			// pins the proposed action). A tapped button's label is their words. An answer with no
 			// words of theirs is sealed agent_card, never user.
 			approver := "user"
+			if strings.TrimSpace(said) == wordsPlaceholder {
+				return cli.InputError("put your own words where --said says " + wordsPlaceholder)
+			}
 			if strings.TrimSpace(said) == "" {
 				if choice == "confirm_limits" {
 					return cli.InputError("confirm_limits needs --said with the user's own words: raising their limits takes their consent, not an answer without their words")
@@ -2808,6 +2816,9 @@ func dealCheckCommand() *cobra.Command {
 			if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
 				return err
 			}
+			// Read before it is digested, for what is said about it against
+			// earlier payments (actionstate#4090).
+			paysTo := statedAccount(snap.Terms)
 			// The account is sealed as its fingerprint and last four
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
@@ -3066,6 +3077,16 @@ func dealCheckCommand() *cobra.Command {
 			out["checked_at"] = checked.Event.At
 			out["stale_after_minutes"] = int(staleAfter / time.Minute)
 			out["approval_text"] = approvalText
+			// An account this seller was never paid at is said after the card,
+			// in the text the agent shows, and never in the card, which the
+			// record commits to (actionstate#4090).
+			accountNotice := s.accountNotice(ctx, words, state, snap, paysTo)
+			shown := approvalText
+			if accountNotice != "" {
+				shown = approvalText + "\n\n" + accountNotice
+				out["approval_text"] = shown
+				out["account_notice"] = accountNotice
+			}
 			// A pause or a deny asks the user with the card; a pass goes
 			// ahead and says nothing, except on a retail deal, where the
 			// agent shows what the admission covered before it pays
@@ -3077,12 +3098,15 @@ func dealCheckCommand() *cobra.Command {
 					if to := result.Receiving; to != nil && to.FirstTime {
 						lines = append(lines, receivingLine(w, to))
 					}
+					if accountNotice != "" {
+						lines = append(lines, accountNotice)
+					}
 					if len(lines) > 0 {
 						return line(lines...)
 					}
 					return silent(w)
 				}
-				return cli.Narration{Voice: cli.VoiceAsk, Say: approvalText, Ask: &card}
+				return cli.Narration{Voice: cli.VoiceAsk, Say: shown, Ask: &card}
 			})
 			// --summary prints what the agent needs to ask and go on, so the
 			// question is not buried in the long rule blocks (evidencebook#1701);
@@ -3665,6 +3689,12 @@ func dealWindowNotice(policy *evidencebook.WindowPolicy) string {
 // dealNoticeOut is where deal init's notices go: stderr, apart from the JSON
 // result, as capsulectl-book's do. A test replaces it.
 var dealNoticeOut io.Writer = os.Stderr
+
+// atTerminal reports that w is a terminal a person reads.
+func atTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
 
 // noOriginals is the artifact store deal init creates a windowed shelf
 // with: creating it stores no artifact, and any call is refused.

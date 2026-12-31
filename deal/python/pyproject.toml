@@ -23,7 +23,7 @@ dependencies = [
     # ranges python/pyproject.toml gave capsule-evidencebook, which this package no longer needs.
     "capsule-evidence-store>=0.0.15,<0.1",
     "agent-action-capsule>=0.29,<0.31",
-    "capsule-evidence>=0.30,<0.32",
+    "capsule-evidence>=0.30,<0.33",
     # jsonschema's wording is the reference checker's, which the profile's
     # negative fixtures quote, and idna's UTS 46 tables are what Go's
     # idna.Lookup maps a domain with.
