@@ -26,10 +26,12 @@ const exampleRulesDigest = "abababababababababababababababababababababababababab
 // beside itself, as <path>.input, and runs body.
 func stubChecker(t *testing.T, name, body string) string {
 	t.Helper()
-	root := os.Getenv("CAPSULECTL_PLUGIN_ROOTS")
-	if root == "" {
+	set := os.Getenv("CAPSULECTL_PLUGIN_ROOTS")
+	root, _, _ := strings.Cut(set, string(os.PathListSeparator))
+	// Nothing is written into the built plugins' folder: other test processes run from it.
+	if root == "" || root == filepath.Join(installed.dir, "plugins") {
 		root = t.TempDir()
-		t.Setenv("CAPSULECTL_PLUGIN_ROOTS", root)
+		t.Setenv("CAPSULECTL_PLUGIN_ROOTS", strings.TrimSuffix(root+string(os.PathListSeparator)+set, string(os.PathListSeparator)))
 	}
 	path := filepath.Join(root, name)
 	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\ncat > \""+path+".input\"\n"+body+"\n"), 0o700))
