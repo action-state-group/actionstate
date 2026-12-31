@@ -50,23 +50,14 @@ func listedRows(prop *xdealv1.ProposeBody) []listedDue {
 	return rows
 }
 
-// paidCurrency is the currency a payment of the deal is sealed and sent in: the
-// check's own, else the one the deal opened with (checkBody in deal_profile.go),
-// else the one of the offer's rows, "" when they are in more than one.
-func paidCurrency(events []sealedEvent, pay *dealSnapshot, rows []listedDue) string {
+// paidCurrency is the currency a payment of the deal is sealed in: the check's
+// own, else the one the deal opened with (checkBody in deal_profile.go).
+func paidCurrency(events []sealedEvent, pay *dealSnapshot) string {
 	opened := ""
 	if len(events) > 0 && events[0].Event.Open != nil {
 		opened = events[0].Event.Open.Terms.Currency
 	}
-	if cur := snapshotCurrency(pay, opened); cur != "" || len(rows) == 0 {
-		return cur
-	}
-	for _, r := range rows {
-		if !strings.EqualFold(r.currency, rows[0].currency) {
-			return ""
-		}
-	}
-	return rows[0].currency
+	return snapshotCurrency(pay, opened)
 }
 
 // listsTwice is whether rows hold a payment of this amount two or more times,
@@ -101,11 +92,15 @@ func (s *dealSession) listedPayment(ctx context.Context, dealID string, events [
 	if !slices.ContainsFunc(rows, func(r listedDue) bool { return listsTwice(rows, r.amount, r.currency) }) {
 		return "", "", nil
 	}
+	currency := paidCurrency(events, &snap)
+	if currency == "" {
+		return "", "", cli.InputError("this offer lists the same payment more than once, and neither the check nor the deal names the currency: run deal check again with terms.currency")
+	}
 	if err := s.fillListed(ctx, d, dealID, events, self, rows); err != nil {
 		return "", "", err
 	}
 	w, _ := cli.ActiveWording(s.p)
-	said, stop = sayListed(w, rows, *snap.AmountMinor, paidCurrency(events, &snap, rows))
+	said, stop = sayListed(w, rows, *snap.AmountMinor, currency)
 	return said, stop, nil
 }
 
@@ -150,20 +145,18 @@ func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, 
 		if pay == nil || pay.AmountMinor == nil || se.Digest == self {
 			continue
 		}
-		status, closed := legs[se.Digest]
-		if !closed {
-			send, err := st.SendOf(ctx, dealID, se.Digest)
-			if err != nil {
-				return libErr(err)
-			}
-			if send == nil || send.Reverses != "" {
-				continue
-			}
+		send, err := st.SendOf(ctx, dealID, se.Digest)
+		if err != nil {
+			return libErr(err)
 		}
-		if closed && (status == "" || status == legFailed) {
+		status, closed := legs[se.Digest]
+		if closed && (status == "" || status == legFailed) || !closed && (send == nil || send.Reverses != "") {
 			continue
 		}
-		cur := paidCurrency(events, pay, rows)
+		cur := paidCurrency(events, pay)
+		if send != nil && send.Currency != "" {
+			cur = send.Currency
+		}
 		if i := slices.IndexFunc(rows, func(r listedDue) bool { return !r.taken && r.is(*pay.AmountMinor, cur) }); i >= 0 {
 			rows[i].taken, rows[i].unknown = true, status != legSettled
 		}
@@ -177,11 +170,14 @@ func sayListed(w cli.Wording, rows []listedDue, amount int64, currency string) (
 	of, paid, open := 0, 0, 0
 	left, unpaid, sameCurrency := int64(0), 0, true
 	var listed, unknown []string
+	started := map[string]int{}
 	for _, r := range rows {
 		money := spokenMoney(r.amount, r.currency)
 		listed = append(listed, money)
-		if r.taken && r.unknown && !slices.Contains(unknown, money) {
-			unknown = append(unknown, money)
+		if r.taken && r.unknown {
+			if started[money]++; started[money] == 1 {
+				unknown = append(unknown, money)
+			}
 		}
 		if r.is(amount, currency) {
 			of++
@@ -221,7 +217,11 @@ func sayListed(w cli.Wording, rows []listedDue, amount int64, currency string) (
 		lines = append(lines, w.Line("card.listed.part", v))
 	}
 	for _, money := range unknown {
-		lines = append(lines, w.Line("card.listed.earlier_unknown", cli.V{"amount": money}))
+		key := "card.listed.earlier_unknown"
+		if started[money] > 1 {
+			key += ".more"
+		}
+		lines = append(lines, w.Line(key, cli.V{"amount": money, "n": fmt.Sprint(started[money])}))
 	}
 	switch {
 	case of == 1:

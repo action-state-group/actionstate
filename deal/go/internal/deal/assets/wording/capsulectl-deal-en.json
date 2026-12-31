@@ -156,6 +156,7 @@
     "card.good_to_know.unverified": "{claim} (not checked).",
     "card.listed.balance": "Balance, {amount}.",
     "card.listed.earlier_unknown": "An earlier {amount} payment was started and I don't know yet whether it went through.",
+    "card.listed.earlier_unknown.more": "{n} earlier {amount} payments were started and I don't know yet whether they went through.",
     "card.listed.last": "This is the last payment.",
     "card.listed.left": "{left} is left after this.",
     "card.listed.none.all_paid": "I won't pay: this offer lists {of} payments of {amount} and all are paid.",

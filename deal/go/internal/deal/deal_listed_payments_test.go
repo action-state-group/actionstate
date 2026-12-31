@@ -22,6 +22,11 @@ type listedBuy struct {
 
 func listedDeal(t *testing.T, amounts ...int) *listedBuy {
 	t.Helper()
+	return listedDealOf(t, v1OfferInput, amounts...)
+}
+
+func listedDealOf(t *testing.T, offer string, amounts ...int) *listedBuy {
+	t.Helper()
 	newV1Side(t)
 	var rows []string
 	total := 0
@@ -29,8 +34,8 @@ func listedDeal(t *testing.T, amounts ...int) *listedBuy {
 		total += a
 		rows = append(rows, fmt.Sprintf(`{"id":"part_%d","owed_by":"buyer","owed":{"amount_minor":%d,"currency":"USD"},"due":{"at":"2026-11-01T23:59:59Z"},"window_end":{"at":"2026-11-04T23:59:59Z"}}`, i+1, a))
 	}
-	i, j := strings.Index(v1OfferInput, `"rows": [`)+len(`"rows": [`), strings.Index(v1OfferInput, `],`)
-	offered := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput[:i]+strings.Join(rows, ",")+v1OfferInput[j:]), "--out", filepath.Join(t.TempDir(), "o.json"))
+	i, j := strings.Index(offer, `"rows": [`)+len(`"rows": [`), strings.Index(offer, `],`)
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offer[:i]+strings.Join(rows, ",")+offer[j:]), "--out", filepath.Join(t.TempDir(), "o.json"))
 	b := &listedBuy{t: t, dealID: offered["deal_id"].(string)}
 	intent := dealRun(t, "note", "--deal", b.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 500 dollars","max_total_minor":50000,"asked":{"item":"lamp"}}`), "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
@@ -211,13 +216,11 @@ func TestOtherOffersSayNothingOfListedPayments(t *testing.T) {
 // sealed and sent, also when the accepted offer is in another.
 func TestListedPaymentCurrency(t *testing.T) {
 	events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Terms: dealTerms{Currency: "USD"}}}}}
-	eur := listedDue{4000, "EUR", false, false}
-	rows := []listedDue{eur, eur}
-	assert.Equal(t, "USD", paidCurrency(events, &dealSnapshot{}, rows))
-	assert.Equal(t, "GBP", paidCurrency(events, &dealSnapshot{Terms: &dealTerms{Currency: "GBP"}}, rows))
-	assert.Equal(t, "EUR", paidCurrency(nil, &dealSnapshot{}, rows), "sent in its row's")
-	assert.Empty(t, paidCurrency(nil, &dealSnapshot{}, append(rows, listedDue{2000, "USD", false, false})))
+	assert.Equal(t, "USD", paidCurrency(events, &dealSnapshot{}))
+	assert.Equal(t, "GBP", paidCurrency(events, &dealSnapshot{Terms: &dealTerms{Currency: "GBP"}}))
+	assert.Empty(t, paidCurrency(nil, &dealSnapshot{}))
 
+	eur := listedDue{4000, "EUR", false, false}
 	w, _ := cli.ActiveWording(cli.Profile{})
 	_, stop := sayListed(w, []listedDue{eur, eur}, 4000, "USD")
 	assert.Contains(t, stop, "lists no payment of $40")
@@ -238,6 +241,15 @@ func TestListedOnceBesideAnUnknownPayment(t *testing.T) {
 	b.pay(2000, "settled")
 }
 
+// With no currency on the check, the opening or the offer's terms a listed payment is not guessed:
+// the check asks for it, and takes it once it is there.
+func TestListedPaymentNeedsACurrency(t *testing.T) {
+	b := listedDealOf(t, strings.Replace(v1OfferInput, `"item": "lamp", "currency": "USD"`, `"item": "lamp"`, 1), 4000, 4000)
+	in := `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000%s},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
+	assert.Contains(t, v1Err(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, ""))), "run deal check again with terms.currency")
+	b.says(dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, `,"currency":"USD"`))), "Payment 1 of 2, $40.")
+}
+
 // What is said, over the rows and what they hold.
 func TestSayListed(t *testing.T) {
 	w, _ := cli.ActiveWording(cli.Profile{})
@@ -252,6 +264,7 @@ func TestSayListed(t *testing.T) {
 		"three paid":             {[]listedDue{paid, paid, paid}, "", "I won't pay: this offer lists 3 payments of $40 and all are paid."},
 		"another currency left":  {[]listedDue{paid, free, {2000, "EUR", false, false}}, "Payment 2 of 2, $40.", ""},
 		"another one not known":  {[]listedDue{paid, free, usd(2000, true, true)}, "Balance, $40. An earlier $20 payment was started and I don't know yet whether it went through.", ""},
+		"three, two not known":   {[]listedDue{open, open, free}, "Balance, $40. 2 earlier $40 payments were started and I don't know yet whether they went through.", ""},
 		"the same in lower case": {[]listedDue{{4000, "usd", true, false}, free}, "Balance, $40. This is the last payment.", ""},
 	} {
 		said, stop := sayListed(w, c.rows, 4000, "USD")
