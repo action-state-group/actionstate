@@ -53,6 +53,8 @@ countersigner; the other example countersigner was not tried. The findings are o
 [actionstate#4074](https://github.com/action-state-group/actionstate/issues/4074).
 
 **The Mac was not clean:** an earlier `capsulectl`, its plugins, the demo's settings and Goose were already there.
+One change to the sheet: under a throwaway `HOME` Goose did not start, so it ran with the real `HOME`, with
+`CAPSULECTL` and `PATH` pointing at the throwaway install.
 
 **Still untested:** the demo's own set-up from start to finish on a clean machine. On 2026-12-29 it got as far as
 choosing the model.
