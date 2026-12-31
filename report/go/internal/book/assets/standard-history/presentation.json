@@ -35,19 +35,19 @@
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1bdccbcf9b76cb6e476db42935567b2376d8358b7cbd5a0946e010d1949b8ca3",
+      "script_sha256": "69c8124c48e7225970a1dabb38449d69e0c7a0dd90b62b3f8038d729a188f364",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "ce541ba1f390130153afa97e55085441c809253ca2f741250a008ea74a3b8913"
       ],
-      "wording_sha256": "a592e4ba25912bd8331e3013e2250c54d9c1f30f6614608314d05139deee30ce"
+      "wording_sha256": "8519f0f908cf5e36ae95d8ee2fc7ecda9002bf5a85851d24621c821819f45022"
     }
   },
   "files": [
     {
       "role": "script",
       "path": "standard-history-module/standard_history_card.js",
-      "sha256": "1bdccbcf9b76cb6e476db42935567b2376d8358b7cbd5a0946e010d1949b8ca3"
+      "sha256": "69c8124c48e7225970a1dabb38449d69e0c7a0dd90b62b3f8038d729a188f364"
     },
     {
       "role": "style",
@@ -62,7 +62,7 @@
     {
       "role": "wording",
       "path": "standard-history-module/wording-consumer-en.json",
-      "sha256": "a592e4ba25912bd8331e3013e2250c54d9c1f30f6614608314d05139deee30ce"
+      "sha256": "8519f0f908cf5e36ae95d8ee2fc7ecda9002bf5a85851d24621c821819f45022"
     }
   ]
 }
