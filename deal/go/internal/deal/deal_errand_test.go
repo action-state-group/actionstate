@@ -227,12 +227,15 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	assert.Equal(t, dealID, again["offer_deal_id"])
 	assert.Contains(t, again["held"], "already has an offer")
 
-	// A run that stopped before it kept the errand's deal resumes its offer.
+	// A run that stopped before it kept the errand's deal makes the same offer
+	// again, later and from another statement too.
 	withSession(t, func(s *dealSession) {
-		_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_errand_deals`)
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_errand_deals SET deal_id=''`)
 		require.NoError(t, err)
 	})
-	other := writeJSON(t, `{"item": "desk lamp", "price_minor": 7000, "currency": "USD", "paid_by": "card"}`)
+	deals, _ = v1List(t)
+	assert.Equal(t, errandState, deals[id]["state"])
+	other := writeJSON(t, `{"item": "desk lamp", "price_minor": 6000, "currency": "USD", "quantity": 10, "paid_by": "card"}`)
 	resumed := dealRun(t, "note", "--from", "shop", "--input", other, "--deal", id)
 	assert.Equal(t, dealID, resumed["offer_deal_id"])
 	assert.Contains(t, resumed["held"], "earlier statement")

@@ -293,7 +293,7 @@ func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_
 	}
 	for i := range out {
 		var offer, madeAt string
-		err := s.db.QueryRowContext(ctx, `SELECT deal_id, made_at FROM deal_errand_deals WHERE errand_id=?`, out[i].DealID).Scan(&offer, &madeAt)
+		err := s.db.QueryRowContext(ctx, `SELECT deal_id, made_at FROM deal_errand_deals WHERE errand_id=? AND deal_id<>''`, out[i].DealID).Scan(&offer, &madeAt)
 		switch {
 		case err == nil:
 			at, err := time.Parse(time.RFC3339, madeAt)
@@ -384,33 +384,80 @@ const (
 // there is none yet.
 func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *statedOffer) (dealID, held string, err error) {
 	ctx := c.Context()
-	if _, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS deal_errand_deals (errand_id TEXT PRIMARY KEY, deal_id TEXT NOT NULL, made_at TEXT NOT NULL)`); err != nil {
+	// The offer is kept here before it is sealed, so a run that stopped makes
+	// the same one again, whatever has changed since.
+	if _, err = s.db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS deal_errand_deals (errand_id TEXT PRIMARY KEY, deal_id TEXT NOT NULL, statement TEXT NOT NULL, body BLOB NOT NULL, made_at TEXT NOT NULL)`); err != nil {
 		return "", "", err
 	}
-	err = s.db.QueryRowContext(ctx, `SELECT deal_id FROM deal_errand_deals WHERE errand_id=?`, errand).Scan(&dealID)
-	if err == nil {
-		return dealID, "this errand already has an offer; the shop's new statement is kept beside it", nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
+	statement, err := json.Marshal(o)
+	if err != nil {
 		return "", "", err
+	}
+	var was string
+	var body []byte
+	err = s.db.QueryRowContext(ctx, `SELECT deal_id, statement, body FROM deal_errand_deals WHERE errand_id=?`, errand).Scan(&dealID, &was, &body)
+	stopped := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", "", err
+	}
+	if stopped && was != string(statement) {
+		held = "this errand already has an offer from an earlier statement; the shop's new statement is kept beside it"
+	}
+	if dealID != "" {
+		if held == "" {
+			held = "this errand already has an offer"
+		}
+		return dealID, held, nil
 	}
 	if on, err := s.sellersOn(); err != nil || on {
 		return "", "this profile keeps a store for each seller, and an errand does not choose one yet", err
 	}
+	now := cli.Clock().UTC().Truncate(time.Second)
+	if !stopped {
+		if body, held, err = s.statedOfferBody(ctx, o, now); err != nil || held != "" {
+			return "", held, err
+		}
+	}
+	var propose xdealv1.ProposeBody
+	if err = cli.DecodeJSONAs("the offer", body, &propose); err != nil {
+		return "", "", err
+	}
+	if err = s.ensureV1Tables(ctx); err != nil {
+		return "", "", err
+	}
+	if !stopped {
+		if err = s.counterWithinLimit(ctx, &propose); err != nil {
+			return "", "", sayRulesRefusal(c, s.p, err)
+		}
+		if _, err = s.db.ExecContext(ctx, `INSERT INTO deal_errand_deals (errand_id, deal_id, statement, body, made_at) VALUES (?, '', ?, ?, ?)`, errand, string(statement), body, now.Format(time.RFC3339)); err != nil {
+			return "", "", err
+		}
+	}
+	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand)))
+	if err != nil {
+		_, derr := s.db.ExecContext(ctx, `DELETE FROM deal_errand_deals WHERE errand_id=? AND deal_id=''`, errand)
+		return "", "", errors.Join(libErr(err), derr)
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE deal_errand_deals SET deal_id=? WHERE errand_id=?`, sent.DealID, errand)
+	return sent.DealID, held, err
+}
+
+// statedOfferBody is the offer for what the shop stated, under the rules the
+// person approved, or why there is none yet.
+func (s *dealSession) statedOfferBody(ctx context.Context, o *statedOffer, now time.Time) (_ []byte, held string, err error) {
 	digest, held, err := s.approvedRules(ctx, o.PaidBy)
 	if err != nil || held != "" {
-		return "", held, err
+		return nil, held, err
 	}
-	now := cli.Clock().UTC().Truncate(time.Second)
 	agreeBy := now.Add(agreeWithin)
 	due, unstated := agreeBy, []string{"agree_by", "due", "window_end"}
 	if o.PayBy != "" {
 		if due, err = time.Parse(time.RFC3339, o.PayBy); err != nil {
-			return "", "", err
+			return nil, "", err
 		}
 		unstated = []string{"agree_by", "window_end"}
 		if !due.After(now) {
-			return "", "the date the shop gave for paying has passed", nil
+			return nil, "the date the shop gave for paying has passed", nil
 		}
 		// No yes is taken after the date to pay by.
 		if due.Before(agreeBy) {
@@ -419,7 +466,7 @@ func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *sta
 	}
 	amount, ok := orderTotal(&o.PriceMinor, statedQuantity(o.Quantity))
 	if !ok || *amount > maxSafeAmount {
-		return "", "", cli.InputError("price_minor times quantity is no amount that can be held")
+		return nil, "", cli.InputError("price_minor times quantity is no amount that can be held")
 	}
 	conditions := map[string]string{datesNotStated: strings.Join(unstated, ", ")}
 	if o.PaymentTerm != "" {
@@ -438,36 +485,12 @@ func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *sta
 		"adjudicator": nil, "forums": []string{}, "witnesses": []any{},
 	})
 	if err != nil {
-		return "", "", err
+		return nil, "", err
 	}
 	if o.Quantity == nil {
 		body = bytes.Replace(body, []byte(`,"quantity":null`), nil, 1)
 	}
-	var propose xdealv1.ProposeBody
-	if err = cli.DecodeJSONAs("the offer", body, &propose); err != nil {
-		return "", "", err
-	}
-	if err = s.ensureV1Tables(ctx); err != nil {
-		return "", "", err
-	}
-	if err = s.counterWithinLimit(ctx, &propose); err != nil {
-		return "", "", sayRulesRefusal(c, s.p, err)
-	}
-	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand)))
-	if err != nil {
-		return "", "", libErr(err)
-	}
-	// A run that stopped before it kept the errand's deal left its offer: an
-	// errand has one, whatever this statement says.
-	if rec, derr := s.offerByDigest(ctx, sent.Digest); derr != nil {
-		return "", "", derr
-	} else if rec != nil {
-		if was, ok := rec.Record.Body.(*xdealv1.ProposeBody); ok && (was.Terms.Item != o.Item || was.Terms.PriceMinor == nil || *was.Terms.PriceMinor != o.PriceMinor || was.Terms.Currency != o.Currency) {
-			held = "this errand already has an offer from an earlier statement; the shop's new statement is kept beside it"
-		}
-	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO deal_errand_deals (errand_id, deal_id, made_at) VALUES (?, ?, ?)`, errand, sent.DealID, now.Format(time.RFC3339))
-	return sent.DealID, held, err
+	return body, "", nil
 }
 
 // approvedRules is the digest of the rules pack this order is under, as
