@@ -620,8 +620,12 @@ func runV1Report(c *cobra.Command) (err error) {
 		}
 	}
 	if slices.ContainsFunc(snap.Report.Rows, func(r xdealv1.ReportRow) bool { return r.Ruling != nil }) {
-		if err := s.sayRulingNotCounted(ctx, dealID, result); err != nil {
+		notCounted, err := s.rulingNotCounted(ctx, dealID)
+		if err != nil {
 			return err
+		}
+		if notCounted {
+			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.ruling_not_counted", nil)) })
 		}
 	}
 	return cli.Output(c, result)

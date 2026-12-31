@@ -472,8 +472,12 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	// With a backup adjudicator named, the ruling received is not known to
 	// count: say so, so it does not read as decided.
 	if info != nil && info.book != nil && info.kind == xdealv1.TypeRuling {
-		if err := s.sayRulingNotCounted(ctx, info.dealID, out); err != nil {
+		notCounted, err := s.rulingNotCounted(ctx, info.dealID)
+		if err != nil {
 			return err
+		}
+		if notCounted {
+			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.ruling_not_counted", nil)) })
 		}
 	}
 	// A replacement is read and not applied (#3279): say it, so the ruling
@@ -484,22 +488,19 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 	return cli.Output(c, out)
 }
 
-// sayRulingNotCounted adds, to the output about a ruling of a deal whose
-// agreement names a backup adjudicator, that this version cannot tell which
-// ruling counts (xdealv1.BackupNamed).
-func (s *dealSession) sayRulingNotCounted(ctx context.Context, dealID string, out map[string]any) error {
+// rulingNotCounted says whether the deal's agreement names a backup
+// adjudicator, with which this version cannot tell which ruling counts
+// (xdealv1.BackupNamed).
+func (s *dealSession) rulingNotCounted(ctx context.Context, dealID string) (bool, error) {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.OwnAgreementID == "" {
-		return err
+		return false, err
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if len(book) > 0 && xdealv1.BackupNamed(book[0]) {
-		cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.ruling_not_counted", nil)) })
-	}
-	return nil
+	return len(book) > 0 && xdealv1.BackupNamed(book[0]), nil
 }
 
 // replaces says whether r is a challenge decision of outcome "replaced".
