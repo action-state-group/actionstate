@@ -61,7 +61,6 @@
   .cv-sh__row { break-inside: avoid; }
 }
 /* BEGIN GENERATED DARK (scripts/gen-tokens.py, from tokens/tokens.json "kit-dark"). Do not edit by hand. */
-@media screen { :where(html:has([data-sh-module])) { color-scheme: light dark; } }
 @supports (color: light-dark(#000, #fff)) {
   .cv-kit[data-sh-module] {
     --cv-color-text: light-dark(#20272e, #eef1f3);

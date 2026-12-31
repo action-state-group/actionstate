@@ -183,13 +183,14 @@ CARD_DARK_END = "/* END GENERATED DARK */\n"
 
 
 def card_css(css: str, data: dict) -> str:
-    """The History card's dark screen: the page that holds the card declares "light dark" at no specificity, so a host's own
-    scheme wins, and the card takes the kit's dark values under that scheme. Paper and a light screen stay as they were."""
+    """The History card's dark screen: the card takes the kit's dark values under the scheme the page declares (the emitter
+    shell declares "light dark" from the first paint, #2306). The module declares none itself: a scheme that changes as the
+    module is drawn makes an older page builder's frame check refuse the page (#4461)."""
     dark = kit_tokens.dark_stylesheet(data["kit"], data["kit-dark"])
     block = dark[dark.index("@supports (") :].replace("[data-receipt-module]", ".cv-kit[data-sh-module]")
     head, _, rest = css.partition(CARD_DARK_BEGIN)
     tail = rest.partition(CARD_DARK_END)[2]
-    return f"{head}{CARD_DARK_BEGIN}@media screen {{ :where(html:has([data-sh-module])) {{ color-scheme: light dark; }} }}\n{block}{CARD_DARK_END}{tail}"
+    return f"{head}{CARD_DARK_BEGIN}{block}{CARD_DARK_END}{tail}"
 
 
 def main() -> int:
