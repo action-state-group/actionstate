@@ -36,3 +36,28 @@ func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 	dealRun(t, "tick", "--unless-scheduled")
 	assert.Nil(t, dealRun(t, "settlement", "--deal", h.dealID)["payments_sent"])
 }
+
+// "Recorded as sent" needs a step that reads and, once closed, its result's
+// record: anything else is a send that was started (actionstate#4564).
+func TestASendThatCannotBeShownIsNotSaidAsSent(t *testing.T) {
+	for name, damage := range map[string]string{
+		"a result whose record is not in the book": `UPDATE deal_v1_sends SET leg_digest='gone' WHERE deal_id=?`,
+		"a step that cannot be read":               `UPDATE deal_v1_events SET local='null' WHERE deal_id=? AND n=(SELECT event_n FROM deal_v1_sends WHERE deal_id=deal_v1_events.deal_id)`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, check := buyerChecked(t, v1LnHash)
+			dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+			h.buyer.act(t)
+			withSession(t, func(s *dealSession) {
+				_, err := s.db.ExecContext(t.Context(), damage, h.dealID)
+				require.NoError(t, err)
+				said, err := s.paymentsSent(t.Context(), h.dealID, false)
+				require.NoError(t, err)
+				require.Len(t, said, 1)
+				assert.Contains(t, said[0], "was started")
+				assert.Contains(t, said[0], "its result isn't known")
+				assert.NotContains(t, said[0], "recorded as sent")
+			})
+		})
+	}
+}

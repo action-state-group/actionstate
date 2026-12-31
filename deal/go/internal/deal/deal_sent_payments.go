@@ -7,11 +7,18 @@ package deal
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
-// paymentsSent is one sentence for each payment the deal's records hold as
-// sent, oldest first; with openOnly, only those with no result recorded.
+// paymentsSent is one sentence for each payment the deal's records hold a
+// send of, oldest first; with openOnly, only those with no result to say. "Is
+// recorded as sent" stands only on a send whose own step reads and, once a
+// result closed it, on that result's record; anything else is said as a send
+// that was started. A payment its record says failed is not said.
 func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly bool) (said []string, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT event_n, amount_minor, currency, leg_digest FROM deal_v1_sends WHERE deal_id=? AND reverses='' ORDER BY event_n`, dealID)
 	if err != nil {
@@ -27,25 +34,25 @@ func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly 
 		if err := rows.Scan(&p.n, &p.amount, &p.currency, &p.leg); err != nil {
 			return nil, closeRows(rows, err)
 		}
-		if p.leg == "" || !openOnly {
-			sends = append(sends, p)
-		}
+		sends = append(sends, p)
 	}
 	if err := closeRows(rows, rows.Err()); err != nil || len(sends) == 0 {
 		return nil, err
 	}
-	// Who and when come from the deal's own steps; a step that cannot be read
-	// leaves them unsaid, never the payment.
+	// Who and when come from the deal's own steps.
 	events, _, err := s.v1ReadableSteps(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
+	results, err := s.ownLegStatuses(ctx, dealID)
+	if err != nil {
+		return nil, err
+	}
 	for _, p := range sends {
-		on, to, failed := "", "", false
+		on, to, read := "", "", false
 		for _, se := range events {
-			if int64(se.Event.N) == p.n {
-				// A failed payment's act keeps no amount (failedActStep).
-				failed = p.leg != "" && se.Event.Act != nil && se.Event.Act.AmountMinor == nil
+			if int64(se.Event.N) == p.n && se.Event.Act != nil {
+				read = true
 				// Each payment's own payee: a later switch does not rename it.
 				if name := actPayee(events, se.CapsuleID); name != "" {
 					to = " to " + name
@@ -55,16 +62,55 @@ func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly 
 				}
 			}
 		}
-		if failed {
+		status := results[p.leg]
+		if status == dealapi.LegFailed {
 			continue
 		}
-		state := "its result is not recorded yet, so do not send it again"
-		if p.leg != "" {
-			state = "its result is recorded"
+		what := spokenMoney(p.amount, p.currency) + to
+		switch {
+		case !read || (p.leg != "" && status != dealapi.LegSettled):
+			said = append(said, "A send of "+what+" was started"+on+"; its result isn't known. Check the payment service or account it was sent from before sending it again.")
+		case p.leg == "":
+			said = append(said, "A payment of "+what+" is recorded as sent"+on+"; its result is not recorded yet, so do not send it again.")
+		case !openOnly:
+			said = append(said, "A payment of "+what+" is recorded as sent"+on+"; its result is recorded.")
 		}
-		said = append(said, "A payment of "+spokenMoney(p.amount, p.currency)+to+" is recorded as sent"+on+"; "+state+".")
 	}
 	return said, nil
+}
+
+// ownLegStatuses is each of the holder's own settlement records' status, by
+// the record's digest; a record that cannot be read has none.
+func (s *dealSession) ownLegStatuses(ctx context.Context, dealID string) (map[string]string, error) {
+	out := map[string]string{}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OwnLogID == "" {
+		return out, err
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	for i, r := range book {
+		if _, ok := settleOf(r); !ok {
+			continue
+		}
+		digest, err := xdealv1.Digest(r)
+		if err != nil {
+			return nil, err
+		}
+		raw, err := s.ownSettleMember(ctx, d, i+1)
+		if err != nil {
+			continue
+		}
+		var m struct {
+			Status string `json:"status"`
+		}
+		if json.Unmarshal(raw, &m) == nil {
+			out[digest] = m.Status
+		}
+	}
+	return out, nil
 }
 
 func closeRows(rows *sql.Rows, err error) error {
