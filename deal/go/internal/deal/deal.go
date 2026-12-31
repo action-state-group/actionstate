@@ -127,6 +127,11 @@ type dealSession struct {
 	decides    string
 	badRecords map[string]bool
 	uncompared []string
+	// journalRead and namedRead, while set, are the journal and the records the
+	// deals' steps name as one read found them, for a read of many deals
+	// (accountNotice). An append of a pending record reads the journal again.
+	journalRead map[string]sealedRecord
+	namedRead   map[string]string
 	// shelf is the deal store's one writer (deal_shelf.go), open from
 	// openDealSession until close; legacy is the current deal's log on it,
 	// and cadence the profile's cadence once opened.
@@ -2963,6 +2968,9 @@ func dealCheckCommand() *cobra.Command {
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
 			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
+			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
+				return err
+			}
 			card := checkCard(words, cardState, snap, result, events)
 			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
 				return err

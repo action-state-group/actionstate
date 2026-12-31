@@ -63,12 +63,24 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 	if err != nil || len(unread) > 0 {
 		return ""
 	}
+	defer func() {
+		for _, store := range stores {
+			store.journalRead, store.namedRead = nil, nil
+		}
+	}()
 	compared := 0
 	for _, store := range stores {
 		// From the sends, the payments' own rows, so a deal whose local acts
 		// are gone is still read.
 		deals, err := store.dealsThatSent(ctx)
 		if err != nil {
+			return ""
+		}
+		// The journal is read once for all the store's deals, not once each.
+		if store.journalRead, err = store.sealedJournal(ctx); err != nil {
+			return ""
+		}
+		if store.namedRead, err = store.namedRecords(ctx); err != nil {
 			return ""
 		}
 		for _, deal := range deals {
@@ -179,7 +191,11 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 	if offer, err := s.offerByDigest(ctx, d.OfferDigest); err != nil || offer == nil {
 		return nil, cmp.Or(err, fmt.Errorf("deal %s: its offer is not held", dealID))
 	}
-	events, err := s.v1Events(ctx, dealID)
+	// Only records that verify are read (actionstate#4496). What the read
+	// finds of an earlier deal is not the deciding deal's to keep.
+	bad, uncompared := s.badRecords, s.uncompared
+	events, err := s.verifiedEvents(ctx, dealID)
+	s.badRecords, s.uncompared = bad, uncompared
 	if err != nil {
 		return nil, err
 	}

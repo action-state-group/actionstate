@@ -97,7 +97,11 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	for _, d := range now.Differences {
 		// Which of the two pick rules said it is not what was paid.
 		if !slices.ContainsFunc(orig.Differences, func(o dealDifference) bool {
-			return o.Question == d.Question && (o.Rule == d.Rule || isPickRule(o.Rule) && isPickRule(d.Rule) && o.Field == d.Field)
+			// A pick the user answered for is that term's alone.
+			if isPickRule(o.Rule) && isPickRule(d.Rule) {
+				return o.Question == d.Question && o.Field == d.Field
+			}
+			return o.Question == d.Question && o.Rule == d.Rule
 		}) {
 			added = append(added, d.Text)
 		}

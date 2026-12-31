@@ -110,7 +110,8 @@ A retail checkout is almost always the second shape.
    **A shop that says its payment is a test.** Put it in the offer, where both
    sides sign it: `"conditions": {"test_payment": "yes"}` in `terms`, and again
    in the terms of every check. State the rail and `refundable` as the shop
-   does, since the rules read those. The card then says it as the shop's word.
+   does, since the rules read those. Where the shop signed the offer, the card
+   says it as the shop's word; where it did not, the card does not say who set it.
    Call no payment tool for such a deal. When the order goes out through `deal shop order`,
    it comes first ([An ordinary web shop](shop.md)). `deal settle` records it on the
    `simulated` rail, under the shop's order number, and refuses anything else.
@@ -483,7 +484,11 @@ capsulectl --profile deal deal note --deal ID --kind intent      --input p.json 
 - What you picked yourself (a size, a colour or a delivery option the user never mentioned) stays out of `asked` and in the check's `terms`. The check
   lists it as yours ("I picked …, which you didn't name"; for an item with no `asked.item`
   recorded that the user did not hand you, "Check the item: …"). A choice you made is never shown
-  as the user's.
+  as the user's. A term the seller sets (payment term, bank account, refund and
+  return terms, the test mark) is not listed as your pick. Where the offer the
+  seller signed states it, the card says "The seller's terms: …"; the shop's
+  refund sentences read "The refund terms I read on the shop's page: …" when the deal opened on a
+  refund page of the shop's site; otherwise "I have no record that you named …".
 - When the user hands you the choice ("any of them, the cheapest"), say so in
   the first intent: `"delegated": ["item"]` with their words in
   `"delegated_said"`, and seal your choice as `chose`, never as their intent.

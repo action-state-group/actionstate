@@ -73,6 +73,9 @@ type sealedRecord struct {
 
 // sealedJournal is the journal's records by payload digest.
 func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecord, error) {
+	if s.journalRead != nil {
+		return maps.Clone(s.journalRead), nil
+	}
 	out := map[string]sealedRecord{}
 	if s.shelf == nil {
 		return out, nil
@@ -144,6 +147,9 @@ func (s *dealSession) storedSteps(ctx context.Context, dealID string) (_ []store
 // namedRecords are the record digests every deal's steps name, each with a
 // deal that names it.
 func (s *dealSession) namedRecords(ctx context.Context) (_ map[string]string, err error) {
+	if s.namedRead != nil {
+		return s.namedRead, nil
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT record_digest, deal_id FROM deal_v1_events ORDER BY deal_id`)
 	if err != nil {
 		return nil, err
@@ -205,6 +211,13 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 		}
 		if _, err := st.Steps(ctx, dealID); err != nil {
 			return nil, libErr(err)
+		}
+		// A read kept for many deals was made before the append: read again.
+		if s.journalRead != nil {
+			s.journalRead = nil
+			if s.journalRead, err = s.sealedJournal(ctx); err != nil {
+				return nil, err
+			}
 		}
 	}
 }

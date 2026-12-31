@@ -1254,6 +1254,9 @@ type dealState struct {
 	// shopSaysTest is whether the shop signed that this deal's payment is a test; set when a card
 	// is drawn, display only.
 	shopSaysTest bool
+	// sellerTerms are the conditions of the offer the seller signed (sellerTerms); set when a card
+	// is drawn, display only.
+	sellerTerms map[string]string
 	// accepted are the terms of the other side's counter the holder's agreement cites, or nil, and
 	// acceptedFrom that side ("seller" or "buyer"); set when a card is drawn, display only
 	// (actionstate#3660).
@@ -1930,6 +1933,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	} else {
 		r.Picked, r.Unattributed = s.splitNamed(r.Picked)
 	}
+	// A term the seller sets is not the agent's pick (actionstate#4506).
+	r.Picked, r.Unattributed = unpickSellerTerms(r.Picked, r.Unattributed)
 	// A picked account is said by its last four, never its digest (#3827).
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {
