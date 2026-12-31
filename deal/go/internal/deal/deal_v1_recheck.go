@@ -66,7 +66,11 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	case stop != "":
 		return cli.InputError(stop + " Nothing was sent")
 	case said != orig.Listed:
-		return cli.InputError("the yes given to check " + checkDigest + " does not cover this payment, because the payments of this deal changed since. It is now: " + cli.FirstNonEmpty(said, "a payment the offer lists once") + " Nothing was sent")
+		now := ""
+		if said != "" {
+			now = " It is now: " + said
+		}
+		return cli.InputError("check " + checkDigest + " does not cover this payment, because the payments of this deal changed since." + now + " Run deal check again. Nothing was sent")
 	}
 	var sealed *xdealv1.ReceivedHistoryDigests
 	if orig.Rules != nil {

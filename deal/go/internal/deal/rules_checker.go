@@ -1311,7 +1311,7 @@ func (s *dealSession) v1OfferInput(ctx context.Context, checked string, events [
 	// A buyer's only where it lists this payment twice: the one rule that reads it.
 	if role == dealRoleBuyer {
 		prop, ok := proposeOf(held.Record)
-		if !ok || !agreed || snap.AmountMinor == nil || !listsTwice(listedRows(prop), *snap.AmountMinor, paidCurrency(events, snap, prop)) {
+		if !ok || !agreed || snap.AmountMinor == nil || !listsTwice(listedRows(prop), *snap.AmountMinor, paidCurrency(events, snap, listedRows(prop))) {
 			return nil, nil
 		}
 	}

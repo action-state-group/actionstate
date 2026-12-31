@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -212,17 +211,31 @@ func TestOtherOffersSayNothingOfListedPayments(t *testing.T) {
 // sealed and sent, also when the accepted offer is in another.
 func TestListedPaymentCurrency(t *testing.T) {
 	events := []sealedEvent{{Event: dealEvent{Open: &dealOpen{Terms: dealTerms{Currency: "USD"}}}}}
-	offer := &xdealv1.ProposeBody{}
-	offer.Terms.Currency = "EUR"
-	assert.Equal(t, "USD", paidCurrency(events, &dealSnapshot{}, offer))
-	assert.Equal(t, "GBP", paidCurrency(events, &dealSnapshot{Terms: &dealTerms{Currency: "GBP"}}, offer))
-	assert.Equal(t, "EUR", paidCurrency(nil, &dealSnapshot{}, offer))
-
 	eur := listedDue{4000, "EUR", false, false}
+	rows := []listedDue{eur, eur}
+	assert.Equal(t, "USD", paidCurrency(events, &dealSnapshot{}, rows))
+	assert.Equal(t, "GBP", paidCurrency(events, &dealSnapshot{Terms: &dealTerms{Currency: "GBP"}}, rows))
+	assert.Equal(t, "EUR", paidCurrency(nil, &dealSnapshot{}, rows), "sent in its row's")
+	assert.Empty(t, paidCurrency(nil, &dealSnapshot{}, append(rows, listedDue{2000, "USD", false, false})))
+
 	w, _ := cli.ActiveWording(cli.Profile{})
 	_, stop := sayListed(w, []listedDue{eur, eur}, 4000, "USD")
 	assert.Contains(t, stop, "lists no payment of $40")
 	assert.False(t, listsTwice([]listedDue{{4000, "USD", false, false}, {4000, "usd", false, false}}, 4000, "USD"), "the engine compares the code as written")
+}
+
+// The payment listed once says that an earlier one has no known result, and is
+// checked again once it has.
+func TestListedOnceBesideAnUnknownPayment(t *testing.T) {
+	b := listedDeal(t, 4000, 4000, 2000)
+	first := b.pay(4000, "")
+	single := b.check(2000)
+	b.says(single, unknown1)
+	assert.NotContains(t, single["approval_text"], "Payment 1 of 1")
+	b.yes(single)
+	require.NoError(t, b.settle(first, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json")))
+	assert.ErrorContains(t, b.settle(single, "--sent", "--payment-ref-type", "ln.payment_hash"), "the payments of this deal changed since")
+	b.pay(2000, "settled")
 }
 
 // What is said, over the rows and what they hold.
