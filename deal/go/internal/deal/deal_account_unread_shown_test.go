@@ -44,3 +44,24 @@ func TestAnUnreadAccountIsNeverGivenAnEnding(t *testing.T) {
 	}
 	assert.Equal(t, []string{"not written as one account number"}, values)
 }
+
+// The card says which account was not compared, and never that none was
+// stated.
+func TestAnUnreadAskedAccountHasItsOwnReasonOnTheCard(t *testing.T) {
+	r := dealCheckResult{Differences: []dealDifference{{Rule: ruleTermsNotCompared, Field: "conditions." + bankAccountCondition, Text: askedAccountUnreadText}}}
+	assert.True(t, askedAccountUnread(r))
+	assert.Empty(t, notComparedWords(r))
+
+	// An offer sealed with two numbers in one text, and a request that named
+	// an account of its own.
+	refuseNamedOfferAccounts = false
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
+	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "12345678 or 87654321"}`))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input",
+		writeJSON(t, `{"verbatim":"to the account ending 1111","asked":{"conditions":{"bank_account":"ending 1111"}}}`))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"commit","terms":{"item":"lamp"}}`))
+	card, _ := out["card"].(string)
+	assert.Contains(t, card, "wasn't compared with what you asked", "%v", out)
+	assert.NotContains(t, card, "doesn't state")
+	assert.NotContains(t, card, "4321")
+}
