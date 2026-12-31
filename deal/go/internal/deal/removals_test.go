@@ -63,7 +63,7 @@ func TestAWholeCommandsRemovalIsSaid(t *testing.T) {
 	root.SetArgs([]string{"node", "respond"})
 	require.NoError(t, root.Execute())
 	assert.Equal(t, "result", out.String())
-	assert.Equal(t, "`deal node respond` will be removed in a later release: use `deal respond`\n", said.String())
+	assert.Equal(t, "`deal node respond` will be removed in a later release: for a deal's request use `deal respond`; answering from a node book has no replacement\n", said.String())
 	_, rest, err := DealGroup().Find([]string{"respond"})
 	require.NoError(t, err)
 	assert.Empty(t, rest)
