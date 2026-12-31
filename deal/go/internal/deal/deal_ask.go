@@ -18,8 +18,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// `deal check --ask` answers "this paper says this; what did we agree?"
-// (actionstate#4514). It seals, records and moves nothing, and it never says
+// `deal check --ask` answers how what a paper states compares with what was
+// agreed (actionstate#4514). It seals, records and moves nothing, and it never says
 // that a payment is allowed: the check before a payment still runs. A value is
 // compared by the functions that check uses (evaluateDeal, orderTotal,
 // fingerprintAccount), so the two cannot disagree.
