@@ -15,6 +15,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -433,12 +434,19 @@ func (s *dealSession) offerFromStatement(c *cobra.Command, errand string, o *sta
 			return "", "", err
 		}
 	}
-	sent, err := s.store.Offer(ctx, propose, v1Request([]byte("errand-offer"), []byte(errand)))
+	request := v1Request([]byte("errand-offer"), []byte(errand))
+	sent, err := s.store.Offer(ctx, propose, request)
 	if err != nil {
-		_, derr := s.db.ExecContext(ctx, `DELETE FROM deal_errand_deals WHERE errand_id=? AND deal_id=''`, errand)
+		// Where the library kept nothing, the next statement starts afresh.
+		_, derr := s.db.ExecContext(ctx, `DELETE FROM deal_errand_deals WHERE errand_id=? AND deal_id='' AND NOT EXISTS (SELECT 1 FROM deal_sent WHERE request_digest=?)`, errand, request)
 		return "", "", errors.Join(libErr(err), derr)
 	}
-	_, err = s.db.ExecContext(ctx, `UPDATE deal_errand_deals SET deal_id=? WHERE errand_id=?`, sent.DealID, errand)
+	// When it was offered is the record's time, not this run's.
+	rec, err := s.offerByDigest(ctx, sent.Digest)
+	if err != nil || rec == nil {
+		return "", "", errors.Join(err, fmt.Errorf("the offer %s was sealed and is not held", sent.Digest))
+	}
+	_, err = s.db.ExecContext(ctx, `UPDATE deal_errand_deals SET deal_id=?, made_at=? WHERE errand_id=?`, sent.DealID, rec.Record.Block.At, errand)
 	return sent.DealID, held, err
 }
 

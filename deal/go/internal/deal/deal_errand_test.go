@@ -230,7 +230,7 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	// A run that stopped before it kept the errand's deal makes the same offer
 	// again, later and from another statement too.
 	withSession(t, func(s *dealSession) {
-		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_errand_deals SET deal_id=''`)
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_errand_deals SET deal_id='', made_at='2000-01-01T00:00:00Z'`)
 		require.NoError(t, err)
 	})
 	deals, _ = v1List(t)
@@ -239,6 +239,11 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	resumed := dealRun(t, "note", "--from", "shop", "--input", other, "--deal", id)
 	assert.Equal(t, dealID, resumed["offer_deal_id"])
 	assert.Contains(t, resumed["held"], "earlier statement")
+	withSession(t, func(s *dealSession) {
+		var madeAt string
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT made_at FROM deal_errand_deals`).Scan(&madeAt))
+		assert.NotContains(t, madeAt, "2000-", "the offer's own time")
+	})
 }
 
 func TestAStatedOfferIsHeldWithoutApprovedRules(t *testing.T) {
