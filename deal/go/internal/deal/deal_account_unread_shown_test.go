@@ -24,7 +24,20 @@ func TestAnUnreadAccountIsNeverGivenAnEnding(t *testing.T) {
 		assert.NotContains(t, d.Text, "4321")
 	}
 	assert.Contains(t, texts, askedAccountUnreadText)
-	for _, p := range append(r.Picked, r.Unattributed...) {
-		assert.NotContains(t, p.Value, "ending")
+	same := terms(unread)
+	texts = nil
+	for _, d := range evaluateDeal(dealState{intent: dealIntent{Asked: same}}, dealSnapshot{Action: "commit", Terms: &proposed}).Differences {
+		texts = append(texts, d.Text)
 	}
+	assert.Contains(t, texts, askedAccountUnreadText, "the same text twice is not compared either")
+
+	// With no account asked for, the one proposed is the agent's pick.
+	picked := evaluateDeal(dealState{intent: dealIntent{Asked: dealTerms{Item: "lamp"}}}, dealSnapshot{Action: "commit", Terms: &proposed})
+	var values []string
+	for _, p := range append(picked.Picked, picked.Unattributed...) {
+		if p.Field == "conditions."+bankAccountCondition {
+			values = append(values, p.Value)
+		}
+	}
+	assert.Equal(t, []string{"not written as one account number"}, values)
 }

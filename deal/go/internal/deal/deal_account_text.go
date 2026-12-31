@@ -130,6 +130,13 @@ const accountUnreadText = "The bank account was not compared: what was agreed is
 // askedAccountUnreadText is the same for the account the person asked for.
 const askedAccountUnreadText = "The bank account was not compared with what you asked: it is not written as one account number"
 
+// accountAskedUnread is whether both the request and the proposal state an
+// account and either is one no number could be read from.
+func accountAskedUnread(asked, proposed dealTerms) bool {
+	a, b := asked.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
+	return a != "" && b != "" && (unreadAccount(a) || unreadAccount(b))
+}
+
 // accountUnread reports that difference among r's.
 func accountUnread(r dealCheckResult) bool {
 	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Text == accountUnreadText })
