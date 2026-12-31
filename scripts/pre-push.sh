@@ -72,10 +72,14 @@
 #
 # --plan prints the steps and runs nothing; only with it, PRE_PUSH_CHANGED=<file>
 # reads the changed paths from that file instead of git (the CI scripts tests).
-# Steps whose own files changed run first. A run stops at the first step that
-# fails (the skills check at its first failed job), prints each step's time, then
-# the failing tests last, and exits nonzero. --keep-going runs every step even
-# after a failure, for the full list of what fails.
+# The steps that take seconds to a few minutes (format, module files, vet and
+# lint, antislop and the path checks, the vector index, changelog, skills and
+# the other such checks) run before every test step (actionstate#4505); within
+# each of the two groups, steps whose own files changed run first. All of the
+# first group runs even after one of its steps fails, so its findings show
+# together, and the test steps then do not run; a failed test step stops the run.
+# A run prints each step's time, then the failing tests last, and exits nonzero.
+# --keep-going runs every step even after a failure.
 set -uo pipefail
 
 # The selection needs bash 4 (associative arrays), and a macOS login shell can
@@ -233,6 +237,13 @@ if touches '^deal/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$deal_pkgs" ]]; th
 if touches '^report/go/(.*\.go|(.*/)?go\.(mod|sum))$' || [[ -n "$report_pkgs" ]]; then go_checks report/go; fi
 if touches '^internal/plugin/' || [[ -n "$plugin_read" ]]; then go_checks internal/plugin; fi
 if touches '^judge/go/' || [[ -n "$judge_read" ]]; then go_checks judge/go; fi
+# A package docs/PORT-PARITY.tsv covers can gain or lose an exported name, which only port-parity reads against the
+# table; the import graph does not select it for most of them (actionstate#4505). The folders are
+# port_parity_test.go's portParitySources.
+if touches '^(deal/go/(agentact|dealprofile|dealprofile/xdealv1|rowstatus)|internal/plugin/standardhistoryhost)/[^/]*\.go$' '_test\.go$' ||
+  touches '^(docs/PORT-PARITY\.tsv$|test/interop/port-parity/)'; then
+  step "port parity" "cd test/interop && go test -count=1 ./port-parity"
+fi
 if [[ -n "$root_pkgs" ]]; then
   step "interop go test" "cd test/interop && go test -count=1 $root_pkgs"
   step "interop go test -race" "cd test/interop && bash ../../.github/scripts/go-test-queue.sh --label race --timeout 10m --flag -race --jobs $cpus -- $root_pkgs"
@@ -326,7 +337,8 @@ fi
 
 # The demo's two-wallet program is a crate of its own, outside the workspaces.
 if touches '^examples/ard/ln-pay-local/' '\.md$'; then
-  step "ln-pay-local" "cd examples/ard/ln-pay-local && cargo fmt --all -- --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && cargo build --locked --release"
+  step "ln-pay-local lint" "cd examples/ard/ln-pay-local; st=0; cargo fmt --all -- --check || st=1; cargo clippy --locked --all-targets -- -D warnings || st=1; exit \$st"
+  step "ln-pay-local" "cd examples/ard/ln-pay-local && cargo test --locked && cargo build --locked --release"
 fi
 
 # Python: the two distributions are independent (actionstate-deal stands on capsule-evidence's store
@@ -378,7 +390,7 @@ if touches '^(engine|vectors/engine|compiler)/|^packs/(airline-engagement|everyd
 fi
 # The skills tree's own light check, which reads the changed paths itself against the same base.
 if touches '^(compiler|judge|packs|skills|examples|vectors/skills|docs/skills|assets|references)/|^(AGENTS\.md|SKILL\.md|assets|references)$|^scripts/(skills-|run-tmp\.py$)|^\.github/workflows/skills\.yml$'; then
-  step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light$( ((keep_going)) && echo ' --keep-going')"
+  step "skills check" "CHECK_BASE=${base:-origin/main} bash scripts/skills-check.sh --light --keep-going"
 fi
 # The viewer (report/viewer, evidencebook#1629): its own light check, which reads the changed paths itself against the same base
 # (ASG_CHECK_BASE, as asg-local-check sets it; none means the merge base with origin/main).
@@ -404,7 +416,7 @@ fi
 # The company-specs job's seconds-fast steps (evidencebook#1988); stdlib or one
 # uv-provided package, no checkout of another repository.
 if touches '^(testdata/|VECTORS\.md$|scripts/(check_vector_index|test_check_vector_index)\.py$)'; then
-  step "vector index" "python3 scripts/check_vector_index.py && uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py"
+  step "vector index" "st=0; python3 scripts/check_vector_index.py || st=1; uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_check_vector_index.py || st=1; exit \$st"
 fi
 # The job's TS tests: this repository's four corpora and ts/test copied into a fresh
 # agent-action-capsule clone (AAC's default branch head, printed), with the TS package of checkpointed-local-log at .github/cll-ref installed
@@ -431,7 +443,7 @@ fi
 # A go.mod pin that moves can leave the README's or a document's version behind (actionstate#3907): the release-set
 # drift tests (release-set.yml) and the library version check (ci.yml's CI scripts job).
 if touches '(^|/)go\.mod$'; then
-  step "library versions agree" "python3 .github/scripts/check-library-pins_test.py && python3 .github/scripts/check-library-pins.py"
+  step "library versions agree" "st=0; python3 .github/scripts/check-library-pins_test.py || st=1; python3 .github/scripts/check-library-pins.py || st=1; exit \$st"
   step "release-set drift tests" "uv run -q --no-project --with pytest python -m pytest -q -p no:cacheprovider scripts/test_release_set_drift.py"
 fi
 
@@ -442,7 +454,7 @@ fi
 # merge base: against a main that has moved, main's own findings would show as new. Its first run builds the linter.
 # The job's two path checks (about a second) run in the same step.
 if touches '\.go$|(^|/)go\.(mod|sum)$|^scripts/antislop(\.py|-baseline\.json)$|^\.(golangci-antislop|custom-gcl)\.yml$'; then
-  step "antislop" "base=\$(git merge-base HEAD origin/main) && python3 scripts/antislop.py check --base \"\$base\" && bash scripts/check-moved-paths.sh && bash scripts/check-module-paths.sh"
+  step "antislop" "base=\$(git merge-base HEAD origin/main); st=0; python3 scripts/antislop.py check --base \"\$base\" || st=1; bash scripts/check-moved-paths.sh || st=1; bash scripts/check-module-paths.sh || st=1; exit \$st"
 fi
 touches '^changelog\.d/' && step "changelog fragments" "python3 .github/changelog_fragments.py check"
 
@@ -463,19 +475,35 @@ area() {
     engine*) echo '^(engine|vectors/engine)/' ;;
     'skills check') echo '^(compiler|judge|packs|skills|examples)/|^scripts/(skills-|run-tmp\.py$)|^\.github/workflows/skills\.yml$' ;;
     viewer*) echo '^report/viewer/' ;;
+    'port parity') echo '^docs/PORT-PARITY\.tsv$|^test/interop/port-parity/' ;;
   esac
 }
-first_names=() first_cmds=() later_names=() later_cmds=()
+# Whether a step is one of the first group: a check, not a test run (actionstate#4505).
+fast() {
+  case $1 in
+    *' gofmt' | *' go mod tidy' | *' go vet' | 'rust vocabulary' | 'rust fmt' | 'rust clippy' | 'ln-pay-local lint' | 'port parity') return 0 ;;
+    antislop | 'vector index' | 'changelog fragments' | 'skills check' | 'spec terms' | 'judge schemas' | 'library versions agree') return 0 ;;
+  esac
+  return 1
+}
+# The order: the first group, then the rest; in each, a step's own change first.
+fast_own=() fast_other=() slow_own=() slow_other=()
 for ((i = 0; i < ${#names[@]}; i++)); do
   own=$(area "${names[i]}")
-  if [[ -n "$own" ]] && touches "$own"; then
-    first_names+=("${names[i]}") first_cmds+=("${cmds[i]}")
-  else
-    later_names+=("${names[i]}") later_cmds+=("${cmds[i]}")
-  fi
+  group=slow
+  if fast "${names[i]}"; then group=fast; fi
+  if [[ -n "$own" ]] && touches "$own"; then group+=_own; else group+=_other; fi
+  declare -n into=$group
+  into+=("$i")
+  unset -n into
 done
-names=(${first_names[@]+"${first_names[@]}"} ${later_names[@]+"${later_names[@]}"})
-cmds=(${first_cmds[@]+"${first_cmds[@]}"} ${later_cmds[@]+"${later_cmds[@]}"})
+nfast=$((${#fast_own[@]} + ${#fast_other[@]}))
+ordered_names=() ordered_cmds=()
+for i in ${fast_own[@]+"${fast_own[@]}"} ${fast_other[@]+"${fast_other[@]}"} ${slow_own[@]+"${slow_own[@]}"} ${slow_other[@]+"${slow_other[@]}"}; do
+  ordered_names+=("${names[i]}") ordered_cmds+=("${cmds[i]}")
+done
+names=(${ordered_names[@]+"${ordered_names[@]}"})
+cmds=(${ordered_cmds[@]+"${ordered_cmds[@]}"})
 
 # The word check (actionstate#3872) runs on every push, first: a listed word is public once pushed. The list never
 # comes from the repository; a machine without one says so instead of reporting a result.
@@ -484,6 +512,7 @@ words=0
 if ((words)); then
   names=("word check" ${names[@]+"${names[@]}"})
   cmds=("python3 .github/leak_lint_push.py origin/main" ${cmds[@]+"${cmds[@]}"})
+  nfast=$((nfast + 1))
 fi
 
 if ((plan)); then
@@ -515,10 +544,15 @@ for ((i = 0; i < ${#names[@]}; i++)); do
     status=1
     failing+=("-- ${names[i]}:")
     while IFS= read -r line; do failing+=("$line"); done < <(grep -E '^(--- FAIL|FAIL|FAILED|ERROR)|^not ok|: FAILED|\.py::[^ ]+ FAILED|\.\.\. FAIL(ED)?$' "$tmp/step.log" | tail -n 40)
-    if ((!keep_going)); then
+    if ((!keep_going && i >= nfast)); then
       ((i + 1 == ${#names[@]})) || results+=("not run after it: ${names[*]:i+1}  (--keep-going runs them)")
       break
     fi
+  fi
+  # A failure in the first group ends the run here, with all of its findings.
+  if ((status && !keep_going && i + 1 == nfast)); then
+    ((nfast == ${#names[@]})) || results+=("not run after the first steps: ${names[*]:nfast}  (--keep-going runs them)")
+    break
   fi
 done
 printf '\n== summary ==\n'
