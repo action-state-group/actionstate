@@ -132,6 +132,9 @@ func sellerTermPhrase(a dealcheck.MaterialityAttribute) string {
 	switch {
 	case a.Field == fieldTestPayment && a.Value == "yes":
 		return pickPhrase(a)
+	case a.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(a.Value):
+		// Never more than the last four, as everywhere on the card.
+		return a.Label + " " + a.Value[:len("ending 0000")]
 	case a.Field == "conditions."+bankAccountCondition && accountEnding.MatchString(a.Value):
 		return a.Label + " " + a.Value
 	}

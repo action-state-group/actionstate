@@ -168,7 +168,7 @@
     "card.pick.link_off_site": "This link is not on {site}.",
     "card.pick.refund_policy": "The refund policy link I found: {link}",
     "card.pick.seller_terms": "The seller's terms: {terms}",
-    "card.pick.shop_refund_terms": "The shop's refund terms: {terms}",
+    "card.pick.shop_refund_terms": "The refund terms I read on the shop's page: {terms}",
     "card.pick.site_unknown": "This card does not know the shop's own site.",
     "card.question.cancel": "Cancel your order with {payee}{where}: {item}?",
     "card.question.cancel.acceptance": "The buyer backed out: record their acceptance as called off?",

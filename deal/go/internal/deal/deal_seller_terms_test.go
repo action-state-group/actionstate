@@ -91,6 +91,62 @@ func TestAnUnsignedTestMarkIsNeitherThePickNorTheShops(t *testing.T) {
 	assert.NotContains(t, card, "shop says")
 }
 
+// The account of an offer the seller signed is said by its last four digits
+// alone, and it pauses the check as before (actionstate#4506).
+func TestTheSellersAccountIsSaidByItsLastFour(t *testing.T) {
+	const account = "DE89370400440532013000"
+	seller, buyer := newV1Side(t), newV1Side(t)
+	seller.act(t)
+	offer := strings.NewReplacer(`"role": "buyer"`, `"role": "seller"`,
+		`"item": "lamp", `, `"item": "lamp", "conditions": {"bank_account": "`+account+`"}, `).Replace(offerTo(buyer.party.signer))
+	file := filepath.Join(t.TempDir(), "offer.json")
+	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", file)
+	buyer.act(t)
+	dealRun(t, "receive", file)
+	dealID := res["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent),
+		"--opening", writeJSON(t, v1Opening))
+	pin(t, "")
+	out := checkWith(t, dealID, `"bank_account":"`+account+`"`)
+	card := out["card"].(string)
+	assert.Equal(t, "pause", out["verdict"])
+	assert.Contains(t, pausedOn(out), "conditions.bank_account")
+	assert.Contains(t, card, "The seller's terms: bank account ending 3000")
+	assert.NotContains(t, card, account)
+	assert.NotContains(t, card, "sha256")
+}
+
+// The company order of actionstate#4506: the seller confirmed by email and
+// signed nothing. Its payment term and account are nobody's pick, and pause
+// the check as before.
+func TestAnOrderTheSellerNeverSignedNamesNobodysPick(t *testing.T) {
+	newV1Side(t)
+	offer := strings.Replace(v1OfferInput, `"item": "lamp", `,
+		`"item": "lamp", "conditions": {"payment_term": "30 days from invoice date", "bank_account": "DE89370400440532013000"}, `, 1)
+	res := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))
+	dealID := res["deal_id"].(string)
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent),
+		"--opening", writeJSON(t, v1Opening))
+	pin(t, "")
+	out := checkWith(t, dealID, `"payment_term":"30 days from invoice date","bank_account":"DE89370400440532013000"`)
+	card := out["card"].(string)
+	notes := differenceTexts(out)
+	assert.Equal(t, "pause", out["verdict"])
+	for field, term := range map[string]string{
+		"conditions.payment_term": "payment term 30 days from invoice date",
+		"conditions.bank_account": "bank account ending 3000",
+	} {
+		assert.Contains(t, pausedOn(out), field)
+		assert.Contains(t, notes, "I have no record that you named "+term)
+	}
+	assert.Contains(t, card, "I have no record that you named")
+	assert.Contains(t, card, "payment term 30 days from invoice date")
+	assert.Contains(t, card, "ending 3000")
+	assert.NotContains(t, card, "I picked")
+	assert.NotContains(t, notes, "I picked")
+	assert.NotContains(t, card, "The seller's")
+}
+
 // A term's words keep their signs, stay on one line and cannot close their
 // quotes; a long one is cut with an ellipsis.
 func TestOutsideTerm(t *testing.T) {
@@ -116,7 +172,7 @@ func TestTheShopsRefundTermsAreSaidAsTheShops(t *testing.T) {
 		assert.Empty(t, r.Picked)
 		lines, _ := cardSellerTerms(w, dealState{}, dealTerms{}, events, &r)
 		if says {
-			assert.Equal(t, []string{"The shop's refund terms: " + outsideTerm(terms)}, lines, page)
+			assert.Equal(t, []string{"The refund terms I read on the shop's page: " + outsideTerm(terms)}, lines, page)
 			assert.Contains(t, lines[0], "damage < 10%", "no sign is dropped")
 			assert.Empty(t, r.Unattributed)
 		} else {

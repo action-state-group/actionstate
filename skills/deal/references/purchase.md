@@ -487,7 +487,7 @@ capsulectl --profile deal deal note --deal ID --kind intent      --input p.json 
   as the user's. A term the seller sets (payment term, bank account, refund and
   return terms, the test mark) is not listed as your pick. Where the offer the
   seller signed states it, the card says "The seller's terms: …"; the shop's
-  refund sentences read "The shop's refund terms: …" when the deal opened on a
+  refund sentences read "The refund terms I read on the shop's page: …" when the deal opened on a
   refund page of the shop's site; otherwise "I have no record that you named …".
 - When the user hands you the choice ("any of them, the cheapest"), say so in
   the first intent: `"delegated": ["item"]` with their words in
