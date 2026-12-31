@@ -3,4 +3,3 @@
   not before. While `window_end` is unset it waits until the `latest` date of the record it hangs on.
   Nothing writes the reason yet (actionstate#713).
   A report has the sentences for a seller's record still pending.
-  A report has the sentences for a seller's record still pending.
