@@ -2661,7 +2661,12 @@ func dealCheckCommand() *cobra.Command {
 		// A pay check asks the first-act gate what settle will.
 		v1ReceiveContext(c)
 		var hold *payHold
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		approved, _ := c.Flags().GetString(approveFlag)
+		given, goOn, err := approveFirst(c, approved)
+		if err != nil || !goOn {
+			return err
+		}
+		return afterYes(given, runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
@@ -3155,8 +3160,11 @@ func dealCheckCommand() *cobra.Command {
 				}
 			}
 			return cli.Output(c, out)
-		})
+		}))
 	}}
+	cmd.Flags().String(approveFlag, "", "The check the person has just said yes to, recorded before this check (with --said and --shown-card), under the rules of `deal note --kind approval`")
+	cmd.Flags().String(saidFlag, "", "With --approve: the person's own words")
+	cmd.Flags().String(shownCardFlag, "", "With --approve: a file holding the exact card text they answered")
 	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)

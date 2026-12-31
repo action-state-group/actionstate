@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // Inputs a run was refused for, though the program had all it needed
@@ -50,4 +51,22 @@ func TestAnOfferWithTheTotalAsThePriceOfOneIsRefused(t *testing.T) {
 		assert.Contains(t, err, part)
 	}
 	dealRun(t, offer("2000")...)
+}
+
+// The yes comes with the send, or with the check that follows: recorded first,
+// under the note's rules, and a yes that does not fit sends nothing.
+func TestTheYesComesWithTheNextCall(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, offerTo)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"terms":{"item":"kettle","price_minor":500,"currency":"USD"},"payment_ref":"hash-1"}`))
+	require.NotEqual(t, true, out["proceed"], "%v", out)
+	check := out["check_id"].(string)
+	card := writeJSON(t, out["card"].(string))
+	send := []string{"settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash"}
+	assert.Contains(t, v1Err(t, append(send, "--said", "yes")...), "--shown-card")
+	assert.Contains(t, v1Err(t, append(send, "--said", "yes", "--shown-card", writeJSON(t, "another card"))...), "card")
+	sent := dealRun(t, append(send, "--said", "yes", "--shown-card", card)...)
+	assert.NotNil(t, sent["sent"], "%v", sent)
 }
