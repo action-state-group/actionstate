@@ -251,6 +251,32 @@ func TestListedPaymentCheckedBeforeTheAgreement(t *testing.T) {
 	})
 }
 
+// A check made while the holder's agreement could not be read is held, and its
+// yes sends nothing: not while it cannot be read, and not once it can, since
+// its card could not say which listed payment it is.
+func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
+	b := listedDeal(t, 4000, 4000)
+	setLog := func(logID string) (was string) {
+		withSession(t, func(s *dealSession) {
+			require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT own_log_id FROM deal_versions WHERE deal_id=?`, b.dealID).Scan(&was))
+			_, err := s.db.ExecContext(t.Context(), `UPDATE deal_versions SET own_log_id=? WHERE deal_id=?`, logID, b.dealID)
+			require.NoError(t, err)
+		})
+		return was
+	}
+	// The same second as the agreement counts as before it: check later.
+	time.Sleep(1100 * time.Millisecond)
+	own := setLog("deal/" + strings.Repeat("0", 32))
+	held := b.check(4000)
+	assert.Equal(t, false, held["proceed"], "%v", held)
+	if held["verdict"] != "pass" {
+		b.yes(held)
+	}
+	assert.Error(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"))
+	setLog(own)
+	assert.ErrorContains(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"), "It is now: Payment 1 of 2, $40. $40 is left after this.")
+}
+
 // The payment listed once says that an earlier one has no known result, and is
 // checked again once it has.
 func TestListedOnceBesideAnUnknownPayment(t *testing.T) {

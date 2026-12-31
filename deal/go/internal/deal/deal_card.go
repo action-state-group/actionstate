@@ -178,7 +178,7 @@ var cardReasons = []cardReason{
 	}},
 	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		// A payment the offer lists twice says which of them it is (Listed).
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != "" && r.Listed == nil
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != "" && (r.Listed == nil || *r.Listed == "")
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
