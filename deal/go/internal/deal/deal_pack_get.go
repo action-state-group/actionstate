@@ -49,11 +49,9 @@ with other contents is left as it is.`,
 			}
 			path, _ := c.Flags().GetString("out")
 			if path == "" {
-				home, err := os.UserHomeDir()
-				if err != nil {
+				if path, err = packPlace(args[0]); err != nil {
 					return err
 				}
-				path = filepath.Join(home, ".local", "share", "capsule-deal", "admission-"+args[0]+".json")
 			}
 			if base := filepath.Base(path); os.IsPathSeparator(path[len(path)-1]) || base == "." || base == ".." {
 				return cli.InputError("--out names the file to write, not a directory: " + path)

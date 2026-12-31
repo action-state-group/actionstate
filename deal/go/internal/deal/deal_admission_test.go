@@ -4,6 +4,7 @@ package deal
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/mldsa"
@@ -846,7 +847,7 @@ func TestARetailPayCheckWithinTheAdmissionPassesAndSaysWhatItCovered(t *testing.
 	assert.Equal(t, evidencecli.VoiceLine, out["voice"])
 	say := out["say"].(string)
 	assert.Contains(t, say, "You pay by card, recorded as refundable.")
-	assert.Contains(t, say, "Your retail rules admitted this order within the limit you stated, 50.00 USD.")
+	assert.Contains(t, say, "Your retail rules allowed this order, within the $50 limit you set.")
 	assert.Contains(t, say, "Admitted under your retail rules. This shop showed no History card, so its record was not checked.")
 }
 
@@ -878,17 +879,18 @@ func TestARetailCheckoutTheAdmissionDoesNotCoverIsHeld(t *testing.T) {
 	for name, tc := range map[string]struct {
 		input string
 		says  string
+		next  string // what the card says to do, "start a new offer" where empty
 	}{
-		"lightning":        {retailPay(4000, "USD", "lightning", false, kettleWho), "orders of $10 or more need a refundable card payment"},
-		"over the limit":   {retailPay(5100, "USD", "card", true, kettleWho), "the total is 51.00 USD, above your 50.00 USD limit"},
-		"another currency": {retailPay(4000, "EUR", "card", true, kettleWho), "it is charged in EUR, and your limit is in USD"},
-		"another payee":    {retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`), "I can't confirm this is the shop your rules admitted"},
-		"no payee":         {retailPay(4000, "USD", "card", true, ""), "I can't confirm this is the shop your rules admitted"},
-		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "orders of $10 or more need a refundable card payment"},
+		"lightning":        {retailPay(4000, "USD", "lightning", false, kettleWho), "orders of $10 or more need a refundable card payment", ""},
+		"over the limit":   {retailPay(5100, "USD", "card", true, kettleWho), "the total is 51.00 USD, above your 50.00 USD limit", ""},
+		"another currency": {retailPay(4000, "EUR", "card", true, kettleWho), "it is charged in EUR, and your limit is in USD", ""},
+		"another payee":    {retailPay(4000, "USD", "card", true, `{"name":"Lamp Shop","domain":"lamp.example"}`), "I can't confirm this is the shop your rules admitted", ""},
+		"no payee":         {retailPay(4000, "USD", "card", true, ""), "I can't confirm this is the shop your rules admitted", ""},
+		"not refundable":   {retailPay(4000, "USD", "card", false, kettleWho), "orders of $10 or more need a refundable card payment", ""},
 		// The opening's payment is not the checkout's: one that does not
-		// show it is evaluated as not showing it.
-		"no recourse": {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1), "orders of $10 or more need a refundable card payment"},
-		"rail only":   {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"card"}`, 1), "orders of $10 or more need a refundable card payment"},
+		// show it is said as that, and the person is asked (actionstate#4502).
+		"no recourse": {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1), "the checkout doesn't show how it is paid", "Tell me how you pay here"},
+		"rail only":   {strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"card"}`, 1), "orders of $10 or more need a refundable card payment", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := retailAgreed(t, 4000, 5000)
@@ -905,7 +907,7 @@ func TestARetailCheckoutTheAdmissionDoesNotCoverIsHeld(t *testing.T) {
 			assert.Contains(t, rules, ruleAdmissionNotCovering)
 			assert.Equal(t, []any{map[string]any{"id": "hold", "label": "Hold"}}, out["options"], "no way to pay past it")
 			assert.Contains(t, strings.ToLower(out["card"].(string)), "this checkout is not what your retail rules admitted")
-			assert.Contains(t, out["card"], "start a new offer")
+			assert.Contains(t, out["card"], cmp.Or(tc.next, "start a new offer"))
 			assert.NotContains(t, out["card"], "Saying yes also agrees", "Hold is the only option")
 		})
 	}
@@ -1142,7 +1144,7 @@ func TestTheRefundableCardRuleIsSaidInTheOrdersCurrency(t *testing.T) {
 		"EUR": "orders in EUR need a refundable card payment",
 	} {
 		cov := &retailCoverage{}
-		cov.checkoutCauses(w, dec, retailWire{Amount: "9.00", Currency: currency})
+		cov.checkoutCauses(w, dec, retailWire{Amount: "9.00", Currency: currency, Payment: retailPayment{Rail: new("lightning")}})
 		assert.Equal(t, []string{want}, cov.changes, currency)
 		assert.Equal(t, "retail.next.card", cov.next)
 	}

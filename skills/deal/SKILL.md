@@ -380,6 +380,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   - `authorized_max_minor`: by invoice, the invoice's total; otherwise what the
     checkout, the wallet or the approval shows;
   - `payment_ref`: from the checkout or the invoice;
+  - `rail`, how it is paid: from the checkout or what your person said. When
+    neither says it, ask them: never fill it in from an earlier order or a
+    bare "Pay" button;
   - `refundable`: from the checkout or the seller's terms, left out only when
     neither says.
 
@@ -655,6 +658,7 @@ without `--json` and `deal report --dispute-readiness` print lines). `--help` on
 | `deal admit --deal ID --input FILE` | Seals your admission decision (`capsulectl deal admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
 | `deal admit --deal ID --pack PACK`<br>`deal admit --deal ID --pack PACK --card FILE --card-anchor FILE` | Under the retail rules ([Purchase](references/purchase.md#purchase), steps 1 and 5): the plugin decides from the deal's sealed facts, the person's own records and their deny list, and seals the admit only when the rules admit the order. Needs the person's standing approval of the pack. A History card the shop shows is passed with `--card FILE --card-anchor FILE` and never left out: the plugin checks it against the keys on the shop's own website. |
 | `deal pack approve --pack PACK [--approval FILE]` | Without `--approval`, prints the card the person approves and the `check_answer` they answer on their own profile; with it, seals their approval. Never answer for the person. |
+| `deal pack status [--rail RAIL]` | Before the offer: which rules pack this order is under, whether the person approved it, and what to do next. Records nothing. |
 | `deal pack withdraw --pack PACK` / `deal pack deny --domain D` | Withdraws the approval; puts a shop on the person's deny list (`--remove` takes it off, with their own answer). |
 | `deal note --deal ID --kind intent --input FILE [--opening FILE]` | Seals what the user asked; the deal's first intent carries `--opening`. Other kinds on x-deal-v1: `searched`, `options`, `recommended`, `chose`, `couldnt`, `message`, `claim`, `evidence`, `change`, `disclosure`, and `approval` (`--check CHECK_ID --choice OPTION --said WORDS --shown-card FILE`, and `--shown-options JSON` when the host showed buttons whose labels differ from the card's). |
 | `deal agree OFFER --out FILE [--intent DIGEST]` | Seals your agreement as the first record of your deal book and writes the file to send. The side the offer was sent to agrees first; the offerer agrees once it holds that agreement. On your own offer to no key, you agree alone, at once. With no `--intent`, it cites the deal's opening intent when that is sealed: on a deal where you are the buyer, that intent names the seller (its key, and its name and domain from the opening's `who`, sealed only as commitments). Seal the opening before you agree: an agreement is sealed once, so one sealed before the opening does not cite it. With `--intent`, the agreement cites that intent instead, and names a seller only if that intent does. The name is what you recorded, not proof of who the seller is, and only your own copy may carry it. Under the retail rules it cites the intent whose limit the rules read, and refuses another `--intent`, and it refuses once the person has withdrawn the approval the deal was admitted under (an agreement already sealed is written again). |

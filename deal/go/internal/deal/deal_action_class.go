@@ -206,9 +206,16 @@ func needsAuthorizedMax(rail string) string {
 	return "a pay by " + name + " must state authorized_max_minor: the most the payment may take, as the approval or the card hold shows it (the same as amount_minor when no larger maximum is shown)"
 }
 
+// railSource is where the rail comes from, said wherever one is asked for: an
+// agent told only that it is missing fills in a guess (actionstate#4502).
+const (
+	railSource     = "only as the shop's page or the person states it: when neither does, ask the person, never fill it in"
+	wayToPayMember = `"recourse": {"rail": ..., "refundable": ...}, the rail ` + railSource + `, and refundable only as the checkout or the shop's terms state it, else left out`
+)
+
 // The refusals of a single missing or misplaced member of a check's input.
 const (
-	needsWayToPay     = `a pay check needs the way it is paid: "recourse": {"rail": ..., "refundable": ...}`
+	needsWayToPay     = `a pay check needs the way it is paid: ` + wayToPayMember
 	needsDisclosing   = `a share_contact check needs "disclosing": the class of every field about to be given, for example ["name","email","address"]`
 	needsDisclosingTo = `a share check needs "disclosing_to": "counterparty" (the deal's counterparty), "platform" (a marketplace, booking site or mail relay, with a recipient) or "other" (with a recipient)`
 	websiteAgeInCheck = "record the website's age as evidence, not in the check"
@@ -300,7 +307,7 @@ func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []missin
 		rail = snap.Recourse.Rail
 	}
 	if rail == "" {
-		add(needsWayToPay, `the way it is paid: "recourse": {"rail": ..., "refundable": ...}, as the checkout and the shop's terms state it`)
+		add(needsWayToPay, "the way it is paid: "+wayToPayMember)
 	}
 	if v1 && strings.TrimSpace(snap.PaymentRef) == "" && !snap.PaymentRefAfterPayment {
 		add(needsPaymentRef, `"payment_ref", the reference fixed before paying, such as the invoice's order number, or "payment_ref_after_payment": true when none is shown yet`)

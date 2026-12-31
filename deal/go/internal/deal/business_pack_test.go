@@ -165,13 +165,14 @@ func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	same := pay(account)
 	require.Equal(t, "pass", same["verdict"], "%v", same)
 	assert.Contains(t, same["say"], "You pay by invoice, not recorded as refundable.")
-	assert.Contains(t, same["say"], "Your business rules admitted this order within the limit you stated, 13000.00 USD.")
+	assert.Contains(t, same["say"], "Your business rules allowed this order, within the $13,000 limit you set.")
 
 	moved := pay(changed)
 	require.Equal(t, "pause", moved["verdict"], "%v", moved)
 	card := moved["card"].(string)
 	assert.Contains(t, card, "6819")
 	assert.Contains(t, card, "6820")
+	assert.Contains(t, card, "Your business rules allowed this order, within the $13,000 limit you set.")
 
 	clockAt(t, evidencecli.Clock().Add(time.Hour))
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])

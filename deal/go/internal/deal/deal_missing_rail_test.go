@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// How an order is paid is only what the shop's page or the person said
+// (actionstate#4502): where nobody did, the program says that it is missing
+// and never pushes the agent to fill it in.
+
+const cardOnly = "a card payment I know is refundable"
+
+// withRecourse is the opening with its way to pay replaced, "" for none.
+func withRecourse(t *testing.T, recourse string) string {
+	t.Helper()
+	const stated = `"recourse": {"rail": "card", "refundable": true}`
+	require.Contains(t, v1Opening, stated)
+	if recourse == "" {
+		return strings.Replace(v1Opening, ", "+stated, "", 1)
+	}
+	return strings.Replace(v1Opening, stated, `"recourse":`+recourse, 1)
+}
+
+func TestAnOrderWithNoRailIsRefusedAsThat(t *testing.T) {
+	approvedRetail(t)
+	const dontKnow, silent, ask = "I don't know how this order is paid, so I can't place it yet.", "The shop doesn't say whether this payment can be refunded.", "How will you pay for it?"
+	for name, c := range map[string]struct {
+		recourse, says string
+		not            []string
+	}{
+		"refundable, no rail":      {`{"refundable":true}`, ask, []string{silent, "this isn't one"}},
+		"nothing recorded":         {"", silent, []string{dontKnow, ask}},
+		"card, no word on refunds": {`{"rail":"card"}`, silent, []string{dontKnow, ask}},
+		"not refundable, no rail":  {`{"refundable":false}`, "this isn't one", []string{dontKnow, ask, silent}},
+		"another rail":             {`{"rail":"lightning","refundable":false}`, "this isn't one", []string{dontKnow, ask, silent}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := packDeal(t, 4000, 5000, withRecourse(t, c.recourse))
+			out, err := invoke(t, "", admitPackArgs(dealID, t)...)
+			require.ErrorIs(t, err, cli.ErrRefused, out)
+			assert.Contains(t, out, c.says)
+			assert.Contains(t, out, cardOnly)
+			for _, not := range c.not {
+				assert.NotContains(t, out, not)
+			}
+			assert.Contains(t, out, "Nothing was ordered or paid")
+		})
+	}
+	// The question ends the text only when it is the one thing in the way.
+	over := packDeal(t, 6000, 5000, withRecourse(t, `{"refundable":true}`))
+	out, err := invoke(t, "", admitPackArgs(over, t)...)
+	require.ErrorIs(t, err, cli.ErrRefused, out)
+	assert.Contains(t, out, dontKnow)
+	assert.NotContains(t, out, ask)
+
+	// Under $10 the rules need no rail, and none is named.
+	small := packDeal(t, 400, 5000, withRecourse(t, ""))
+	res := dealRun(t, "admit", "--deal", small, "--pack", retailPackPath(t))
+	assert.Equal(t, "GO", res["verdict"])
+	assert.NotContains(t, res["say"], "card payment")
+}
+
+// The business rules' question is asked only where the seller's term, which
+// the person's answer cannot give, is stated.
+func TestABusinessOrderWithNoRail(t *testing.T) {
+	statusHome(t)
+	approveNamed(t, "business")
+	const says = "Your rules only let me order on an invoice with a stated payment term."
+	for term, asks := range map[string]bool{"30 days after the invoice": true, "\u200b": false, "": false} {
+		offer := retailOffer(4000)
+		if term != "" {
+			require.Contains(t, offer, `"currency": "USD"}`)
+			offer = strings.Replace(offer, `"currency": "USD"}`, `"currency": "USD", "conditions": {"payment_term": "`+term+`"}}`, 1)
+		}
+		dealID := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+		dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 50 dollars","max_total_minor":5000}`), "--opening", writeJSON(t, withRecourse(t, "")))
+		out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--pack", businessPackPath(t))
+		require.ErrorIs(t, err, cli.ErrRefused, out)
+		assert.Contains(t, out, says, "%q", term)
+		assert.Equal(t, asks, strings.Contains(out, "How will you pay for it?"), "%q: %s", term, out)
+	}
+}
+
+// A pay check whose checkout shows no way to pay is held for that, with its
+// own advice, and its card does not borrow the opening's rail.
+func TestAPayCheckWithNoRailSaysSo(t *testing.T) {
+	const stated = `"recourse":{"rail":"card","refundable":true},`
+	const tell, another = "I can't pay here yet, because the checkout doesn't show how it is paid. Nothing was paid. Tell me how you pay here, and I'll check it again.", "start a new offer paid by a refundable card"
+	for name, c := range map[string]struct {
+		total      int64
+		recourse   string
+		says, next string
+	}{
+		"nothing shown, the shop said it refunds": {4000, "", tell, ""},
+		"refundable, no rail":                     {4000, `"recourse":{"refundable":true},`, tell, ""},
+		"not refundable":                          {4000, `"recourse":{"refundable":false},`, "need a refundable card payment", another},
+		"over the limit":                          {6000, "", "the checkout doesn't show how it is paid", "raise your limit and start a new offer."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := retailAgreed(t, 4000, 5000)
+			got := dealCheckOf(t, dealID, strings.Replace(retailPay(c.total, "USD", "card", true, kettleWho), stated, c.recourse, 1))
+			card := got["card"].(string)
+			assert.Contains(t, card, c.says)
+			assert.Contains(t, card, c.next)
+			assert.NotContains(t, card, "on the card rail")
+			if c.next != another {
+				assert.NotContains(t, card, "refundable card")
+			}
+		})
+	}
+}
+
+// An order admitted under $10 with nothing said about refunds, whose checkout
+// comes to more: no answer of the person's helps, so none is asked for.
+func TestAPayCheckWithNoRailAndNoRefundWordAsksNothing(t *testing.T) {
+	approvedRetail(t)
+	dealID := packDeal(t, 900, 5000, withRecourse(t, `{"rail":"card"}`))
+	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	in := strings.Replace(retailPay(1100, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true},`, "", 1)
+	got := dealCheckOf(t, dealID, strings.Replace(in, `"price_minor":4000`, `"price_minor":900`, 1))
+	assert.Contains(t, got["card"], "The checkout doesn't show how it is paid or whether it can be refunded, so your rules don't let me pay it. Nothing was paid. You can place the order yourself.")
+	assert.NotContains(t, got["card"], "Tell me how you pay")
+}
+
+// Both forms of the refusal that asks for a rail say where it comes from.
+func TestTheRefusalsForNoRailSayToAsk(t *testing.T) {
+	alone := missingFromCheck(dealSnapshot{Action: "pay"}, dealState{}, true)
+	require.NotEmpty(t, alone)
+	for _, text := range []string{alone[0].alone, alone[0].brief} {
+		assert.Contains(t, text, "when neither does, ask the person, never fill it in")
+	}
+	whole := checkInputRefusal(dealSnapshot{Action: "pay"}, []byte(`{"action":"pay"}`), "", dealState{}, nil, true)
+	assert.ErrorContains(t, whole, "ask the person, never fill it in")
+	assert.ErrorContains(t, whole, "authorized_max_minor")
+}

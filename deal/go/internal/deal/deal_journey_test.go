@@ -309,7 +309,7 @@ func TestTheOpeningsDelegationIsChecked(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "open", "--input", writeJSON(t, `{"type":"purchase","channel":"web",
 		"intent":{"verbatim":"a fawn sticker"},"who":{},"terms":{"currency":"USD"},"recourse":{"rail":"card"}}`))
 	require.ErrorIs(t, err, cli.ErrInput)
-	assert.Contains(t, out+err.Error(), "or, at the first ask, neither")
+	assert.Contains(t, out+err.Error(), `missing required property "refundable"`, "an x-deal-v0 record takes the two only together")
 }
 
 // A pay at a leg with no known way to pay is refused.

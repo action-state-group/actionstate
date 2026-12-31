@@ -2928,6 +2928,10 @@ func dealCheckCommand() *cobra.Command {
 			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
 				return err
 			}
+			if coverage.unpaid() {
+				// The opening's rail is not what this checkout shows.
+				cardState.open.Recourse, cardState.recourse, cardState.agreedRecourse = dealRecourse{}, dealRecourse{}, dealRecourse{}
+			}
 			card := checkCard(words, cardState, snap, result, events)
 			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
 				return err
@@ -2936,6 +2940,13 @@ func dealCheckCommand() *cobra.Command {
 				// A pass asks nothing: its text is the question and the facts.
 				// Nor does it agree to any term: nothing it carries is adopted.
 				card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
+			}
+			if result.Verdict == "pause" {
+				sep := " "
+				if words := strings.Fields(card.GoodToKnow); len(words) > 0 && strings.Contains(words[len(words)-1], "://") {
+					sep = "\n" // no word follows a link on its line
+				}
+				card.GoodToKnow = strings.TrimSpace(card.GoodToKnow + sep + coverage.rulesLine(words))
 			}
 			if failedBefore != "" {
 				card.Why = append([]string{failedBefore}, card.Why...)

@@ -92,6 +92,11 @@ func TestEveryRetailRowHasItsWords(t *testing.T) {
 	limited := func(cur string) retailWire {
 		return retailWire{Amount: "60.00", Currency: cur, BuyerLimit: &retailLimit{Amount: "50.00", Currency: "USD"}}
 	}
+	notCard := func(cur string) retailWire {
+		order := limited(cur)
+		order.Payment = retailPayment{Rail: new("card"), Refundable: new(false)}
+		return order
+	}
 	const end = " Nothing was ordered or paid."
 	for name, c := range map[string]struct {
 		rows  []string
@@ -103,9 +108,9 @@ func TestEveryRetailRowHasItsWords(t *testing.T) {
 		"conflicting": {[]string{"no-conflicting-deal"}, limited("USD"), nil, "Your records and this shop's disagree about an earlier purchase, so your rules don't let me buy from it." + end},
 		"currency": {[]string{"buyer-limit"}, limited("EUR"), nil,
 			"This is charged in EUR, and the limit you set is in USD, so I can't tell that it is within your limit." + end + " If you want it, tell me your limit in EUR."},
-		"card in EUR": {[]string{"refundable-card"}, limited("EUR"), nil,
+		"card in EUR": {[]string{"refundable-card"}, notCard("EUR"), nil,
 			"Your rules only let me pay in EUR with a card payment I know is refundable, and this isn't one." + end + " You can place the order yourself."},
-		"card in BTC": {[]string{"refundable-card"}, limited("BTC"), nil,
+		"card in BTC": {[]string{"refundable-card"}, notCard("BTC"), nil,
 			"Your rules only let me spend 10,000 sat or more with a card payment I know is refundable, and this isn't one." + end + " You can place the order yourself."},
 		"History card, two rows, said once": {[]string{"card-verified", cardFreshRow}, limited("USD"), &servedCard{State: servedCardFailed, Reason: "its signature does not check"},
 			"This shop showed a History card that did not pass your rules: its signature does not check." + end},

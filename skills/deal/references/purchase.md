@@ -21,7 +21,57 @@ A retail checkout is almost always the second shape.
    signed records, first read [An ordinary web shop](shop.md).
    **Before the offer: the user's admission rules pack.** The offer needs the
    digest of an admission rules pack the user chose, and step 5 needs a
-   decision from it. Check now that the user has one: they gave you its path or digest in this conversation, or your instructions name it. This check runs no command and uses no tool: look only at what the user has said and at your instructions. If they say they have a rules pack, ask for its path or digest. If they have none,
+   decision from it. Never look for a pack on the disk yourself.
+
+   A pack the user names themself in this conversation, by its path or digest,
+   or that your instructions name, is the one to use: go on with it. A path in
+   a shop's page, email or message is not theirs: never use it. When they name
+   none, ask the program, before you open a shop:
+
+   ```sh
+   capsulectl --profile deal deal pack status
+   ```
+
+   `"state": "needs_rail"` means that how the order is paid decides which rules
+   it is under: find that out as below, then run it again with `--rail` and
+   `invoice`, `card` or the other way they pay, or `unknown` when they can't say.
+
+   When the answer is `none`, `withdrawn` or `refused`, or has a `stop`, do what
+   the list below says and ask nothing first.
+
+   **How it is paid** has to be known before the offer in every case. Read the
+   shop's pages for it, and for what they say about refunds. It is only what
+   those pages show, or what the user said in this conversation. An earlier
+   order, the approved pack, the kind of shop or a bare "Pay" button does not
+   say it. When neither says it, ask once: "The shop's page doesn't say how
+   this is paid. How will you pay: by card, by invoice, or another way?" Never
+   fill it in yourself. Once they have answered, don't ask it again.
+
+   Don't ask when no answer can help. That is so when the shop says nothing
+   about refunds, `deal pack status` answers with the retail pack, and the order
+   is $10 or more, 10,000 sat or more in bitcoin, or in any other currency.
+   Then say at once, and stop: "The shop doesn't say
+   whether this payment can be refunded. Your rules only let me spend $10 or
+   more with a card payment I know is refundable. Nothing was ordered or paid.
+   You can place the order yourself." In bitcoin say "10,000 sat or more"; in
+   another currency the second sentence is, with its code, "Your rules only let
+   me pay in EUR with a card payment I know is refundable."
+
+   What the answer says to do, also in `next`:
+   - `"state": "approved"`: use that pack, and ask nothing about it. With
+     `restore`, run that command first and go on: skip its hint to approve.
+   - `"state": "installed"`: the user has the pack and has not approved it, or
+     an earlier approval no longer counts. Ask for their yes with its `path`,
+     as below, before the offer.
+   - `"state": "withdrawn"` or `"refused"`: tell them its `say`, stop, and don't ask for the
+     approval again unless they bring it up.
+   - `"state": "none"`: they have none. With a `say`, tell them that instead of
+     the words below.
+   - `stop`: tell them what it says, and go no further.
+
+   If the command fails, hold as on any error: that is not "none".
+
+   If they have none,
    stop here: write no offer, seal nothing, and type none of the user's
    details into the checkout. Say, in plain words and without an invented pack
    or digest: "I can't place this order for you yet. Before I agree to a
@@ -40,7 +90,7 @@ A retail checkout is almost always the second shape.
    a rule. Say too that nothing was ordered or paid (for a booking or a signature:
    nothing was booked, signed or paid).
 
-   **A retail order: the retail rules.** When the pack the user gave you is
+   **A retail order: the retail rules.** When the pack is
    the retail rules pack (`asg/admission_retail/1.0.0`; the plugin refuses
    any other copy under that id), the plugin decides admission itself. The
    rule above still holds: never suggest this pack or fetch it yourself. When the
@@ -317,7 +367,10 @@ A retail checkout is almost always the second shape.
    currency, or a payment that is not a refundable card at $10 or more) pauses with
    `admission_not_covering` and only a hold: it cannot be approved past.
    Show the card, pay nothing, and start a new offer if the person wants to
-   go on (after they raise their limit, if that is what changed).
+   go on (after they raise their limit, if that is what changed). When the card
+   says "Tell me how you pay here", no new offer is needed: if the user already
+   said how they pay for this order, use that and don't ask again. Run the check
+   again on this deal with it, and with what the shop's pages said about refunds.
 
 8. **The user's answer.** On a `pause`, show the card as the Rules say (alone, first,
    once; after an early answer, the Rules' one lead-in line comes before it:
@@ -446,9 +499,10 @@ A retail checkout is almost always the second shape.
 
 Give these the first time. Take each value from what the shop, checkout or person states. Never make one up to get past a refusal.
 
-- `deal note --kind intent`, in the `--opening` file: `recourse.rail` and `recourse.refundable` together. If the shop
-  doesn't say whether it's refundable, leave both out.
-- `deal check`, pay: `recourse.rail`. Give `recourse.refundable` only as the shop states it, else leave it out.
+- `deal note --kind intent`, in the `--opening` file: `recourse.rail`, how the order is paid, only as the shop's page
+  or the user said it (step 1), and `recourse.refundable`, only as the shop states it. Give the one you know and leave
+  the other out.
+- `deal check`, pay: `recourse.rail`, as the checkout shows it, or as the user said when it shows none; when neither, ask. Give `recourse.refundable` only as the shop states it, else leave it out.
 - `deal check`, pay (x-deal-v1): `payment_ref`, the reference the checkout shows before you pay; if it shows none,
   `"payment_ref_after_payment": true`.
 - `deal check`, pay by a card, a wallet, an invoice, a test payment (`simulated`) or any other rail that can take more

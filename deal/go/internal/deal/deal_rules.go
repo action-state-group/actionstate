@@ -1170,11 +1170,6 @@ func (o dealOpen) validate() error {
 			return err
 		}
 	}
-	// Opened at the first ask, the way to pay may not be known yet: both or
-	// neither.
-	if (o.Recourse.Rail == "") != (o.Recourse.Refundable == nil) {
-		return cli.InputError("recourse needs the payment rail and whether it is refundable (or, at the first ask, neither)")
-	}
 	return nil
 }
 
