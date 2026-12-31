@@ -1,7 +1,6 @@
 package deal
 
 import (
-	"reflect"
 	"slices"
 	"strings"
 
@@ -169,7 +168,7 @@ func oneQuestionAllowed(events []sealedEvent, snap dealSnapshot, given *dealWho,
 	const apart = ": leave disclosing out of the pay check and check the telling on its own"
 	// The card is about the party in play: a check that says anything new
 	// about them, or names another, asks its two questions apart.
-	if given != nil && !reflect.DeepEqual(overlayWho(state.who, *given), state.who) {
+	if given != nil && !unchangedWho(overlayWho(state.who, *given), state.who) {
 		return cli.InputError("a card for both says nothing new about the other party" + apart)
 	}
 	// A no to telling them before is said on the telling's own card.
@@ -265,4 +264,11 @@ func onlyAFirstTelling(r dealCheckResult) bool {
 // a card refused after sealing takes no yes.
 func combinable(card []dealOption, telling dealCheckResult) bool {
 	return recordable(card, telling.Options) && onlyAFirstTelling(telling)
+}
+
+// unchangedWho reports whether two hold the same facts about a party.
+func unchangedWho(a, b dealWho) bool {
+	x, y := a.DomainAgeDays, b.DomainAgeDays
+	a.DomainAgeDays, b.DomainAgeDays = nil, nil
+	return a == b && (x == nil) == (y == nil) && (x == nil || *x == *y)
 }
