@@ -15,6 +15,8 @@ The tool keeps each page exactly as the shop sent it to this tool, and seals it 
    ```
 
    Read the file that `file` names. Fetch the product's page and the page with the refund and return terms. Follow the shop's own links; do not guess an address.
+
+   Read the shop with this tool alone. Take a link the user gave exactly as they gave it, whatever its query names. The tool reads without the cart's cookies, so a read can't change the cart, and it goes where the shop sends the reader on in the same shop. Before a deal it reads any address, except one that stands in a message filed in a deal. **When it refuses an address, it sent nothing: do what the refusal says.** Usually you ask the user. If they want it read, they send you the address itself; record those words (`deal note --kind message`, from user) and run the same command again. A yes without the address isn't enough. Never read the page with another program, a browser or a search tool instead.
 3. **Offer and first intent** (Purchase steps 2 and 4). `who.domain` is the shop's host. When the shop has a page with refund terms, its address goes into `terms.conditions.refund_policy_url`. Whether the money comes back is read as Purchase step 7 says: from that page, the checkout and the other terms.
 4. **Seal** right after that intent, before admission: `deal shop seal --hold HOLD --deal ID`. Say its `say`, once for each deal: a repeated run prints it again in case the first was interrupted. From here on every page you fetch is sealed as it comes.
 
@@ -24,7 +26,7 @@ At a shop whose folder says `"test_shop": false`, the tool only reads: go on wit
 
 ## The order at a test shop (`"test_shop": true`)
 
-1. **Before the offer:** fetch `/wp-json/wc/store/v1/products?search=WORDS` for the product's id, run `deal shop cart --hold HOLD --add ID --quantity N`, then fetch the checkout page. The tool can compare one line only, with an article number of 1 to 64 characters (only `A` to `Z`, `a` to `z`, `0` to `9`, `.`, `_`, `-`), no choice of size or colour, and no `<` or `>` in the item's name. If the cart is not like that, make no offer: tell the user that you can't place this order, and stop. Offer what the cart printed: item, quantity, price, currency, and the article number as `terms.conditions.shop_sku`. Add `"test_payment": "yes"`: the shop's own pages must say that its payment is a test. If they do not, stop here and tell the user; the tool orders nowhere else.
+1. **Before the offer:** fetch `/wp-json/wc/store/v1/products?search=WORDS` for the product's id, run `deal shop cart --hold HOLD --add ID --quantity N`, and read what it prints. The tool can compare one line only, with an article number of 1 to 64 characters (only `A` to `Z`, `a` to `z`, `0` to `9`, `.`, `_`, `-`), no choice of size or colour, and no `<` or `>` in the item's name. If the cart is not like that, make no offer: tell the user that you can't place this order, and stop. Offer what the cart printed: item, quantity, price, currency, and the article number as `terms.conditions.shop_sku`. Add `"test_payment": "yes"`. When the shop doesn't offer its simulated payment for that cart, `shop cart` answers `different`: make no offer, tell the user that you can't place this order, and stop; the tool orders with no other payment.
 2. **The address.** `order.json`, written on this device, takes the place of the shop's checkout form: never fill or send that form. Writing the file sends nothing:
 
    ```json
@@ -42,7 +44,7 @@ At a shop whose folder says `"test_shop": false`, the tool only reads: go on wit
 | `result` | What you do |
 |---|---|
 | `placed_and_paid` | record it as `next` says. Only this means that the approved order is placed |
-| `different`, from `shop cart` | nothing was ordered. The total, item or quantity changed: see below. The cart is one the tool can't compare (step 1): a new check cannot help. Tell the user which part, and stop |
+| `different`, from `shop cart` | nothing was ordered. The total, item or quantity changed: see below. The cart is one the tool can't compare, or the shop doesn't offer the simulated payment (step 1): a new check cannot help. Tell the user which part, and stop |
 | `not_ordered` | nothing was ordered and the address was not sent. First `--status failed`, then as below |
 | `refused_by_shop` | nothing was ordered, but the shop got the address. First `--status failed`; correct `order.json` if that was the reason; then as below, with a new disclosure check and note before the next order |
 | `not_paid_yet`, `unknown` | tell the user which it is. The same command with the same check may be run again later: it reads the order and never sends a second one |

@@ -1831,7 +1831,11 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 			return labelRefusal(id)
 		}
 		if name := refusedOwnLink(se, events, ev); name != "" {
-			return cli.InputError("refusing to seal: the link in terms.conditions." + printableTerm(name) + " is not the one this deal was opened with there, or holds something kept only on this device. Leave that condition out of this check: the deal keeps the offer as it is")
+			cause := "holds something kept only on this device"
+			if o := events[0].Event.Open; o == nil || o.Terms.Conditions[name] != ev.Snapshot.Terms.Conditions[name] {
+				cause = "is not the one in the offer"
+			}
+			return cli.InputError("refusing to seal: the link in terms.conditions." + printableTerm(name) + " " + cause + ". Leave that condition out of this check: the deal keeps the offer as it is")
 		}
 		return shopNumberRefusal(sealError(err), se, events)
 	}

@@ -251,7 +251,7 @@ func TestAHostMembersRefusalSaysItsHostSends(t *testing.T) {
 		require.Error(t, err)
 		var got map[string]any
 		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
-		assert.Contains(t, got["say"], "your host is asked to send a fingerprint to its witness now, never the records. I may also look up an email sender's domain on the internet. Shall I?", extra)
+		assert.Contains(t, got["say"], "your host is asked to send a fingerprint to its witness now, never the records. Shall I?", extra)
 		assert.Contains(t, got["error"], "Your host is asked to send a fingerprint", extra)
 	}
 	assert.Zero(t, requests.Load())

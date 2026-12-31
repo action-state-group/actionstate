@@ -18,8 +18,7 @@ to its last checkpoint. With no witness set up and no host joined, they make
 that checkpoint themselves, on this computer, and there is nothing to ask.
 Otherwise they refuse a book with records after it. When that happens, ask your
 person first: with no schedule running the next command contacts the witness,
-if one is set up, and it may look up an email sender's domain on the internet.
-On a yes, run `deal tick --unless-scheduled` once, then the report again. It never prints `not_due`: while the schedule runs it
+if one is set up. On a yes, run `deal tick --unless-scheduled` once, then the report again. It never prints `not_due`: while the schedule runs it
 checkpoints your books on this computer and contacts no one, except that a
 profile that joined a host has its host send right away. Without a yes, after
 any other refusal, or after a second one, hold.

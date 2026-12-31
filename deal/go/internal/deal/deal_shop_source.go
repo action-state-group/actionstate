@@ -1,0 +1,452 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
+	"net/mail"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"golang.org/x/net/html"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// Where an address `deal shop fetch` reads came from (actionstate#4565). No
+// link is recognised by its name: one that pays, confirms or cancels something
+// acts for whoever opens it, so what counts is who gave the address. A read
+// carries no cookie of the held cart, whatever the address.
+
+// The words a kept page's name ends with say where its address was found.
+const (
+	shopFoundFront = "address of the shop's front page"
+	shopFoundList  = "address of the shop's product list"
+	shopFoundLink  = "address found on a page of this shop, answer "
+	shopFoundOn    = "address the shop sent the reader on to"
+	shopFoundWords = "address given by the person"
+	// shopFoundNowhere is a read before the deal. Sealing the answer settles
+	// which of shopFoundWords and shopNotInWords it is.
+	shopFoundNowhere = "address not found on a page of this shop"
+	shopNotInWords   = "address not in the person's words"
+)
+
+// shopSource names a page read by where its address was found. The digest is
+// of the full address, whose query stands nowhere in the record.
+func (a *shopAnswer) source() string {
+	if a.Found == "" { // kept before this was recorded
+		return ""
+	}
+	return ", read without the cart's cookies, " + a.Found + ", sha256:" + digestBytesHex([]byte(a.Page))
+}
+
+// shopAsked is the deal's last step when the person was to be asked about an
+// address: only their words after it are an answer.
+type shopAsked struct {
+	N      int64  `json:"n"`
+	Digest string `json:"digest"`
+}
+
+const (
+	shopAskThem = " Ask the person. If it should be read, they send you the address itself: record those words with `deal note --kind message`, from user, then run this again. A yes without the address doesn't count. Never read the shop's page in another way"
+	shopNotSent = "nothing was sent to the shop: "
+)
+
+// shopFound says where address was found, or refuses it. ds and events are the
+// folder's deal and its verified steps, nil before there is one.
+func (s *dealSession) shopFound(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, address string, sentOn bool) (string, error) {
+	kept, _, err := h.answers()
+	if err != nil {
+		return "", err
+	}
+	for _, a := range kept {
+		if a.links(h, address) {
+			return shopFoundLink + fmt.Sprint(a.N), nil
+		}
+	}
+	papers, err := s.shopPapers(ctx, h, address)
+	if err != nil {
+		return "", err
+	}
+	front := address == h.Origin+"/"
+	switch {
+	case front && (papers.known || !papers.holds()):
+		return shopFoundFront, nil
+	case papers.holds():
+		return h.askedBack(ctx, ds, events, address, papers)
+	case sentOn:
+		return shopFoundOn, nil
+	case h.test() && isProductList(address, h.Origin):
+		return shopFoundList, nil
+	case ds == nil:
+		return shopFoundNowhere, nil
+	case h.inWords(events, address):
+		return shopFoundWords, nil
+	}
+	return "", cli.InputError(shopNotSent + "this address is no link on a page this tool read here, and it isn't in the person's words recorded in this deal." + shopAskThem)
+}
+
+// askedBack is the answer for an address that stands in a filed paper: the
+// person's words count only where they came after they were to be asked.
+func (h *shopHold) askedBack(ctx context.Context, ds *dealSession, events []sealedEvent, address string, papers shopPapers) (string, error) {
+	why := shopNotSent + papers.why()
+	if ds == nil || len(events) == 0 {
+		return "", cli.InputError(why + " It can be read once this purchase's deal is recorded, the folder is tied to it (deal shop seal) and the person has sent you the address itself. Never read the shop's page in another way")
+	}
+	key := digestBytesHex([]byte(address))
+	asked, ok := h.Asked[key]
+	if at := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.N == asked.N && se.Digest == asked.Digest }); ok && at >= 0 {
+		if h.inWords(events[at+1:], address) {
+			return shopFoundWords, nil
+		}
+	} else {
+		last := events[len(events)-1]
+		if h.Asked == nil {
+			h.Asked = map[string]shopAsked{}
+		}
+		h.Asked[key] = shopAsked{N: last.Event.N, Digest: last.Digest}
+		if err := h.save(ctx); err != nil {
+			return "", err
+		}
+	}
+	return "", cli.InputError(why + shopAskThem)
+}
+
+// settleSource says of a page read before the deal whether the person's own
+// words gave its address, and keeps that before the answer is sealed.
+func (s *dealSession) settleSource(ctx context.Context, h *shopHold, a *shopAnswer) error {
+	if a.Found != shopFoundNowhere {
+		return nil
+	}
+	events, err := s.decide(ctx, h.Deal)
+	if err != nil {
+		return err
+	}
+	a.Found = shopNotInWords
+	if h.inWords(events, a.Page) {
+		a.Found = shopFoundWords
+	}
+	return h.keep(ctx, a)
+}
+
+// readsNotGiven is how many addresses of the shop were read that stood neither
+// on a page of it nor in the person's words.
+func readsNotGiven(events []sealedEvent) (n int) {
+	for _, se := range events {
+		if e := se.Event.Evidence; e != nil && e.Source == wrappedSource && shopAbout.MatchString(e.About) && strings.Contains(e.About, ", "+shopNotInWords+", sha256:") {
+			n++
+		}
+	}
+	return n
+}
+
+// inWords is whether the person's words recorded in events hold address.
+func (h *shopHold) inWords(events []sealedEvent, address string) bool {
+	return slices.ContainsFunc(events, func(se sealedEvent) bool {
+		said := ""
+		switch e := se.Event; {
+		case e.Intent != nil:
+			said = e.Intent.Verbatim
+		case e.Message != nil && e.Message.From == "user":
+			said = e.Message.Text
+		}
+		return slices.ContainsFunc(addressesIn(said, shopHost(h.Origin)), func(given string) bool {
+			if !strings.Contains(given, "//") {
+				given = "https://" + given
+			}
+			normal, err := h.readAddress(given)
+			return err == nil && normal == address
+		})
+	})
+}
+
+func isProductList(address, origin string) bool {
+	path, _, _ := strings.Cut(address, "?")
+	return path == origin+"/wp-json/wc/store/v1/products"
+}
+
+// links is whether address is a link on this page: an href, or an address of
+// the shop in the page's JSON. Only a page read without the cart's cookies has
+// links that count, so one of a cart or an order never does.
+func (a *shopAnswer) links(h *shopHold, address string) bool {
+	if a.Type != shopTypePage || a.Found == "" {
+		return false
+	}
+	base, err := url.Parse(a.Page)
+	if err != nil {
+		return false
+	}
+	is := func(ref string) bool {
+		u, err := base.Parse(strings.TrimSpace(ref))
+		if err != nil {
+			return false
+		}
+		normal, err := h.readAddress(u.String())
+		return err == nil && normal == address
+	}
+	inJSON := func(raw []byte) bool {
+		if !json.Valid(raw) {
+			return false
+		}
+		for doc := json.NewDecoder(bytes.NewReader(raw)); ; {
+			text, err := doc.Token()
+			if err != nil {
+				return false
+			}
+			if s, ok := text.(string); ok && (strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "//")) && is(s) {
+				return true
+			}
+		}
+	}
+	media, _, _ := mime.ParseMediaType(a.ContentType)
+	if media == "application/json" || strings.HasSuffix(media, "+json") {
+		return inJSON(a.body)
+	}
+	if media != "text/html" && media != "application/xhtml+xml" {
+		return false
+	}
+	page, err := html.ParseWithOptions(bytes.NewReader(a.body), html.ParseOptionEnableScripting(false))
+	if err != nil {
+		return false
+	}
+	var refs []string
+	based := false
+	for n := range page.Descendants() {
+		if n.Type != html.ElementNode {
+			continue
+		}
+		href, has := attribute(n, "href")
+		switch n.Data {
+		case "base":
+			if u, err := base.Parse(strings.TrimSpace(href)); has && !based && err == nil {
+				base, based = u, true
+			}
+		case "a", "area", "link":
+			if has {
+				refs = append(refs, href)
+			}
+		case "script":
+			if kind, _ := attribute(n, "type"); strings.Contains(kind, "json") && n.FirstChild != nil && inJSON([]byte(n.FirstChild.Data)) {
+				return true
+			}
+		}
+	}
+	return slices.ContainsFunc(refs, is)
+}
+
+func attribute(n *html.Node, name string) (string, bool) {
+	for _, a := range n.Attr {
+		if a.Key == name && a.Namespace == "" {
+			return a.Val, true
+		}
+	}
+	return "", false
+}
+
+// shopPapers is what the papers filed for any deal of the profile say of an
+// address.
+type shopPapers struct {
+	filed, unread string // the deal with such a paper, and one whose papers can't all be read
+	// known is that an earlier purchase here names exactly this host as its
+	// seller's website.
+	known bool
+}
+
+func (p shopPapers) holds() bool { return p.filed != "" || p.unread != "" }
+
+func (p shopPapers) why() string {
+	if p.filed != "" {
+		return "this address stands in a message filed in deal " + p.filed + ", and such a link can pay, confirm or cancel something."
+	}
+	return "the records of deal " + p.unread + " can't all be read, so this address may stand in a message filed there, and such a link can pay, confirm or cancel something."
+}
+
+func (s *dealSession) shopPapers(ctx context.Context, h *shopHold, address string) (p shopPapers, err error) {
+	stores, err := s.profileStores(ctx)
+	if err != nil {
+		return p, err
+	}
+	for _, st := range stores {
+		if err := st.papersOf(ctx, h, address, &p); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
+}
+
+// papersOf reads the papers of one store's deals, each x-deal-v1 deal's held to
+// its sealed records. It writes nothing.
+func (s *dealSession) papersOf(ctx context.Context, h *shopHold, address string, p *shopPapers) error {
+	read := func(id string, e dealEvent) {
+		if p.filed == "" && paperHolds(e, address) {
+			p.filed = id
+		}
+		if o := e.Open; o != nil && id != h.Deal && o.Intent.PartyRole != dealRoleSeller {
+			at, err := time.Parse(time.RFC3339, e.At)
+			site, oerr := shopOrigin("https://" + strings.ToLower(o.Who.Domain))
+			p.known = p.known || err == nil && !at.After(h.CreatedAt) && oerr == nil && shopHost(site) == shopHost(h.Origin)
+		}
+	}
+	older, err := s.index.steps(ctx, stepFilter{Kinds: []string{"open", "evidence", "message"}})
+	if err != nil {
+		return err
+	}
+	for _, r := range older {
+		var e dealEvent
+		if json.Unmarshal([]byte(r.Local), &e) != nil {
+			p.unread = r.DealID
+			continue
+		}
+		read(r.DealID, e)
+	}
+	ids, err := s.v1DealIDs(ctx)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	journal, err := s.sealedJournal(ctx)
+	if err != nil {
+		return err
+	}
+	// One read of the journal serves every deal, and what verifyRead notes of
+	// the last deal is not this session's.
+	was, named, bad, uncompared := s.journalRead, s.namedRead, s.badRecords, s.uncompared
+	defer func() { s.journalRead, s.namedRead, s.badRecords, s.uncompared = was, named, bad, uncompared }()
+	s.journalRead = journal
+	held := map[string]bool{}
+	for _, id := range ids {
+		events, _, err := s.verifyRead(ctx, id)
+		if err != nil {
+			p.unread = id
+			continue
+		}
+		for _, se := range events {
+			held[se.Digest] = true
+			read(id, se.Event)
+		}
+	}
+	// A paper whose step was deleted is still sealed.
+	for digest, r := range journal {
+		if r.recordType == "evidence" && !held[digest] && p.unread == "" {
+			p.unread = r.dealID
+		}
+	}
+	return nil
+}
+
+// paperHolds is whether what the step filed from someone else holds address,
+// also written another way that asks the shop for the same.
+func paperHolds(e dealEvent, address string) bool {
+	u, err := url.Parse(address)
+	if err != nil {
+		return true
+	}
+	want := looseAddress(u)
+	in := func(text string) bool {
+		return slices.ContainsFunc(addressesIn(text, u.Host), func(given string) bool {
+			if _, rest, ok := strings.Cut(given, "//"); ok {
+				given = rest
+			}
+			got, err := url.Parse("https://" + given)
+			return err == nil && looseAddress(got) == want
+		})
+	}
+	switch {
+	case e.Message != nil && e.Message.From == "counterparty":
+		return in(e.Message.Text)
+	case e.Evidence == nil:
+	case e.Evidence.Email != nil:
+		return slices.ContainsFunc(mailTexts(e.Evidence.Email.Raw), in)
+	case e.Evidence.Wrapped != nil && !shopAbout.MatchString(e.Evidence.About):
+		return slices.ContainsFunc(mailTexts(e.Evidence.Wrapped.Object), in)
+	}
+	return false
+}
+
+// looseAddress is one form for the ways to write an address that ask a shop
+// for the same page.
+func looseAddress(u *url.URL) string {
+	query, err := url.QueryUnescape(u.RawQuery)
+	if err != nil {
+		query = u.RawQuery
+	}
+	return bareHost(u.Host) + strings.TrimSuffix(u.Path, "/") + "?" + query
+}
+
+func bareHost(host string) string {
+	host = strings.ToLower(host)
+	return strings.TrimPrefix(strings.TrimSuffix(strings.TrimSuffix(host, ":443"), ":80"), "www.")
+}
+
+// writtenAddress is an address in a text, with its scheme or without one.
+var writtenAddress = regexp.MustCompile(`(?i)(?:^|[^a-z0-9.@-])((?:(?:https?:)?//)?([a-z0-9.-]+(?::[0-9]+)?)([/?#][^\s<>"]*)?)`)
+
+// addressesIn are the addresses at host that text writes out, each as written
+// and without the punctuation that closes a sentence. One with no scheme
+// counts where a path follows the host.
+func addressesIn(text, host string) (out []string) {
+	for _, m := range writtenAddress.FindAllStringSubmatch(text, -1) {
+		given, at, rest := m[1], strings.TrimRight(m[2], "."), m[3]
+		if bareHost(at) != bareHost(host) || rest == "" && !strings.Contains(given, "//") {
+			continue
+		}
+		out = append(out, given)
+		if cut := strings.TrimRight(given, ".,;:!?)]}'*_"); cut != given {
+			out = append(out, cut)
+		}
+	}
+	return out
+}
+
+// mailTexts are the texts a message holds where a link can stand: every part
+// with its transfer encoding undone, as written and as HTML reads it, and the
+// message itself. One that is no message is read as it is.
+func mailTexts(raw []byte) (out []string) {
+	leaf := func(b []byte) {
+		text := string(b)
+		out = append(out, text, stripHTML(text))
+		page, err := html.ParseWithOptions(bytes.NewReader(b), html.ParseOptionEnableScripting(false))
+		if err != nil {
+			return
+		}
+		for n := range page.Descendants() {
+			for _, a := range n.Attr {
+				out = append(out, strings.NewReplacer("\t", "", "\n", "", "\r", "").Replace(a.Val))
+			}
+		}
+	}
+	leaf(raw)
+	var walk func(header mail.Header, body io.Reader, depth int)
+	walk = func(header mail.Header, body io.Reader, depth int) {
+		kind, params, _ := mime.ParseMediaType(header.Get("Content-Type"))
+		if strings.HasPrefix(kind, "multipart/") && depth < maxShareDepth {
+			parts := multipart.NewReader(body, params["boundary"])
+			for {
+				part, err := parts.NextRawPart()
+				if err != nil {
+					return
+				}
+				walk(mail.Header(part.Header), part, depth+1)
+			}
+		}
+		b := partBytes(header.Get("Content-Transfer-Encoding"), body)
+		if strings.HasPrefix(kind, "message/") && depth < maxShareDepth {
+			if inner, err := mail.ReadMessage(bytes.NewReader(b)); err == nil {
+				walk(inner.Header, inner.Body, depth+1)
+			}
+		}
+		leaf(b)
+	}
+	if msg, err := mail.ReadMessage(bytes.NewReader(raw)); err == nil {
+		walk(msg.Header, msg.Body, 0)
+	}
+	return out
+}

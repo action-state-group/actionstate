@@ -66,9 +66,11 @@ func (s *dealSession) settledRowNote(ctx context.Context, d *v1Deal, snap xdealv
 		what, moved = "this test payment", ", and no money moved"
 	}
 	note = what + " is recorded as settled: " + spokenMoney(owed.AmountMinor, owed.Currency) + ", the whole amount owed on this line" + moved +
-		"; not_due doesn't mean that anything is still to pay on it, only that how the payment went is still open"
+		". Nothing is left to pay on it. not_due only means that "
 	if snap.Report.RestsOn.Counterparty != nil && r.WindowEnd != "" && r.WindowEnd != xdealv1.NotSet {
-		note += ", and either side can say so until " + readInstant(r.WindowEnd)
+		note += "either side can still report a problem with the payment until " + readInstant(r.WindowEnd)
+	} else {
+		note += "how the payment went is still open"
 	}
 	return r.ID, note, nil
 }

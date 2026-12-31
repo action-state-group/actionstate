@@ -891,7 +891,7 @@ func v1ReportError(dealID string, p cli.Profile, err error) error {
 		if hostDir, err := joinedHost(p); err == nil && hostDir != "" {
 			sent = "Your host is asked to send a fingerprint to its witness now, never the records."
 		}
-		return cli.InputError("Your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. Run `capsulectl --profile " + p.Name + " deal tick --unless-scheduled`, then the same command again. This works without a network. " + sent + " It may also look up an email sender's domain by DNS. An agent asks its person before it runs this.")
+		return cli.InputError("Your deal book of " + dealID + " has records after its last checkpoint, and a report rests on a checkpoint. Run `capsulectl --profile " + p.Name + " deal tick --unless-scheduled`, then the same command again. This works without a network. " + sent + " An agent asks its person before it runs this.")
 	case strings.Contains(msg, "after as_of"):
 		return cli.InputError("a record of deal " + dealID + " is timed after now, so no report can be computed: this computer's clock or the time the other side's witness gave is off")
 	}

@@ -47,6 +47,13 @@ places an order only at a test shop: one whose host is localhost or ends in
 .localhost, on this machine, with a simulated payment. It never takes a payment
 method or payment data.
 
+A read carries no cookie of the held cart. deal shop fetch reads a link of a
+page it read here, also where the shop then sends the reader on in the same
+shop, and an address the person gave. Any other address is read only before a
+deal, and the deal then says that it was not in the person's words. One that
+stands in a message filed in a deal is read only when the person gives it again
+after they were asked. What the tool refuses is not to be read in another way.
+
 A folder with no deal is deleted after a day. One tied to a deal is deleted once
 its payment settled and every answer is sealed, or 30 days after its last
 answer; never while a payment is open or its browser runs. A browser's profile
@@ -186,6 +193,9 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		return events, nil, err
 	}
 	for _, a := range kept {
+		if err := s.settleSource(ctx, h, a); err != nil {
+			return events, damaged, err
+		}
 		if shopSealed(events, a) {
 			continue
 		}
@@ -220,6 +230,7 @@ type shopKeptOut struct {
 	File        string    `json:"file"`
 	Scope       string    `json:"scope"`
 	Sealed      bool      `json:"sealed"`
+	Before      []int     `json:"kept_on_the_way,omitempty"`
 	Location    string    `json:"location,omitempty"`
 	Note        string    `json:"note,omitempty"`
 	DealID      string    `json:"deal_id,omitempty"`
@@ -255,8 +266,11 @@ func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealed
 	}
 	out := &shopKeptOut{Hold: h.id, TestShop: h.test(), Answer: r.N, Status: r.Status, ContentType: r.ContentType, Digest: r.SHA256,
 		ReceivedAt: r.ReceivedAt, File: file, Scope: shopScope, Sealed: ds != nil, Location: r.location}
-	if r.location != "" {
-		out.Note = "the shop sends the reader on to location; this tool does not follow by itself"
+	switch {
+	case r.next != "":
+		out.Location, out.Note = "", "the shop keeps sending the reader on, and this tool stopped following"
+	case r.location != "":
+		out.Note = "the shop sends the reader on to location; this tool does not follow there"
 	}
 	if ds != nil {
 		out.DealID = h.Deal
@@ -274,15 +288,55 @@ func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []str
 	if err != nil {
 		return err
 	}
-	r, err := h.ask(ctx, shopTypePage, address, nil, 0)
+	// Whether an address may be read rests on what the deal's steps say, so
+	// they are read held to the sealed records.
+	var steps []sealedEvent
+	if ds != nil {
+		if steps, err = ds.decide(ctx, h.Deal); err != nil {
+			return err
+		}
+	}
+	r, before, err := s.follow(ctx, h, ds, steps, address)
 	if err != nil {
+		if ds != nil && len(before) > 0 { // what the shop sent on the way is kept, so it is sealed
+			_, _, serr := ds.sealShopAnswers(ctx, h, events)
+			err = errors.Join(err, serr)
+		}
 		return err
 	}
 	out, err := shopKept(ctx, h, ds, events, r)
 	if err != nil {
 		return err
 	}
+	out.Before = before
 	return cli.Output(c, out)
+}
+
+// shopFollows is how many times a read goes where the shop sends the reader on.
+const shopFollows = 5
+
+// follow reads address, and where the shop sends the reader on in the shop, the
+// address it names, each as a read of its own. before are the answers kept on
+// the way.
+func (s *dealSession) follow(ctx context.Context, h *shopHold, ds *dealSession, steps []sealedEvent, address string) (last *shopAnswer, before []int, err error) {
+	for n := 0; ; n++ {
+		found, err := s.shopFound(ctx, h, ds, steps, address, n > 0)
+		if err != nil {
+			return nil, before, err
+		}
+		r, err := h.read(ctx, address, found)
+		switch {
+		case err != nil:
+			return nil, before, err
+		case r.next == "" || n == shopFollows && r.N != 0:
+			return r, before, nil
+		case n == shopFollows:
+			return nil, before, shopFailed("GET %s: the shop keeps sending the reader on and gives no page", h.Origin)
+		case r.N != 0:
+			before = append(before, r.N)
+		}
+		address = r.next
+	}
 }
 
 func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
@@ -343,6 +397,14 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	out := shopCartOut{shopKeptOut: kept, Items: make([]shopCartLine, len(doc.Items)), TotalMinor: total, Currency: doc.Totals.Currency}
 	for i, l := range doc.Items {
 		out.Items[i] = shopCartLine{ID: l.ID, Item: html.UnescapeString(l.Name), SKU: l.SKU, Quantity: l.Quantity, Price: l.Prices.Price}
+	}
+	if len(doc.Items) > 0 && !doc.testPayment() {
+		out.Result, out.Check = shopDifferent, check
+		out.Next = "this shop doesn't offer the simulated payment " + wooTestMethod + " for this cart, and this tool orders with no other. Nothing was ordered or paid. Make no offer, tell the person that you can't place this order, and stop"
+		if err := cli.Output(c, out); err != nil {
+			return err
+		}
+		return cli.ErrPaused
 	}
 	if check == "" {
 		out.Next = "in the offer and in the pay check, give item, quantity and currency as printed, the total as the amount, and the article number as terms.conditions." + shopSKUCondition

@@ -2970,6 +2970,7 @@ func dealCheckCommand() *cobra.Command {
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
 			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
+			cardState.shopReads = readsNotGiven(events)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
 				return err

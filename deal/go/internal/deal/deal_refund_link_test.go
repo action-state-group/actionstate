@@ -161,11 +161,11 @@ func TestOnlyThatMemberOfAPayCheckIsReadPast(t *testing.T) {
 func TestAPayCheckNamingATestShopsRefundPagePasses(t *testing.T) {
 	for _, tc := range []struct {
 		stated, repeated string
-		passes           bool
+		refused          string // "" where it passes
 	}{
-		{storeA + "/refunds/", storeA + "/refunds/", true},
-		{storeA + "/refunds/", storeA + "/other/", false},
-		{storeA + ":8471/refunds/", storeA + ":8471/refunds/", false},
+		{storeA + "/refunds/", storeA + "/refunds/", ""},
+		{storeA + "/refunds/", storeA + "/other/", "the link in terms.conditions.refund_policy_url is not the one in the offer. Leave that condition out"},
+		{storeA + ":8471/refunds/", storeA + ":8471/refunds/", "text kept only on this device"},
 	} {
 		t.Run(tc.repeated, func(t *testing.T) {
 			newV1Side(t)
@@ -177,12 +177,12 @@ func TestAPayCheckNamingATestShopsRefundPagePasses(t *testing.T) {
 			pay := strings.Replace(shopPay, shopTerms, with(tc.repeated), 1)
 			require.Contains(t, pay, tc.repeated)
 			out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", id, "--input", writeJSON(t, pay))
-			if tc.passes {
+			if tc.refused == "" {
 				require.NoError(t, err, out)
 				assert.Contains(t, out, `"verdict":"pass"`)
 				return
 			}
-			require.ErrorContains(t, err, "text kept only on this device")
+			require.ErrorContains(t, err, tc.refused)
 		})
 	}
 }

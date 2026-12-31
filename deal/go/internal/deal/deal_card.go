@@ -1221,6 +1221,13 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if to := r.Receiving; to != nil {
 		ask.Facts = strings.TrimPrefix(ask.Facts+"\n"+receivingLine(w, to), "\n")
 	}
+	if n := state.shopReads; n > 0 {
+		key := "card.facts.shop_reads"
+		if n == 1 {
+			key += ".one"
+		}
+		ask.Facts = strings.TrimPrefix(ask.Facts+"\n"+w.Line(key, cli.V{"n": strconv.Itoa(n)}), "\n")
+	}
 	ask.Terms = cardTermsLine(w, state, snap, r)
 	askedOver := false
 	if total, field := limitBound(terms, snap); total != nil {

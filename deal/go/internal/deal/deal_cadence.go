@@ -641,19 +641,11 @@ func dealTickCommand() *cobra.Command {
 		// Merchant emails deferred for want of DNS are sealed first, so
 		// their key records are in the checkpoint this tick publishes.
 		// A failure there is reported, and never stops the tick.
-		// Sealing them asks DNS again, so a run that contacts no one leaves
-		// them to the schedule.
-		quiet := false
-		if unless {
-			if err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
-				quiet = s.scheduleRunning(ctx, cli.Clock())
-				return nil
-			}); err != nil {
-				return err
-			}
-		}
+		// Sealing them asks DNS again: a person who said yes to a checkpoint
+		// for a report said nothing of that, so --unless-scheduled leaves them
+		// to any other tick (actionstate#4560).
 		var emails map[string]any
-		if !quiet {
+		if !unless {
 			var err error
 			if emails, err = sealDeferredEmails(c); err != nil {
 				emails = map[string]any{"error": err.Error()}

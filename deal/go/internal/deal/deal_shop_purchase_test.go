@@ -73,6 +73,8 @@ func TestAnotherLinkInACheckIsRefused(t *testing.T) {
 			msg := v1Err(t, "check", "--deal", id, "--input", writeJSON(t, linkCheck("pay", "returns_page", c.checked)))
 			assert.Contains(t, msg, "refusing to seal")
 			assert.Equal(t, c.own, strings.Contains(msg, "Leave that condition out of this check"), msg)
+			assert.Equal(t, c.offered != c.checked, strings.Contains(msg, "is not the one in the offer"), msg)
+			assert.Equal(t, c.own && c.offered == c.checked, strings.Contains(msg, "holds something kept only on this device. Leave"), msg)
 			without := strings.Replace(linkCheck("pay", "returns_page", c.checked), fmt.Sprintf(`,"conditions":{"returns_page":%q}`, c.checked), "", 1)
 			assert.NotEmpty(t, dealRun(t, "check", "--deal", id, "--input", writeJSON(t, without))["check_id"])
 		})
@@ -128,7 +130,7 @@ func TestTheGateRefusesALinkThatSpellsAPrivateValue(t *testing.T) {
 			return checkSealable(payload, before, events[at].Event)
 		}
 		require.NoError(t, gate("Someone Else"))
-		require.ErrorContains(t, gate("kettle.example/u/rosavale"), "Leave that condition out of this check")
+		require.ErrorContains(t, gate("kettle.example/u/rosavale"), "holds something kept only on this device. Leave that condition out of this check")
 	})
 }
 
@@ -283,7 +285,7 @@ func paidRow(t *testing.T, id string) (status, notes string) {
 // reads not_due, and the page says it is settled (actionstate#4560).
 func TestAPaidRowThatIsNotDueSaysThePaymentIsDone(t *testing.T) {
 	same := func(o string) string { return o }
-	const done = "this payment is recorded as settled: $45, the whole amount owed on this line; not_due doesn't mean that anything is still to pay on it, only that how the payment went is still open"
+	const done = "this payment is recorded as settled: $45, the whole amount owed on this line. Nothing is left to pay on it. not_due only means that how the payment went is still open"
 	id := settledOrder(t, same, "settled", nil)
 	status, notes := paidRow(t, id)
 	assert.Equal(t, "not_due", status)
@@ -317,7 +319,7 @@ func TestAPaidRowThatIsNotDueSaysThePaymentIsDone(t *testing.T) {
 		"two payment rows": {func(o string) string {
 			return strings.Replace(o, `"rows": [`, `"rows": [{"id":"deposit","owed_by":"buyer","recomputed":true,"owed":{"amount_minor":4500,"currency":"USD"},"due":{"at":"2026-11-01T23:59:59Z"},"window_end":{"at":"2026-11-04T23:59:59Z"}},`, 1)
 		}, "settled", []string{"--row", "paid_as_agreed"}, []string{"--row", "paid_as_agreed"}, ""},
-		"a test payment": {same, "settled", nil, []string{"--rail", "simulated"}, "this test payment is recorded as settled: $45, the whole amount owed on this line, and no money moved;"},
+		"a test payment": {same, "settled", nil, []string{"--rail", "simulated"}, "this test payment is recorded as settled: $45, the whole amount owed on this line, and no money moved. Nothing is left to pay on it."},
 		// The report can't recompute the row that was paid, and names the other.
 		"a row the report can't recompute": {func(o string) string {
 			return strings.Replace(o, `"rows": [`, `"rows": [{"id":"deposit","owed_by":"buyer","owed":{"amount_minor":4500,"currency":"USD","for":"deposit"},"due":{"at":"2026-11-01T23:59:59Z"},"window_end":{"at":"2026-11-04T23:59:59Z"}},`, 1)
@@ -345,7 +347,7 @@ func TestAPaidRowOfTwoSidesNamesTheWindow(t *testing.T) {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	status, notes := paidRow(t, h.dealID)
 	assert.Equal(t, "not_due", status)
-	assert.Contains(t, notes, "how the payment went is still open, and either side can say so until Nov 4, 2026, 23:59 UTC")
+	assert.Contains(t, notes, "Nothing is left to pay on it. not_due only means that either side can still report a problem with the payment until Nov 4, 2026, 23:59 UTC")
 }
 
 // The report's own checkpoint is all it makes: an email that waits for its
@@ -378,12 +380,13 @@ func TestTheReportsOwnCheckpointIsAllItMakes(t *testing.T) {
 	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--dispute-readiness", "13.6")
 	require.Error(t, err)
 	assert.Contains(t, out, "has records after its last checkpoint")
-	assert.Contains(t, out, "look up an email sender's domain")
+	assert.NotContains(t, out, "domain", "nothing is looked up for a report")
 	assert.True(t, slices.Equal(stored, bytesOf()), "readiness writes nothing")
 
 	assert.NotEmpty(t, dealRun(t, "report", "--deal", id)["report"])
 	assert.Equal(t, before, ticks(), "no tick is cut")
 	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	assert.NotContains(t, dealRun(t, "tick", "--unless-scheduled"), "merchant_emails", "the yes was to a checkpoint alone")
 	assert.Contains(t, dealRun(t, "tick"), "merchant_emails", "the email still waited, for a tick to look at")
 }
 
