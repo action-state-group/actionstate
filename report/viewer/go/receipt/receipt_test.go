@@ -239,15 +239,15 @@ func TestResolutionPicksTheReceiptModule(t *testing.T) {
 func TestFrozenPythonCopiesStayFrozen(t *testing.T) {
 	pins := map[string]string{
 		"static/receipt_core.js":                "1e0f98f27a36f8dbf4dfcc4f1dbbc6f98396704add1cba33634bd349baa455d8",
-		"static/receipt_unilateral.js":          "e8548fb0a6430bfec534fb1651eaef9176a2f6446212978a459b31a44a25d828",
-		"static/receipt_seller.js":              "2fef3e017e600ab7533469db614aef0470d107853cb6b3181ac8cde9a4e652d3",
-		"static/receipt_bilateral.js":           "78e63df2706ca3478e5c8926d7da367fd5b0388d2fd8241cc5950b056a370e2c",
-		"static/receipt_deal.js":                "69f43642e19dbb720a69667310ecf0ed503deb2896ff3b2be096463e9fa9c08a",
-		"receipt_slot/manifest-unilateral.json": "0c16e616362334be14ce6feaee105e92638145930eb2065244eeb713dcf67a02",
-		"receipt_slot/manifest-seller.json":     "5a04a4691b6fc783ec782c661b53ab2b3ef6d8b8be7a681f8265ffceffab1d23",
-		"receipt_slot/manifest-bilateral.json":  "d8a5e83759775a6a90c0aff183601b28d67e81e48cab5d27b84d850668299c9d",
-		"receipt_slot/manifest-deal.json":       "49cdcca254507c71c8329c496efb6aa44c0e830910e0e6cbdc0c4f47fd5b6f5f",
-		"receipt_slot/wording-en.json":          "b4165ac323d96c8ee246ebd2f1a9d5ee76e65859200b810b0a1cb6f883693b62",
+		"static/receipt_unilateral.js":          "0455258ae61abf38679206a4ef64f235eef440a656c69fbaef346d761c8758c7",
+		"static/receipt_seller.js":              "eb8f8f29b0f7a13a7d3f488ac59b67d35f4682a456ed21597428cff6151657e5",
+		"static/receipt_bilateral.js":           "a40e3bf069b7c710ad862e71d7b01a5d58be001ae75567d98c2984df7f342329",
+		"static/receipt_deal.js":                "942afe5df8f70d2b3994c2faf93c3883735df2a7488b6f9669fab65000ab99ba",
+		"receipt_slot/manifest-unilateral.json": "7afcc05a14a3b04f9ab115eb06ab52e7126fef7aabf86a669bb37cc187fe55c6",
+		"receipt_slot/manifest-seller.json":     "d2605e9e8a2315bd5afe8b48452acdefa6e8406a833ab4382d9a68ea8905b9f5",
+		"receipt_slot/manifest-bilateral.json":  "f086b5d77ad75299d8f79a5391a96d8631863919ecc9c59732a66038af2e5884",
+		"receipt_slot/manifest-deal.json":       "e5ded67e7224a85401811f7328d0784b6e85dc0b680e21a639be99a9057f3f08",
+		"receipt_slot/wording-en.json":          "66c1840e9fefc658aa26d30792789ec36a56c506e18c8389f9364c6565c6bbb2",
 	}
 	for name, pin := range pins {
 		b, err := os.ReadFile(filepath.Join("..", "..", "src", "capsule_viewer", filepath.FromSlash(name)))
