@@ -157,11 +157,14 @@ func TestWhatTheSecondHandRunAskedFor(t *testing.T) {
 	dealRun(t, append(note, "your words are these")...)
 
 	deny := plainCheck([]byte(`{"verdict":"deny","deal_id":"d","check_id":"c","say":"Not allowed.",
-		"differences":[{"text":"Not allowed by your rules: per-purchase: over the limit (limit 25; value 50)"}],
-		"rules":{"findings":[{"id":"per-purchase","verdict":"fail","words":"over the per-purchase limit you set","limit":25},{"id":"other","verdict":"pass","words":"fine"}]}}`), run)
+		"differences":[{"text":"Not allowed by your rules: per-purchase: over the limit (limit 25; value 50)"},{"text":"The remote checker refused this (limit reached)."}],
+		"rules":{"findings":[{"id":"per-purchase","reason":"over the limit","verdict":"fail","words":"over the per-purchase limit you set","limit":25},{"id":"other","verdict":"pass","words":"fine"}]}}`), run)
 	holds(t, deny, "Your rule per-purchase: over the per-purchase limit you set.")
 	assert.NotContains(t, deny, "(limit 25")
 	assert.NotContains(t, deny, "fine")
+	holds(t, deny, "The remote checker refused this (limit reached).")
+	assert.Empty(t, plainNote([]byte(`{"say":"Got it, you OK'd paying $1. I'll check it once more before paying."}`), run))
+	holds(t, plainInit([]byte(`{"profile":"deal","say":"Sellers can tell.","window":"none"}`), run), "cannot be changed later")
 
 	assert.Equal(t, "Not signed. \"Settled\" is computed.", inPlainWords("Not signed (the format is still being defined: agent-action-capsule#627). \"Settled\" is computed."))
 	assert.Contains(t, plainNote([]byte(`{"say":"Got it, you OK'd paying $0.50. I'll make the payment next."}`), run), "Your agent does that now.")

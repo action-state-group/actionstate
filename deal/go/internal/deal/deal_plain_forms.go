@@ -48,7 +48,9 @@ const wordsPlaceholder = "YOUR WORDS"
 // form.
 func plainNote(result []byte, _ string) string {
 	say := fieldsOf(result).text("say")
-	if !strings.HasPrefix(say, "Got it, you OK'd") {
+	// Only where the agent goes straight on: a payment checked once more
+	// before it goes is not.
+	if !strings.HasPrefix(say, "Got it, you OK'd") || !strings.HasSuffix(say, " next.") {
 		return ""
 	}
 	return say + "\nYour agent does that now. You have nothing more to run."
@@ -148,9 +150,20 @@ func plainInit(result []byte, run string) string {
 	}
 	var kept []string
 	_ = json.Unmarshal(f["kept_keys"], &kept)
-	return plainLines("Your deal profile "+profile+" is set up.", prefixed("Its records are kept in ", f.text("store")),
+	return plainLines("Your deal profile "+profile+" is set up.", prefixed("Its records are kept in ", f.text("store")), journal(f.text("window")),
 		say, prefixed("Note: ", inPlainWords(f.text("guarantee"))), strings.Join(kept, "\n"), f.text("kept_keys_note"),
 		f.text("seller_keys"), prefixed("The witness sees: ", f.text("witness_sees")), next)
+}
+
+// journal says how the store keeps its history, which is fixed with the store.
+func journal(window string) string {
+	switch window {
+	case "":
+		return ""
+	case "none":
+		return "All of its history is kept together. This cannot be changed later."
+	}
+	return "Its history is kept by the " + window + ". This cannot be changed later."
 }
 
 // inPlainWords says the seal's limit, init's and a report's, without its
@@ -237,7 +250,7 @@ func plainCheck(result []byte, run string) string {
 	said = append(said, f.text("rules_notice"), f.text("rules_notice_unavailable"), f.text("note"))
 	for _, difference := range texts(f["differences"], "text", card) {
 		// A rule's difference repeats its finding with raw numbers.
-		if !strings.Contains(difference, " (limit ") {
+		if !repeatsFinding(f, difference) {
 			said = append(said, difference)
 		}
 	}
@@ -387,6 +400,16 @@ func failedRules(f plainFields) []string {
 		}
 	}
 	return out
+}
+
+// repeatsFinding reports that a difference is one of this computer's findings
+// with its numbers. A remote checker's difference, in words of its own, is not.
+func repeatsFinding(f plainFields, difference string) bool {
+	var findings []plainFields
+	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
+	return slices.ContainsFunc(findings, func(finding plainFields) bool {
+		return strings.Contains(difference, finding.text("id")+": "+finding.text("reason")+" (limit ")
+	})
 }
 
 // named is one line per {field, label, value} item.
