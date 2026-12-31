@@ -69,6 +69,18 @@ func readReceiptCopy(t *testing.T, path string) receiptCopy {
 	return c
 }
 
+// carriedReceipts is the extension as the file written by `deal report` holds it.
+func carriedReceipts(t *testing.T, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	var bundle struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	require.NoError(t, json.Unmarshal(data, &bundle))
+	return bundle.Extensions[xdealv1.ReturnReceiptsExtension]
+}
+
 func heldReceipts(t *testing.T, c receiptCopy) []byte {
 	t.Helper()
 	p, err := cli.LoadProfile("deal")
@@ -91,6 +103,8 @@ func TestAV1BuyersCopyCarriesTheSellersReturnReceipt(t *testing.T) {
 	own := readReceiptCopy(t, file)
 	ext := heldReceipts(t, own)
 	require.NotNil(t, ext)
+	// The report writes it into the file itself.
+	assert.JSONEq(t, string(ext), string(carriedReceipts(t, file)))
 
 	ids, err := xdealv1.VerifyReturnReceipts(own.report, own.section, ext)
 	require.NoError(t, err)
@@ -148,6 +162,20 @@ func TestAV1BuyersCopyCarriesTheSellersReturnReceipt(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", shared, "--share", "counterparty", "--to", "Kettle Shop")
 	other := readReceiptCopy(t, shared)
 	assert.Nil(t, heldReceipts(t, other))
+	assert.Nil(t, carriedReceipts(t, shared))
+	// A shared copy that carries the extension anyway is INVALID.
+	sharedBytes, err := os.ReadFile(shared)
+	require.NoError(t, err)
+	var carrying map[string]any
+	require.NoError(t, json.Unmarshal(sharedBytes, &carrying))
+	carrying["extensions"].(map[string]any)[xdealv1.ReturnReceiptsExtension] = json.RawMessage(ext)
+	changed, err := json.Marshal(carrying)
+	require.NoError(t, err)
+	stuffed := filepath.Join(t.TempDir(), "stuffed.json")
+	require.NoError(t, os.WriteFile(stuffed, changed, 0o600))
+	out, err := invoke(t, "", "verify", "--bundle", stuffed)
+	assert.Error(t, err)
+	assert.Contains(t, out, DealV1ReturnReceiptsFailed)
 	_, err = xdealv1.VerifyReturnReceipts(other.report, other.section, ext)
 	assert.ErrorContains(t, err, "only a buyer's own copy")
 

@@ -1186,6 +1186,15 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	if half != nil {
 		exts[xdealv1.CounterpartyHalfExtension] = half
 	}
+	// The seller's records that a return arrived, on the buyer's own copy only
+	// (actionstate#4017): nil for every other copy.
+	receipts, err := xdealv1.HeldReturnReceipts(ctx, s.shelf, snap.Report, book)
+	if err != nil {
+		return nil, err
+	}
+	if receipts != nil {
+		exts[xdealv1.ReturnReceiptsExtension] = receipts
+	}
 	if len(held) > 0 {
 		if exts[v1HeldOrdersExtension], err = json.Marshal(map[string]any{"held_orders": held}); err != nil {
 			return nil, err
