@@ -178,7 +178,7 @@ var cardReasons = []cardReason{
 	}},
 	{key: "card.why.repeat_here", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		// A payment the offer lists twice says which of them it is (Listed).
-		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != "" && r.Listed == ""
+		return hasRule(r, "rules_escalate") && !hasRule(r, "rules_deny") && f.repeatHere != "" && r.Listed == nil
 	}},
 	{key: "card.why.representation_missing", rules: []string{ruleRepresentationMissing}},
 	{key: "card.why.admission_not_covering", rules: []string{ruleAdmissionNotCovering}},
@@ -1655,7 +1655,9 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 			parts = append(parts, text)
 		}
 	}
-	parts = append(parts, r.Listed)
+	if r.Listed != nil {
+		parts = append(parts, *r.Listed)
+	}
 	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
 }
 

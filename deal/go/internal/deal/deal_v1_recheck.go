@@ -65,12 +65,12 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		return err
 	case stop != "":
 		return cli.InputError(stop + " Nothing was sent")
-	case said != orig.Listed:
+	case said != nil && (orig.Listed != nil && *said != *orig.Listed || orig.Listed == nil && s.checkedBeforeAgreed(ctx, dealID, events[ci].Event.At)):
 		now := ""
-		if said != "" {
-			now = " It is now: " + said
+		if *said != "" {
+			now = " It is now: " + *said
 		}
-		return cli.InputError("check " + checkDigest + " does not cover this payment, because the payments of this deal changed since." + now + " Run deal check again. Nothing was sent")
+		return cli.InputError("check " + checkDigest + " does not cover this payment, because the payments of this deal changed since." + now + " It needs a new check. Nothing was sent")
 	}
 	var sealed *xdealv1.ReceivedHistoryDigests
 	if orig.Rules != nil {

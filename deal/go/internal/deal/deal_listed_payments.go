@@ -75,33 +75,41 @@ func listsTwice(rows []listedDue, amount int64, currency string) bool {
 // listedPayment is what the card of the buyer's payment snap says of it when the
 // agreed offer lists a payment twice: which one it is and what is left. Where no
 // listed payment is left for it, stop says why. self is the check's own digest,
-// "" before it has one. Both are "" for every other deal.
-func (s *dealSession) listedPayment(ctx context.Context, dealID string, events []sealedEvent, snap dealSnapshot, self string) (said, stop string, err error) {
+// "" before it has one. For every other deal said is nil and stop is "".
+func (s *dealSession) listedPayment(ctx context.Context, dealID string, events []sealedEvent, snap dealSnapshot, self string) (said *string, stop string, err error) {
 	if !s.v1 || snap.Action != "pay" || snap.AmountMinor == nil || dealRole(events) != dealRoleBuyer {
-		return "", "", nil
+		return nil, "", nil
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.OwnAgreementID == "" {
-		return "", "", err
+		return nil, "", err
 	}
 	_, _, _, offer := s.offerAgreedTo(ctx, dealID)
 	if offer == nil {
-		return "", "", fmt.Errorf("%w: deal %s: the offer you agreed to cannot be read, so its payments cannot be counted", cli.ErrConflict, dealID)
+		return nil, "", fmt.Errorf("%w: deal %s: the offer you agreed to cannot be read, so its payments cannot be counted", cli.ErrConflict, dealID)
 	}
 	rows := listedRows(offer)
 	if !slices.ContainsFunc(rows, func(r listedDue) bool { return listsTwice(rows, r.amount, r.currency) }) {
-		return "", "", nil
+		return nil, "", nil
 	}
 	currency := paidCurrency(events, &snap)
 	if currency == "" {
-		return "", "", cli.InputError("this offer lists the same payment more than once, and neither the check nor the deal names the currency: run deal check again with terms.currency")
+		return nil, "", cli.InputError("this offer lists the same payment more than once, and neither the check nor the deal names the currency. The check says it in terms.currency")
 	}
 	if err := s.fillListed(ctx, d, dealID, events, self, rows); err != nil {
-		return "", "", err
+		return nil, "", err
 	}
 	w, _ := cli.ActiveWording(s.p)
-	said, stop = sayListed(w, rows, *snap.AmountMinor, currency)
-	return said, stop, nil
+	line, stop := sayListed(w, rows, *snap.AmountMinor, currency)
+	return &line, stop, nil
+}
+
+// checkedBeforeAgreed is whether a check of this time came before the deal's
+// agreement, so its card could not say which payment of the offer it is. The
+// times are whole seconds: the same second counts as before.
+func (s *dealSession) checkedBeforeAgreed(ctx context.Context, dealID, at string) bool {
+	_, agreed, _, _ := s.offerAgreedTo(ctx, dealID)
+	return at <= agreed
 }
 
 // fillListed marks the rows the deal's payments so far take, one for each check a

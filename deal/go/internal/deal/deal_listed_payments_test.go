@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -148,7 +149,8 @@ func TestListedPaymentsCountWhatWasSent(t *testing.T) {
 				said, stop, err := s.listedPayment(t.Context(), b.dealID, events, dealSnapshot{Action: "pay", AmountMinor: &amount}, "")
 				require.NoError(t, err)
 				assert.Empty(t, stop)
-				assert.Equal(t, want, said)
+				require.NotNil(t, said)
+				assert.Equal(t, want, *said)
 			})
 		})
 	}
@@ -227,6 +229,28 @@ func TestListedPaymentCurrency(t *testing.T) {
 	assert.False(t, listsTwice([]listedDue{{4000, "USD", false, false}, {4000, "usd", false, false}}, 4000, "USD"), "the engine compares the code as written")
 }
 
+// A check made before the agreement could not say which listed payment it is
+// for, so its yes does not send one.
+func TestListedPaymentCheckedBeforeTheAgreement(t *testing.T) {
+	newV1Side(t)
+	clockAt(t, time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC))
+	i, j := strings.Index(v1OfferInput, `"rows": [`)+len(`"rows": [`), strings.Index(v1OfferInput, `],`)
+	row := strings.Replace(v1OfferInput[i:j], "6000", "4000", 1)
+	offered := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput[:i]+row+","+strings.Replace(row, "paid_as_agreed", "part_1", 1)+v1OfferInput[j:]), "--out", filepath.Join(t.TempDir(), "o.json"))
+	b := &listedBuy{t: t, dealID: offered["deal_id"].(string)}
+	intent := dealRun(t, "note", "--deal", b.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp, at most 100 dollars","max_total_minor":10000,"asked":{"item":"lamp"}}`), "--opening", writeJSON(t, v1Opening))
+	early := b.check(4000)
+	assert.NotContains(t, early["approval_text"], "Payment 1 of 2")
+	b.yes(early)
+	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+	assert.ErrorContains(t, b.settle(early, "--sent", "--payment-ref-type", "ln.payment_hash"), "It is now: Payment 1 of 2, $40. $40 is left after this.")
+	b.says(b.pay(4000, "settled"), "Payment 1 of 2, $40.")
+	withSession(t, func(s *dealSession) {
+		assert.True(t, s.checkedBeforeAgreed(t.Context(), b.dealID, "2026-11-01T08:59:59Z"))
+		assert.False(t, s.checkedBeforeAgreed(t.Context(), b.dealID, "2026-11-01T09:00:01Z"))
+	})
+}
+
 // The payment listed once says that an earlier one has no known result, and is
 // checked again once it has.
 func TestListedOnceBesideAnUnknownPayment(t *testing.T) {
@@ -247,7 +271,7 @@ func TestListedPaymentNeedsACurrency(t *testing.T) {
 	b := listedDealOf(t, strings.Replace(v1OfferInput, `"item": "lamp", "currency": "USD"`, `"item": "lamp"`, 1), 4000, 4000)
 	in := `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000%s},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
 	checker := pinCapture(t)
-	assert.Contains(t, v1Err(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, ""))), "run deal check again with terms.currency")
+	assert.Contains(t, v1Err(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, ""))), "The check says it in terms.currency")
 	assert.NoFileExists(t, checker+".input", "refused before the rules checker runs")
 	b.says(dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, `,"currency":"USD"`))), "Payment 1 of 2, $40.")
 }

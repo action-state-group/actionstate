@@ -476,8 +476,9 @@ type dealCheckResult struct {
 	// sealed before it was recorded.
 	Materiality dealcheck.DealMateriality `json:"materiality,omitzero"`
 	// Listed is what a pay check said of a payment the offer lists twice
-	// (listedPayment); the payment is sent only while it still holds.
-	Listed string `json:"listed_payment,omitempty"`
+	// (listedPayment); the payment is sent only while it still holds. Absent on
+	// other deals and on checks of an earlier version.
+	Listed *string `json:"listed_payment,omitempty"`
 }
 
 // dealReceiving is the receiving address of an x402 pay check beside what the payments already
