@@ -191,6 +191,45 @@ func checkAuthorizedMax(snap dealSnapshot, dealRail string) error {
 	return cli.InputError("a pay by " + name + " must state authorized_max_minor: the most the payment may take, as the approval or the card hold shows it (the same as amount_minor when no larger maximum is shown)")
 }
 
+// missingFromCheck are the members a check input has to state and does not, each
+// with what it is, so that one refusal names them all (actionstate#4289).
+func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []string) {
+	if strings.HasPrefix(snap.Action, "share_") {
+		if snap.Action == "share_contact" && len(snap.Disclosing) == 0 {
+			out = append(out, `"disclosing", the class of every field about to be given, such as ["name","address"]`)
+		}
+		if snap.DisclosingTo == "" {
+			out = append(out, `"disclosing_to", who receives them: "counterparty", "platform" or "other"`)
+		}
+		if namedRecipient(snap.DisclosingTo) && (snap.Recipient == nil || len(recipientKeys(snap.DisclosingTo, *snap.Recipient, "")) == 0) {
+			out = append(out, `"recipient", who they are: a phone, email, profile id, reply address or website`)
+		}
+		return out
+	}
+	if snap.Action != "pay" {
+		return nil
+	}
+	rail := state.wayToPay().Rail
+	if snap.Recourse != nil && snap.Recourse.Rail != "" {
+		rail = snap.Recourse.Rail
+	}
+	if rail == "" {
+		out = append(out, `the way it is paid: "recourse": {"rail": ..., "refundable": ...}`)
+	}
+	if v1 && strings.TrimSpace(snap.PaymentRef) == "" && !snap.PaymentRefAfterPayment {
+		out = append(out, `"payment_ref", the reference fixed before paying, such as the invoice's order number, or "payment_ref_after_payment": true when none is shown yet`)
+	}
+	if snap.AuthorizedMaxMinor == nil && !railsWithoutRecourse[normRail(rail)] {
+		out = append(out, `"authorized_max_minor", the most the payment may take, the same as amount_minor when no larger maximum is shown`)
+	}
+	// With an account agreed, the one thing checkStatedAccount refuses is a
+	// check that states none.
+	if strings.TrimSpace(state.agreed.Conditions[bankAccountCondition]) != "" && checkStatedAccount(snap, state, rail) != nil {
+		out = append(out, `"terms.conditions.bank_account", the account the invoice states, or "" when it names none`)
+	}
+	return out
+}
+
 // checkFee refuses a fee on anything but a cancel, or a negative one.
 func checkFee(action string, fee *int64) error {
 	if fee == nil {

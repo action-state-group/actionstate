@@ -114,11 +114,24 @@ func pageHolds(page, value string) bool {
 	}
 	for _, f := range forms {
 		f = strings.ToLower(foldText(f))
-		if f != "" && regexp.MustCompile(`(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(f)+`(?:$|[^\p{L}\p{N}])`).MatchString(page) {
+		if f != "" && wholeWord(page, f) != nil {
 			return true
 		}
 	}
 	return false
+}
+
+// wholeWord is where text first holds word with no letter or digit against
+// either end, the character on each side included, or nil. Case counts: the
+// callers fold and lower-case both. The expression is compiled only for a word
+// the text holds, since the gate asks for every kept word in every field and
+// nearly all are absent. It matches word literally, so a word not in the text
+// can't match, except that U+FFFD in it also matches a byte that is no UTF-8.
+func wholeWord(text, word string) []int {
+	if !strings.Contains(text, word) && !strings.ContainsRune(word, utf8.RuneError) {
+		return nil
+	}
+	return regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(word) + `(?:$|[^\p{L}\p{N}])`).FindStringIndex(text)
 }
 
 // eventTerms are the terms a step carries.
@@ -384,12 +397,12 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 	if depth == 0 {
 		clean = gateWithoutEncodedFields(data)
 	}
-	wordText := []byte(strings.ToLower(foldText(string(clean))))
+	wordText := strings.ToLower(foldText(string(clean)))
 	for _, w := range words {
 		low := strings.ToLower(foldText(w))
 		for _, form := range []string{low, reverseString(low)} {
-			if loc := regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(form) + `(?:$|[^\p{L}\p{N}])`).FindIndex(wordText); loc != nil {
-				gateRefused("word", form, gateAround(wordText, loc[0], loc[1]))
+			if loc := wholeWord(wordText, form); loc != nil {
+				gateRefused("word", form, gateAround([]byte(wordText), loc[0], loc[1]))
 				return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 			}
 		}
@@ -436,13 +449,11 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		return out
 	}
 	wordSkeletons, placeSkeletons := skeletons(words), skeletons(placeWords)
-	// Each place word, forwards and backwards, as a whole word: compiled once.
-	var placeRes []*regexp.Regexp
+	// Each place word, forwards and backwards.
+	var placeForms []string
 	for _, w := range placeWords {
 		lw := strings.ToLower(foldText(w))
-		for _, form := range []string{lw, reverseString(lw)} {
-			placeRes = append(placeRes, regexp.MustCompile(`(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(form)+`(?:$|[^\p{L}\p{N}])`))
-		}
+		placeForms = append(placeForms, lw, reverseString(lw))
 	}
 	for _, u := range gateUnits(clean) {
 		unit := u.text
@@ -452,9 +463,9 @@ func gateCheck(data []byte, secrets, words, placeWords, allowed []string, depth 
 		unitWords := wordSkeletons
 		if u.value {
 			low := strings.ToLower(folded)
-			for _, re := range placeRes {
-				if loc := re.FindStringIndex(low); loc != nil {
-					gateRefused("place word", re.String(), gateAround([]byte(low), loc[0], loc[1]))
+			for _, form := range placeForms {
+				if loc := wholeWord(low, form); loc != nil {
+					gateRefused("place word", form, gateAround([]byte(low), loc[0], loc[1]))
 					return cli.InputError("refusing to write the shared copy: the page would carry a private value")
 				}
 			}

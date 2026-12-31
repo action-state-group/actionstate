@@ -260,6 +260,98 @@ func agentItemName(e dealEvent, name string) bool {
 		e.AgentMove.Move == moveOptions && strings.HasPrefix(name, "option_")
 }
 
+// scanPastToldPlace is scanPastOwnRefundLink, except that the place in a
+// check's own terms may hold an address noted as given to the counterparty
+// (actionstate#4288). A check states that place in the clear with or without
+// the disclosure note, so the note alone does not refuse it. Only that member
+// and only those values are read past: every other private value is still
+// looked for in the place, and every value in the rest of the record.
+func scanPastToldPlace(payload []byte, events []sealedEvent, ev dealEvent) error {
+	if ev.Snapshot == nil || ev.Snapshot.Terms == nil {
+		return scanPastOwnRefundLink(payload, events, ev)
+	}
+	place := ev.Snapshot.Terms.Place
+	told := toldPlaces(events, place)
+	if len(told) == 0 {
+		return scanPastOwnRefundLink(payload, events, ev)
+	}
+	rest, err := withPlaceBlank(payload)
+	if err != nil {
+		return err
+	}
+	if err := dealprofile.CheckKnown(json.RawMessage(payload), nil, knownShopTerms(payload, events)); err != nil {
+		return err
+	}
+	others := slices.Clone(events)
+	for i, se := range others {
+		if se.Event.Disclosure == nil {
+			continue
+		}
+		d := *se.Event.Disclosure
+		d.Fields = slices.DeleteFunc(slices.Clone(d.Fields), func(f dealDisclosureField) bool {
+			return placeClasses[f.Class] && told[itemFold.String(strings.TrimSpace(f.Value))]
+		})
+		others[i].Event.Disclosure = &d
+		// However short: the address no longer refuses the place they are in.
+		for _, f := range d.Fields {
+			if v := strings.TrimSpace(f.Value); v != "" && strings.Contains(itemFold.String(place), itemFold.String(v)) {
+				return &dealprofile.StageError{Stage: dealprofile.StagePersonalData, Detail: "raw local-store identifier at $.body.terms.place"}
+			}
+		}
+	}
+	alone := map[string]any{"body": map[string]any{"terms": map[string]any{"place": place}}}
+	if err := dealprofile.CheckText(alone, dealLocalValues(others, ev)); err != nil {
+		return err
+	}
+	return scanPastOwnRefundLink(rest, events, ev)
+}
+
+// placeClasses are the classes of a disclosed value that is a place.
+var placeClasses = map[string]bool{"home_address": true, "address": true, "pickup_location": true, "pickup_area": true}
+
+// toldPlaces are the addresses noted as given to the counterparty that place
+// holds, case folded, as the scan compares them.
+func toldPlaces(events []sealedEvent, place string) map[string]bool {
+	place = itemFold.String(place)
+	told := map[string]bool{}
+	for _, se := range events {
+		d := se.Event.Disclosure
+		if d == nil || d.To != "" && d.To != "counterparty" {
+			continue
+		}
+		for _, f := range d.Fields {
+			if v := itemFold.String(strings.TrimSpace(f.Value)); placeClasses[f.Class] && v != "" && strings.Contains(place, v) {
+				told[v] = true
+			}
+		}
+	}
+	return told
+}
+
+// withPlaceBlank is a check's record with "-" for the place in its terms, so
+// that the terms stay valid.
+func withPlaceBlank(payload []byte) ([]byte, error) {
+	var record map[string]any
+	dec := json.NewDecoder(bytes.NewReader(payload))
+	dec.UseNumber()
+	if err := dec.Decode(&record); err != nil {
+		return nil, err
+	}
+	body, _ := record["body"].(map[string]any)
+	if terms, _ := body["terms"].(map[string]any); terms["place"] != nil {
+		terms["place"] = "-"
+	}
+	raw, err := json.Marshal(record)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		return nil, err
+	}
+	return canonical.JCS(doc)
+}
+
 // itemSlots are the body members under which the record builder writes an item
 // in the clear (termsBody): the terms of a check, an opening or a changed
 // detail, what a close says was delivered, and what a user's intent asks for.
@@ -1659,7 +1751,7 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 	if err := shopNumberLikeCard(payload); err != nil {
 		return err
 	}
-	err := scanPastOwnRefundLink(payload, events, ev)
+	err := scanPastToldPlace(payload, events, ev)
 	if err == nil {
 		return nil
 	}
