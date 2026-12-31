@@ -1440,8 +1440,8 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 	}
 	asked := shopWebsite(t, page(200, named))
 	res, err := admitWithCard(t, packDeal(t, 900, 5000, v1Opening), "--card", writeJSON(t, `{"a":1}`))
-	require.ErrorIs(t, err, evidencecli.ErrRefused)
-	assert.Equal(t, servedCardUntied, cardStateOf(res))
+	require.NoError(t, err, "%v", res)
+	assert.Empty(t, cardStateOf(res), "a file that is no answer is no card")
 	assert.Empty(t, *asked, "a file that is no answer asks no website")
 }
 

@@ -106,6 +106,8 @@ type dealSession struct {
 	// checkpoint held a witness receipt that did not verify, so it was left
 	// out (shAnchorWitness); the card verb says so on stderr.
 	cardReceiptLeftOut bool
+	// cardNotRead is that the file given with --card was no History answer.
+	cardNotRead bool
 	// cardNotStated is set by standardHistoryBundle: the holder's deals (ids) the card's tick states no fact of, so the
 	// card verb names them in its own output (evidencebook#2597). It is never part of the card.
 	cardNotStated, cardMaybeStale []string

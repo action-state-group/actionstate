@@ -13,7 +13,7 @@ import (
 // (actionstate#3702). With no declaration, no request is answered and there is
 // no holder_kind to give.
 func shShowCommand() *cobra.Command {
-	return &cobra.Command{Use: "show", Short: "Show whether this profile is declared a person's or a node's, and whether `deal respond` answers a History card request; changes nothing", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	return &cobra.Command{Use: "show", Short: "Show whether this profile is declared a person's or a node's, and whether `deal respond` answers a request for your History cards (the one with the counts of your deals, and the one with a sample of signed checkpoints and no counts); changes nothing", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		p, err := cli.Selected(c)
 		if err != nil {
 			return err

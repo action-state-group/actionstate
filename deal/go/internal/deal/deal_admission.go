@@ -119,6 +119,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if sale && d.OwnAgreementID != "" {
 		return agreedAlready(dealID)
 	}
+	// A shop's file that is no History answer counts as no card: what a shop
+	// showed before still holds (actionstate#4575).
+	cardNotRead := false
+	if !sale && shown.answer != nil && !isHistoryReply(shown.answer) {
+		shown, cardNotRead = cardFiles{}, true
+	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -342,11 +348,15 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if again {
 			result["retryable"] = true
 		}
+		if cardNotRead {
+			result["card_not_read"] = cardNotReadLine
+		}
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
 		return cli.Hint(cli.ErrRefused, "the "+rulesName(p.Digest)+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
+	s.cardNotRead = cardNotRead
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
 
@@ -377,6 +387,9 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 	}
 	_ = json.Unmarshal(ev.Output, &out) // the output was parsed above
 	result := admissionResult(dealID, ev, out.Verdict, digest)
+	if s.cardNotRead {
+		result["card_not_read"] = cardNotReadLine
+	}
 	if ev.Card != nil && ev.Card.ClaimsRaised != nil {
 		result["claims_raised"] = ev.Card.ClaimsRaised
 	}
