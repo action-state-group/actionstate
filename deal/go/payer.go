@@ -657,7 +657,9 @@ func (s *Store) settlePayer(ctx context.Context, dealID string, in SettleIn) (Ac
 	}
 	rawRef := in.PaymentRef
 	if in.LegRef != nil {
-		if rawRef, err = in.LegRef(p.cb, send); err != nil {
+		// A copy: what was checked above is what is sealed below.
+		seen := *send
+		if rawRef, err = in.LegRef(p.cb, &seen); err != nil {
 			return Acted{}, err
 		}
 	}

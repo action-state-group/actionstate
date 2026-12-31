@@ -267,7 +267,10 @@ func TestTheReferenceCallbacks(t *testing.T) {
 	var sawSend *Send
 	leg, err := buyer.store.Settle(ctx, dealID, SettleIn{Check: check, Status: LegSettled, LegRef: func(_ *xdealv1.CheckBody, send *Send) (json.RawMessage, error) {
 		sawSend = send
-		return send.RefJSON, nil
+		ref := send.RefJSON
+		// The callback gets a copy: a changed amount is not what is sealed or checked.
+		send.AmountMinor++
+		return ref, nil
 	}})
 	require.NoError(t, err)
 	require.NotNil(t, sawSend)
