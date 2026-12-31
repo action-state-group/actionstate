@@ -68,7 +68,13 @@ jobs:
           VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
+          else
+            branch_version="${GITHUB_REF#refs/heads/release/v}"
+            version="${VERSION_INPUT:-$branch_version}"
+            [ "$version" = "$branch_version" ] || { echo "::error::release/v$branch_version releases $branch_version, not $version" >&2; exit 1; }
+          fi
           python .github/release_plan.py plan --candidate --version "$version" > /dev/null
           python .github/release_plan.py prepare --version "$version"
           # The viewer's receipt goldens quote its version: prepare moved viewerVersion, this redraws them.

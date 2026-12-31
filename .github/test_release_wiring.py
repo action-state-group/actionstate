@@ -426,3 +426,5 @@ def test_the_release_branch_check_runs_mains_checker_on_pull_requests_into_relea
     text = (GITHUB / "workflows" / "release-branch.yml").read_text()
     assert 'branches: ["release/v*"]' in text and "ref: main" in text
     assert 'release_plan.py release-pr --base "origin/$BASE" --head "$HEAD_SHA"' in text
+    prepare = (GITHUB / "workflows" / "prepare-release.yml").read_text()
+    assert 'branch_version="${GITHUB_REF#refs/heads/release/v}"' in prepare

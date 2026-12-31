@@ -654,13 +654,35 @@ def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
     before = [(v, t) for v, t in before if v < parse_version(version)]
     if not before:
         return []
-    released, tag = max(before)
+    _, tag = max(before)
     if release.git(repo, "merge-base", "--is-ancestor", tag, main).returncode == 0:
         return []
-    manifest = release.git(repo, "show", f"{main}:{COMPANY_VERSION_MANIFEST}")
-    if manifest.returncode != 0 or parse_version(json.loads(manifest.stdout)["version"]) < released:
-        return [f"{tag} was released from a branch that is not merged back: merge it into {main} first"]
+    cut = release.git(repo, "merge-base", tag, main).stdout.strip()
+    if not cut:
+        return [f"{tag} and {main} share no commit"]
+    missing = []
+    for line in release.git(repo, "diff", "--name-status", "--no-renames", cut, tag).stdout.splitlines():
+        status, path = line.split("\t", 1)
+        if status == "D" and path.startswith("changelog.d/"):
+            if blob(repo, main, path) is not None:
+                missing.append(f"{path} (folded by the release)")
+        elif path == str(COMPANY_VERSION_MANIFEST):
+            ours = blob(repo, main, path)
+            if ours is None or parse_version(json.loads(ours)["version"]) < parse_version(json.loads(blob(repo, tag, path))["version"]):
+                missing.append(f"{path} (the release's version)")
+        elif path.rsplit("/", 1)[-1] == "go.mod":
+            have = dict(go_requires((blob(repo, main, path) or b"").decode()))
+            for module, at in go_requires((blob(repo, tag, path) or b"").decode()):
+                if module.startswith(OWN_MODULE) and semver_key(have.get(module, "")) < semver_key(at):
+                    missing.append(f"{path}: {module} {at}")
+    if missing:
+        return [f"{tag} was released from a branch that is not merged back into {main}: " + "; ".join(missing)]
     return []
+
+
+def semver_key(version: str) -> tuple[int, int, int]:
+    found = re.match(r"v(\d+)\.(\d+)\.(\d+)", version)
+    return (int(found[1]), int(found[2]), int(found[3])) if found else (0, 0, 0)
 
 
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
@@ -675,9 +697,8 @@ def check_main(repo: Path, commit: str, main: str) -> list[str]:
     return []
 
 
-# A protected release branch (actionstate#4485): after the cut from main, each commit is one fix from main, unchanged,
-# and names it as `git cherry-pick -x` writes it. The content is compared, never the message alone.
-PICKED_FROM = re.compile(r"(?m)^\(cherry picked from commit ([0-9a-f]{40})\)$")
+# A protected release branch (actionstate#4485): after the cut from main, each commit is one fix from main, unchanged.
+# The change itself is compared with main's commits, so no commit message is trusted or needed.
 
 
 def patch_id(repo: Path, commit: str) -> str:
@@ -695,15 +716,11 @@ def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
     parents = release.git(repo, "rev-list", "--parents", "-n", "1", commit).stdout.split()[1:]
     if len(parents) != 1:
         return [f"{short}: not a commit with one parent"]
-    named = PICKED_FROM.findall(release.git(repo, "show", "-s", "--format=%B", commit).stdout)
-    if len(named) != 1:
-        return [f"{short}: names {len(named)} commits of {main}; a fix names exactly one (git cherry-pick -x)"]
-    source = named[0]
-    if release.git(repo, "merge-base", "--is-ancestor", source, main).returncode != 0:
-        return [f"{short}: {source[:12]} is not a commit of {main}"]
     change = patch_id(repo, commit)
-    if not change or change != patch_id(repo, source):
-        return [f"{short}: its change differs from that of {source[:12]}, which it names"]
+    cut = release.git(repo, "merge-base", commit, main).stdout.strip()
+    since = release.git(repo, "rev-list", "--no-merges", f"{cut}..{main}").stdout.split() if cut else []
+    if not change or all(change != patch_id(repo, source) for source in since):
+        return [f"{short}: its change is not that of any commit of {main} since the branch was cut"]
     return []
 
 
@@ -1391,17 +1408,28 @@ def engine_versions(repo: Path) -> list[tuple[int, int, int]]:
     return module_versions(repo, "engine/go")
 
 
-def green_runs_at(repo_slug: str, github_url: str, workflow: str, sha: str) -> list[str]:
-    """The successful runs of ``workflow`` on main at exactly ``sha``. Only push, schedule and dispatch runs
+def released_from(repo: Path, sha: str, main: str) -> str:
+    """The branch whose runs vouch for ``sha``: main, or the release/v<V> branch that holds it."""
+    if release.git(repo, "merge-base", "--is-ancestor", sha, main).returncode == 0:
+        return "main"
+    refs = release.git(repo, "for-each-ref", "--contains", sha, "--format=%(refname)", "refs/remotes/origin/release/")
+    for ref in refs.stdout.split():
+        if RELEASE_BRANCH.fullmatch(ref):
+            return ref.removeprefix("refs/remotes/origin/")
+    return "main"
+
+
+def green_runs_at(repo_slug: str, github_url: str, workflow: str, sha: str, branch: str = "main") -> list[str]:
+    """The successful runs of ``workflow`` on ``branch`` at exactly ``sha``. Only push, schedule and dispatch runs
     count: they run every job, where a pull request's run may skip them all and still succeed."""
     found = []
     for event in ("push", "schedule", "workflow_dispatch"):
         data = fetch_json(f"{github_url}/repos/{repo_slug}/actions/workflows/{workflow}/runs"
-                          f"?head_sha={sha}&branch=main&event={event}&status=success&per_page=100")
+                          f"?head_sha={sha}&branch={branch}&event={event}&status=success&per_page=100")
         if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
             raise PlanError(f"{repo_slug}: cannot read {workflow}'s runs")
         found += [run["head_sha"] for run in data["workflow_runs"]
-                  if run.get("head_sha") == sha and run.get("head_branch") == "main"
+                  if run.get("head_sha") == sha and run.get("head_branch") == branch
                   and run.get("conclusion") == "success" and run.get("event") == event]
     return found
 
@@ -1444,13 +1472,12 @@ def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:
         return [f"the environment {ENGINE_ENVIRONMENT} does not exist (plugin/go/scripts/release-settings.sh)"]
     reviewed = any(rule.get("type") == "required_reviewers" and rule.get("reviewers")
                    for rule in env.get("protection_rules") or [])
-    taken = sorted((b.get("name"), b.get("type")) for b in policies.get("branch_policies") or [])
-    main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and taken in (
-        [("main", "branch")], [("main", "branch"), ("release/v*", "branch")])
+    main_only = (env.get("deployment_branch_policy") or {}).get("custom_branch_policies") is True and [
+        (b.get("name"), b.get("type")) for b in policies.get("branch_policies") or []] == [("main", "branch")]
     problems = [] if reviewed else [f"the environment {ENGINE_ENVIRONMENT} has no required reviewers"]
     if env.get("can_admins_bypass") is not False:
         problems.append(f"the environment {ENGINE_ENVIRONMENT} lets administrators bypass its review")
-    return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main, or main and release/v*, alone"]
+    return problems if main_only else problems + [f"the environment {ENGINE_ENVIRONMENT} does not take main alone"]
 
 
 def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
@@ -1512,7 +1539,7 @@ def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
     if gomod.returncode != 0 or not module or module[1] != module_path:
         problems.append(f"{module_dir}/go.mod at {sha} does not declare {module_path}")
     if sha not in green_runs(workflow):
-        problems.append(f"no successful {workflow} run on main at {sha} (run it again, or dispatch it)")
+        problems.append(f"no successful {workflow} run on {released_from(repo, sha, main_ref)} at {sha} (run it again, or dispatch it)")
     return problems
 
 
@@ -1723,7 +1750,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "engine-tag":
             found = engine_environment_problems(args.repo_slug, args.github_url)
             found += module_tag_problems(args.repo, args.tag, args.sha, args.main,
-                                         lambda workflow: green_runs_at(args.repo_slug, args.github_url, workflow, args.sha))
+                                         lambda workflow: green_runs_at(args.repo_slug, args.github_url, workflow, args.sha,
+                                                                        released_from(args.repo, args.sha, args.main)))
             for problem in found:
                 print(f"refused: {problem}", file=sys.stderr)
             if not found:

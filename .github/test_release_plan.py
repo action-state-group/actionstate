@@ -1736,11 +1736,8 @@ def test_engine_environment_must_already_require_review_from_main(fake):
         fake.put(base, bypass)
         assert "bypass" in rp.engine_environment_problems("o/r", fake.url)[0]
     fake.put(base, held)
-    fake.put(f"{base}/deployment-branch-policies",
-             {"branch_policies": [main, {"name": "release/v*", "type": "branch"}]})
-    assert rp.engine_environment_problems("o/r", fake.url) == []
     fake.put(f"{base}/deployment-branch-policies", {"branch_policies": [main, {"name": "v*", "type": "tag"}]})
-    assert "release/v*, alone" in rp.engine_environment_problems("o/r", fake.url)[0]
+    assert "main alone" in rp.engine_environment_problems("o/r", fake.url)[0]
 
 
 def test_a_company_release_refuses_a_go_tag_on_another_commit(tmp_path):
@@ -1897,15 +1894,15 @@ def test_a_picked_fix_is_accepted(release_branch):
 def test_an_adapted_fix_is_refused(release_branch, text):
     repo, _, write, fix = release_branch
     commit = write("a.py", text, f"fix\n\n(cherry picked from commit {fix})")
-    assert "differs" in rp.fix_problems(repo, commit, "main")[0]
+    assert "not that of any commit" in rp.fix_problems(repo, commit, "main")[0]
 
 
-def test_a_commit_that_names_no_fix_of_main_is_refused(release_branch):
+def test_the_message_does_not_matter_and_only_a_change_main_made_since_the_cut_is_a_fix(release_branch):
     repo, git, write, fix = release_branch
-    plain = write("a.py", "one\nfixed\n", "the same change, typed again")
-    assert "names 0 commits" in rp.fix_problems(repo, plain, "main")[0]
-    elsewhere = write("b.py", "x\n", f"fix\n\n(cherry picked from commit {plain})")
-    assert "is not a commit of main" in rp.fix_problems(repo, elsewhere, "main")[0]
+    plain = write("a.py", "one\nfixed\n", "squashed, with no picked-from line")
+    assert rp.fix_problems(repo, plain, "main") == []
+    elsewhere = write("b.py", "x\n", f"fix\n\n(cherry picked from commit {fix})")
+    assert "not that of any commit" in rp.fix_problems(repo, elsewhere, "main")[0]
 
 
 # ---------------------------------------------------------------- the release's own commits on that branch
@@ -1976,7 +1973,7 @@ def test_a_commit_of_a_release_branch_is_released_only_when_all_of_it_is_account
     assert rp.check_main(repo, tip, "main") == []
     slipped = write("a.py", "one\nfixed\nslipped in\n", "tidy up")
     git("update-ref", "refs/remotes/origin/release/v1.1.0", slipped)
-    assert "names 0 commits" in rp.check_main(repo, slipped, "main")[0]
+    assert "not that of any commit" in rp.check_main(repo, slipped, "main")[0]
 
 
 def test_a_prepare_branch_is_not_a_release_branch(release_branch):
@@ -2009,3 +2006,23 @@ def test_a_release_cut_on_a_branch_must_be_merged_back_before_the_next(release_b
     manifest.parent.mkdir(parents=True, exist_ok=True)
     write(str(rp.COMPANY_VERSION_MANIFEST), '{"version": "1.1.0"}', "merge back")
     assert rp.check_merged_back(repo, "1.2.0", "main") == []
+
+
+def test_a_version_raised_by_hand_does_not_pass_for_a_merge_back(release_branch):
+    repo, git, write, _ = release_branch
+    version = str(rp.COMPANY_VERSION_MANIFEST)
+    (repo / version).parent.mkdir(parents=True)
+    (repo / "changelog.d").mkdir()
+    git("checkout", "-q", "main")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "entry\n", "fragment")
+    git("checkout", "-q", "-B", "release/v1.1.0", "main")
+    git("rm", "-q", "changelog.d/a.md")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    write(version, '{"version": "1.1.0"}', "prepare 1.1.0")
+    git("tag", "actionstate/v1.1.0")
+    git("checkout", "-q", "main")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    write(version, '{"version": "1.2.0"}', "raised by hand")
+    assert "changelog.d/a.md" in rp.check_merged_back(repo, "1.2.0", "main")[0]

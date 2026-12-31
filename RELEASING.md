@@ -147,8 +147,8 @@ stays open. The preparation and pin pull requests target it, the module tags and
 pull request merges it back. The checks that require `main` also take such a branch, when every commit since the cut
 is one of (`release_plan.py`, `release-pr` for a pull request into the branch, `on-main` for a commit):
 
-- **A fix of `main`, unchanged.** One per pull request, naming the commit as `git cherry-pick -x` writes it. A fix
-  that had to be adapted is refused.
+- **A fix of `main`, unchanged.** One per pull request. Its change is compared with the commits of `main` since the
+  cut; a fix that had to be adapted is refused. `git cherry-pick -x` keeps the source in the message for readers.
 - **The release's own preparation or pins,** compared with what the tooling writes from the commit's parent. A
   `go.mod` or `go.sum` moves only this repository's modules; goldens, report pages and the viewer page runtime are
   built files. A `CHANGELOG.md` may take added lines by hand (a version heading, a note), since the pull request is
