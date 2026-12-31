@@ -308,7 +308,10 @@ func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
 				assert.NotContains(t, ask.Next, "becomes the agreed account")
 			}
 			assert.NotContains(t, fmt.Sprint(result.Differences, ask, asks), "4321")
-			assert.NotContains(t, asks, "includes the account")
+			refused := refuseUnconfirmed(asks).Error()
+			assert.Contains(t, refused, says)
+			assert.Contains(t, refused, "Only when their answer to it covers what the card says of the account, record it with --confirms bank_account. Nothing was recorded")
+			assert.NotContains(t, refused, "includes the account")
 
 			after := state
 			after.accountsAsked = map[string]string{"check": state.checkTerms(snap).Conditions[bankAccountCondition]}

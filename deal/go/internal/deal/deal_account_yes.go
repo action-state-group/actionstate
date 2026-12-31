@@ -181,10 +181,16 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 		return cli.InputError("--confirms bank_account: this check's card names no bank account to confirm")
 	}
 	if asks := state.asksOpenAccount(events, a.Check); len(confirms) == 0 && asks != "" {
-		return cli.InputError(asks + " A general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
-			"Show the card and ask. Only when their answer to it covers what the card says of the account, record it with --confirms bank_account. Nothing was recorded")
+		return refuseUnconfirmed(asks)
 	}
 	return nil
+}
+
+// refuseUnconfirmed is the refusal of a yes recorded without the flag, where
+// asks says what the card asks of the account.
+func refuseUnconfirmed(asks string) error {
+	return cli.InputError(asks + " A general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
+		"Show the card and ask. Only when their answer to it covers what the card says of the account, record it with --confirms bank_account. Nothing was recorded")
 }
 
 // accountByPerson is whether the agreed account is the person's own word: they
