@@ -1464,12 +1464,6 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     not this extension (evidencebook-skills#242).
   - Go only for now (docs/PORT-PARITY.tsv).
 
-- **The seller's receipt of a return** (actionstate#4017). The buyer's own copy (`keep`, holder role `buyer`), and no other, may carry the bundle extension `x-deal-v1-return-receipts`: `{"records": {<record id>: <book pair>}}`, each pair as `relied_on` carries one. The writer puts in every record of the seller's counted book prefix that is a `perform` of `return_received_used` or `return_received_unused`, is not in `not_counted` and is not already in `relied_on`; with no such record it writes no extension. No row rests on them.
-  - A reader checks that the copy is the buyer's own; that `records` is not empty; and that each pair verifies as a book pair under its record id, is of this deal, is signed by the agreement's `counterparty_key`, sits in the log `rests_on.counterparty` names at a `seq` no greater than its `counted`, is a `perform` with one of the two acts, and is in neither `not_counted` nor `relied_on`. The records must also fit together in that log: no two at one `seq`; none that differs from the record counted at `counted`; none at or past a `fork_at` greater than 1; of two at neighbouring `seq`, the later names the earlier as its `prev`; no `prev` names a carried record that is not one `seq` earlier, and a record names the agreement as its `prev` if and only if it is at `seq` 2; and none names a different agreement from the others. A copy that fails any of these is INVALID.
-  - A record here is the seller's statement of what it received and in what condition. It decides nothing about a refund. A reader cannot tell whether one was left out, so a page never reads a missing record as "not received".
-  - A reader from before this extension leaves it uninterpreted. Anyone holding the copy can strip it; the copy then reads as one without it.
-  - Go only for now (docs/PORT-PARITY.tsv).
-
 - **The full adjudicator copy** (evidencebook#861, `docs/design/861-four-books.md`). An
   adjudicator's evidence request for a deal names the derivation `deal_adjudicator_copy/1`
   (`xdealv1.DerivationAdjudicatorCopy`) and the subject `{"correlation": "<deal_id>"}`. It has no

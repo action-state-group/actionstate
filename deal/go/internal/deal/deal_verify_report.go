@@ -187,15 +187,6 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 			if unknown {
 				entry["status"], entry["findings"], entry["note"] = "incomplete", []string{DealReportFormUnknown}, note
 			}
-			extensions, err := json.Marshal(exts)
-			if err == nil {
-				_, err = dealV1ReturnReceipts(extensions)
-			}
-			if err != nil {
-				entry["status"] = "fail"
-				entry["findings"] = []string{DealV1ReturnReceiptsFailed}
-				entry["note"] = "the copy's return receipts do not verify: " + err.Error()
-			}
 			return entry
 		}
 		// What this verifier checked is the neutral part: the bindings, the
