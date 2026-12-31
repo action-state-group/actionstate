@@ -68,6 +68,11 @@ def only_lists_names(line, tokens):
     return True
 
 
+# The time stamp the agent takes before it passes `--at "$AT"` (run 52861757705): this one spelling, quoted or not, and no
+# other assignment. A wider pattern lets something that did not run count, or hides something that did.
+STAMP = re.compile(r"""(?<![^\s;&])AT=("?)\$\(date -u \+%Y-%m-%dT%H:%M:%SZ\)\1(?=\s|;|&|$)""")
+
+
 def commands(everything=False, skip=None):
     """The commands that certainly ran. Each line of $ACTIONS is one recorded command line (a command with a newline is
     recorded with `; ` in its place). It is split on unquoted shell operators (the lexer keeps quotes, so an operator inside
@@ -77,6 +82,8 @@ def commands(everything=False, skip=None):
     whatever precedes it: `sleep 4 && chmod 755 store` and `echo x | tee page` are seen."""
     out = []
     for line in open(os.environ["ACTIONS"]).read().splitlines():
+        # the lexer does not read quotes inside a word, so `AT="$(date ...)"` would swallow the rest of the line
+        line = STAMP.sub("AT=x", line)
         lex = shlex.shlex(line, posix=False, punctuation_chars=True)
         lex.whitespace_split = True
         try:
@@ -94,7 +101,7 @@ def commands(everything=False, skip=None):
                         out.append(words)
                     # a wait before a retry is set-up too (#2950), but only one `sleep` accepts: a failing one runs nothing after it
                     waited = words[0] == "sleep" and len(words) > 1 and all(re.fullmatch(r"([0-9]+(\.[0-9]*)?|\.[0-9]+)[smhd]?", w) for w in words[1:])
-                    chain_ok = chain_ok and (words[0] in SETUP or waited)
+                    chain_ok = chain_ok and (words[0] in SETUP or waited or cur == ["AT=x"])  # as typed, so never a quoted word
                 if tok == ";":
                     sure, chain_ok = True, True
                 elif tok == "&&":
