@@ -69,6 +69,11 @@ const restoreSealed = " To go on, restore the deal folder from your latest backu
 
 func (e *AlteredError) sentence() string {
 	outcome := e.outcome()
+	// Money being received is no payment of the holder's to hold or repeat.
+	restore := restoreSealed
+	if e.Receiving {
+		restore = ""
+	}
 	if e.Elsewhere {
 		where := ""
 		if e.DealID != "" {
@@ -78,7 +83,7 @@ func (e *AlteredError) sentence() string {
 		if outcome == "" {
 			outcome = "This payment was not made."
 		}
-		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s%s%s", e.RecordID, where, outcome, stopped, restoreSealed)
+		return fmt.Sprintf("The contents of record %s%s no longer match what was sealed. %s%s%s", e.RecordID, where, outcome, stopped, restore)
 	}
 	if outcome != "" {
 		first := "The contents of record %s (%s) in deal %s no longer match what was sealed."
@@ -90,7 +95,7 @@ func (e *AlteredError) sentence() string {
 			others = " Until this is fixed, your agent can't pay on your other deals either."
 		}
 		if e.RecordChanged && !e.Missing {
-			others += restoreSealed
+			others += restore
 		}
 		return fmt.Sprintf(first+" %s%s", e.RecordID, e.Kind, e.DealID, outcome, others)
 	}
