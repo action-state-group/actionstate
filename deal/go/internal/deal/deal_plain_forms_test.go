@@ -38,7 +38,7 @@ func TestAPassingCheckIsShortAndKeepsEveryWarning(t *testing.T) {
 		"picked_unattributed":[{"label":"item","value":"otter"}],"open_deadlines":[{"cancel_by":"2026-10-03"}],
 		"rules_offer":{"say":"Newer rules are ready."},"snapshot_id":"s","sequence":4}`), run)
 	holds(t, got, "This is a demo.", passed, "Checked: Pay $4.54 to Shop: sticker", "within your $5 per-order limit", "First payment to this address.",
-		"The rules line.", "Told them before.", "The price changed.", "Your agent chose this, not you: colour red", "No record that you named: item otter",
+		"The rules line.", "Told them before.", "The price changed.", "Your agent chose this, not you: colour red", "I have no record that you named the item \"otter\".",
 		"Not compared: payee; price", "2026-10-03", "Newer rules are ready.", "It stays current for 15 minutes. Deal deal-1, check c1.", restLine)
 	assert.NotContains(t, got, "sticker?", "a pass asks no question")
 	assert.NotContains(t, got, "snapshot")
@@ -147,6 +147,27 @@ func TestWrappingKeepsTwoSpacesAsTwo(t *testing.T) {
 	assert.Contains(t, wrapPlain("Your report is written: "+path+"."), path)
 }
 
+// The printed command's placeholder is not the person's words; a rule's raw
+// numbers, the tracker's names and the answer's next step read as words.
+func TestWhatTheSecondHandRunAskedFor(t *testing.T) {
+	id := stickerDeal(t, "card", false)
+	paused := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, payCheck("card", 954, 954)))
+	note := []string{"note", "--deal", id, "--kind", "approval", "--check", paused["check_id"].(string), "--choice", "hold", "--said"}
+	assert.Contains(t, v1Err(t, append(note, wordsPlaceholder)...), "put your own words where --said says YOUR WORDS")
+	dealRun(t, append(note, "your words are these")...)
+
+	deny := plainCheck([]byte(`{"verdict":"deny","deal_id":"d","check_id":"c","say":"Not allowed.",
+		"differences":[{"text":"Not allowed by your rules: per-purchase: over the limit (limit 25; value 50)"}],
+		"rules":{"findings":[{"id":"per-purchase","verdict":"fail","words":"over the per-purchase limit you set","limit":25},{"id":"other","verdict":"pass","words":"fine"}]}}`), run)
+	holds(t, deny, "Your rule per-purchase: over the per-purchase limit you set.")
+	assert.NotContains(t, deny, "(limit 25")
+	assert.NotContains(t, deny, "fine")
+
+	assert.Equal(t, "Not signed. \"Settled\" is computed.", inPlainWords("Not signed (the format is still being defined: agent-action-capsule#627). \"Settled\" is computed."))
+	assert.Contains(t, plainNote([]byte(`{"say":"Got it, you OK'd paying $0.50. I'll make the payment next."}`), run), "Your agent does that now.")
+	assert.Empty(t, plainNote([]byte(`{"say":"OK, I've held off."}`), run))
+}
+
 // Over real results: what the JSON warns of, refuses for or offers next is on
 // the screen, and the printed command records the answer.
 func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
@@ -206,7 +227,7 @@ func TestTheScreenKeepsWhatARealResultWarnsOf(t *testing.T) {
 	h.buyer.act(t)
 	v1 := dealRun(t, "report", "--deal", h.dealID)
 	screen = plainReport(bytesOf(v1), run)
-	holds(t, screen, v1["settled_note"].(string))
+	holds(t, screen, inPlainWords(v1["settled_note"].(string)))
 	for _, line := range v1["confirmation"].(map[string]any)["lines"].([]any) {
 		holds(t, screen, line.(string))
 	}

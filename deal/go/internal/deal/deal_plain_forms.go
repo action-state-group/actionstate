@@ -3,6 +3,7 @@ package deal
 import (
 	"encoding/json"
 	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -23,7 +24,7 @@ import (
 // registerDealPlainForms gives deal's subcommands their forms.
 func registerDealPlainForms(deal *cobra.Command) {
 	forms := map[string]func([]byte, string) string{
-		"init": plainInit, "check": plainCheck, "report": plainReport, "offer": plainOffer, "doctor": plainDoctor,
+		"init": plainInit, "check": plainCheck, "report": plainReport, "offer": plainOffer, "doctor": plainDoctor, "note": plainNote,
 	}
 	for _, c := range deal.Commands() {
 		if form := forms[c.Name()]; form != nil {
@@ -38,6 +39,24 @@ func registerDealPlainForms(deal *cobra.Command) {
 		}
 	}
 }
+
+// wordsPlaceholder stands where a person's words go in a printed command. A
+// note that still carries it was pasted as printed.
+const wordsPlaceholder = "YOUR WORDS"
+
+// plainNote says what happens after a yes. Any other note keeps the generic
+// form.
+func plainNote(result []byte, _ string) string {
+	say := fieldsOf(result).text("say")
+	if !strings.HasPrefix(say, "Got it, you OK'd") {
+		return ""
+	}
+	return say + "\nYour agent does that now. You have nothing more to run."
+}
+
+// issueRef is a tracker's name for an open point, which says nothing to a
+// person reading a result.
+var issueRef = regexp.MustCompile(` \([^()]*agent-action-capsule#\d+\)`)
 
 // restLine is where the fields a short form leaves out are read.
 const restLine = "For every field, add --result-json to the command."
@@ -137,6 +156,7 @@ func plainInit(result []byte, run string) string {
 // inPlainWords says the seal's limit, init's and a report's, without its
 // term of art.
 func inPlainWords(text string) string {
+	text = issueRef.ReplaceAllString(text, "")
 	return strings.NewReplacer(
 		"tamper-evident against ourselves and the agent, not non-repudiation: the signing seed is on this machine",
 		"these records show whether anyone changed them later. They do not prove to someone else that you made them: the key that signs them is on this computer",
@@ -215,9 +235,17 @@ func plainCheck(result []byte, run string) string {
 		return ""
 	}
 	said = append(said, f.text("rules_notice"), f.text("rules_notice_unavailable"), f.text("note"))
-	said = append(said, texts(f["differences"], "text", card)...)
+	for _, difference := range texts(f["differences"], "text", card) {
+		// A rule's difference repeats its finding with raw numbers.
+		if !strings.Contains(difference, " (limit ") {
+			said = append(said, difference)
+		}
+	}
+	if verdict != "pass" {
+		said = append(said, failedRules(f)...)
+	}
 	said = append(said, named("Your agent chose this, not you", f["picked_by_agent"])...)
-	said = append(said, named("No record that you named", f["picked_unattributed"])...)
+	said = append(said, unnamed(f["picked_unattributed"])...)
 	if f.text("remote") == "unavailable" {
 		said = append(said, "The remote check gave no usable answer. Only the checks on this computer count.")
 	}
@@ -239,7 +267,7 @@ func plainCheck(result []byte, run string) string {
 	} else if json.Unmarshal(f["stale_after_minutes"], &minutes) == nil && minutes > 0 {
 		valid = "It stays current for " + strconv.Itoa(minutes) + " minutes. "
 	}
-	said = append(said, otherSentences(f, said, "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
+	said = append(said, otherSentences(f, said, "differences", "approval_text", "card", "ask", "options", "rules", "rules_offer", "rules_now", "materiality", "recipient", "asked_attributes", "picked_by_agent", "picked_unattributed", "open_deadlines", "check_response")...)
 	said = append(said, valid+"Deal "+deal+", check "+check+".")
 	switch verdict {
 	case "pause":
@@ -259,7 +287,7 @@ func answering(f plainFields, card, run, deal, check string) []string {
 	said := []string{"Nothing happens until you answer. First save the card you are answering:",
 		"cat > " + file + " <<'" + end + "'", strings.ReplaceAll(card, "\n    ", "\n"), end,
 		"Then record your answer with your own words:"}
-	command := run + " note --deal " + deal + " --kind approval --check " + check + " --shown-card " + file + " --said \"YOUR WORDS\" --choice "
+	command := run + " note --deal " + deal + " --kind approval --check " + check + " --shown-card " + file + " --said \"" + wordsPlaceholder + "\" --choice "
 	var options []struct{ ID, Label string }
 	_ = json.Unmarshal(f["options"], &options)
 	for _, o := range options {
@@ -326,6 +354,36 @@ func texts(list json.RawMessage, key, said string) []string {
 	for _, item := range items {
 		if t := item.text(key); t != "" && !strings.Contains(said, t) {
 			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// unnamed says each attribute no record shows the person named.
+func unnamed(list json.RawMessage) []string {
+	var items []plainFields
+	_ = json.Unmarshal(list, &items)
+	var out []string
+	for _, item := range items {
+		out = append(out, "I have no record that you named the "+item.text("label")+" \""+item.text("value")+"\".")
+	}
+	return out
+}
+
+// failedRules is each failing rule of the user's by its id and words. Its
+// words say money for our own spending limits; a checker's raw numbers have no
+// known unit and stay out.
+func failedRules(f plainFields) []string {
+	var findings []plainFields
+	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
+	var out []string
+	for _, finding := range findings {
+		words := finding.text("words")
+		if words == "" {
+			words = finding.text("reason")
+		}
+		if finding.text("verdict") == "fail" && words != "" {
+			out = append(out, "Your rule "+finding.text("id")+": "+words+".")
 		}
 	}
 	return out

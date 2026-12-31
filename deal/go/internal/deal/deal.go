@@ -40,6 +40,7 @@ import (
 	"github.com/action-state-group/checkpointed-local-log/go/checkpoint"
 	"github.com/action-state-group/checkpointed-local-log/go/cll"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // The local store, in the profile's SQLite file. It never leaves the device:
@@ -1553,7 +1554,10 @@ func dealInitCommand() *cobra.Command {
 		}
 		// The window, or its absence, is fixed now: said once, when it is
 		// chosen (Sherlock2 on evidencebook#797).
-		fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
+		// A person at a terminal reads init's plain form instead.
+		if !atTerminal(dealNoticeOut) {
+			fmt.Fprintln(dealNoticeOut, "capsulectl: "+dealWindowNotice(window))
+		}
 		out := map[string]any{
 			"profile": name, "store": p.Connection.Database, "public_key": printedKey, "witness": witness, "cadence_log": p.LogID,
 			"window": dealWindowPeriod(window), "notice": dealWindowNotice(window),
@@ -1802,6 +1806,9 @@ func dealNoteCommand() *cobra.Command {
 			// pins the proposed action). A tapped button's label is their words. An answer with no
 			// words of theirs is sealed agent_card, never user.
 			approver := "user"
+			if strings.TrimSpace(said) == wordsPlaceholder {
+				return cli.InputError("put your own words where --said says " + wordsPlaceholder)
+			}
 			if strings.TrimSpace(said) == "" {
 				if choice == "confirm_limits" {
 					return cli.InputError("confirm_limits needs --said with the user's own words: raising their limits takes their consent, not an answer without their words")
@@ -3660,6 +3667,12 @@ func dealWindowNotice(policy *evidencebook.WindowPolicy) string {
 // dealNoticeOut is where deal init's notices go: stderr, apart from the JSON
 // result, as capsulectl-book's do. A test replaces it.
 var dealNoticeOut io.Writer = os.Stderr
+
+// atTerminal reports that w is a terminal a person reads.
+func atTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	return ok && term.IsTerminal(int(f.Fd()))
+}
 
 // noOriginals is the artifact store deal init creates a windowed shelf
 // with: creating it stores no artifact, and any call is refused.
