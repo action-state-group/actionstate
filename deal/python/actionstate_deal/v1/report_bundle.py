@@ -300,6 +300,10 @@ def _replacement_read(first, ag: dict, x: dict) -> dict:
             raise no(f"{b.record_id}: the offerer's agreement names the acceptor's agreement it holds in seen")
         if b.key_id != (to if side == SIDE_ACCEPTOR else sent.key_id):
             raise no(f"{b.record_id} is not signed by the {side}'s party of this deal")
+        # And it is an agreement with the other side only when it names them.
+        peer = sent.key_id if side == SIDE_ACCEPTOR else to
+        if b.record.body.get("counterparty_layer") is not True or b.record.body.get("counterparty_key") != peer:
+            raise no(f"{b.record_id} does not name the other side's key in counterparty_key")
         sides.add(side)
         ids.append(b.record_id)
         at = b.record.block["at"]

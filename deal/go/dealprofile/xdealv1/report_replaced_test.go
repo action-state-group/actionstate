@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -278,6 +279,38 @@ func TestReportReplacement(t *testing.T) {
 		c.Book.Replacement = &wrongTarget[i]
 		refuse(name, cpPair, c, "not the other side's agreement of this deal")
 	}
+
+	// Each new agreement names the other side's key.
+	for i, side := range []string{SideAcceptor, SideOfferer} {
+		third := newReplacementWith(t, d, d.buyer, "deal-"+strings.Repeat(strconv.Itoa(6+i), 16), nil, func(_ *Record, a *AgreeBody) {
+			if a.Side == side {
+				a.CounterpartyKey = Some(stranger.key())
+			}
+		})
+		r, _, _ = replacedReport(t, d, dealprofile.AudienceKeep, third.HeldReplacement)
+		require.NotNil(t, r.Replacement, side)
+		assert.Equal(t, ReplacementNotAgreed, r.Replacement.State, side)
+		c = x
+		b := *x.Book.Replacement
+		b.Offer, b.Agreements = third.Offer, third.Agreements
+		c.Book.Replacement = &b
+		refuse("the "+side+"'s new agreement names a third key", pair, c, "does not name the other side's key")
+	}
+
+	bare := newReplacementWith(t, d, d.buyer, "deal-"+strings.Repeat("8", 16), nil, func(r *Record, a *AgreeBody) {
+		if a.Side == SideAcceptor {
+			a.CounterpartyLayer, a.CounterpartyKey = new(bool), Null[string]{Present: true}
+			r.Block.Seen = Null[string]{Present: true}
+		}
+	})
+	r, _, _ = replacedReport(t, d, dealprofile.AudienceKeep, bare.HeldReplacement)
+	require.NotNil(t, r.Replacement)
+	assert.Equal(t, ReplacementNotAgreed, r.Replacement.State, "counterparty_key null")
+	c = x
+	bareX := *x.Book.Replacement
+	bareX.Offer, bareX.Agreements = bare.Offer, bare.Agreements
+	c.Book.Replacement = &bareX
+	refuse("a new agreement with counterparty_key null", pair, c, "does not name the other side's key")
 
 	// A report that states what its records do not show, sealed again.
 	resealed := func(edit func(*ReportReplacement)) ([]byte, ReportBundle) {
