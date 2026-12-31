@@ -1897,7 +1897,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// The working terms count too: a change noted since the agreement moves
 	// the account of a payment that states none.
 	agreedTo, goesTo := s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition]
-	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo)
+	r.otherAccount = agreedTo != "" && goesTo != "" && !strings.EqualFold(agreedTo, goesTo) && !unreadAccount(agreedTo) && !unreadAccount(goesTo)
 	recourse := s.wayToPay()
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
@@ -2165,6 +2165,10 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		}
 		text := fmt.Sprintf("%s changed since it was agreed (%s → %s)", d.label, d.a, d.b)
 		if d.key == "conditions."+bankAccountCondition {
+			if unreadAccount(s.agreed.Conditions[bankAccountCondition]) || unreadAccount(proposed.Conditions[bankAccountCondition]) {
+				add("terms", ruleTermsNotCompared, d.key, accountUnreadText)
+				continue
+			}
 			text = accountChanged(s.agreed.Conditions[bankAccountCondition], proposed.Conditions[bankAccountCondition], text)
 		}
 		add("terms", "terms_changed", d.key, text)
