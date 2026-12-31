@@ -67,7 +67,7 @@ func TestAnErrandBegunFromThePersonsWordsIsListedAndReadBack(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "o.json")
 	offer := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", out)
 	assert.NotContains(t, string(mustRead(t, out)), "road bike")
-	assert.NotContains(t, dealRunText(t, "list"), "x-deal-v0")
+	assert.NotContains(t, dealRunText(t, "list", "--since", "2026-09-27"), v1RangeOlder)
 	deals, _ = v1List(t)
 	assert.Contains(t, deals, offer["deal_id"].(string))
 	assert.Contains(t, deals, id)
