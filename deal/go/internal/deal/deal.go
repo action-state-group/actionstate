@@ -2790,6 +2790,11 @@ func dealCheckCommand() *cobra.Command {
 				return err
 			}
 			snap.ComparedAccounts = accountsOf(before)
+			// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
+			listed, stop, err := s.listedPayment(ctx, dealID, events, snap, "")
+			if err != nil {
+				return err
+			}
 			// snapshot -> seal
 			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
 			if err != nil {
@@ -2902,12 +2907,7 @@ func dealCheckCommand() *cobra.Command {
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
-			// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
-			said, stop, err := s.listedPayment(ctx, dealID, events, snap, snapped.Digest)
-			if err != nil {
-				return err
-			}
-			if result.Listed = said; stop != "" {
+			if result.Listed = listed; stop != "" {
 				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
 			}
 			// A payment to this seller recorded as failed may still have

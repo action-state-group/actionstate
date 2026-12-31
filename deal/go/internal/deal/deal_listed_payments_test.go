@@ -246,7 +246,9 @@ func TestListedOnceBesideAnUnknownPayment(t *testing.T) {
 func TestListedPaymentNeedsACurrency(t *testing.T) {
 	b := listedDealOf(t, strings.Replace(v1OfferInput, `"item": "lamp", "currency": "USD"`, `"item": "lamp"`, 1), 4000, 4000)
 	in := `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000%s},"payment_ref":"` + strings.Repeat("ab", 32) + `"}`
+	checker := pinCapture(t)
 	assert.Contains(t, v1Err(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, ""))), "run deal check again with terms.currency")
+	assert.NoFileExists(t, checker+".input", "refused before the rules checker runs")
 	b.says(dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(in, `,"currency":"USD"`))), "Payment 1 of 2, $40.")
 }
 
