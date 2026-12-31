@@ -66,7 +66,7 @@ func TestASuppliedKeyIsMarkedWhenARecordIsRead(t *testing.T) {
 }
 
 // An earlier release marked such a mail verified. The record is read by
-// today's rule: the report, the shared copy's line and the shop's own test.
+// today's rule: the note's answer, the shared copy's line and the shop's own test.
 func TestARecordAnEarlierReleaseMarkedVerified(t *testing.T) {
 	const name = "s1._domainkey.kettle.example"
 	dealID := mailDeal(t)
@@ -82,11 +82,10 @@ func TestARecordAnEarlierReleaseMarkedVerified(t *testing.T) {
 		return nil
 	}))
 	t.Cleanup(func() { testContexts.Delete(testName(t)) })
-	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", mail)
+	out := dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", mail)
+	assert.NotEqual(t, true, out["merchant_signed"])
+	assert.NotContains(t, out["merchant_says"], "signature checked")
 
-	rows := dealRun(t, "report", "--deal", dealID)["merchant"].([]any)
-	require.Len(t, rows, 1)
-	assert.NotEqual(t, true, rows[0].(map[string]any)["verified"])
 	shop := dealWho{Name: "Kettle Shop", Domain: "kettle.example"}
 	assert.False(t, emailCountsAsShops(&old, shop))
 	line := dealShareStepLine(dealEvent{Kind: "evidence", Evidence: &old}, "", dealPrivate{}, "USD")
