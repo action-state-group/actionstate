@@ -386,8 +386,8 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
         }
         // A whole keep copy.
         ("deal-v1/own-words", _) => ok(v1::verify_report_bundle(
-            &text(member(c, "extensions")["x-deal-report/v0"]),
-            &text(member(c, "extensions")["x-deal-v1"]),
+            &text(member(member(c, "extensions"), "x-deal-report/v0")),
+            &text(member(member(c, "extensions"), "x-deal-v1")),
         )),
         ("x-deal-v1-mldsa", "payment.json") => payment(c),
         ("x-deal-v1-mldsa", _) => {
