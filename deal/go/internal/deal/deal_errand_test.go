@@ -5,8 +5,10 @@ package deal
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,8 +53,21 @@ func TestAnErrandBegunFromThePersonsWordsIsListedAndReadBack(t *testing.T) {
 		}
 	})
 
-	// A deal begun afterwards in the same store runs as before.
-	offer := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))
+	// Nothing said at or after --until is in a range that ends there.
+	old := cli.Clock
+	cli.Clock = func() time.Time { return time.Date(2026, 9, 29, 9, 0, 0, 0, time.UTC) }
+	dealRun(t, "note", "--from", "person", "--words", "red if there is one", "--deal", id)
+	cli.Clock = old
+	bounded, _ := v1List(t, "--until", "2026-09-28")
+	assert.Len(t, bounded[id]["noted"].([]any), 2)
+	assert.Equal(t, "2026-09-27T18:00:00Z", bounded[id]["last_record_at"])
+
+	// A deal begun afterwards in the same store runs as before, its file
+	// carries nothing said for the errand, and no line calls it an old one.
+	out := filepath.Join(t.TempDir(), "o.json")
+	offer := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", out)
+	assert.NotContains(t, string(mustRead(t, out)), "road bike")
+	assert.NotContains(t, dealRunText(t, "list"), "x-deal-v0")
 	deals, _ = v1List(t)
 	assert.Contains(t, deals, offer["deal_id"].(string))
 	assert.Contains(t, deals, id)

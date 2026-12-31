@@ -227,7 +227,8 @@ func dealListCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		list = append(list, errands...)
+		deals := list
+		list = append(slices.Clip(list), errands...)
 		// A payment already sent is said before the rows.
 		for _, l := range list {
 			for _, said := range l.PaymentsSent {
@@ -245,9 +246,9 @@ func dealListCommand() *cobra.Command {
 				return err
 			}
 		}
-		notes := v1ListFooter(list)
+		notes := v1ListFooter(deals)
 		if ranged && len(v1) > 0 {
-			notes = append(notes, v1RangeNoteFor(v1, len(list) > len(v1)))
+			notes = append(notes, v1RangeNoteFor(v1, len(deals) > len(v1)))
 		}
 		for _, note := range notes {
 			if _, err = fmt.Fprintln(c.ErrOrStderr(), note); err != nil {

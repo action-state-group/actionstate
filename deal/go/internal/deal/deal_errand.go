@@ -124,7 +124,7 @@ func noteErrand(c *cobra.Command) (err error) {
 }
 
 // errandListings are the store's errands, oldest first; with in, those with
-// something said in it.
+// something said in the range, holding nothing said at or after its end.
 func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_ []dealListing, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT deal_id, local FROM deal_v1_events WHERE deal_id LIKE ? ORDER BY deal_id, n`, dealapi.ErrandPrefix+"%")
 	if err != nil {
@@ -145,13 +145,20 @@ func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_
 		if err := json.Unmarshal([]byte(local), &ev); err != nil || ev.Message == nil {
 			return nil, errors.Join(cli.ErrConflict, err)
 		}
+		at, err := time.Parse(time.RFC3339, ev.At)
+		if err != nil {
+			return nil, errors.Join(cli.ErrConflict, err)
+		}
+		if in != nil && !in.until.IsZero() && !at.Before(in.until) {
+			continue
+		}
 		if len(out) == 0 || out[len(out)-1].DealID != id {
 			out = append(out, dealListing{DealID: id, Kind: "errand", State: errandState, OpenedAt: ev.At})
 		}
 		l := &out[len(out)-1]
 		l.LastRecordAt = ev.At
 		l.Noted = append(l.Noted, errandNote{At: ev.At, From: "person", Words: ev.Message.Text})
-		if at, err := time.Parse(time.RFC3339, ev.At); err == nil && in != nil && in.contains(at) {
+		if in != nil && in.contains(at) {
 			within[id] = true
 		}
 	}
