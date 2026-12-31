@@ -29,7 +29,7 @@ func (e *lostRecordRefusal) Unwrap() error { return e.cause }
 // lostRecordError prints as the sentence alone.
 func lostRecordError(record string, cause error) error {
 	return cli.Summary(&lostRecordRefusal{cause: cause, text: fmt.Sprintf("Your agent can't receive or agree to a new deal: the contents of an earlier record are missing on this computer (%s). "+
-		"There may be others. There is no repair for this yet. Don't replace your records with an older copy: it could hide a payment.", record)})
+		"There may be others. There is no repair for this yet. Don't replace your records with an older copy.", record)})
 }
 
 // newDealError is err, in those words where a lost record is why.

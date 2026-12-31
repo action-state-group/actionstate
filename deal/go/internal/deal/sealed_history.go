@@ -112,6 +112,14 @@ func (s *dealSession) allSteps(ctx context.Context) (_ map[string][]storedStep, 
 	return out, rows.Err()
 }
 
+// storedInt is an integer column's value, -1 where it holds none.
+func storedInt(v any) int64 {
+	if n, ok := v.(int64); ok {
+		return n
+	}
+	return -1
+}
+
 func (s *dealSession) allSends(ctx context.Context) (_ map[string][]storedSend, err error) {
 	out := map[string][]storedSend{}
 	if ok, err := s.tableExists(ctx, "deal_v1_sends"); !ok {
@@ -125,9 +133,13 @@ func (s *dealSession) allSends(ctx context.Context) (_ map[string][]storedSend, 
 	for rows.Next() {
 		var id string
 		var r storedSend
-		if err := rows.Scan(&id, &r.check, &r.n, &r.amount, &r.currency, &r.refType, &r.ref, &r.refJSON, &r.leg); err != nil {
+		var n, amount any
+		if err := rows.Scan(&id, &r.check, &n, &amount, &r.currency, &r.refType, &r.ref, &r.refJSON, &r.leg); err != nil {
 			return nil, err
 		}
+		// A column that holds no number is its own deal's fault: the value
+		// matches nothing sealed, and no other deal's read stops on it.
+		r.n, r.amount = storedInt(n), storedInt(amount)
 		out[id] = append(out[id], r)
 	}
 	return out, rows.Err()
@@ -718,6 +730,9 @@ func (s *dealSession) offerAsSealed(ctx context.Context, dealID string) (sealedA
 			out.offers = append(out.offers, digest)
 			held, err := s.offerByDigest(ctx, digest)
 			if err != nil {
+				if s.offerUnreadable(ctx, digest) {
+					return out, altered(dealID, digest, xdealv1.TypePropose)
+				}
 				return out, err
 			}
 			if held == nil {
@@ -737,6 +752,22 @@ func (s *dealSession) offerAsSealed(ctx context.Context, dealID string) (sealedA
 		return out, altered(dealID, d.OfferDigest, xdealv1.TypePropose)
 	}
 	return out, nil
+}
+
+// offerUnreadable is that the store holds a copy of the offer that no longer
+// reads as a record. A store that cannot be read at all is not that.
+func (s *dealSession) offerUnreadable(ctx context.Context, digest string) bool {
+	for _, query := range []string{
+		`SELECT payload FROM deal_sent WHERE record_digest=? AND kind='` + xdealv1.TypePropose + `'`,
+		`SELECT payload FROM deal_v1_offers WHERE offer_digest=?`,
+	} {
+		var payload []byte
+		if s.db.QueryRowContext(ctx, query, digest).Scan(&payload) == nil {
+			_, err := xdealv1.Decode(payload)
+			return err != nil
+		}
+	}
+	return false
 }
 
 // admissionSealed holds the local admission steps to the sealed admit and to

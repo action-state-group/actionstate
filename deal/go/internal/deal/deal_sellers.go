@@ -312,7 +312,7 @@ func recordKeyUnreadableLine(label, path string) string {
 // sellerGoneLine says a seller's records are gone. pay is that a payment is
 // asked for.
 func sellerGoneLine(label, path string, pay bool) string {
-	line := fmt.Sprintf("The records of %q are missing on this computer (%s). If you moved that folder, put the same one back; an older copy could hide a payment.", label, path)
+	line := fmt.Sprintf("The records of %q are missing on this computer (%s). If you moved that folder, put the same one back, not an older copy.", label, path)
 	if pay {
 		line += " Until then your agent can't make any payments, because it can't tell whether one was already made. You can still pay yourself, but this check won't cover it."
 	}
@@ -550,7 +550,7 @@ const sellersMadeFile = "sellers.made"
 // sellersUnreadable stops a payment where the list of sellers cannot be relied
 // on.
 func (s *dealSession) sellersUnreadable() error {
-	return cli.InputError(fmt.Sprintf("The list of your sellers (%s) can't be read on this computer. Don't replace it with an older copy: that could hide a payment. Until it can be read, your agent can't make payments.", filepath.Join(s.root().storeDir(), sellersMadeFile)))
+	return cli.InputError(fmt.Sprintf("The list of your sellers (%s) can't be read on this computer. Don't replace it with an older copy. Until it can be read, your agent can't make payments.", filepath.Join(s.root().storeDir(), sellersMadeFile)))
 }
 
 func (s *dealSession) madeSellers() (map[string]string, error) {

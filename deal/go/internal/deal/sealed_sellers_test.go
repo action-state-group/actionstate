@@ -64,7 +64,7 @@ func TestAGoneSellerIsSaidForAPayment(t *testing.T) {
 
 	_, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "an older copy could hide a payment.")
+	assert.Contains(t, err.Error(), "put the same one back, not an older copy.")
 	assert.NotContains(t, err.Error(), "Until then")
 }
 

@@ -26,7 +26,11 @@ const (
 	alteredBody = " no longer match what was sealed. This can't tell you who changed it, when, or whether it was damage. Don't rely on this deal's amounts or terms here. "
 	alteredTail = alteredBody + "Your other deals are not blocked by this."
 	// changedTail ends the refusal where the sealed record itself was changed.
-	changedTail = alteredBody + "Until this is fixed, your agent can't pay on your other deals either."
+	changedTail = alteredBody + "Until this is fixed, your agent can't pay on your other deals either." + restoreTail
+	// restoreTail says how a hold made by a changed sealed record ends.
+	restoreTail = " To go on, restore the deal folder from your latest backup in which this record is unchanged. " +
+		"Payments made after that backup are not in it, so check your bank statement before you pay again. " +
+		"Payments start again once the record matches what was sealed."
 	missingTail = " is missing or can't be read on this computer, so your agent can't check this payment against it. This payment was not made. Before you start a new deal, check with your bank or card and with Kettle Shop that this order isn't already paid or on its way."
 )
 
@@ -401,7 +405,7 @@ func TestEveryOtherLossStillRefusesAPayment(t *testing.T) {
 // so: on its own deal, and on another deal by naming the record and, when it
 // can be told, the deal it is in. A payment already sent is not called unmade.
 func TestAChangedSealedRecordSaysWhatItStops(t *testing.T) {
-	const notMade = " no longer match what was sealed. This payment was not made. Your agent can't make payments while that is so."
+	const notMade = " no longer match what was sealed. This payment was not made. Your agent can't make payments while that is so." + restoreTail
 	for name, known := range map[string]bool{"its deal is known": true, "its deal is not known": false} {
 		t.Run(name, func(t *testing.T) {
 			h, _ := checkedStore(t)
