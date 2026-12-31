@@ -2802,6 +2802,9 @@ func dealCheckCommand() *cobra.Command {
 			if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
 				return err
 			}
+			// Read before it is digested, for what is said about it against
+			// earlier payments (actionstate#4090).
+			paysTo := statedAccount(snap.Terms)
 			// The account is sealed as its fingerprint and last four
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
@@ -3060,6 +3063,16 @@ func dealCheckCommand() *cobra.Command {
 			out["checked_at"] = checked.Event.At
 			out["stale_after_minutes"] = int(staleAfter / time.Minute)
 			out["approval_text"] = approvalText
+			// An account this seller was never paid at is said after the card,
+			// in the text the agent shows, and never in the card, which the
+			// record commits to (actionstate#4090).
+			accountNotice := s.accountNotice(ctx, words, state, snap, paysTo)
+			shown := approvalText
+			if accountNotice != "" {
+				shown = approvalText + "\n\n" + accountNotice
+				out["approval_text"] = shown
+				out["account_notice"] = accountNotice
+			}
 			// A pause or a deny asks the user with the card; a pass goes
 			// ahead and says nothing, except on a retail deal, where the
 			// agent shows what the admission covered before it pays
@@ -3071,12 +3084,15 @@ func dealCheckCommand() *cobra.Command {
 					if to := result.Receiving; to != nil && to.FirstTime {
 						lines = append(lines, receivingLine(w, to))
 					}
+					if accountNotice != "" {
+						lines = append(lines, accountNotice)
+					}
 					if len(lines) > 0 {
 						return line(lines...)
 					}
 					return silent(w)
 				}
-				return cli.Narration{Voice: cli.VoiceAsk, Say: approvalText, Ask: &card}
+				return cli.Narration{Voice: cli.VoiceAsk, Say: shown, Ask: &card}
 			})
 			// --summary prints what the agent needs to ask and go on, so the
 			// question is not buried in the long rule blocks (evidencebook#1701);

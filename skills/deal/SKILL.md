@@ -407,6 +407,12 @@ capsulectl. Follow them; never make up your own narration of a step.
   lead-in. Nothing else of your own goes with it but the one question
   below, when the host has no buttons. What the card leaves out (rule ids,
   which checks ran) stays in the check's record; never add it.
+- **A never-paid account is said with the card.** When `deal check` returns
+  `account_notice`, its `approval_text` and `say` end with that sentence:
+  show it too, as given, after the card, and on a pass that otherwise asks
+  for silence. A host that draws `ask` says it beside the drawn card. It is
+  not part of the card: `--shown-card` takes `card`, without it. It does not
+  pause the check.
 - **Run the check with `--summary`, and show the card first.** Run every
   `deal check` you may show the user with `--summary`: it prints the card,
   its options and the ids, and leaves the long `rules`, `materiality` and
