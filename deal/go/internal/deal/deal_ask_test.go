@@ -144,9 +144,18 @@ func TestAQuestionReadsAmountsAsWritten(t *testing.T) {
 		_, _, ok := askMinor(written, "USD")
 		assert.False(t, ok, written)
 	}
+	_, _, ok := askMinor("oops40", "")
+	assert.False(t, ok)
+	_, err := readAskPaper([]byte(`{"amount":"oops40"}`))
+	assert.ErrorContains(t, err, "amount")
+	_, err = readAskPaper([]byte(`{"amount":"1.234"}`))
+	assert.NoError(t, err, "three decimals are some currency's")
+	n, _, ok := askMinor("1.234", "KWD")
+	assert.True(t, ok)
+	assert.Equal(t, int64(1234), n)
 	_, other, _ := askMinor("€40.00", "USD")
 	assert.True(t, other)
-	_, err := readAskPaper([]byte(`{"amount":"oops","quantity":"many"}`))
+	_, err = readAskPaper([]byte(`{"amount":"oops","quantity":"many"}`))
 	assert.ErrorContains(t, err, "amount")
 	assert.ErrorContains(t, err, "quantity")
 }
@@ -174,4 +183,18 @@ func TestAQuestionMigratesNothing(t *testing.T) {
 	before := storeBytes(t)
 	_, _ = invoke(t, "", "--profile", "deal", "deal", "check", "--ask", "--input", writeJSON(t, `{"amount":"5"}`))
 	assert.Equal(t, before, storeBytes(t))
+}
+
+// Before the other side agrees, the values are the offer's, and said so.
+func TestAQuestionAboutAnOfferSaysItIsOne(t *testing.T) {
+	placeDealOffering(t, offerTo)
+	second := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "second.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", second, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	out := dealRun(t, "check", "--ask", "--deal", second, "--input", writeJSON(t, `{"currency":"EUR"}`))
+	assert.Equal(t, false, out["agreed"], "%v", out)
+	assert.Nil(t, out["agreed_on"])
+	assert.Contains(t, out["say"], "the offer USD")
+	for _, v := range out["values"].([]any) {
+		assert.Nil(t, v.(map[string]any)["agreed"], "%v", v)
+	}
 }

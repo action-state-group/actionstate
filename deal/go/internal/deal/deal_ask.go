@@ -47,7 +47,9 @@ type askValue struct {
 	Field  string `json:"field"`
 	Paper  string `json:"paper,omitempty"`
 	Agreed string `json:"agreed,omitempty"`
-	Result string `json:"result"`
+	// Offered is the value of an offer not yet agreed, in Agreed's place.
+	Offered string `json:"offered,omitempty"`
+	Result  string `json:"result"`
 }
 
 type askDealRef struct {
@@ -59,7 +61,8 @@ type askDealRef struct {
 type askAnswer struct {
 	Asked bool `json:"asked"`
 	// SellerFits is "yes", "no", "other_deal" (the chosen deal is another
-	// seller's) or "not_stated".
+	// seller's) or "not_stated", or "unknown" (no record read is the seller's, and some
+	// were not read).
 	SellerFits string `json:"seller_fits"`
 	DealID     string `json:"deal_id,omitempty"`
 	DealState  string `json:"deal_state,omitempty"`
@@ -160,7 +163,11 @@ func readAskPaper(raw []byte) (askPaper, error) {
 		}
 	}
 	if p.amountText != "" {
-		_, other, ok := askMinor(p.amountText, p.Currency)
+		// How many decimals it may have is known with the currency only.
+		_, frac, other, ok := askParts(p.amountText, p.Currency)
+		if p.Currency != "" && len(frac) > currencyDecimals(p.Currency) {
+			ok = false
+		}
 		switch {
 		case p.Amount != nil:
 			unread = append(unread, "amount and amount_minor (give one of them)")
@@ -178,24 +185,40 @@ func readAskPaper(raw []byte) (askPaper, error) {
 // number with its thousands apart or not, and at most a mark again.
 var askAmount = regexp.MustCompile(`^([^0-9,.\-]*?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([^0-9,.\-]*)$`)
 
-// askMinor reads written in currency. other says it carries another
-// currency's mark, so its number is not one of currency's.
-func askMinor(written, currency string) (minor int64, other, ok bool) {
+// askParts splits an amount as written into its number's digits and its
+// currency marks. A mark is one a currency has; any other word makes the
+// amount unreadable.
+func askParts(written, currency string) (whole, frac string, other, ok bool) {
 	m := askAmount.FindStringSubmatch(strings.TrimSpace(written))
 	if m == nil {
-		return 0, false, false
+		return "", "", false, false
 	}
 	for _, mark := range []string{m[1], m[4]} {
 		mark = strings.ToUpper(strings.TrimSpace(mark))
-		if mark != "" && mark != currency && !strings.EqualFold(mark, currencySymbols[currency]) {
-			other = currency != ""
+		if mark == "" || currency != "" && (mark == currency || strings.EqualFold(mark, currencySymbols[currency])) {
+			continue
 		}
+		known := false
+		for code, symbol := range currencySymbols {
+			known = known || mark == code || strings.EqualFold(mark, symbol)
+		}
+		if !known {
+			return "", "", false, false
+		}
+		other = other || currency != ""
 	}
-	decimals, frac := currencyDecimals(currency), strings.TrimPrefix(m[3], ".")
-	if len(frac) > decimals {
+	return strings.ReplaceAll(m[2], ",", ""), strings.TrimPrefix(m[3], "."), other, true
+}
+
+// askMinor reads written in currency's smallest unit. other says it carries
+// another currency's mark, so its number is not one of currency's.
+func askMinor(written, currency string) (minor int64, other, ok bool) {
+	whole, frac, other, ok := askParts(written, currency)
+	decimals := currencyDecimals(currency)
+	if !ok || len(frac) > decimals {
 		return 0, other, false
 	}
-	n, err := strconv.ParseInt(strings.ReplaceAll(m[2], ",", "")+frac+strings.Repeat("0", decimals-len(frac)), 10, 64)
+	n, err := strconv.ParseInt(whole+frac+strings.Repeat("0", decimals-len(frac)), 10, 64)
 	return n, other, err == nil
 }
 
@@ -256,6 +279,10 @@ func runDealAsk(c *cobra.Command) (err error) {
 		candidates = []askDeal{deals[i]}
 	}
 	answer.Unread = len(unread)
+	// A seller in no record read may be in one that was not.
+	if answer.SellerFits == "no" && len(unread) > 0 {
+		answer.SellerFits = "unknown"
+	}
 	switch {
 	// With records unread, one deal found may not be the only one.
 	case len(candidates) == 1 && (len(unread) == 0 || chosen != ""):
@@ -271,6 +298,11 @@ func runDealAsk(c *cobra.Command) (err error) {
 		answer.AgreedOn, _, _ = strings.Cut(at, "T")
 		if answer.Values, err = d.store.askCompare(ctx, d, terms, paper); err != nil {
 			return err
+		}
+		if !answer.Agreed {
+			for i := range answer.Values {
+				answer.Values[i].Offered, answer.Values[i].Agreed = answer.Values[i].Agreed, ""
+			}
 		}
 		if slices.ContainsFunc(answer.Values, func(v askValue) bool { return v.Result == askDiffers }) {
 			// The paper as it was read is filed: a closed deal takes it too.
@@ -367,7 +399,7 @@ func (s *dealSession) askCompare(ctx context.Context, d askDeal, agreed dealTerm
 	var values []askValue
 	add := func(field, paperValue, agreedValue, outcome string) {
 		if paperValue != "" || agreedValue != "" {
-			values = append(values, askValue{field, paperValue, agreedValue, outcome})
+			values = append(values, askValue{Field: field, Paper: paperValue, Agreed: agreedValue, Result: outcome})
 		}
 	}
 	term := func(field, paperValue, agreedValue string) {
@@ -494,7 +526,11 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 		}
 		switch {
 		case len(a.Choose) > 0:
-			line("choose", cli.V{})
+			if a.Unread > 0 {
+				line("choose_read", cli.V{})
+			} else {
+				line("choose", cli.V{})
+			}
 			for _, d := range a.Choose {
 				line("choice", cli.V{"deal": d.DealID, "seller": d.Seller, "state": d.State})
 			}
@@ -508,10 +544,17 @@ func sayAsk(c *cobra.Command, a askAnswer) string {
 			}
 			for _, v := range a.Values {
 				name := strings.ReplaceAll(strings.TrimPrefix(v.Field, "conditions."), "_", " ")
-				line(v.Result, cli.V{"name": name, "paper": cli.FirstNonEmpty(v.Paper, "—"), "agreed": cli.FirstNonEmpty(v.Agreed, "—")})
+				key := v.Result
+				if !a.Agreed && v.Result != askMatches {
+					key += "_offer"
+				}
+				line(key, cli.V{"name": name, "paper": cli.FirstNonEmpty(v.Paper, "—"), "agreed": cli.FirstNonEmpty(v.Agreed, v.Offered, "—")})
 			}
 		}
-		if a.Next != "" {
+		switch {
+		case a.Next != "" && a.DealID == "":
+			line("next_choose", cli.V{"command": a.Next})
+		case a.Next != "":
 			line("next", cli.V{"command": a.Next})
 		}
 		line("limits", cli.V{})
