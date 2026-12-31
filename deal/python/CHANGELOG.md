@@ -256,3 +256,7 @@ The Go shelf's hooks from #484, #490, #517, #525, #526, #528 and #530, which the
 - The Python and Rust status providers now read the branch the holder's own book names when the other side forked its book at its first record, and, when it names none and two first records are held, show the fork with nothing counted, as Go does (#2244).
 
 - A record that declares `digest_alg` SHA-384 with a SHA-256 id and signature is now refused: the package needs `agent-action-capsule` 0.29, `capsule-evidence` 0.30 and `capsule-evidence-store` 0.0.15, or later. This closes, for this package, the SHA-384 point in the actionstate 0.51.0 notes; the Rust crate follows in actionstate#4102 (#4092).
+
+### Added (actionstate-deal): `v1.split_push` reads the file the other side sends with a stamp proof
+
+The file `capsulectl deal agree --out` writes holds a record and its stamp proof. `split_push` gives the two parts, by the rule of `deal receive`, for `Shelf.receive(push.record, push.stamp_proof)`. `verify_book` and `Shelf.receive` given the whole file still refuse, and now say to split it. ([#3883](https://github.com/action-state-group/actionstate/issues/3883))

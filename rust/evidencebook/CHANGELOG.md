@@ -23,6 +23,8 @@
   `Signer::sign` returns `Vec<u8>`, `AskError` and `OutcomeSeal` are non-exhaustive, and a shelf
   keeps each of two checkpoints of one root and size. See the store's changelog, 0.0.5 to 0.0.7.
 
+- **deal** (#4283): `actionstate_deal::v1` reads an approval notice as Go does: the record, its sent pair, its admission and `match_notice`.
+
 ## 0.0.27 (2026-12-17)
 
 - The unpublished crates move `agent-action-capsule`: the interop crate to 0.17.0 (was 0.12.0) and `evidencebook-deal` to 0.20.0 (was 0.13.0). The `evidencebook` crate itself has no such dependency and needed no source change (evidencebook#1149).

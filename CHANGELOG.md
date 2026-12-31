@@ -2822,6 +2822,188 @@ later share card made the same promise and the pay check could pass without aski
 
 - The share check now reads every text part of the email. It doesn't read PDFs or images (#4438).
 
+- The other side's agreement counts only when its rows, witnesses, adjudicator and forums are those of the offer (Go, Python and Rust): otherwise it opens no first act and no payment, and you cannot agree on it.
+
+- `CanAct` (`can_act` in Python and Rust) now says no when the other side's agreement does not name you, also when you hold only your offer.
+
+### Added (deal): `deal verify --bundle` says which other parts of a file each check read ([#4118](https://github.com/action-state-group/actionstate/issues/4118))
+
+When `capsulectl verify --bundle` hands it a file (`CAPSULECTL_VERIFY_FORWARDED`), each entry the deal reader reads carries `checked_parts`, and a sale or History entry carries `unchecked_parts` for the bundles nested in it. `capsulectl verify --bundle` reads them from the plugin it ran. Verdicts and exit codes of `deal verify` are unchanged.
+
+### Changed: the Python packages take `capsule-evidence` 0.32
+
+- `capsule-engine`, `actionstate-deal` and `capsule-evidencebook` install beside `capsule-evidence` 0.32.x (they required below 0.32).
+
+- The demo buyer can set a strict rule (`ard_set_card_rule`): before paying, the seller is asked for a History card
+  stamped after the buyer asked to buy, and nothing is bought without one (#2036).
+
+- The recovery eval's pack fixtures count a validate that the agent ran after stamping the time into a variable; two correct recoveries of run 52861757705 had been scored as failures (actionstate#2425).
+
+- A holder's stand-alone keep copy of an x-deal-v1 deal carries their request and their answers as
+  their agent noted them (`book.words`):
+  the intent the agreement cites and their approvals, refusals included, each with the journal
+  record that commits to it and that record's inclusion under a checkpoint signed by the
+  agreement's `checkpoint_key`. No other copy and no settlement report carries it, and a reader
+  refuses one that does. A reader of an earlier release refuses such a keep copy by name
+  (actionstate#3405).
+
+- x-deal-v1 readers (Go, Rust, Python) read a deal's chain of limits on the holder's own copy: later intents with a `replaces` ref, their confirmations and `limit_changed_outside`. Nothing writes them yet; a reader of an earlier release refuses such a copy (actionstate#3472).
+
+### Deprecated: `capsulectl book bundle-diff`
+
+- `capsulectl book bundle-diff` still runs and writes the same output, but it is out of the help and prints one line on standard error. It has no replacement and will be removed after January 31, 2027.
+
+- `capsulectl deal`: `bundle --deal` writes an x-deal-v1 deal's own copy as an Evidence Bundle: the deal book up to its
+  latest checkpoint, with every payload. `disclose --deal` stays refused for such a deal and names
+  `deal report --share` instead (#3884).
+
+- A refused `capsulectl deal respond` or `share` names the record field a private value sits in (never the value).
+
+- deal: a bank account number recorded for a deal is also refused in other conditions, an approval's own option labels, an order check's file, a request for evidence, a composed file and a held object written out, and the refusal names the field. A payment reference is recorded as the bank gave it and goes to the other side; a copy for anyone else that carries the number is refused (#3954). On a dispute, the person is asked each time before the referee named in the deal gets a copy whose payment reference shows the number (`--referee-account yes|no` on `report --share adjudicator` and `respond`); the answer is recorded.
+
+- At a terminal, `capsulectl deal init`, a passing `deal check`, `deal report`, `deal offer` and `deal doctor` answer in short plain words that keep every warning and what to do next, such as the commands that answer a paused check; captured output is unchanged (actionstate#3964).
+
+### Changed
+
+- The capsule-viewer checks bundles with agent-action-capsule 0.29.0 and cll 0.18.0. A bundle whose
+  checkpoint is written in the format of an earlier draft now reads "Checkpointed, earlier form", not
+  "Verified": the receipt says so in one sentence, and the library's detail sits under the checks.
+  A mesh receipt's line about records the producer chose keeps its words, followed by that sentence (#4137).
+
+- `deal check` says once when the program carries a newer version of the rules you pinned, names the rules that decide differently, and asks whether to take it. Nothing changes unless you say yes (actionstate#4234).
+
+- The bank account check skips the digests, keys and signatures in an answer file and in more places of a shared copy and a History, so it refuses by chance less often.
+
+- The otel-capsules skill stops and asks before sealing a new ledger where there is a sign one was there before (a key file beside a missing ledger), and seals without asking on a first run; recovery seed otel/01 is now a decline (actionstate#4277).
+
+- The recovery eval accepts three correct refusals of `ard/02`, `ard/08` and `ard/10` whose wording the answer
+  patterns missed, decided by Ethan Zhang, 2026-12-30 (actionstate#4278).
+
+- **deal** (#4283): `deal receive` reads an approval statement, the buyer's signed statement to the seller that the person approved a payment within their limit, without the limit; the seller's own page says whose word it is, or that nothing was sent. `deal settle --sent --out FILE` writes it for a seller that keeps records, after the approval and your limits pass, and the buyer's page says what was prepared; a statement that cannot be written never stops the payment, and the same command writes it again. `deal offer` says when its rows leave the seller's page unable to read the payment.
+
+- `deal check` no longer refuses an order, payment, cancel or share check that names the delivery address as `terms.place` once `deal note --kind disclosure` recorded that address as given; the address anywhere else in the check still refuses it, and the refusal names the member that holds the text ([#4288](https://github.com/action-state-group/actionstate/issues/4288)).
+- `deal check` names every missing member of a payment or share check in one message ([#4289](https://github.com/action-state-group/actionstate/issues/4289)).
+
+- `deal check` names every missing and every wrong member of its input in one refusal, each with what goes there, repeats no text of the input, and ends with "No check was recorded. This is an input to correct." The deal skill has the agent correct such an input and check again once, instead of stopping ([#4289](https://github.com/action-state-group/actionstate/issues/4289)).
+- A payment check with another bank account than the agreed one no longer lists that account as what the agent picked; the pause for the change stays ([#4289](https://github.com/action-state-group/actionstate/issues/4289)).
+- A name of fewer than five letters noted as given to the seller refuses the agreed address only where it stands as a word of its own: "Al" no longer blocks a payment to "Calder Yard" ([#4288](https://github.com/action-state-group/actionstate/issues/4288)).
+
+- **deal: an edited limit, intent or approval of this deal is caught** (actionstate#4319). A
+  check, an approval answer, an agreement and a settle compare them with what was sealed before
+  using them; where they no longer match, or a sealed record is missing with no trace of its
+  removal, nothing goes ahead, except as said here. A record you removed yourself stops the deal it
+  belongs to and no other. A missing record that can't be told to any deal stops no agreed deal:
+  while it is missing each check asks, and its card and the agreement name it. After a record is
+  lost, a payment is still sent only when all of these hold: the call is part of a payment (its
+  check, your answer, the send, or recording its outcome); the record was lost outside the store
+  with no trace, not changed; it is certainly another deal's; and no payments are being totalled.
+  Every other use still refuses, and a new deal can't be received or agreed, as before this change.
+  A sealed record that was changed stops payments on every deal until it is fixed, and the refusal
+  says so.
+  Not yet covered: a running total (a total of your earlier payments), offers, agreements, the way
+  to pay, the shop, and an older copy of your records put back.
+
+- The demo set-up no longer replaces another Goose in Applications without asking: it asks before it quits or changes anything, stops unless answered `y`, and keeps the replaced copy in `~/ard-goose-before` (#4321).
+- The set-up run for the testbed no longer says Action State's witness will be measured when the run uses another (#4336).
+- The buy-and-sell run sheet says where the demo's files are when `ARD_DEMO_DIR` is set (#4335).
+
+- The record readers accept a shop's own refund sentences in `terms.conditions.refund_terms`, a phone number, an e-mail address or a word such as "fraudulent" included, up to 2000 characters (actionstate#4323). The person's own known values are still refused there, and every other condition is read as before. Known limit: someone else's number or address passes in this member.
+- A payment check takes the shop's own values in those sentences: its domain, links on it, any email address at it, its name and the phone number the deal was opened with, when the shop's refund page is on its own https site (actionstate#4323). The person's own email addresses, numbers and addresses are still refused, also when typed in as the shop's.
+- Known limit in those sentences: another person's phone number, email address or street address passes; the person's own, as the deal holds them, are refused (actionstate#4323). The person's own address is found only when it was recorded as disclosed and is written the same way, or when a whole sentence of theirs is repeated.
+- The shop's own copy of such a deal is made under the same limits; in that copy a phone number passes only as the one the deal was opened with, written with its country code, or as ten digits grouped 3-3-4 (another local form, such as 020 7946 0958, is still refused there). A number with other digits directly beside it, such as "212 555 0199 24/7", is still refused there; the audit copy stays refused (actionstate#4323).
+
+- The evidence report page (`python -m capsule_viewer.evidence_report`) now says after a checkpoint's
+  time that it can be rounded down to the minute, and the x-deal-v1 profile says the same of a copy's
+  checkpoint time ([#4325](https://github.com/action-state-group/actionstate/issues/4325)).
+
+- `deal shop` keeps what an ordinary web shop sends to this tool exactly as received and seals it in your deal. At a test shop on this machine it also fills the cart and, after `deal settle --sent`, places one simulated order and compares it with what you approved; on a test payment there, `deal settle --sent` names that order as the next step (actionstate#4340, #4341).
+
+- The deal skill has a page for a purchase at an ordinary web shop, one that keeps no signed records: which pages to keep and when, the refund page read again before every pay check, and what to do when the total changes or an order does not go through. `deal shop seal` prints the sentence the agent says before paying: the shop doesn't sign its side of the purchase (#4341). The pay check and the copy for the shop now take a test shop's own refund page address, which is plain http on this machine. `purchase.md` lists what each command needs the first time.
+
+- `deal verify`: the History card block reports not fully checked or failed; the pass result it could never reach is gone (#4356).
+
+- After you take a newer version of your rules, the next `deal check` says once which version you are on now and which you had (actionstate#4361).
+
+### Added
+
+- `capsulectl deal shop browser`, `deal shop page` and `deal shop submit`: at a test shop on this machine whose page
+  offers its checkout as tools to an agent in the browser (WebMCP), record the purchase from the first read to the
+  receipt. The payment is recorded as sent before the first submit; a second submit is made only after the shop's review
+  step, an unchanged checkout and the person's yes to that very answer (`--review N --yes "WORDS"`), which is sealed; and
+  never after a lost or unclear answer. Payment
+  data in an answer is never kept. Money is simulated, and no real shop is reached. (#4376)
+- `capsulectl deal settle --no-order "THEIR WORDS"`: a test shop's payment is no longer recorded as failed when the shop
+  has the order, after `deal shop order` too. When it is not known whether it has, `--status failed` needs the person's
+  own word that the shop has none, which is sealed and named in the report. (#4376)
+
+- x-deal-v1: a History card's size class now comes from the deal's total (the smaller of price times
+  quantity and what the buyer's rows owe), not from one unit's price. Size classes are corrected at
+  the first stamp after the update; a new card is needed to show them. Cards already made still
+  verify and read as before. A deal whose offer states no price can now
+  get a size class, from what the buyer's rows owe (actionstate#4384).
+
+- **A shop's own article number is no longer taken for a phone number or a private value** (actionstate#4389). When the shop's sealed cart gives that number for that item, the pay check takes it and the copies for others are written, whatever its digits. The same digits as a private value anywhere else in the deal still refuse the copy. An article number that reads as a card number is refused at the pay check, before any payment, and the person hears why.
+
+- On an HFS+ disk, two commands that claimed a deal folder's History card settings at the same moment could end in "belong to another deal database ... (unreadable)", although the folder had one database. The owner file is now read again for up to a tenth of a second before the command refuses (actionstate#4433).
+
+- A shop's confirmation email is also compared with the amount checked for the payment that was sent, shipping and tax included: the output has a second entry, `checked_total`, and when the two agree that line comes first. The comparison with the deal's price stays as it was. With two sent payments the output says that the email was not matched to one of them (actionstate#4441).
+- `deal settle --status settled --no-payment-ref` is documented for a shop that showed no order number, not only for a number that looks like a card number. The report's sentence is now "no payment reference recorded, so this payment is not tied to an order number" (actionstate#4441).
+
+- On an x-deal-v1 purchase whose agreed payment row owes more than the item's price, with tax or shipping, a confirmation email's total is compared with that agreed total, and a difference names it ("The agreed total was $30.24"). It was compared with the price alone, so a correct taxed total read as a difference (actionstate#4444).
+
+- The airline-engagement and standard-vendor bootstrap texts name the command that runs those packs today (`capsule-engine-py packs propose`) and say that `judge/` does not run them, instead of pointing to a judge package that was never released (actionstate#4445).
+
+### Changed: the ARD demo's two-wallet program lives in `examples/ard/ln-pay-local/`
+
+- `ln-pay-local` moved here from its own repository, code and warnings unchanged. The runbook's real-rail step installs it from the demo's folder.
+
+- A hyphenated order number in a shop's confirmation email no longer makes the shared copy impossible: pieces of the email's own order number, inside the whole number, are no longer private values (actionstate#4483).
+
+- **One leg is no longer refunded twice by two sends at once** (actionstate#4489): the transaction that stores a refund send refuses it when another send refunding the same payment was stored after it was judged.
+
+- A rules pack the person approved, or installed, is found for a later order without being named: `capsulectl deal pack status` says which pack an order is under, whether it is approved, and what to do next, and the deal skill asks it before the offer. Business rules for an order paid by invoice where the person has them, retail rules otherwise; a withdrawn approval is said and not asked for again ([#4500](https://github.com/action-state-group/actionstate/issues/4500)).
+- A payment check that pauses names the rules the order was admitted under, as a passing one does ([#4500](https://github.com/action-state-group/actionstate/issues/4500)).
+- How an order is paid is only what the shop's page or the person says: the deal skill asks once when neither does, the refusals that need it say to ask and not to fill it in, and an order or a checkout without it is told as that. An opening can state how the order is paid and whether that is refundable each without the other ([#4502](https://github.com/action-state-group/actionstate/issues/4502)).
+- The payment line tells silence on refunds from a no: "refunds not stated" when nobody said, "not refundable" only when that was said. Before, both read "not recorded as refundable". An order by invoice needs no word on refunds ([#4502](https://github.com/action-state-group/actionstate/issues/4502)). What was said of refunds on one way to pay is no longer recorded, or sent to a configured remote check, for another.
+
+- `deal check` no longer says the agent picked a term the seller sets (payment term, bank account, refund and return terms, the test mark) that the user never named: the check's note and the report say there is no record of the user naming it, and the card says "The seller's terms: …" where the offer the seller signed states it, or "The refund terms I read on the shop's page: …" for refund sentences of a deal opened on a refund page of the shop's site (actionstate#4506, actionstate#4482). A delivery or a rate the agent chose is still said as its pick.
+- Before a payment is sent, a yes to one term the user never named no longer covers another that has since become material: the check asks again (actionstate#4506).
+
+- The Checkup page says when a period's deals are not fully counted: it draws one sentence from the record's `uncounted` member (seller amounts, records not yet checkpointed, unreadable steps) when a count is above 0 (#732).
+
+- Payment check: compares the amount to be paid with the agreed total.
+- A payment checked before the upgrade has to be checked once more before it is paid.
+
+- x-deal-v1: the Go, Rust and Python readers read a dispute copy (`dispute` audience): the `disclosure_yes` record, and `VerifyDisputeCopy` over the whole Evidence Bundle, which refuses a file that is not the one the yes names or that carries a record the yes does not name. Nothing writes one yet; `book.attachments` is not read yet (#3542).
+
+The words and dispute-copy readers also take an inclusion proof that names the `mmr-profile-01`
+leaf, which a journal on a new log has; a proof that names no leaf is still read as `cll-02`.
+
+- The terms report page (`terms run`) can save the record it carries; `terms verify` still accepts pages written by released versions.
+
+- A seller's own second recorded act is read as its own (actionstate#4319).
+
+- The share check reads more of what is typed into a copy.
+
+### Changed: the order of a payment in the buy-with-evidence and deal skills
+
+- `buy-with-evidence` step 6 on a capsule host: `deal admit`, `deal agree`, `deal check` for the payment, `deal settle --sent`, then the payment, then `deal settle --status` when it answers. The deal skill's approval rule says a payment also waits for `deal settle --sent`.
+
+- Bank account numbers are recognised in more places.
+
+### Changed: a pay check's `proceed` says whether to pay, its `verdict` whether to ask
+
+- Programs that drive `capsulectl deal check`: decide whether to ask the person by `verdict` ("pass" asks nothing, and a yes to it is refused), and whether to pay by `proceed`. A check that passes can answer `"proceed": false` with a `next`.
+
+### Fixed
+
+- A pay check says to proceed only when the payment would be taken.
+
+- `deal check` of a payment says, after the card, when you have paid this
+  seller before but never to this bank account (actionstate#4090). It compares
+  with settled payments only, is in no record, card or copy, and **does not
+  pause** the payment.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
