@@ -3,7 +3,7 @@
 package deal
 
 import (
-	"errors"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -106,6 +107,44 @@ func TestALinkWithAPrivateValueIsRefused(t *testing.T) {
 	const withEmail = "https://kettle.example/returns?for=rosa@vale.example"
 	id := linkedDeal(t, "returns_page", withEmail)
 	assert.Contains(t, v1Err(t, "check", "--deal", id, "--input", writeJSON(t, linkCheck("pay", "returns_page", withEmail))), "raw email address")
+}
+
+// The gate that every step passes takes the repeated link, and refuses it once
+// a value the person gave away reaches from the site's name into the path.
+func TestTheGateRefusesALinkThatSpellsAPrivateValue(t *testing.T) {
+	const page = "https://kettle.example/u/rosavale"
+	id := linkedDeal(t, "returns_page", page)
+	dealRun(t, "check", "--deal", id, "--input", writeJSON(t, linkCheck("pay", "returns_page", page)))
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), id)
+		require.NoError(t, err)
+		at := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.Check != nil || se.Event.Snapshot != nil })
+		require.Positive(t, at)
+		gate := func(told string) error {
+			before := append(slices.Clone(events[:at]), sealedEvent{Event: dealEvent{DealID: id, Kind: "disclosure", At: events[at].Event.At,
+				Disclosure: &dealDisclosure{Fields: []dealDisclosureField{{Class: "name", Value: told}}}}})
+			payload, _, err := encodeDealRecord(events[at].Event, events[:at], s.dkey)
+			require.NoError(t, err)
+			return checkSealable(payload, before, events[at].Event)
+		}
+		require.NoError(t, gate("Someone Else"))
+		require.ErrorContains(t, gate("kettle.example/u/rosavale"), "Leave that condition out of this check")
+	})
+}
+
+// The shop's refund sentences keep their own rule beside a repeated link, and a
+// business check that leaves the link out says so.
+func TestARepeatedLinkBesideTheRefundSentences(t *testing.T) {
+	_, check := kettleDeal(t, "Sold by kettle.example. No returns after 30 days.", kettlePolicy, `"returns_page":"https://kettle.example/help/returns"`)
+	require.NoError(t, check())
+	_, check = kettleDeal(t, "Ask at https://kettle.example.evil.test/returns.", kettlePolicy, `"returns_page":"https://kettle.example/help/returns"`)
+	assert.ErrorContains(t, check(), "refund_terms")
+
+	state := dealState{business: true, agreed: dealTerms{Item: "lamp", Conditions: map[string]string{"returns_page": "https://kettle.example/help/returns"}}}
+	r := evaluateDeal(state, dealSnapshot{Action: "pay", Terms: &dealTerms{Item: "lamp"}})
+	assert.True(t, slices.ContainsFunc(r.Differences, func(d dealDifference) bool {
+		return d.Rule == ruleTermsNotCompared && d.Field == "conditions.returns_page"
+	}), "%+v", r.Differences)
 }
 
 // A second order at the same shop takes the calls the first took: how the
@@ -211,8 +250,7 @@ func TestAReportMakesItsOwnCheckpointWhereNobodyIsSentIt(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(p.Connection.Database, 0o600) })
 	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id)
 	require.Error(t, err)
-	assert.False(t, errors.Is(err, errOwnCheckpoint))
-	assert.NotContains(t, out+err.Error(), errOwnCheckpoint.Error())
+	assert.NotContains(t, out+err.Error(), (&ownCheckpoint{}).Error())
 }
 
 // settledOrder is an agreed deal whose payment of 4500 was sent for row and
@@ -258,9 +296,9 @@ func TestAPaidRowThatIsNotDueSaysThePaymentIsDone(t *testing.T) {
 	// A statement that says nothing leaves the row open, and the note claims
 	// no more than that.
 	dealRun(t, "statement", "--deal", id, "--statement", "paid_as_agreed=cannot_tell", "--out", filepath.Join(t.TempDir(), "s.json"))
-	if status, notes = paidRow(t, id); status == "not_due" {
-		assert.Contains(t, notes, done)
-	}
+	status, notes = paidRow(t, id)
+	assert.Equal(t, "not_due", status)
+	assert.Contains(t, notes, done)
 	dealRun(t, "statement", "--deal", id, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s2.json"))
 	status, notes = paidRow(t, id)
 	assert.NotEqual(t, "not_due", status)
@@ -280,6 +318,10 @@ func TestAPaidRowThatIsNotDueSaysThePaymentIsDone(t *testing.T) {
 			return strings.Replace(o, `"rows": [`, `"rows": [{"id":"deposit","owed_by":"buyer","recomputed":true,"owed":{"amount_minor":4500,"currency":"USD"},"due":{"at":"2026-11-01T23:59:59Z"},"window_end":{"at":"2026-11-04T23:59:59Z"}},`, 1)
 		}, "settled", []string{"--row", "paid_as_agreed"}, []string{"--row", "paid_as_agreed"}, ""},
 		"a test payment": {same, "settled", nil, []string{"--rail", "simulated"}, "this test payment is recorded as settled: $45, the whole amount owed on this line, and no money moved;"},
+		// The report can't recompute the row that was paid, and names the other.
+		"a row the report can't recompute": {func(o string) string {
+			return strings.Replace(o, `"rows": [`, `"rows": [{"id":"deposit","owed_by":"buyer","owed":{"amount_minor":4500,"currency":"USD","for":"deposit"},"due":{"at":"2026-11-01T23:59:59Z"},"window_end":{"at":"2026-11-04T23:59:59Z"}},`, 1)
+		}, "settled", []string{"--row", "deposit"}, []string{"--row", "deposit"}, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			id := settledOrder(t, c.edit, c.status, c.row, c.more...)
@@ -328,11 +370,16 @@ func TestTheReportsOwnCheckpointIsAllItMakes(t *testing.T) {
 
 	p, err := evidencecli.LoadProfile("deal")
 	require.NoError(t, err)
-	bytesOf := func() []byte { return mustRead(t, p.Connection.Database) }
+	bytesOf := func() []string {
+		wal, _ := os.ReadFile(p.Connection.Database + "-wal")
+		return []string{string(mustRead(t, p.Connection.Database)), string(wal)}
+	}
 	stored := bytesOf()
-	_, err = invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--dispute-readiness", "paid_as_agreed")
+	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--dispute-readiness", "13.6")
 	require.Error(t, err)
-	assert.Equal(t, stored, bytesOf(), "readiness writes nothing")
+	assert.Contains(t, out, "has records after its last checkpoint")
+	assert.Contains(t, out, "look up an email sender's domain")
+	assert.True(t, slices.Equal(stored, bytesOf()), "readiness writes nothing")
 
 	assert.NotEmpty(t, dealRun(t, "report", "--deal", id)["report"])
 	assert.Equal(t, before, ticks(), "no tick is cut")
@@ -358,10 +405,12 @@ func TestEachSellersStoreIsCountedAndCheckpointedByItself(t *testing.T) {
 		require.NoError(t, err)
 		assert.EqualValues(t, 2, own.Exchanges)
 	})
-	stored := mustRead(t, other)
 	dealRun(t, "statement", "--deal", first, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
+	stored, made := mustRead(t, other), filepath.Join(filepath.Dir(other), sellerStoreMade)
+	require.NoError(t, os.Remove(made)) // any writing session of that store puts it back
 	assert.NotEmpty(t, dealRun(t, "report", "--deal", first)["report"])
-	assert.Equal(t, stored, mustRead(t, other))
+	assert.True(t, slices.Equal(stored, mustRead(t, other)))
+	assert.NoFileExists(t, made, "the other seller's store wasn't opened to write")
 }
 
 // Only a profile with no witness and no host has nobody to send to.
@@ -379,4 +428,177 @@ func TestWhoACheckpointCouldGoTo(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), []byte("not json"), 0o600))
 	assert.False(t, (&dealSession{p: p}).sendsToNoOne(), "a membership that can't be read is not none")
+}
+
+// Between the refused report and the checkpoint another session may set up a
+// witness, join a host or make the checkpoint: then nothing is written.
+func TestTheOwnCheckpointLooksAgainBeforeItWrites(t *testing.T) {
+	count := func(id string) (n int) {
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(t.Context(), id)
+			require.NoError(t, err)
+			book, err := s.shelf.Open(t.Context(), d.OwnLogID)
+			require.NoError(t, err)
+			cps, err := book.Checkpoints(t.Context())
+			require.NoError(t, err)
+			n = len(cps)
+		})
+		return n
+	}
+	for name, c := range map[string]struct {
+		between func(t *testing.T, p evidencecli.Profile, need *ownCheckpoint)
+		made    int
+	}{
+		"nothing changed": {func(*testing.T, evidencecli.Profile, *ownCheckpoint) {}, 1},
+		"a witness": {func(t *testing.T, p evidencecli.Profile, _ *ownCheckpoint) {
+			p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = "https://witness.example", strings.Repeat("ab", 32)
+			require.NoError(t, evidencecli.SaveProfile(p, true))
+		}, 0},
+		"a host": {func(t *testing.T, p evidencecli.Profile, _ *ownCheckpoint) {
+			dir, err := profileDir(p)
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), []byte("not json"), 0o600))
+		}, 0},
+		"made meanwhile": {func(t *testing.T, _ evidencecli.Profile, need *ownCheckpoint) {
+			c := &cobra.Command{}
+			c.SetContext(t.Context())
+			c.Flags().String("profile", "deal", "")
+			require.NoError(t, need.make(c))
+		}, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			id, _ := paidRefundDeal(t, true)
+			dealRun(t, "statement", "--deal", id, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
+			p, err := evidencecli.LoadProfile("deal")
+			require.NoError(t, err)
+			before, runs := count(id), []bool{}
+			cmd := &cobra.Command{}
+			cmd.SetContext(t.Context())
+			cmd.Flags().String("profile", "deal", "")
+			require.NoError(t, overOwnCheckpoint(cmd, func(_ *cobra.Command, may bool) error {
+				if runs = append(runs, may); !may {
+					return nil
+				}
+				var need *ownCheckpoint
+				withSession(t, func(s *dealSession) {
+					d, err := s.v1DealOf(t.Context(), id)
+					require.NoError(t, err)
+					need = s.ownCheckpointFor(d.OwnLogID)
+				})
+				c.between(t, p, need)
+				return need
+			}))
+			assert.Equal(t, []bool{true, false}, runs)
+			assert.Equal(t, before+c.made, count(id))
+		})
+	}
+}
+
+// Only one payment in force, for the whole amount in the row's own money, is
+// said to be settled: not one the other side gave back, a remedy, a leg another
+// record replaced, or other money.
+func TestOnlyOnePaymentInForceIsSettled(t *testing.T) {
+	h, check := buyerCheckedOn(t, func(key string) string {
+		return strings.Replace(strings.Replace(offerTo(key), `"amount_minor": 6000`, `"amount_minor": 4500`, 1), `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	}, v1LnHash)
+	settled := func(minor int64, currency string) (ok bool) {
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(t.Context(), h.dealID)
+			require.NoError(t, err)
+			_, ok, err = s.oneSettledPayment(t.Context(), d, minor, currency)
+			require.NoError(t, err)
+		})
+		return ok
+	}
+	assert.False(t, settled(4500, "USD"), "nothing is paid")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+	assert.False(t, settled(4500, "USD"), "sent is not settled")
+	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+	assert.True(t, settled(4500, "USD"))
+	assert.False(t, settled(4500, "EUR"))
+	assert.False(t, settled(4500, "JPY"), "another scale")
+	assert.False(t, settled(4600, "USD"))
+
+	h.seller.act(t)
+	receive := func(status string, more ...string) string {
+		return dealRun(t, append([]string{"settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+			"--received", "4500", "--receive-fee", "0", "--status", status, "--out", filepath.Join(t.TempDir(), "leg.json")}, more...)...)["digest"].(string)
+	}
+	receive("settled", "--supersedes", receive("pending"))
+	assert.False(t, settled(4500, "USD"), "money received is not a payment made, and a replaced leg counts for nothing")
+}
+
+// A row with no date set gets the same note, and no day in it.
+func TestAPaidRowWithNoDateSaysNoDay(t *testing.T) {
+	id := settledOrder(t, func(o string) string {
+		o = strings.Replace(o, `"named": {}`, `"named": {"delivered": {"side": "seller", "latest": "2099-12-01T00:00:00Z"}}`, 1)
+		o = strings.Replace(o, `"due": {"at": "2026-11-01T23:59:59Z"}`, `"due": {"after": "delivered", "seconds": 86400}`, 1)
+		return strings.Replace(o, `"window_end": {"at": "2026-11-04T23:59:59Z"}`, `"window_end": {"after": "delivered", "seconds": 345600}`, 1)
+	}, "settled", nil)
+	_, notes := paidRow(t, id)
+	assert.NotContains(t, notes, "until")
+	assert.Contains(t, notes, "is recorded as settled")
+}
+
+// What the retail rules decide on the next order is the same with the earlier
+// ones' last records in a checkpoint and without: here one shop order that
+// went well, one the two sides disagree on, and one ruled against the shop.
+func TestTheNextOrderIsDecidedTheSameWithoutACheckpoint(t *testing.T) {
+	h, adj := adjudicatedDeal(t)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	out, err := approveRetail(t, pinApprover(t), "allow")
+	require.NoError(t, err, out)
+	said := func(value string) string {
+		file := filepath.Join(t.TempDir(), "s.json")
+		dealRun(t, "statement", "--deal", h.dealID, "--statement", "paid_as_agreed="+value, "--out", file)
+		return file
+	}
+	decide := func() (verdict string, own retailOwn) {
+		id := packDeal(t, 4000, 5000, v1Opening)
+		out, _ := invoke(t, "", admitPackArgs(id, t)...)
+		evs := admissionEvents(t, id)
+		require.Len(t, evs, 1, out)
+		var in struct {
+			Own retailOwn `json:"own"`
+		}
+		require.NoError(t, json.Unmarshal(evs[0].Inputs, &in))
+		var dec struct {
+			Verdict string `json:"verdict"`
+		}
+		require.NoError(t, json.Unmarshal(evs[0].Output, &dec))
+		return dec.Verdict, in.Own
+	}
+	same := func(want string) {
+		t.Helper()
+		verdict, own := decide()
+		assert.Equal(t, want, verdict)
+		dealRun(t, "tick", "--now")
+		again, ownAgain := decide()
+		assert.Equal(t, verdict, again)
+		assert.Equal(t, own, ownAgain)
+	}
+	well := packDeal(t, 4000, 5000, v1Opening)
+	dealRun(t, "admit", "--deal", well, "--input", engineOutput(t, "GO", true, nil))
+	dealRun(t, "agree", offerOf(t, well), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	same("GO")
+
+	mine := said("met")
+	h.seller.act(t)
+	dealRun(t, "receive", mine)
+	theirs := said("not_met")
+	h.buyer.act(t)
+	dealRun(t, "receive", theirs)
+	same("LIMIT")
+
+	dispute := filepath.Join(t.TempDir(), "dispute.json")
+	dealRun(t, "dispute", "--deal", h.dealID, "--row", "paid_as_agreed", "--out", dispute)
+	buyerCopy, sellerCopy := adjudicatorCopy(t, h.buyer, h.dealID), adjudicatorCopy(t, h.seller, h.dealID)
+	adj.act(t)
+	ruling := filepath.Join(t.TempDir(), "ruling.json")
+	dealRun(t, "ruling", "--deal", h.dealID, "--row", "paid_as_agreed", "--value", "met", "--against", "seller", "--offer", h.offerFile, "--final",
+		"--dispute", dispute, "--copy", buyerCopy, "--copy", sellerCopy, "--out", ruling)
+	h.buyer.act(t)
+	dealRun(t, "receive", ruling)
+	same("NO")
 }

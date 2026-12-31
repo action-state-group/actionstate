@@ -261,8 +261,10 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
-		if mayCheckpoint && notCheckpointed(err) && s.sendsToNoOne() {
-			return errOwnCheckpoint
+		if mayCheckpoint && notCheckpointed(err) {
+			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
+				return need
+			}
 		}
 		failed := v1ReportError(dealID, p, err)
 		if notCheckpointed(err) {

@@ -487,7 +487,9 @@ A retail checkout is almost always the second shape.
     [references/expert.md](expert.md#reading-at-the-last-checkpoint)
     says, and run it again. A row's `not_due` is about its date, not about
     money: when `row_notes` says that the payment is recorded as settled, tell
-    the user that it is paid, and never that it isn't due yet. Then:
+    the user that the agent's records show it as settled, never that it isn't
+    due yet. Where the note calls it a test payment, say that it was one and
+    that no money moved. Then:
     - `deal report --deal ID`: each row's status; `--bundle FILE` writes your
       own copy as an Evidence Bundle;
     - when the user wants to send it to the other side, make a shared copy,

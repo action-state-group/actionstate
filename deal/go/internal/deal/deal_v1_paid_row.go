@@ -21,8 +21,13 @@ import (
 func (s *dealSession) settledRowNote(ctx context.Context, d *v1Deal, snap xdealv1.ReportSnapshot) (row, note string, err error) {
 	var r *xdealv1.ReportRow
 	for i := range snap.Report.Rows {
-		id := snap.Report.Rows[i].ID
-		if _, checked := snap.Payments[id]; !checked && snap.PaymentsNotRun[id] == "" {
+		// Every row a leg could have been settled for (paymentRow in settle.go),
+		// also one the report itself can't recompute.
+		var owed struct {
+			AmountMinor *int64 `json:"amount_minor"`
+			Currency    string `json:"currency"`
+		}
+		if json.Unmarshal(snap.Report.Rows[i].Owed, &owed) != nil || owed.AmountMinor == nil || owed.Currency == "" {
 			continue
 		}
 		if r != nil {
@@ -30,7 +35,13 @@ func (s *dealSession) settledRowNote(ctx context.Context, d *v1Deal, snap xdealv
 		}
 		r = &snap.Report.Rows[i]
 	}
-	if r == nil || r.Status != rowstatus.NotDue || r.OwedBy != agreementRole(snap.Book.Agreement) {
+	if r == nil {
+		return "", "", nil
+	}
+	if _, checked := snap.Payments[r.ID]; !checked && snap.PaymentsNotRun[r.ID] == "" {
+		return "", "", nil
+	}
+	if r.Status != rowstatus.NotDue || r.OwedBy != agreementRole(snap.Book.Agreement) {
 		return "", "", nil
 	}
 	if p := snap.Payments[r.ID]; p.Check == xdealv1.PaymentFail || len(p.Excluded) > 0 || len(p.NotChecked) > 0 {

@@ -94,8 +94,10 @@ func readV1Settlement(c *cobra.Command, mayCheckpoint bool) (err error) {
 	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
-		if mayCheckpoint && notCheckpointed(err) && s.sendsToNoOne() {
-			return errOwnCheckpoint
+		if mayCheckpoint && notCheckpointed(err) {
+			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
+				return need
+			}
 		}
 		return v1ReportError(dealID, p, err)
 	}
