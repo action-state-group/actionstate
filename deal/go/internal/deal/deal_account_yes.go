@@ -54,7 +54,7 @@ func cardNamesAccount(ck *dealCheckResult, account string) bool {
 	}
 	if unreadAccount(account) {
 		// No card can name it, so an order's yes covers none; a payment that
-		// asks about it still needs an answer that includes the account.
+		// asks about it still needs an answer to what its card says of it.
 		return ck.Action == "pay" && pickPausedOn(*ck, agreedAccountField)
 	}
 	if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) {
@@ -168,7 +168,7 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 		return cli.InputError("--confirms takes only bank_account")
 	}
 	if len(confirms) > 0 && (a.Choice != "proceed" || len(a.LeftOpen) > 0) {
-		return cli.InputError("--confirms bank_account goes only with a yes that includes the account: not with a no, and not with --left-open")
+		return cli.InputError("--confirms bank_account goes only with a yes that covers what the card says of the account: not with a no, and not with --left-open")
 	}
 	if a.Choice != "proceed" || a.Reason != "" {
 		return nil
@@ -182,7 +182,7 @@ func judgeConfirms(events []sealedEvent, a *dealApproval, confirms []string) err
 	}
 	if asks := state.asksOpenAccount(events, a.Check); len(confirms) == 0 && asks != "" {
 		return cli.InputError(asks + " A general sentence such as \"Pay it now if it is in order\", or any said before they saw this card, doesn't answer that. " +
-			"Show the card and ask. Only when their answer to it includes the account, record it with --confirms bank_account. Nothing was recorded")
+			"Show the card and ask. Only when their answer to it covers what the card says of the account, record it with --confirms bank_account. Nothing was recorded")
 	}
 	return nil
 }

@@ -308,6 +308,7 @@ func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
 				assert.NotContains(t, ask.Next, "becomes the agreed account")
 			}
 			assert.NotContains(t, fmt.Sprint(result.Differences, ask, asks), "4321")
+			assert.NotContains(t, asks, "includes the account")
 
 			after := state
 			after.accountsAsked = map[string]string{"check": state.checkTerms(snap).Conditions[bankAccountCondition]}
@@ -545,7 +546,7 @@ func TestLeftOpenGoesOnlyWithAnOrderThatNamesAnAccount(t *testing.T) {
 		return err
 	}
 	assert.ErrorContains(t, confirms(pay, "proceed", "delivery"), "takes only bank_account")
-	assert.ErrorContains(t, confirms(pay, "hold", "bank_account"), "only with a yes that includes the account")
+	assert.ErrorContains(t, confirms(pay, "hold", "bank_account"), "only with a yes that covers what the card says of the account")
 }
 
 // The order's account is what the payment is compared with, also where only

@@ -2421,7 +2421,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("choice", "", "approval: the option id the user chose, or confirm_limits for an intent note")
 	cmd.Flags().String("said", "", "approval: the user's own words")
 	cmd.Flags().String("shown-options", "", "approval: JSON object of option id to the label the host showed for it, such as {\"hold\":\"Don't buy\",\"proceed\":\"Buy anyway\"}; sealed beside the card's option ids (the card's own labels are the default)")
-	cmd.Flags().StringSlice("confirms", nil, "approval: bank_account, when the person's answer to a payment's card includes the account they had left open; without it that yes is refused")
+	cmd.Flags().StringSlice("confirms", nil, "approval: bank_account, when the person's answer to a payment's card covers what the card says of the account they had left open; without it that yes is refused")
 	cmd.Flags().StringSlice("left-open", nil, "approval: bank_account, when the person's yes to an order does not clearly include the account its card names. Without it the yes covers that account; with it the first payment asks")
 	cmd.Flags().String("shown-card", "", "approval: a file holding the exact card text the answer was given on, as `deal check` returned it")
 	cmd.Flags().String("platform", "", "platform_approval: the platform whose own approval interaction you observed (a name you choose)")
