@@ -389,6 +389,12 @@ func TestNoSendOnHalfAnAnswer(t *testing.T) {
 // was shown: its yes is not sealed, for the payment or for the address
 // (actionstate#3898).
 func TestNoYesOnACardWhoseListedPaymentIsTaken(t *testing.T) {
+	for _, checkedAgain := range []bool{false, true} {
+		t.Run(fmt.Sprintf("checked again %v", checkedAgain), func(t *testing.T) { noYesOnATakenListedPayment(t, checkedAgain) })
+	}
+}
+
+func noYesOnATakenListedPayment(t *testing.T, checkedAgain bool) {
 	b := listedDeal(t, 3000, 3000, 4000)
 	b.pay(3000, "settled")
 	other := b.check(3000)
@@ -396,6 +402,10 @@ func TestNoYesOnACardWhoseListedPaymentIsTaken(t *testing.T) {
 	require.Contains(t, both["card"], "and give them your", "%v", both)
 	b.yes(other)
 	require.NoError(t, b.settle(other, "--sent", "--payment-ref-type", "ln.payment_hash"))
+	if checkedAgain {
+		// A later check marks the old card as changed.
+		b.check(4000)
+	}
 	before := storedDealEvents(t, b.dealID)
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", b.dealID, "--kind", "approval", "--check", both["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, both["card"].(string)))
 	require.Error(t, err, out)

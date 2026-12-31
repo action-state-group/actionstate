@@ -2268,17 +2268,14 @@ func dealNoteCommand() *cobra.Command {
 				if hold != nil {
 					return cli.InputError("nothing can be paid on this yet, so this card cannot be answered with a yes")
 				}
+				// Nor one whose listed payment has since been taken.
+				if why, err := s.answeredListedMoved(ctx, dealID, events, ev.Approval.Check); err != nil {
+					return err
+				} else if why != "" {
+					return cli.InputError(why + " So this card cannot be answered with a yes")
+				}
 				if ev.Approval.Reason != "" {
 					twin.Reason = ev.Approval.Reason
-				} else {
-					// Nor one whose listed payment has since been taken.
-					why, err := s.answeredListedMoved(ctx, dealID, events, ev.Approval.Check)
-					if err != nil {
-						return err
-					}
-					if why != "" {
-						return cli.InputError(why + " So this card cannot be answered with a yes")
-					}
 				}
 			}
 			// Should the second record not be written, no yes to the payment is left
