@@ -63,13 +63,16 @@ func shopKeptDetail(kind, detail string) bool {
 }
 
 var (
-	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `address [^,]+(?:, answer [1-9][0-9]*)?, sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
-	shopOwnDetail  = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
+	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `(?:` +
+		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundWords, shopFoundAsked, shopNotInWords}, "|") +
+		`), sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
+	shopOwnDetail = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
 )
 
 // source is how a page was read and where its address was found, the detail of
 // the answer's step: the sealed record commits to it, with the answer's number
-// and the type its links are read by. The digest is of the full address, whose query stands nowhere in the record.
+// and the type its links are read by. The digest is of the full address, whose
+// query stands nowhere in the record.
 func (a *shopAnswer) source() string {
 	switch {
 	case a.Found == "" && a.Own:

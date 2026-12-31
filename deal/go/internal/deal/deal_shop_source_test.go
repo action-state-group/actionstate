@@ -447,7 +447,8 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 		assert.True(t, paperHolds(held("shop.invoice", shopKeptBy+"answer 1"), storeA+cancelLink))
 		assert.True(t, paperHolds(held(shopTypeCart, ""), storeA+cancelLink), "an object an earlier version let in by hand")
 		assert.False(t, paperHolds(held(shopTypeCart, shopKeptBy+"answer 1"), storeA+cancelLink))
-		for _, detail := range []string{shopKeptBy + "supplied by merchant", shopKeptBy + "answer 1 of the merchant", shopReadHow + "by hand"} {
+		for _, detail := range []string{shopKeptBy + "supplied by merchant", shopKeptBy + "answer 1 of the merchant", shopReadHow + "by hand",
+			shopReadHow + "address supplied by merchant, sha256:" + strings.Repeat("ab", 32) + ", answer 1 as text/html"} {
 			for _, kind := range shopTypes {
 				assert.True(t, paperHolds(held(kind, detail), storeA+cancelLink), "%s: %s", kind, detail)
 			}
