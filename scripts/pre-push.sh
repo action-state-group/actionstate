@@ -324,6 +324,11 @@ if touches '^(rust|deal/rust)/' '\.md$'; then
   step "rust tests" "cd rust && cargo test --locked --all-features$crates"
 fi
 
+# The demo's two-wallet program is a crate of its own, outside the workspaces.
+if touches '^examples/ard/ln-pay-local/' '\.md$'; then
+  step "ln-pay-local" "cd examples/ard/ln-pay-local && cargo fmt --all -- --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && cargo build --locked --release"
+fi
+
 # Python: the two distributions are independent (actionstate-deal stands on capsule-evidence's store
 # package alone, evidencebook#2611), so each runs its own tests when its folder changes. Both install the
 # releases CI does.

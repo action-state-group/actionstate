@@ -40,6 +40,7 @@ jobs:
       race: ${{ steps.changes.outputs.race }}
       goose: ${{ steps.changes.outputs.goose }}
       aac: ${{ steps.changes.outputs.aac }}
+      ln_pay: ${{ steps.changes.outputs.ln_pay }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +58,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [[ "$EVENT" != pull_request ]]; then
-            printf 'root=true\nhelpers=true\nrace=./...\ngoose=true\naac=true\n' >> "$GITHUB_OUTPUT"
+            printf 'root=true\nhelpers=true\nrace=./...\ngoose=true\naac=true\nln_pay=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would
@@ -81,6 +82,10 @@ jobs:
           if matched -E '^(report/|engine/|vectors/|judge/|scripts/check_aac_result_vectors\.py$|report/go/internal/book/|deal/go/internal/deal/|plugin/go/go\.(mod|sum)$)'; then
             aac=true
           fi
+          ln_pay=false
+          if matched -E '^examples/ard/ln-pay-local/'; then
+            ln_pay=true
+          fi
           # `helpers`: what the .github helper tests read, which `root` leaves out when only a company
           # module's go.mod or company-packages.json moves (evidencebook#2614).
           helpers=$(bash .github/scripts/helper-tests-changed.sh < "$RUNNER_TEMP/changed.txt")
@@ -91,7 +96,7 @@ jobs:
           # A checked assignment, not a pipeline: a script error fails this job.
           race=$(bash .github/scripts/race-packages.sh root < "$RUNNER_TEMP/changed.txt")
           race=${race//$'\n'/ }
-          printf 'root=%s\nhelpers=%s\nrace=%s\ngoose=%s\naac=%s\n' "$root" "$helpers" "$race" "$goose" "$aac" >> "$GITHUB_OUTPUT"
+          printf 'root=%s\nhelpers=%s\nrace=%s\ngoose=%s\naac=%s\nln_pay=%s\n' "$root" "$helpers" "$race" "$goose" "$aac" "$ln_pay" >> "$GITHUB_OUTPUT"
           printf 'root jobs: %s; race over: %s; Goose loop: %s\n' "$root" "${race:-nothing}" "$goose" >> "$GITHUB_STEP_SUMMARY"
 
   ci-scripts:
@@ -254,6 +259,31 @@ jobs:
       # value the page states fails here.
       - name: Run test/cleanroom/run.sh
         run: WORK="$RUNNER_TEMP/eb-verifier-test" EB_DIR="$PWD" test/cleanroom/run.sh
+
+  ln-pay-local:
+    # The demo's two-wallet Lightning program (examples/ard/ln-pay-local), a
+    # crate of its own: only when its folder changes, and on every other event.
+    name: ln-pay-local fmt, clippy, test, build
+    needs: [changes]
+    if: needs.changes.outputs.ln_pay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/ard/ln-pay-local
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release
 
   release-helper:
     # The repository's Python helper tests: .github/release.py and the leak-lint
@@ -1622,7 +1652,7 @@ jobs:
     # no job failed or was cancelled (a job the changes skipped counts as passed).
     name: CI result
     if: always()
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, ln-pay-local, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1640,7 +1670,7 @@ jobs:
     # or comments on one issue. A cancelled run is not reported.
     name: report a red main or nightly run
     if: failure() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, ln-pay-local, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
