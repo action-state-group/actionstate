@@ -179,3 +179,12 @@ func TestAToldAddressKeepsTheShopsOwnNumber(t *testing.T) {
 	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", id, "--input", writeJSON(t, other)), "raw phone number in terms.conditions.call_us_at")
 	assert.NoError(t, dealRunErr(t, "check", "--deal", id, "--input", writeJSON(t, pay)))
 }
+
+// Refund terms that are too long are refused as that, not as private text.
+func TestRefundTermsTooLongAreRefusedAsThat(t *testing.T) {
+	id := addressDeal(t, true)
+	long := strings.Replace(placePay, `"terms":{`, `"terms":{"conditions":{"refund_terms":"`+strings.Repeat("a ", 1001)+`"},`, 1)
+	err := v1Err(t, "check", "--deal", id, "--input", writeJSON(t, long))
+	assert.Contains(t, err, "terms.conditions.refund_terms is longer than 2000 characters")
+	assert.NotContains(t, err, "kept only on this device")
+}

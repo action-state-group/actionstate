@@ -110,6 +110,8 @@ func sealError(err error) error {
 			return cli.InputError("refusing to seal: the record would carry a raw phone number; keep it out of claims and tokens")
 		case strings.HasPrefix(se.Detail, "raw email address"):
 			return cli.InputError("refusing to seal: the record would carry a raw email address")
+		case strings.HasPrefix(se.Detail, "refund terms longer"):
+			return cli.InputError("refusing to seal: terms.conditions.refund_terms is longer than 2000 characters")
 		default:
 			msg := "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
 			if name := refusedMember(se.Detail); name != "" {
