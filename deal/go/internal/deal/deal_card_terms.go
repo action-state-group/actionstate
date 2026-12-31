@@ -55,6 +55,11 @@ func (s dealState) cardChangedTerms(snap dealSnapshot) (keys []string, agreed, p
 		return nil, nil, nil
 	}
 	agreed, proposed = s.materialSides(&snap)
+	// A check that names no account is about the agreed one, as evaluateDeal
+	// reads it, never the working one. The sealed count is left as it is.
+	if _, terms, _ := s.proposal(&snap); terms.Conditions[bankAccountCondition] != s.namingNoAccount(&snap, terms).Conditions[bankAccountCondition] {
+		proposed["terms.conditions"] = s.namingNoAccount(&snap, terms).Conditions
+	}
 	for _, k := range materialChangedKeys2(agreed, proposed, s.agreedRecourse) {
 		if k != "who.payee" {
 			keys = append(keys, k)

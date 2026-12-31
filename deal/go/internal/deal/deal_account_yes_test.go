@@ -193,11 +193,18 @@ func TestTheSellerIsNotToldTheAccountWasLeftOpen(t *testing.T) {
 // Nor does an order that names none hide the account a later change recorded:
 // the card says that one, and both answers reach it.
 func TestAnAccountFromALaterChangeIsAnswered(t *testing.T) {
-	for _, open := range []bool{false, true} {
-		dealID := orderOf(t, false, termOnly, orderIntent, byInvoice)
+	for _, c := range []struct {
+		offered, says string
+		open          bool
+	}{{termOnly, "3000", false}, {termOnly, "3000", true}, {withOther, "2051", false}, {withOther, "2051", true}} {
+		open := c.open
+		dealID := orderOf(t, false, c.offered, orderIntent, byInvoice)
 		dealRun(t, "note", "--deal", dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"the seller's mail","terms":{"conditions":{`+withFirst+`}}}`))
 		check := orderCheck(t, dealID, termOnly+`,"bank_account":"","delivery":"express"`, 6000)
-		require.Contains(t, check["card"], "ending 3000")
+		require.Contains(t, check["card"], "ending "+c.says)
+		if c.offered == withOther {
+			require.NotContains(t, check["card"], "3000", "the order names none, so it is about the offer's")
+		}
 		args := []string{"note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
 			"--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string))}
 		if open {
@@ -205,7 +212,11 @@ func TestAnAccountFromALaterChangeIsAnswered(t *testing.T) {
 			args = append(args, "--left-open", "bank_account")
 		}
 		dealRun(t, args...)
-		pay := dealCheckOf(t, dealID, invoicePay(withFirst+`,"delivery":"express"`))
+		paid := withFirst
+		if c.offered == withOther {
+			paid = withOther
+		}
+		pay := dealCheckOf(t, dealID, invoicePay(paid+`,"delivery":"express"`))
 		assert.Equal(t, open, slices.Contains(pausedOn(pay), agreedAccountField), "left open: %v\n%v", open, pay["card"])
 	}
 }
