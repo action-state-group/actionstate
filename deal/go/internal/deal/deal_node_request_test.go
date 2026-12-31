@@ -27,8 +27,13 @@ func nodeVerb(t *testing.T, verb string, args ...string) (map[string]any, error)
 		return nil, err
 	}
 	var got map[string]any
-	// A flag to be removed says so on stderr, ahead of the answer.
-	require.NoError(t, json.Unmarshal([]byte(out[max(0, strings.Index(out, "{")):]), &got), out)
+	// A flag to be removed says so on stderr, ahead of the answer. Nothing else
+	// may stand before it.
+	answer := out
+	for line, rest, ok := strings.Cut(answer, "\n"); ok && strings.Contains(line, " will be removed in a later release: "); line, rest, ok = strings.Cut(answer, "\n") {
+		answer = rest
+	}
+	require.NoError(t, json.Unmarshal([]byte(answer), &got), out)
 	return got, nil
 }
 
