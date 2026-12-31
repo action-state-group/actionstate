@@ -2825,11 +2825,15 @@
         var spent = kind === "week" && whole(o.amount_minor) && o.amount_minor <= one.value ? one.value - o.amount_minor : null;
         figures = { kind: kind, days: window ? Number(window[1]) : null, days_src: window ? at("limits/0/id") : null, limit: { value: one.limit, src: at("limits/0/limit") }, total: { value: one.value, src: at("limits/0/value") }, spent: spent, amount_src: at("amount_minor"), currency: { value: o.currency, src: at("currency") } };
       }
-      var answered = isMap(o.answer) && text(o.answer.choice) !== "";
-      var label = !answered ? null : text(o.answer.label) !== "" ? { value: o.answer.label, src: at("answer/label") } : { value: o.answer.choice, src: at("answer/choice") };
-      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, label: label,
+      // An answer recorded without the person's own words is the agent's record of it, never "you chose" (#2645).
+      var answerOf = function (answer, member) {
+        if (!isMap(answer) || text(answer.choice) === "") return null;
+        var byAgent = answer.by === "agent_card", named = text(answer.label) !== "";
         // Only an answer the host showed a label for has a "you chose" line of its own to leave out.
-        labelled: answered && text(o.answer.label) !== "" };
+        return { label: named ? { value: answer.label, src: at(member + "/label") } : { value: answer.choice, src: at(member + "/choice") }, byAgent: byAgent, labelled: !byAgent && named };
+      };
+      var answers = seq(o.earlier_answers).map(function (answer, k) { return answerOf(answer, "earlier_answers/" + k); }).concat([answerOf(o.answer, "answer")]).filter(function (answer) { return answer !== null; });
+      return { at: { value: text(o.at), src: at("at") }, reasons: reasons, figures: figures, answers: answers };
     }).filter(function (h, i) { return h.reasons.length > 0 && map(seq(listed)[i]).result === "pause"; });
   }
   // A record with its time (`timestamp`) and a leg's observed time (`settlement.observed_at`) left out, for a copy or
@@ -6934,6 +6938,9 @@
       values = { amount: paid !== null ? this.val(paid.value, paid.src, "amount") : this.dash(), total: this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price") };
     }
     var text = unsignedTop !== null ? this.say(model, unsignedTop, values) : verdict.line === "state.not_started" && this.termsOnly(model) ? w("deal.top.terms_recorded") : this.say(model, key + form, values);
+    // A payment only the other side recorded is said as their record, never as the holder's (#4458, Sherlock).
+    var byOther = this.recordedByOther(model, verdict);
+    if (byOther !== null) text = byOther.text;
     var refunded = this.refundLine(model, verdict);
     if (refunded !== null) text = refunded;
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
@@ -6942,6 +6949,7 @@
     if (verdict.mood === "not_as_agreed") headlineAttrs["data-outcome"] = "ruled not met";
     else if (verdict.mood === "done") headlineAttrs["data-outcome"] = "met";
     var line = [d.el("h2", headlineAttrs, [text])];
+    if (byOther !== null && refunded === null) line.push(this.p(byOther.note, { class: "cv-rcpt-mood", "data-recorded-by-other": "" }));
     // The Done line says only "recorded as settled" (#742, Sherlock2): "both sides say the same" read as a comparison this page never makes; the
     // agreed/met rows already show what the holder's report says.
     // "Going as agreed so far" draws no mood label: both sides have spoken, so nothing waits on anyone, and the sentence under it gives the
@@ -6966,6 +6974,53 @@
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
     parts.push(d.el("div", { class: "cv-rcpt-topline" }, line));
     return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, parts);
+  };
+
+  // A headline about a payment where the holder's own book records none as settled and the other side's does: the headline
+  // is the other side's record, and the line under it says what the holder's side holds. Null otherwise.
+  P.recordedByOther = function (model, verdict) {
+    if (verdict.line === "all.not_due") return this.unmatchedPayment(model);
+    if (verdict.line.indexOf("paid_") !== 0 || (model.role !== "seller" && model.role !== "buyer")) return null;
+    var mine = ownLegs(model);
+    var settled = function (s) { return vof(s.leg).status === "settled"; };
+    if (mine.some(settled)) return null;
+    var want = model.role === "seller" ? "payer" : "payee";
+    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) !== "holder" && vof(s.leg).leg.indexOf(want) === 0 && settled(s); });
+    if (!theirs.length) return null;
+    var side = "." + model.role, many = theirs.length > 1;
+    var money = many ? null : this.rawMoney(theirs[0], want === "payee" ? "received" : "amount");
+    var text = many ? this.say(model, "deal.top.by_other.several" + side) : this.say(model, "deal.top.by_other" + side, { amount: money !== null ? this.val(money.value, money.src, "amount") : this.dash() });
+    var own = this.ownPage(model) && !drawShared ? ".own" : ".copy";
+    var failed = mine.some(function (s) { return vof(s.leg).status === "failed"; });
+    var note = failed ? "deal.top.by_other.failed" + own + side : "deal.top.by_other.none" + own + side + (many && own === ".own" ? ".several" : "");
+    return { text: text, note: this.say(model, note) };
+  };
+
+  // A payment record this page cannot match to the offer, under what would read "Nothing is due yet" (#4458, Sherlock):
+  // the buyer's record on the seller's page, settled or failed. Null otherwise (the buyer's own settled payment has a paid line).
+  P.unmatchedPayment = function (model) {
+    var own = this.ownPage(model) && !drawShared ? ".own" : ".copy";
+    var self = this;
+    var amount = function (steps) {
+      var money = steps.length === 1 ? self.rawMoney(steps[0], "amount") : null;
+      return money !== null ? self.val(money.value, money.src, "amount") : null;
+    };
+    var settled = function (s) { return vof(s.leg).status === "settled"; };
+    var note = function (second) {
+      var parts = [self.say(model, "deal.top.unmatched")];
+      if (second !== null) parts.push(" ", self.say(model, second));
+      return self.d.el("span", {}, parts);
+    };
+    if (model.role !== "seller") return null;
+    var theirs = model.sealed_steps.filter(function (s) { return s.leg !== null && !s.refund && vof(s.book) !== "holder" && vof(s.leg).leg.indexOf("payer") === 0; });
+    var done = theirs.filter(settled);
+    if (!done.length) {
+      return theirs.some(function (s) { return vof(s.leg).status === "failed"; }) ? { text: this.say(model, "deal.top.by_other.as_failed.seller"), note: note(null) } : null;
+    }
+    if (ownLegs(model).some(settled)) return null;
+    var sum = amount(done);
+    var text = sum !== null ? this.say(model, "deal.top.by_other.seller", { amount: sum }) : this.say(model, "deal.top.by_other.unread.seller");
+    return { text: text, note: note("deal.top.by_other.none" + own + ".seller") };
   };
 
   // The one settled refund the file records, where only one side's record of it is here: the seller's own record of
@@ -7739,6 +7794,10 @@
         rows.push([own(WORDS, "deal.drawer.money." + m[0]) ? w("deal.drawer.money." + m[0]) : derivedNode(d, "key", m[0], [src]), money !== null ? self.val(money.value, money.src, "amount") : self.val(m[2], src, "asset")]);
       });
     }
+    // The copy made for the seller says the payment's reference in the step (#4454): the shop finds the order by it.
+    if (leg !== null && model.report.audience === "counterparty" && model.role === "buyer" && !leg.cash && leg.payment_ref !== null && leg.payment_ref.value !== "") {
+      rows.push([w("deal.col.payment_ref"), d.el("span", { class: "cv-mono" }, [self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))])]);
+    }
     if (step.observed && vof(step.observed) !== null) rows.push([w("deal.drawer.observed"), this.val(vof(step.observed), step.observed.src, "observed")]);
     (vof(step.statements) || []).forEach(function (st) {
       var src = at(step.statements.src, "/" + st.i);
@@ -8079,9 +8138,12 @@
       body.push(line("deal.held.with", money(f.total, f)), line("deal.held.limit.week", money(f.limit, f)));
     } else if (f !== null) body.push(line("deal.held.order", money(f.total, f)), line("deal.held.limit.order", money(f.limit, f)));
     body.push(this.note(w("deal.held.note")));
-    var answer = h.label === null ? d.el("p", {}, [w("deal.held.none")]) : d.el("p", h.labelled ? { "data-held-answer": h.label.value } : {}, [w("deal.held.chose", { label: this.val(h.label.value, h.label.src) })]);
+    var said = h.answers.map(function (a) {
+      return d.el("p", a.labelled ? { "data-held-answer": a.label.value } : {}, [w(a.byAgent ? "deal.held.recorded" : "deal.held.chose", { label: self.val(a.label.value, a.label.src) })]);
+    });
+    if (!said.length) said = [d.el("p", {}, [w("deal.held.none")])];
     var entry = function (which, children) { return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--holder", "data-held": which }, children); };
-    return [entry("pause", body), entry("answer", [answer])];
+    return [entry("pause", body)].concat(said.map(function (p) { return entry("answer", [p]); }));
   };
   // Which line of the page's own check of the half failed: a signature, else whether the two match, else not known.
   function halfFailed(lines) {

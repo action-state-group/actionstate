@@ -20,7 +20,7 @@ def test_no_recorded_producer_says_the_producer():
     _strip_producers(stripped)
     text = _text("keep", stripped)
     assert "written by the producer and sealed with the receipt" in text
-    assert "read from the email by the producer" in text or "No merchant email" in text
+    assert "read from the email by the producer" in text or "No email is attached" in text
     assert "written by capsulectl" not in text
     assert "an earlier capsulectl" not in text
     assert "read from the email by capsulectl" not in text

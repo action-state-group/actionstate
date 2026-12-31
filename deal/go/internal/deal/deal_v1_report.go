@@ -1592,6 +1592,10 @@ type v1HeldOrder struct {
 	// Answer is the person's own applied answer to this check, null when they
 	// have given none.
 	Answer *v1HeldAnswer `json:"answer"`
+	// EarlierAnswers are applied answers given before Answer, where one of
+	// them was recorded the other way (by the person's words, or by the card
+	// alone): neither hides the other.
+	EarlierAnswers []v1HeldAnswer `json:"earlier_answers,omitempty"`
 }
 
 // v1HeldLimit is a failing finding's figures as the checker sealed them; ID and
@@ -1607,6 +1611,9 @@ type v1HeldLimit struct {
 type v1HeldAnswer struct {
 	Choice string `json:"choice"`
 	Label  string `json:"label,omitempty"`
+	// By is "agent_card" for an answer the agent recorded without the person's
+	// own words: the page never says "You chose" for it. Empty for the person's.
+	By string `json:"by,omitempty"`
 }
 
 // v1HeldOrders is one v1HeldOrder for each paused check, in the order they were
@@ -1638,12 +1645,24 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 				}
 			}
 		}
+		var applied []v1HeldAnswer
 		for _, later := range events[i+1:] {
 			a := later.Event.Approval
-			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || a.Approver != "user" {
+			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || (a.Approver != "user" && a.Approver != "agent_card") {
 				continue
 			}
-			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
+			answer := v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
+			if a.Approver == "agent_card" {
+				answer.By = a.Approver
+			}
+			applied = append(applied, answer)
+		}
+		if n := len(applied); n > 0 {
+			last := applied[n-1]
+			h.Answer = &last
+			if slices.ContainsFunc(applied, func(a v1HeldAnswer) bool { return a.By != last.By }) {
+				h.EarlierAnswers = applied[:n-1]
+			}
 		}
 		held = append(held, h)
 	}

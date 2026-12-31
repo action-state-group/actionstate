@@ -434,18 +434,18 @@ var dealEmailHTML = template.Must(template.New("email").Parse(`<!DOCTYPE html>
 <ul style="margin:0;padding-left:20px;">{{range .Proven}}<li>{{.}}</li>{{end}}</ul>
 <p style="margin:8px 0 4px;font-weight:600;">What this does not show</p>
 <ul style="margin:0;padding-left:20px;color:#444;">{{range .NotProven}}<li>{{.}}</li>{{end}}</ul>{{end}}
-{{if .Merchant}}<h2 style="font-size:16px;margin:16px 0 4px;">The merchant's own email</h2>
+{{if .Merchant}}<h2 style="font-size:16px;margin:16px 0 4px;">Emails kept with this receipt</h2>
 <p style="margin:0 0 4px;font-weight:600;">{{.EmailScope}}</p>
 <p style="margin:0 0 8px;color:#444;">{{.MerchantNote}}</p>
 {{range .Merchant}}<div style="border:1px solid #d9d9e0;border-radius:6px;padding:8px 12px;margin:8px 0;">
-<p style="margin:0 0 4px;font-weight:600;">{{if .OrderID}}Order {{.OrderID}}{{else}}Merchant email{{end}}</p>
-<p style="margin:0 0 4px;{{if .Verified}}color:#1d6b35;{{else}}color:#9a3b00;{{end}}">DKIM signature: {{.MerchantSays}}</p>
+<p style="margin:0 0 4px;font-weight:600;">{{if .OrderID}}Order {{.OrderID}}{{else}}Email{{end}}</p>
+<p style="margin:0 0 4px;{{if .Verified}}color:#1d6b35;{{else}}color:#9a3b00;{{end}}">Email signature: {{.MerchantSays}}</p>
 <p style="margin:0 0 4px;color:#444;">Our seal: {{.WeSay}}</p>
 {{if eq .KeySource "supplied"}}<p style="margin:0 0 4px;color:#9a3b00;">The signing domain's key was supplied by hand, not read from its DNS.</p>{{end}}
 <table style="border-collapse:collapse;width:100%;font-size:14px;">
 {{if .Approved}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">You approved{{if .ApprovedBasis}} ({{.ApprovedBasis}}){{end}}</th><td>{{.Approved}}</td></tr>{{end}}
 {{if .AgentReported}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">The agent reported paying</th><td>{{.AgentReported}}</td></tr>{{end}}
-{{if .Charged}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">The merchant's email says (read from the email)</th><td>{{.Charged}}</td></tr>{{end}}
+{{if .Charged}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Amount read from the email</th><td>{{.Charged}}</td></tr>{{end}}
 {{if .ChargedOn}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Charged on (as the email states)</th><td>{{.ChargedOn}}</td></tr>{{end}}
 {{if .EmailDated}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Email dated</th><td>{{.EmailDated}}</td></tr>{{end}}
 {{if .CancelBy}}<tr><th style="text-align:left;padding:2px 8px 2px 0;color:#444;font-weight:600;">Cancel by (read from the email)</th><td>{{.CancelBy}}</td></tr>{{end}}
@@ -549,13 +549,13 @@ func dealEmail(view dealEmailView, page, bundle []byte, at time.Time) (eml []byt
 		}
 	}
 	if len(view.Merchant) > 0 {
-		fmt.Fprintf(&tb, "\nThe merchant's own email:\n%s\n%s\n", view.EmailScope, view.MerchantNote)
+		fmt.Fprintf(&tb, "\nEmails kept with this receipt:\n%s\n%s\n", view.EmailScope, view.MerchantNote)
 		for _, m := range view.Merchant {
-			title := "Merchant email"
+			title := "Email"
 			if m.OrderID != "" {
 				title = "Order " + m.OrderID
 			}
-			fmt.Fprintf(&tb, "\n%s\n- DKIM signature: %s\n- Our seal: %s\n", title, m.MerchantSays, m.WeSay)
+			fmt.Fprintf(&tb, "\n%s\n- Email signature: %s\n- Our seal: %s\n", title, m.MerchantSays, m.WeSay)
 			if m.KeySource == "supplied" {
 				tb.WriteString("- The signing domain's key was supplied by hand, not read from its DNS.\n")
 			}
@@ -569,7 +569,7 @@ func dealEmail(view dealEmailView, page, bundle []byte, at time.Time) (eml []byt
 			for _, f := range []struct{ label, value string }{
 				{approved, m.Approved},
 				{"The agent reported paying", m.AgentReported},
-				{"The merchant's email says (read from the email)", m.Charged},
+				{"Amount read from the email", m.Charged},
 				{"Charged on (as the email states)", m.ChargedOn},
 				{"Email dated", m.EmailDated},
 				{"Cancel by (read from the email)", m.CancelBy},

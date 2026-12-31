@@ -216,7 +216,7 @@ describe("the ARD run's ruled deal, the holder's keep copy on a page", () => {
       ["settle", "Payment recorded as settled: 1 sat"],
       [
         "statement",
-        "You said delivery was not met and payment as agreed was met",
+        "Your agent recorded that delivery was not met and payment as agreed was met",
       ],
       ["dispute", "You disputed delivery"],
       ["ruling", "Final ruling on delivery: not met, against the seller"],
@@ -554,7 +554,7 @@ describe("the deal model: a full adjudicator copy (evidencebook#861)", () => {
       L0.querySelector(`[data-step-record="${RECEIVED}"] .cv-rcpt-step__title`)
         ?.textContent,
     ).toBe(
-      "The seller recorded that the ruling on delivery reached them · The seller said delivery was not met",
+      "The seller recorded that the ruling on delivery reached them · The seller's agent recorded that delivery was not met",
     );
     const raw = L2.querySelectorAll(`[data-book-record="${RECEIVED}"]`);
     expect(raw).toHaveLength(1);

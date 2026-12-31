@@ -647,7 +647,7 @@ describe("the check list says who checked (Sherlock2, polish bar 3)", () => {
       text(e),
     );
     expect(titles).toContain(
-      "You said delivery was not met and payment as agreed was met",
+      "Your agent recorded that delivery was not met and payment as agreed was met",
     );
     expect(titles.join("|")).not.toMatch(/said: /u);
   });
