@@ -40,7 +40,7 @@ At a test shop whose page offers its checkout as tools to an agent (WebMCP):
   deal shop browser --hold HOLD --chrome PATH    start a browser with its recorder, and leave it running
   deal shop page --hold HOLD                     read the checkout through the page's tool and keep it
   deal shop submit --hold HOLD --check CHECK     after deal settle --sent: submit the checkout
-  deal shop submit ... --yes "WORDS"             after the shop's review step and the person's yes
+  deal shop submit ... --review N --yes "WORDS"  after the shop's review step and the person's yes
 
 At a real shop this tool reads pages and changes nothing. It fills a cart and
 places an order only at a test shop: one whose host is localhost or ends in
@@ -84,6 +84,7 @@ func dealShopCommand() *cobra.Command {
 	page.Flags().String("check", "", "Compare the checkout with this pay check: the check_id deal check printed")
 	submit := leaf("submit", "Test shop only: submit the approved checkout through the page's own tool, after deal settle --sent", cli.NoArgs, shopSubmit)
 	submit.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
+	submit.Flags().Int("review", 0, "With --yes: the number of the review answer the person was shown (answer in what deal shop submit printed)")
 	submit.Flags().String("yes", "", "At the shop's review step: the person's own words after they saw the comparison")
 	for _, sub := range []*cobra.Command{page, submit} {
 		sub.Flags().String("tab", "", "The tab's id, when more than one shows the shop")

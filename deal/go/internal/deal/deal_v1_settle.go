@@ -495,11 +495,6 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	if in.sent {
 		return s.settleSent(ctx, c, st, events, in, stmts)
 	}
-	if in.status == legFailed {
-		if err := s.closeFailed(ctx, in); err != nil {
-			return err
-		}
-	}
 	return s.settleAnswered(ctx, c, st, in, stmts)
 }
 
@@ -772,7 +767,12 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if err != nil {
 		return err
 	}
-	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error {
+		if err := refuseExistingOut(in.out); err != nil || in.status != legFailed {
+			return err
+		}
+		return s.closeFailed(ctx, in)
+	})
 	if err != nil {
 		return err
 	}

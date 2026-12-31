@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -37,6 +38,7 @@ type pagePurchase struct {
 	root   string     // the folder's own
 	ended  chan error // the recorder's end
 	said   string     // everything the commands printed
+	review int        // the number of the review answer printed last
 }
 
 var pagePay = strings.Replace(shopPay, "store-a.localhost", "shop-a.localhost", 1)
@@ -178,12 +180,23 @@ func (p *pagePurchase) run(args ...string) map[string]any {
 	return decodeOut(p.t, out)
 }
 
+// try runs the command as an agent does: a yes names the review printed last.
 func (p *pagePurchase) try(args ...string) (string, error) {
 	p.t.Helper()
+	if slices.Contains(args, "--yes") && !slices.Contains(args, "--review") {
+		args = append(slices.Clone(args), "--review", strconv.Itoa(max(p.review, 1)))
+	}
 	out, err := invoke(p.t, "", append([]string{"--profile", "deal", "deal", "shop", args[0], "--hold", p.hold}, args[1:]...)...)
 	p.said += out
 	if err != nil {
 		p.said += err.Error()
+	}
+	var shown struct {
+		Result string `json:"result"`
+		Answer int    `json:"answer"`
+	}
+	if json.NewDecoder(strings.NewReader(out)).Decode(&shown) == nil && shown.Result == pageReview {
+		p.review = shown.Answer
 	}
 	assert.NotContains(p.t, p.said, "/checkout/co-", "no command prints a checkout's address")
 	assert.NotContains(p.t, p.said, "/devtools/")
@@ -633,7 +646,7 @@ func TestWebShopStopped(t *testing.T) {
 		submit(full)
 		require.Equal(t, 1, p.submits())
 		var out bytes.Buffer
-		submit(&out, "--yes", "yes")
+		submit(&out, "--yes", "yes", "--review", "1")
 		got := decodeOut(t, out.String())
 		assert.Equal(t, pageReview, got["result"], "nobody saw it")
 		assert.Equal(t, "paused", got["error_class"])
@@ -1474,12 +1487,17 @@ func TestWebShopYesNamesTheReview(t *testing.T) {
 	assert.Nil(t, p.submit()["note"], "the same answer again")
 
 	p.edit(func(_ int, a map[string]any) { a["note"] = "deliver to 2 Other Street" })
-	again := p.submit("--yes", "yes to the first")
+	old := strconv.Itoa(p.review)
+	again := p.submit("--yes", "yes to the first", "--review", old)
 	require.Equal(t, pageReview, again["result"], "%v", again)
+	assert.Contains(t, again["next"], "--review "+strconv.Itoa(p.review))
+	retried := p.submit("--yes", "yes to the first", "--review", old)
+	assert.Equal(t, pageReview, retried["result"], "the same command once more is no yes to the new answer")
+	assert.Contains(t, retried["note"], pageYesUnused)
 	assert.Equal(t, 1, p.submits())
 	assert.Empty(t, p.records(reviewYesSource), "that yes is not sealed")
 	assert.Contains(t, again["note"], "something else changed")
-	assert.Contains(t, again["note"], again["file"].(string)+"; the one shown before is in "+p.root)
+	assert.Contains(t, again["note"], again["file"].(string)+"; the one shown before is in "+filepath.Join(p.root, ""))
 	raw, err := os.ReadFile(again["file"].(string))
 	require.NoError(t, err)
 	require.Contains(t, string(raw), "2 Other Street")
@@ -1577,7 +1595,7 @@ func TestWebShopUnknownIsFailedOnTheWord(t *testing.T) {
 			assert.False(t, p.open())
 			said := p.records(noOrderSource)
 			require.Len(t, said, 1)
-			assert.Regexp(t, `^the person's word that the shop has no order, on which the payment for the check of step [1-9]\d* is closed as failed \| `+word+`$`, said[0])
+			assert.Regexp(t, `^the person's word that the shop has no order, for the payment on the check of step [1-9]\d* \| `+word+`$`, said[0])
 			tickCovering(t)
 			assert.Contains(t, dealRun(t, "report", "--deal", p.dealID)["confirmation"].(map[string]any)["lines"], noOrderLine)
 		})
@@ -1591,6 +1609,63 @@ func TestWebShopNotOrderedIsFailed(t *testing.T) {
 	p.settle("failed")
 	assert.False(t, p.open())
 	assert.Empty(t, p.records(noOrderSource))
+}
+
+// Another program's submit that no command of this tool has seen yet, or a
+// recorder that ended before its browser, makes the order unknown.
+func TestWebShopFailedReadsTheRecorder(t *testing.T) {
+	t.Run("another submit", func(t *testing.T) {
+		p := webSent(t, "review")
+		require.Equal(t, pageReview, p.submit()["result"])
+		p.other()
+		assert.Contains(t, p.refusedFailed(), "it is not known whether")
+	})
+	t.Run("the browser closed", func(t *testing.T) {
+		p := webSent(t, "review")
+		require.Equal(t, pageReview, p.submit()["result"])
+		p.quit()
+		p.settle("failed")
+	})
+	t.Run("no end noted", func(t *testing.T) {
+		p := webSent(t, "review")
+		require.Equal(t, pageReview, p.submit()["result"])
+		p.quit()
+		path := filepath.Join(p.root, shopWatchFile)
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Contains(t, string(raw), `{"end":true}`)
+		require.NoError(t, os.WriteFile(path, bytes.ReplaceAll(raw, []byte("{\"end\":true}\n"), nil), 0o600))
+		assert.Contains(t, p.refusedFailed(), "it is not known whether")
+	})
+}
+
+// A run that stopped after it sealed the failed leg is finished by the same
+// command, whatever is known of the order by then.
+func TestWebShopFailedFinished(t *testing.T) {
+	p := webSent(t, "review")
+	require.Equal(t, pageReview, p.submit()["result"])
+	p.settle("failed")
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET leg_digest=''`)
+		require.NoError(t, err)
+	})
+	require.True(t, p.open())
+	p.other()
+	p.settle("failed")
+	assert.False(t, p.open())
+}
+
+// The word is sealed only with a payment that can be closed, and not where the
+// shop has shown that there is no order.
+func TestWebShopWordNotSealed(t *testing.T) {
+	p := webSent(t, "review")
+	require.Equal(t, pageReview, p.submit()["result"])
+	assert.Contains(t, p.refusedFailed("--no-order", "none"), "that is not so here")
+	p.other()
+	taken := writeFile(t, "leg.json", []byte("x"))
+	assert.NotEmpty(t, v1Err(t, "settle", "--deal", p.dealID, "--check", p.check, "--status", "failed", "--rail", "simulated", "--out", taken, "--no-order", "none"))
+	assert.Empty(t, p.records(noOrderSource))
+	assert.True(t, p.open())
 }
 
 // What happens in the browser while the state is written still stops the call,

@@ -478,7 +478,7 @@ func (h *shopHold) storeOrder(n int) orderKnown {
 		return orderUnknown
 	case doc.refused(placed.Status):
 		return orderNone
-	case placed.Status/100 == 2 && doc.OrderID != 0 && doc.OrderKey != "":
+	case placed.Status/100 == 2 && doc.OrderID != 0: // also one that cannot be read back
 		return orderExists
 	}
 	return orderUnknown
@@ -612,7 +612,7 @@ func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
 		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
-	if result == shopUnknown && number == "" { // with a number the shop has named an order
+	if result == shopUnknown && b.h.orderOf(b.check) == orderUnknown { // else its answer named an order
 		next += ". " + noOrderNext
 	}
 	return &shopOutcome{Result: result, DealID: b.h.Deal, Hold: b.h.id, TestShop: true, Check: b.check, Scope: shopScope, Next: next, OrderNumber: number, Compared: parts}

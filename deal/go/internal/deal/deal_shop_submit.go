@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -40,7 +39,8 @@ const (
 	watchedWait      = 5 * time.Second
 	paymentDataNote  = "not kept: the page's tool returned payment data, which this tool never keeps, seals or prints"
 	pageReviewHidden = "The shop's answer holds payment details, which this tool doesn't keep. So it can't record what you would be saying yes to. Please check the order and finish it on the shop's page."
-	pageReviewMoved  = "The checkout changed after it was last shown. The item, article number, quantity, currency and total are the same, so something else changed, such as the delivery address. The whole answer as it is now is in %s; the one shown before is in %s."
+	pageReviewMoved  = "The checkout changed after it was last shown. The item, article number, quantity, currency and total are the same, so something else changed, such as the delivery address. The whole answer as it is now is in %s; the one shown before %s."
+	pageYesUnused    = "The yes was not used: it does not name the answer that was shown last."
 	reviewYesLine    = "Your agent recorded your yes after the shop's review step."
 	noOrderLine      = "Your agent recorded your word that the shop has no order. The shop's own answers did not show whether it has one."
 )
@@ -401,59 +401,72 @@ func (h *shopHold) orderOf(check string) orderKnown {
 		return orderExists
 	}
 	st, err := readShopOrder(filepath.Join(h.dir, "order-"+check+".json"))
+	none := errors.Is(err, os.ErrNotExist)
 	switch {
-	case errors.Is(err, os.ErrNotExist):
-		if p != nil && p.ReadOnly != "" {
-			return orderUnknown
-		}
-		return orderNone
-	case err != nil:
+	case !none && err != nil:
 		return orderUnknown
-	case st.Page == nil:
+	case !none && st.Page == nil:
 		return h.storeOrder(st.N)
-	case p == nil || p.ReadOnly != "" || st.Page.Was != wasReview && st.Page.Was != wasChanged:
+	case !none && (p == nil || st.Page.Was != wasReview && st.Page.Was != wasChanged):
+		return orderUnknown
+	case p != nil && (p.ReadOnly != "" || !h.onlyOurs(p, st.Page)):
 		return orderUnknown
 	}
 	return orderNone
 }
 
-// closeFailed is what stands before `deal settle --status failed` on the
-// payment of an order at a test shop: one the shop has is never closed as
-// failed, and one that is not known only on the person's own word, which is
-// sealed before the payment's end. A payment closed before is not asked again.
+// onlyOurs is whether the recorder noted everything since the checkout was first
+// read, in one tab, and no submit but this tool's.
+func (h *shopHold) onlyOurs(p *pageState, ours *pageSubmits) bool {
+	w, err := h.watched()
+	if err != nil || w.run != p.Run || len(w.tabs) != 1 || w.tabs[0] != p.Tab || h.free(shopWatchLock) && !w.ended {
+		return false
+	}
+	return !slices.ContainsFunc(w.calls, func(c watchLine) bool {
+		return c.Tool != pageReadTool && (ours == nil || !slices.Contains(ours.Calls, c.Call))
+	})
+}
+
+// closeFailed is what stands before a payment of an order at a test shop is
+// sealed as failed: one whose order the shop has never is, and one whose order is
+// not known only on the person's own word, which is sealed first. It runs when
+// everything else allows the leg, and not for a leg that is sealed already.
 func (s *dealSession) closeFailed(ctx context.Context, in settleIn) error {
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return err
 	}
 	send, err := st.SendOf(ctx, in.dealID, in.check)
-	if err != nil || send == nil || send.Leg != "" || send.Reverses != "" {
+	if err != nil {
 		return err
 	}
-	h, err := s.shopHoldOfDeal(in.dealID)
-	known := orderUnknown
-	switch {
-	case h != nil:
-		known = h.orderOf(in.check)
-	case err == nil || !s.testPaymentDeal(ctx, in.dealID):
-		if in.noOrder != "" {
-			return cli.InputError("--no-order is for the payment of an order at a test shop that deal shop reached, and this payment is none")
+	known, ours := orderUnknown, false
+	if send != nil && send.Reverses == "" {
+		h, err := s.shopHoldOfDeal(in.dealID)
+		if ours = h != nil; ours {
+			known = h.orderOf(in.check)
+		} else if err != nil && send.RefType == merchantOrderType { // the folder may be the one that cannot be read
+			var ref struct {
+				Origin string `json:"origin"`
+			}
+			ours = json.Unmarshal(send.RefJSON, &ref) == nil && isTestShop(ref.Origin)
 		}
-		return nil
 	}
 	switch {
-	case known == orderExists:
+	case ours && known == orderExists:
 		return cli.InputError("the shop has an order for this payment, so it is not recorded as failed, whatever is said of it. The payment stays open")
-	case known == orderUnknown && in.noOrder == "":
+	case ours && known == orderUnknown && in.noOrder == "":
 		return cli.InputError("it is not known whether the shop has an order for this payment. It is recorded as failed only on the person's own word that the shop has none, given with --no-order. The payment stays open")
 	case in.noOrder == "":
 		return nil
+	case !ours || known == orderNone:
+		return cli.InputError("--no-order is only for a payment at a test shop when it is not known whether the shop has its order, and that is not so here. Nothing was recorded")
 	}
 	ds, events, err := s.shopDeal(ctx, in.dealID)
 	if err != nil {
 		return err
 	}
-	about := fmt.Sprintf("the person's word that the shop has no order, on which the payment for the check of step %d is closed as failed", stepOf(events, in.check))
+	about := fmt.Sprintf("the person's word that the shop has no order, for the payment on the check of step %d", stepOf(events, in.check))
 	if hasEvidence(events, noOrderSource, about, in.noOrder) {
 		return nil
 	}
@@ -512,6 +525,8 @@ type pageRun struct {
 	// order is what this checkout's submits came to, nil before the first.
 	order *shopOrderState
 	link  *pageLink
+	// reviewed is the digest of the answer the person's yes names.
+	reviewed string
 	// stopped is that the recorder is gone or is another run's, and gone that
 	// the browser does not answer.
 	stopped, gone bool
@@ -1040,6 +1055,10 @@ func shopSubmit(ctx context.Context, c *cobra.Command, s *dealSession, _ []strin
 	if c.Flags().Changed("yes") && strings.TrimSpace(yes) == "" {
 		return cli.InputError("--yes is the person's own words at the shop's review step")
 	}
+	review, _ := c.Flags().GetInt("review")
+	if (yes != "") != (review > 0) {
+		return cli.InputError("--yes and --review go together: the person's words, and the number of the answer they were shown")
+	}
 	b := &shopBuy{s: ds, h: h, events: events}
 	check, _ := c.Flags().GetString("check")
 	if b.check, err = ds.shopCheck(ctx, h.Deal, check); err != nil {
@@ -1063,6 +1082,9 @@ func shopSubmit(ctx context.Context, c *cobra.Command, s *dealSession, _ []strin
 	}
 	if err != nil {
 		return err
+	}
+	if review > 0 {
+		_, r.reviewed = h.answerDigest(review)
 	}
 	out, err := r.submit(ctx, yes)
 	if err != nil {
@@ -1189,10 +1211,14 @@ func (r *pageRun) decide(ctx context.Context, got *pageSeen, yes string) (*pageO
 		return r.outcome(ctx, shopNotOrdered, got, "at its review step the checkout is not what was approved, and the shop shows no order. Tell the person which part, and not to confirm it on that page. Run "+settle+", close the browser, and start over with a new deal and a new folder")
 	case !blocked && was == "none" && got.step == stepReady:
 		return r.send(ctx, got, "")
-	case !blocked && was == wasReview && got.step == stepReview && yes != "" && r.order.Page.Review == got.digest:
+	case !blocked && was == wasReview && got.step == stepReview && yes != "" && r.order.Page.Review == got.digest && r.reviewed == got.digest:
 		return r.send(ctx, got, yes)
 	case !blocked && was == wasReview && got.step == stepReview:
-		return r.askReview(ctx, got)
+		o, err := r.askReview(ctx, got)
+		if err == nil && yes != "" {
+			o.Note = strings.TrimSpace(pageYesUnused + " " + o.Note)
+		}
+		return o, err
 	}
 	if err := r.state.onlyRead(ctx, r.h, pageUnclear); err != nil {
 		return nil, err
@@ -1210,12 +1236,33 @@ func (r *pageRun) askReview(ctx context.Context, got *pageSeen) (*pageOutcome, e
 	if err := r.setOrder(ctx, func(p *pageSubmits) { p.Review = "" }); err != nil {
 		return nil, err
 	}
-	o, err := r.outcome(ctx, pageReview, got, "the shop asks the person to review the order, and has placed none. Show them compared and what note says, and ask. Only after their yes run deal shop submit --hold "+r.h.id+" --check "+r.b.check+" --yes \"THEIR WORDS\"")
+	o, err := r.outcome(ctx, pageReview, got, fmt.Sprintf("%s --review %d", "the shop asks the person to review the order, and has placed none. Show them compared and what note says, and ask. Only after their yes run deal shop submit --hold "+r.h.id+" --check "+r.b.check+" --yes \"THEIR WORDS\"", got.n))
 	if p := r.order.Page; err == nil && p.Shown != "" && p.Shown != got.digest {
-		before := filepath.Join(r.h.dir, strconv.Itoa(p.ShownAnswer)+".body")
+		before := "can no longer be read"
+		if a, digest := r.h.answerDigest(p.ShownAnswer); digest == p.Shown {
+			path, err := r.h.bodyFile(ctx, a)
+			if err != nil {
+				return nil, err
+			}
+			before = "is in " + path
+		}
 		o.Note = strings.TrimSpace(fmt.Sprintf(pageReviewMoved, o.File, before) + " " + o.Note)
 	}
 	return o, err
+}
+
+// answerDigest is a kept answer of the page's tool and its digest, "" when it
+// cannot be read.
+func (h *shopHold) answerDigest(n int) (*shopAnswer, string) {
+	a, err := h.readAnswer(n)
+	if err != nil {
+		return nil, ""
+	}
+	w, err := a.held()
+	if err != nil {
+		return nil, ""
+	}
+	return a, w.Digest
 }
 
 // send makes one submit that rests on the read got. The state is written
