@@ -17,7 +17,18 @@ import (
 // from the payee who describes.
 func anotherPurchase(t *testing.T, who string) string {
 	t.Helper()
+	return anotherPurchaseAgreeing(t, who, "")
+}
+
+// anotherPurchaseAgreeing is anotherPurchase with account agreed in the offer
+// ("" agrees none).
+func anotherPurchaseAgreeing(t *testing.T, who, account string) string {
+	t.Helper()
 	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	if account != "" {
+		offer = strings.Replace(offer, `"currency": "USD"}`, `"currency": "USD", "conditions": {"bank_account": "`+account+`"}}`, 1)
+		require.Contains(t, offer, account)
+	}
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 	dealID := offered["deal_id"].(string)
 	opening := `{"type": "purchase", "who": ` + who + `, "recourse": {"rail": "card", "refundable": true}}`
@@ -116,6 +127,7 @@ func TestNoAccountNoticeWithoutAReadablePaidAccount(t *testing.T) {
 		"ending only":         {"ending 6819", legSettled},
 		"ending with a space": {"ending 6819 ", legSettled},
 		"key lost":            {firstIBAN, legSettled},
+		"offer lost":          {firstIBAN, legSettled},
 	} {
 		t.Run(name, func(t *testing.T) {
 			newV1Side(t)
@@ -128,6 +140,13 @@ func TestNoAccountNoticeWithoutAReadablePaidAccount(t *testing.T) {
 				require.NoError(t, err)
 				require.EqualValues(t, 1, n)
 			}
+			if name == "offer lost" {
+				res, err := openWritableDB(t).Exec(`DELETE FROM deal_sent WHERE record_digest = (SELECT offer_digest FROM deal_v1 WHERE deal_id = ?)`, first)
+				require.NoError(t, err)
+				n, err := res.RowsAffected()
+				require.NoError(t, err)
+				require.EqualValues(t, 1, n)
+			}
 			next := accountCheck(t, anotherPurchase(t, kettle), otherIBAN)
 			assert.NotContains(t, next, "account_notice")
 			assert.NotContains(t, next["approval_text"], "this account (ending")
@@ -135,23 +154,62 @@ func TestNoAccountNoticeWithoutAReadablePaidAccount(t *testing.T) {
 	}
 }
 
-// With no account agreed the check pauses as it did: a history holding
-// another account changes what the person reads and nothing the record is
-// made from.
-func TestTheAccountNoticeChangesNoRecord(t *testing.T) {
-	next := func(paidBefore bool) map[string]any {
+// With a history holding another account the check decides as it does with an
+// empty one: no account agreed still pauses on account_not_agreed, with the
+// sentence beside the card, and an agreed account never paid adds no pause.
+func TestTheAccountNoticeAddsNoPause(t *testing.T) {
+	next := func(paidBefore bool, agreed string) map[string]any {
 		newV1Side(t)
 		if paidBefore {
 			first := anotherPurchase(t, kettle)
 			payTo(t, first, accountCheck(t, first, firstIBAN), legSettled)
 		}
-		return accountCheck(t, anotherPurchase(t, kettle), otherIBAN)
+		return accountCheck(t, anotherPurchaseAgreeing(t, kettle, agreed), otherIBAN)
 	}
-	with, without := next(true), next(false)
-	assert.Contains(t, with, "account_notice")
-	assert.NotContains(t, without, "account_notice")
-	for _, part := range []string{"verdict", "card", "differences", "unverified", "options"} {
-		assert.Equal(t, without[part], with[part], part)
+	for name, agreed := range map[string]string{"none agreed": "", "agreed": otherIBAN} {
+		t.Run(name, func(t *testing.T) {
+			with, without := next(true, agreed), next(false, agreed)
+			assert.Equal(t, fmt.Sprintf(neverPaid, "3000"), with["account_notice"])
+			assert.NotContains(t, without, "account_notice")
+			assert.Equal(t, with["card"].(string)+"\n\n"+with["account_notice"].(string), with["approval_text"])
+			for _, part := range []string{"verdict", "proceed", "card", "differences", "unverified", "options"} {
+				assert.Equal(t, without[part], with[part], part)
+			}
+			if agreed == "" {
+				assert.Equal(t, "pause", with["verdict"])
+				assert.Contains(t, fmt.Sprint(with["differences"]), "account_not_agreed")
+			} else {
+				assert.NotContains(t, fmt.Sprint(with["differences"]), "bank_account")
+			}
+		})
 	}
-	assert.Contains(t, fmt.Sprint(with["differences"]), "account_not_agreed")
+}
+
+// A test payment moved no money: its account is not one the seller was paid at.
+func TestATestPaymentMakesNoAccountKnown(t *testing.T) {
+	for value, paid := range map[string]bool{"yes": false, "no": true} {
+		t.Run("test_payment "+value, func(t *testing.T) {
+			h := agreedBoth(t, testPaymentOffer(value))
+			h.buyer.act(t)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+			input := strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"T-1001"`), `"currency":"USD"`, `"currency":"USD","conditions":{"bank_account":"`+firstIBAN+`"}`, 1)
+			require.Contains(t, input, firstIBAN)
+			check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, input))
+			id := check["check_id"].(string)
+			if check["proceed"] != true {
+				res, err := answer(t, h.dealID, id, "yes, pay it", shownCard(t, check["card"].(string)))
+				require.NoError(t, err)
+				require.Equal(t, true, res["proceed"], "%v", res)
+			}
+			dealRun(t, "settle", "--deal", h.dealID, "--check", id, "--sent", "--payment-ref-type", "ucp.order_id")
+			dealRun(t, "settle", "--deal", h.dealID, "--check", id, "--status", "settled", "--out", filepath.Join(t.TempDir(), "leg.json"))
+
+			next := accountCheck(t, anotherPurchase(t, kettle), otherIBAN)
+			if paid {
+				assert.Contains(t, next, "account_notice")
+			} else {
+				assert.NotContains(t, next, "account_notice")
+			}
+		})
+	}
 }
