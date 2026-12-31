@@ -2011,12 +2011,15 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 		add("asked", "not_asked", "action", "You didn't ask for this: "+actionNames[snap.Action])
 	}
 	askedFields := map[string]bool{}
+	// A text no number could be read from is compared with nothing, the same
+	// text twice included: it is neither what was asked nor another account.
+	if accountAskedUnread(intent.Asked, proposed) {
+		askedFields["conditions."+bankAccountCondition] = true
+		add("asked", ruleTermsNotCompared, "conditions."+bankAccountCondition, askedAccountUnreadText)
+	}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
-		// A text no number could be read from is compared with nothing: it is
-		// neither what was asked nor another account.
-		if d.key == "conditions."+bankAccountCondition && (unreadAccount(intent.Asked.Conditions[bankAccountCondition]) || unreadAccount(proposed.Conditions[bankAccountCondition])) {
-			add("asked", ruleTermsNotCompared, d.key, askedAccountUnreadText)
+		if d.key == "conditions."+bankAccountCondition && accountAskedUnread(intent.Asked, proposed) {
 			continue
 		}
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
