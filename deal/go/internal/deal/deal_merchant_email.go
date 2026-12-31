@@ -1179,6 +1179,12 @@ func emailCountsAsShops(e *dealEvidence, shop dealWho) bool {
 	return e.Verified && (e.Email == nil || signedByShop(e.Email.DKIM, shop))
 }
 
+// evidenceStillVerified is a record's verified flag, read by today's rule: an
+// earlier release marked a mail verified under a supplied key.
+func evidenceStillVerified(e *dealEvidence) bool {
+	return e.Verified && (e.Email == nil || e.Email.KeySource != "supplied")
+}
+
 // evidenceIndependent says whether an evidence step is an independent source.
 // A signed email never is: the shop's own is a party's word, and any other
 // domain's is nobody this deal named.

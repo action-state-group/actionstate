@@ -468,14 +468,18 @@ func TestShareableOrderID(t *testing.T) {
 	require.NoError(t, err)
 	keys, err := parseKeyRecord([]byte(merchantKeyTXT(t)), raw)
 	require.NoError(t, err)
-	m, err := captureSupplied(raw, keys)
+	supplied, err := captureSupplied(raw, keys)
+	require.NoError(t, err)
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": merchantKeyTXT(t), dmarcName: merchantDMARC(t)})
+	m, err := captureEmail(raw)
 	require.NoError(t, err)
 	shop := dealWho{Name: "Shop Example", Domain: "shop.example"}
 	assert.Equal(t, "SE-104233", m.shareableOrderID(shop))
 	assert.Empty(t, m.shareableOrderID(dealWho{Domain: "other.example"}), "signed by someone other than the counterparty")
 	assert.Empty(t, m.shareableOrderID(dealWho{Name: "Shop Example"}), "the counterparty's domain is unknown")
+	assert.Empty(t, supplied.shareableOrderID(shop), "a supplied key confirms no sender")
 
-	altered, err := captureSupplied(bytes.Replace(raw, []byte("$64.00"), []byte("$48.00"), 1), keys)
+	altered, err := captureEmail(bytes.Replace(raw, []byte("$64.00"), []byte("$48.00"), 1))
 	require.NoError(t, err)
 	assert.Empty(t, altered.shareableOrderID(shop), "an email that does not check out shares nothing")
 

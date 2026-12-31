@@ -1569,7 +1569,7 @@ func dealShareStepLine(e dealEvent, audience string, p dealPrivate, currency str
 			return "Ruling " + line
 		}
 		state := "not verified"
-		if e.Evidence.Verified {
+		if evidenceStillVerified(e.Evidence) {
 			state = "verified"
 		}
 		if adjudicator {
