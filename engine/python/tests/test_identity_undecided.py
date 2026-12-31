@@ -2,11 +2,16 @@
 for the target, and never replaces an accepted one (actionstate#4166). Go
 twin: engine/go/guard/identity_undecided_test.go."""
 
+import shutil
+from pathlib import Path
+
 import pytest
 
 from capsule_engine.guards.action import Action
 from capsule_engine.guards.checks.counterparty_identity_change import check_counterparty_identity_change
 from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.guards import LocalSigner
+from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
 
 def _record(n, account, decision, action_type="decide"):
@@ -52,3 +57,29 @@ def test_any_action_type_compares_an_undecided_record_of_another_type():
 
 def test_without_compare_undecided_an_undecided_record_is_not_read():
     assert _check([_record(1, "A", None)], "B", compare_undecided=False).result == "n/a"
+
+
+ENGINE = Path(__file__).parents[2]
+CATALOG = ENGINE / "python" / "capsule_engine" / "packs" / "catalog" / "everyday"
+
+
+@pytest.mark.parametrize("version, want", [("0.4.1", "n/a"), ("0.4.2", "fail")])
+def test_the_everyday_packs_and_an_undecided_record(tmp_path, version, want):
+    """0.4.1 does not read an undecided record and 0.4.2 does, also past an
+    accepted record that names no account."""
+    pack_dir = CATALOG
+    if version == "0.4.1":
+        pack_dir = Path(shutil.copytree(ENGINE / "go" / "packs" / "everyday-0.4.1", tmp_path / "frozen"))
+        shutil.copy(CATALOG / "AI-BOOTSTRAP.md", pack_dir)
+    pack = load_pack_dir(pack_dir)
+    assert pack.pack_id == f"asg/everyday/{version}"
+    bare = _record(2, None, "accept")
+    del bare["asg_payload"]["counterparty_account_ref"]
+    action = Action(verb="pay", operator="household", developer="assistant@v1", action_class="money.transfer",
+                    target="utility/acct-1", counterparty_account_ref="B")
+    with MemoryHistory([_record(1, "A", None), bare]) as store:
+        installed = install_pack(pack, project_dir=tmp_path / "project", mode="observe")
+        signer = LocalSigner(key_id="identity-undecided", secret=b"identity-undecided-fixture")
+        decision = build_engine(installed, history=store, signer_provider=lambda: signer).check(action)
+    (constraint,) = [c for c in decision.constraints if c.id == "counterparty_identity_change"]
+    assert constraint.result == want

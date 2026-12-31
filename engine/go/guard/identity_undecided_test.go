@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/actionstate/engine/go/canon"
+	"github.com/action-state-group/actionstate/engine/go/pack"
 )
 
 // A record with no decision is compared when no accepted one names an account
@@ -51,6 +52,44 @@ func TestAnUndecidedRecordIsComparedOnlyWithoutAnAcceptedOne(t *testing.T) {
 	}
 }
 
+// The packs themselves: 0.4.1 does not read an undecided record and 0.4.2
+// does, also past an accepted record that names no account.
+func TestTheEverydayPacksAndAnUndecidedRecord(t *testing.T) {
+	class := "money.transfer"
+	a := Action{ActionType: "commit", ActionClass: &class, Target: ptr("utility/acct-1"),
+		CounterpartyAccountRef: ptr("B"), Timestamp: "2026-12-30T12:00:00Z"}
+	ledger := MemoryHistory{
+		{CapsuleID: "A", ActionType: "commit", Target: ptr("utility/acct-1"), CounterpartyAccountRef: ptr("A")},
+		{CapsuleID: "bare", ActionType: "commit", Target: ptr("utility/acct-1"), Decision: ptr("accept")},
+	}
+	for _, tc := range []struct {
+		load func() (pack.Pack, error)
+		want Result
+	}{{pack.LoadEveryday041, NotApplicable}, {pack.LoadEveryday042, Fail}} {
+		p, err := tc.load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		e, err := NewEngine(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := e.Check(a, ledger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got Result
+		for _, c := range d.Constraints {
+			if c.ID == "counterparty_identity_change" {
+				got = c.Result
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s: %s, want %s", p.ID, got, tc.want)
+		}
+	}
+}
+
 // priorID is the capsule_id the check's evidence names, "" with no evidence.
 func priorID(t *testing.T, c Constraint) string {
 	t.Helper()
@@ -74,7 +113,7 @@ func priorID(t *testing.T, c Constraint) string {
 func TestWithoutCompareUndecidedAnUndecidedRecordIsNotRead(t *testing.T) {
 	ledger := MemoryHistory{{ActionType: "commit", Target: ptr("utility/acct-1"), CounterpartyAccountRef: ptr("A")}}
 	a := Action{ActionType: "commit", ActionClass: ptr("money.transfer"), Target: ptr("utility/acct-1"),
-		CounterpartyAccountRef: ptr("B")}
+		CounterpartyAccountRef: ptr("B"), Timestamp: "2026-12-30T12:00:00Z"}
 	c := checkCounterpartyIdentityChange(a, &historyReader{h: ledger},
 		counterpartyConfig{ActionClasses: []string{"money.transfer"}})
 	if c.Result != NotApplicable {
