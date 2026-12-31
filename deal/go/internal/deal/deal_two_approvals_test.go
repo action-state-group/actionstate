@@ -109,6 +109,9 @@ func TestNoYesOnACardThePaymentNoLongerStandsOn(t *testing.T) {
 	// Neither act has a yes that applies.
 	after := storedDealEvents(t, h.dealID)
 	require.Len(t, after, len(before)+2)
+	for _, se := range after[len(before):] {
+		assert.Equal(t, approvalChanged, se.Event.Approval.Reason, "%v", se.Event.Approval)
+	}
 	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", h.dealID, "--kind", "disclosure", "--input", writeJSON(t,
 		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
 	require.Error(t, err, out)
@@ -280,6 +283,16 @@ func TestTheOneAnswerHoldsForThatOrderOnly(t *testing.T) {
 		`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
 	require.Error(t, err, "a yes taken back gives nothing: %s", out)
 	assert.Equal(t, true, pay(first)["unchecked"])
+	// The no is written for the payment first, the yes for the telling first:
+	// half an answer never leaves a yes to the payment.
+	var answered []string
+	stored, _ := dealEvents(t, first)
+	for _, se := range stored {
+		if se.Event.Kind == "approval" {
+			answered = append(answered, se.Event.Approval.Choice+" "+strconv.FormatBool(se.Event.Approval.Check == id))
+		}
+	}
+	assert.Equal(t, []string{"proceed false", "proceed true", "hold true", "hold false"}, answered)
 
 	yes := asked("proceed")
 	assert.NotEmpty(t, tell(yes)["authorized_by"])
