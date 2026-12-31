@@ -20,6 +20,8 @@ func TestAnAccountAPaperWritesAfterACueIsReadAndOtherNumbersAreNot(t *testing.T)
 		"account 912345678":                               "912345678",
 		"Account: 12345678 or 87654321":                   "87654321",
 		"Acct no. 7654321":                                "7654321",
+		"iban: be68 5390 0754 7034 BIC: KREDBEBB":         "BE68539007547034",
+		"IBAN BE68 5390 0754 7034 99 more":                "BE68539007547034",
 	} {
 		assert.Equal(t, want, otherAccount(text, paid), text)
 	}
@@ -62,4 +64,15 @@ func TestAMailsOwnWordsAndSenderDecideWhatItNames(t *testing.T) {
 		require.Len(t, got, 1, "%v", got)
 		assert.Equal(t, "87654321", got[0].Number)
 	})
+}
+
+func TestEveryPartOfAMailAndItsSubjectAreRead(t *testing.T) {
+	raw := "From: a@shop.example\r\nSubject: =?utf-8?q?account_55554444?=\r\nContent-Type: multipart/alternative; boundary=b\r\n\r\n" +
+		"--b\r\nContent-Type: text/plain\r\n\r\nThank you.\r\n--b\r\nContent-Type: text/html\r\n\r\n<p>Pay to account 87654321</p>\r\n--b--\r\n"
+	var named []string
+	for _, text := range mailSays([]byte(raw)) {
+		named = append(named, accountsNamed(text)...)
+	}
+	assert.Contains(t, named, "87654321")
+	assert.Contains(t, named, "55554444")
 }

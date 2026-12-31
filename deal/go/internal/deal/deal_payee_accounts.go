@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"mime"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -21,9 +22,11 @@ import (
 // nothing but the words of a label between: any other number is an order, a
 // phone or a tracking number far more often than an account.
 var (
-	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*[:#=\-]?\s*`)
-	// An IBAN, spaced or not, or digits with the gaps a number is written with.
-	accountWritten = regexp.MustCompile(`^(?:[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b|\d(?:[ \-./]?\d){3,33})`)
+	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*[:#=]?\s*`)
+	// Digits with the gaps a number is written with.
+	accountDigits = regexp.MustCompile(`^\d(?:[ \-./]?\d){3,33}`)
+	// What may be an IBAN, with whatever follows it: its checksum says where it ends.
+	ibanWritten    = regexp.MustCompile(`(?i)^[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}`)
 	accountAnother = regexp.MustCompile(`(?i)^\s*(?:,|/|&|\bor\b|\band\b)\s*`)
 )
 
@@ -32,13 +35,43 @@ type paperAccount struct {
 	Errand, At, Number string
 }
 
+// writtenAccount is the account text starts with: the longest IBAN whose
+// checksum holds, else a number.
+func writtenAccount(text string) string {
+	for found := ibanWritten.FindString(text); len(found) >= 15; found = found[:len(found)-1] {
+		whole := len(found) == len(text) || !isAlnum(text[len(found)])
+		if whole && ibanChecks(strings.ToUpper(strings.ReplaceAll(found, " ", ""))) {
+			return found
+		}
+	}
+	return accountDigits.FindString(text)
+}
+
+func isAlnum(b byte) bool {
+	return b >= '0' && b <= '9' || b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z'
+}
+
+// ibanChecks is the IBAN checksum (ISO 13616): the number, its first four
+// characters moved to the end and letters read as 10 to 35, leaves 1 mod 97.
+func ibanChecks(n string) bool {
+	rest := 0
+	for _, c := range n[4:] + n[:4] {
+		if c >= 'A' {
+			rest = (rest*100 + int(c-'A') + 10) % 97
+		} else {
+			rest = (rest*10 + int(c-'0')) % 97
+		}
+	}
+	return rest == 1
+}
+
 // accountsNamed are the accounts text names, normalized.
 func accountsNamed(text string) []string {
 	var out []string
 	for _, cue := range accountCue.FindAllStringIndex(text, -1) {
 		rest := text[cue[1]:]
 		for {
-			found := accountWritten.FindString(rest)
+			found := writtenAccount(rest)
 			if found == "" {
 				break
 			}
@@ -57,12 +90,11 @@ func accountsNamed(text string) []string {
 }
 
 // otherAccount is the first account text names that is not paid, the
-// normalized number about to be paid. An IBAN that ends with paid writes the
-// same account in full.
+// normalized number about to be paid. A number that only ends like it is
+// another account.
 func otherAccount(text, paid string) string {
 	for _, n := range accountsNamed(text) {
-		iban := n[0] >= 'A' && len(paid) >= 8 && strings.HasSuffix(n, paid)
-		if n != paid && !iban {
+		if n != paid {
 			return n
 		}
 	}
@@ -84,6 +116,20 @@ func mailDomain(m *merchantEmail) string {
 	}
 	_, domain, _ := strings.Cut(from.Address, "@")
 	return domain
+}
+
+// mailSays is every part of a mail's text and its subject: what it says, not
+// whom it was sent to.
+func mailSays(raw []byte) []string {
+	texts, _ := emailShareTexts(raw)
+	if msg, _ := emailText(raw); msg != nil {
+		subject := msg.Header.Get("Subject")
+		if decoded, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
+			subject = decoded
+		}
+		texts = append(texts, subject)
+	}
+	return texts
 }
 
 // payeeAccounts are the accounts other than paid that the store's errand and
@@ -120,12 +166,7 @@ func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, paid 
 			}) {
 				continue
 			}
-			// What the mail says, not whom it was sent to.
-			msg, body := emailText(ev.Evidence.Email.Raw)
-			texts = []string{body}
-			if msg != nil {
-				texts = append(texts, msg.Header.Get("Subject"))
-			}
+			texts = mailSays(ev.Evidence.Email.Raw)
 		}
 		for _, text := range texts {
 			if n := otherAccount(text, paid); n != "" {
