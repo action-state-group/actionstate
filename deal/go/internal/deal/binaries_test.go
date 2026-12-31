@@ -72,15 +72,21 @@ func onceAQueue(name, path string, build func(out string) ([]byte, error)) ([]by
 	return nil, os.WriteFile(path, data, 0o700)
 }
 
-// buildInstalled builds the core and the deal plugin once per test run.
+// buildInstalled builds the core and the deal plugin once per test run. Where go-test-queue.sh names a folder in
+// CAPSULE_TEST_BIN_SHARED (on the RAM disk that holds the test files), every process runs the programs there: a copy a
+// process filled that disk (actionstate#4365). They run by one path, not by a link each: macOS kills a program now and
+// then (9 of 3549 runs) while other hard links to its file come and go, and the core reads a symbolic link as the file
+// it names, outside the process's plugin root (actionstate#4486). No test writes into the folder.
 func buildInstalled() (string, error) {
 	installed.once.Do(func() {
-		installed.dir, installed.err = testtmp.MkdirTemp("capsulectl-bin-")
-		if installed.err != nil {
+		shared := os.Getenv("CAPSULE_TEST_BIN_SHARED")
+		if shared != "" {
+			installed.dir = filepath.Join(shared, "installed")
+		} else if installed.dir, installed.err = testtmp.MkdirTemp("capsulectl-bin-"); installed.err != nil {
 			return
 		}
 		plugins := filepath.Join(installed.dir, "plugins")
-		if installed.err = os.Mkdir(plugins, 0o700); installed.err != nil {
+		if installed.err = os.MkdirAll(plugins, 0o700); installed.err != nil {
 			return
 		}
 		for path, pkg := range map[string]string{
@@ -89,13 +95,20 @@ func buildInstalled() (string, error) {
 			// presentation build is a plugin since capsule-cli#719.
 			filepath.Join(plugins, "capsulectl-presentation"): "github.com/action-state-group/actionstate/internal/plugin/cmd/capsulectl-presentation",
 		} {
+			name := "installed-" + filepath.Base(path)
 			// One stamp for the core and the plugins, as a release build gives them:
 			// a plugin built for another core version is warned about on every run.
-			out, err := linkedOnceAQueue("installed-"+filepath.Base(path), path, func(to string) ([]byte, error) {
+			build := func(to string) ([]byte, error) {
 				return testtmp.Exec("go", "build", "-ldflags", "-X github.com/action-state-group/capsule-evidence/capsulectl/cli.CLIVersion=v0.0.0-test", "-o", to, pkg)
-			})
-			if err != nil {
-				installed.err, installed.out = err, string(out)
+			}
+			var out []byte
+			if shared != "" {
+				out, installed.err = sharedInAQueue(filepath.Join(shared, name), path, build)
+			} else {
+				out, installed.err = onceAQueue(name, path, build)
+			}
+			if installed.err != nil {
+				installed.out = string(out)
 				return
 			}
 		}
@@ -103,50 +116,31 @@ func buildInstalled() (string, error) {
 	return installed.dir, installed.err
 }
 
-// linkProgram is os.Link, named so a test can make it fail as a link across file systems does.
-var linkProgram = os.Link
-
-// linkedOnceAQueue is onceAQueue for a program no test changes. Where go-test-queue.sh names a folder in
-// CAPSULE_TEST_BIN_LINKS (on the RAM disk that holds the test files), one read-only copy stays there and each process
-// hard-links it: a copy a process filled that disk (actionstate#4365). Without the folder, or when the link fails, the
-// process gets its own copy.
-func linkedOnceAQueue(name, path string, build func(out string) ([]byte, error)) (out []byte, err error) {
-	links := os.Getenv("CAPSULE_TEST_BIN_LINKS")
-	if links == "" {
-		return onceAQueue(name, path, build)
-	}
-	kept := filepath.Join(links, name)
-	// Held so one process at a time writes the kept copy: several at once would be the copies again.
-	unlock, err := lockDealStore(kept)
+// sharedInAQueue puts a program no test changes at path, read-only, unless a process of the queue already did. work
+// names the lock and the unfinished file, which stand outside the plugin folder.
+func sharedInAQueue(work, path string, build func(out string) ([]byte, error)) (out []byte, err error) {
+	// Held so one process at a time writes the program: several at once would be the copies again.
+	unlock, err := lockDealStore(work)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, unlock()) }()
-	if _, err := os.Stat(kept); err != nil {
-		part := kept + ".part"
-		// A process killed here left a part, read-only if it got that far: no write would replace it.
-		if err := os.Remove(part); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
-		if out, err := onceAQueue(name, part, build); err != nil {
-			return out, err
-		}
-		// Kept under its own name only once it is read-only.
-		if err := os.Chmod(part, 0o500); err != nil {
-			return nil, err
-		}
-		if err := os.Rename(part, kept); err != nil {
-			return nil, err
-		}
-	}
-	if linkProgram(kept, path) == nil {
+	if _, err := os.Stat(path); err == nil {
 		return nil, nil
 	}
-	data, err := os.ReadFile(kept)
-	if err != nil {
+	part := work + ".part"
+	// A process killed here left a part, read-only if it got that far: no write would replace it.
+	if err := os.Remove(part); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	return nil, os.WriteFile(path, data, 0o700)
+	if out, err := onceAQueue(filepath.Base(work), part, build); err != nil {
+		return out, err
+	}
+	// Under its own name only once it is read-only.
+	if err := os.Chmod(part, 0o500); err != nil {
+		return nil, err
+	}
+	return nil, os.Rename(part, path)
 }
 
 // builtPluginVerify is selfVerifyBinary in tests: a page's verify run is the
@@ -189,85 +183,61 @@ func TestOnceAQueueBuildsOnce(t *testing.T) {
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
 
-func TestLinkedOnceAQueueKeepsOneReadOnlyCopy(t *testing.T) {
-	builds := 0
-	build := func(to string) ([]byte, error) {
-		builds++
-		return nil, os.WriteFile(to, []byte("program"), 0o700)
-	}
-	t.Setenv("CAPSULE_TEST_BIN_CACHE", t.TempDir())
-	links := t.TempDir()
-	// Each call is another process of the queue, with its own folder.
-	install := func() (string, os.FileInfo) {
-		path := filepath.Join(t.TempDir(), "prog")
-		_, err := linkedOnceAQueue("prog", path, build)
-		require.NoError(t, err)
-		data, err := os.ReadFile(path)
-		require.NoError(t, err)
-		require.Equal(t, "program", string(data))
-		info, err := os.Stat(path)
-		require.NoError(t, err)
-		return path, info
-	}
-
-	t.Setenv("CAPSULE_TEST_BIN_LINKS", links)
-	_, first := install()
-	_, second := install()
-	require.True(t, os.SameFile(first, second), "the two processes hold one file")
-	require.Equal(t, os.FileMode(0o500), second.Mode().Perm(), "a test that writes the shared program fails")
-
-	was := linkProgram
-	linkProgram = func(string, string) error { return errors.New("cross-device link") }
-	t.Cleanup(func() { linkProgram = was })
-	path, copied := install()
-	require.False(t, os.SameFile(first, copied))
-	require.Equal(t, os.FileMode(0o700), copied.Mode().Perm())
-	require.NoError(t, os.WriteFile(path, []byte("changed"), 0o700))
-	data, err := os.ReadFile(filepath.Join(links, "prog"))
-	require.NoError(t, err)
-	require.Equal(t, "program", string(data))
-	linkProgram = was
-
-	t.Setenv("CAPSULE_TEST_BIN_LINKS", "")
-	_, own := install()
-	require.False(t, os.SameFile(first, own), "without the folder each process has its copy")
-	require.Equal(t, 1, builds)
-}
-
 // Processes of one queue start together; a lock held per open file serialises goroutines as it does processes.
-func TestLinkedOnceAQueueAtOnceAndAfterAKill(t *testing.T) {
+func TestSharedInAQueueAtOnceAndAfterAKill(t *testing.T) {
 	t.Setenv("CAPSULE_TEST_BIN_CACHE", t.TempDir())
-	links := t.TempDir()
-	t.Setenv("CAPSULE_TEST_BIN_LINKS", links)
+	shared := t.TempDir()
+	work, path := filepath.Join(shared, "prog"), filepath.Join(t.TempDir(), "prog")
 	// What a process killed between chmod and rename leaves.
-	require.NoError(t, os.WriteFile(filepath.Join(links, "prog.part"), []byte("half"), 0o500))
+	require.NoError(t, os.WriteFile(work+".part", []byte("half"), 0o500))
 
 	var builds atomic.Int32
 	build := func(to string) ([]byte, error) {
 		builds.Add(1)
 		return nil, os.WriteFile(to, []byte("program"), 0o700)
 	}
-	paths := make([]string, 8)
-	for i := range paths {
-		paths[i] = filepath.Join(t.TempDir(), "prog")
-	}
-	errs := make([]error, len(paths))
+	errs := make([]error, 8)
+	infos := make([]os.FileInfo, len(errs))
 	var all sync.WaitGroup
-	for i, path := range paths {
-		all.Go(func() { _, errs[i] = linkedOnceAQueue("prog", path, build) })
+	for i := range errs {
+		all.Go(func() {
+			if _, errs[i] = sharedInAQueue(work, path, build); errs[i] == nil {
+				infos[i], errs[i] = os.Stat(path)
+			}
+		})
 	}
 	all.Wait()
 
 	require.Equal(t, int32(1), builds.Load())
-	kept, err := os.Stat(filepath.Join(links, "prog"))
-	require.NoError(t, err)
-	for i, path := range paths {
+	for i := range errs {
 		require.NoError(t, errs[i])
-		data, err := os.ReadFile(path)
-		require.NoError(t, err)
-		require.Equal(t, "program", string(data))
-		info, err := os.Stat(path)
-		require.NoError(t, err)
-		require.True(t, os.SameFile(kept, info))
+		require.True(t, os.SameFile(infos[0], infos[i]), "every process runs one file, which is never replaced")
 	}
+	require.Equal(t, os.FileMode(0o500), infos[0].Mode().Perm(), "a test that writes the shared program fails")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "program", string(data))
+	require.NoFileExists(t, work+".part")
+}
+
+// A build that fails leaves no program behind, and the next process builds again.
+func TestSharedInAQueueAfterAFailedBuild(t *testing.T) {
+	t.Setenv("CAPSULE_TEST_BIN_CACHE", t.TempDir())
+	work, path := filepath.Join(t.TempDir(), "prog"), filepath.Join(t.TempDir(), "prog")
+	out, err := sharedInAQueue(work, path, func(string) ([]byte, error) { return []byte("why"), errors.New("no build") })
+	require.ErrorContains(t, err, "no build")
+	require.Equal(t, "why", string(out))
+	require.NoFileExists(t, path)
+	_, err = sharedInAQueue(work, path, func(to string) ([]byte, error) { return nil, os.WriteFile(to, []byte("program"), 0o700) })
+	require.NoError(t, err)
+	require.FileExists(t, path)
+}
+
+// A stub checker never stands beside the built plugins, the second of one test either.
+func TestStubCheckersStayOutOfTheBuiltPluginsFolder(t *testing.T) {
+	plugins := filepath.Join(installedCapsulectl(t), "plugins")
+	one, two := stubChecker(t, "one", ""), stubChecker(t, "two", "")
+	require.NotEqual(t, plugins, filepath.Dir(one))
+	require.Equal(t, filepath.Dir(one), filepath.Dir(two))
+	require.Equal(t, filepath.Dir(one)+string(os.PathListSeparator)+plugins, os.Getenv("CAPSULECTL_PLUGIN_ROOTS"))
 }
