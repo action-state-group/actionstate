@@ -276,6 +276,21 @@ func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, false, said["proceed"], "%v", said)
 	assert.Error(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"))
+	// Only the check answers with the empty statement: at the send it stays an
+	// error, or the two empty ones would match and the payment go uncounted.
+	withSession(t, func(s *dealSession) {
+		s.v1 = true
+		events, err := s.v1Events(t.Context(), b.dealID)
+		require.NoError(t, err)
+		amount := int64(4000)
+		snap := dealSnapshot{Action: "pay", AmountMinor: &amount}
+		said, stop, err := s.listedPayment(t.Context(), b.dealID, events, snap, "")
+		require.NoError(t, err)
+		require.NotNil(t, said)
+		assert.Empty(t, *said+stop)
+		_, _, err = s.listedPayment(t.Context(), b.dealID, events, snap, strings.Repeat("a", 64))
+		assert.ErrorContains(t, err, "its payments cannot be counted")
+	})
 	setLog(own)
 	assert.ErrorContains(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"), "It is now: Payment 1 of 2, $40. $40 is left after this.")
 }
