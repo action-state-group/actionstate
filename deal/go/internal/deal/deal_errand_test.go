@@ -3,10 +3,17 @@
 package deal
 
 import (
+	"bytes"
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/emersion/go-msgauth/dkim"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -170,4 +177,35 @@ func TestAShopsEmailIsBoundByItsBytesAndASuppliedKeyChecksNoSender(t *testing.T)
 		"--key-record", filepath.Join(merchantFixture, "key-record.txt"), "--deal", id)
 	noted := supplied["noted"].([]any)
 	assert.Equal(t, false, noted[len(noted)-1].(map[string]any)["email"].(map[string]any)["sender_checked"])
+}
+
+// A mail another domain signed passes DKIM and checks no sender of its own, so
+// it files nothing and hints nothing; and no file for the other side carries a
+// mail or its key.
+func TestAMailSignedByAnotherDomainChecksNoSenderAndStaysAtHome(t *testing.T) {
+	newV1Side(t)
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	der, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	require.NoError(t, err)
+	var signed bytes.Buffer
+	msg := simpleMessage("orders@other.example", "Sat, 03 Oct 2026 21:20:00 +0000", "<a@other.example>", "your order", "cerulean frame\r\n")
+	require.NoError(t, dkim.Sign(&signed, strings.NewReader(msg), &dkim.SignOptions{
+		Domain: "shop.example", Selector: merchantSelector, Signer: key, Hash: crypto.SHA256,
+		HeaderKeys: []string{"From", "To", "Subject", "Date", "Message-ID"},
+	}))
+	path := filepath.Join(t.TempDir(), "third.eml")
+	require.NoError(t, os.WriteFile(path, signed.Bytes(), 0o600))
+	stubDNS(t, map[string]string{merchantSelector + "._domainkey.shop.example": "v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(der)})
+
+	id := dealRun(t, "note", "--from", "person", "--words", "a bike")["deal_id"].(string)
+	named := dealRun(t, "note", "--from", "shop", "--email", path, "--deal", id)["noted"].([]any)
+	assert.Equal(t, false, named[1].(map[string]any)["email"].(map[string]any)["sender_checked"])
+	assert.NotContains(t, dealRun(t, "note", "--from", "shop", "--email", path)["filed"], "hint")
+
+	out := filepath.Join(t.TempDir(), "o.json")
+	dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", out)
+	file := string(mustRead(t, out))
+	assert.NotContains(t, file, "cerulean")
+	assert.NotContains(t, file, base64.StdEncoding.EncodeToString(der))
 }
