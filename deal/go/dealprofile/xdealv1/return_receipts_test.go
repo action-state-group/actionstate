@@ -87,7 +87,7 @@ func TestReturnReceiptsACopyMayCarry(t *testing.T) {
 	// A record's own references must agree with where the carried records sit.
 	seq++
 	far := gateAct(seq, &PerformBody{Act: ActReturnReceivedUsed, Observed: "carrier_scan", Statements: []StatementItem{}})
-	cited, agreed := RefTo(id), RefTo(read.Record.Block.AgreementRef.Digest)
+	cited, agreed := RefTo(read.Digest), RefTo(read.Record.Block.AgreementRef.Digest)
 	far.Block.Prev, far.Block.AgreementRef, far.Block.Seen = &cited, &agreed, NullOf[string]()
 	_, farPair := h.seller.seal(h.sellerLog, far)
 	assert.ErrorContains(t, oneChain(map[string]json.RawMessage{id: receipt, "0002": farPair}), "does not follow the record at position")
