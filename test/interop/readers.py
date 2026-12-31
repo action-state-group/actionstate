@@ -43,7 +43,7 @@ def check(marked, answers):
             if '"skip"' in mine:
                 wrong.append(f"{name}: {side} skips it")
             elif side in lacks:
-                if not any(refusal(a) for a in mine):
+                if mine[0] == '"ok"' or not any(refusal(a) for a in mine):
                     wrong.append(f"{name}: its readers do not list {side}, and {side} accepts it: {mine[0][:200]}")
             elif want and mine[0] != want[0]:
                 wrong.append(f"{name}: want {want[0]}, {side} answers {mine[0][:200]}")

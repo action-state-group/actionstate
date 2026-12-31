@@ -133,7 +133,7 @@ fn a_marker_is_found_at_each_place_a_case_stands() {
 #[test]
 fn a_case_added_for_the_other_readers_keeps_the_count() {
     let (all, added) = (case(true, None), case(false, Some(json!(["go"]))));
-    readers::assert_count(RECORDS, &[all.clone()], 1);
+    readers::assert_count(RECORDS, std::slice::from_ref(&all), 1);
     readers::assert_count(RECORDS, &[all.clone(), added.clone()], 1);
     readers::assert_count(RECORDS, &[added], 1);
 }

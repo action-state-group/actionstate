@@ -44,6 +44,10 @@ class Readers(unittest.TestCase):
         answers = {"go": ['{"rows":[]}', '"ok"'], "rust": ['{"rows":[]}', '"schema"']}
         self.assertEqual(readers.check(marked(GO_AND_PYTHON, 2), answers), [])
 
+    def test_an_ok_is_not_undone_by_a_refused_record(self):
+        answers = {"go": ['"ok"', '"ok"'], "rust": ['"ok"', '"schema"']}
+        self.assertIn("rust accepts it", readers.check(marked(GO_AND_PYTHON, 2), answers)[0])
+
     def test_listed_side_agrees_with_go_and_none_skips(self):
         self.assertIn("disagree", readers.check(marked(GO_AND_PYTHON), {
             "go": ['"ok"'], "python": ['"schema"'], "rust": ['"schema"']})[0])

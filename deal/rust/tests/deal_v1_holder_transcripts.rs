@@ -590,7 +590,9 @@ fn replay(case: &Value, marked: bool) -> Result<(), String> {
                     Err(e) => (outcome(&e.result, true), Some(e.to_string())),
                 };
                 let want = nulls(&step["out"]);
-                match why {
+                // A pair Rust stored was read: a refused proof beside it is not one.
+                let taken = got["record"]["stored"] == true && got["record"]["refused"] != true;
+                match why.filter(|_| !taken) {
                     Some(why) if marked && got != want => return Err(format!("{at}: {why}")),
                     _ => same(&got, &want, &at),
                 }
@@ -685,18 +687,28 @@ fn holder_transcripts_replay_as_go_recorded_them() {
         replay(case, false).unwrap();
         replayed += 1;
     }
-    assert_eq!(skipped, EXPECTED_SKIPS);
-    assert_eq!(replayed, rust.len() - EXPECTED_SKIPS.len());
+    // Of the expected skips, those Rust has: a marked one was held to its
+    // refusal by load.
+    let expected: Vec<&str> = EXPECTED_SKIPS
+        .iter()
+        .copied()
+        .filter(|n| rust.iter().any(|c| c["name"] == *n))
+        .collect();
+    assert_eq!(skipped, expected);
+    assert_eq!(replayed, rust.len() - expected.len());
 }
 
 /// The buyer's side of `refunds-of-counted-records`: the other side's records
 /// arrive as the pairs Go sealed, so no record is sealed with members here.
 #[test]
 fn the_buyers_report_lists_only_the_refunds_it_counts() {
-    let mut case = load()
+    let mut case = all()
         .into_iter()
         .find(|c| c["name"] == "refunds-of-counted-records")
         .unwrap();
+    if !readers::rust_reads(SET, &case) {
+        return;
+    }
     let steps = case["steps"].as_array_mut().unwrap();
     steps.retain(|s| s["party"] == "buyer");
     assert!(steps.iter().any(|s| s["op"] == "report"));
@@ -707,7 +719,7 @@ fn the_buyers_report_lists_only_the_refunds_it_counts() {
 fn with_a_taken_receive() -> (Value, usize) {
     all()
         .into_iter()
-        .filter(|c| !needs_book_members(c))
+        .filter(|c| readers::rust_reads(SET, c) && !needs_book_members(c))
         .find_map(|c| {
             let at = c["steps"].as_array().unwrap().iter().position(|s| {
                 s["op"] == "receive"

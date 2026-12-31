@@ -150,10 +150,10 @@ pub fn name(case: &Value) -> &str {
 /// Holds a set to its number of cases: exactly `n` with nothing marked. A
 /// marked case is either one of the `n` or one added for the other readers.
 pub fn assert_count(set: &str, cases: &[Value], n: usize) {
-    let marked = cases.iter().filter(|c| !rust_reads(set, c)).count();
+    let marked = cases.iter().filter(|c| c.get("readers").is_some()).count();
     assert!(
         (n..=n + marked).contains(&cases.len()),
-        "{set}: {} cases, {marked} of them not Rust's, want {n}",
+        "{set}: {} cases, {marked} of them marked, want {n}",
         cases.len()
     );
 }
@@ -357,24 +357,26 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
         ("deal-v1/payment", _) => match c.get("input") {
             Some(input) => payment(input),
             // A book pair as written, or the parts of one in hex.
-            None if c["pair"].is_object() => ok(v1::verify_book(&text(&c["pair"]))),
+            None if c["pair"].is_object() => ok(v1::verify_book(&text(member(c, "pair")))),
             None => ok(v1::verify_book(&unhex(member(c, "pair")))),
         },
         ("deal-v1/records", _) => match c.get("context") {
-            Some(ctx) => ok(v1::check_sealed(&text(&c["record"]), typed(ctx)?)),
-            None => ok(v1::check(&text(&c["record"]))),
+            Some(ctx) => ok(v1::check_sealed(&text(member(c, "record")), typed(ctx)?)),
+            None => ok(v1::check(&text(member(c, "record")))),
         },
         ("deal-v1/sent-message", _) => match c.get("pair") {
             Some(p) => ok(v1::verify_sent(&text(p), None)),
-            None => ok(v1::check(&text(&c["record"]))),
+            None => ok(v1::check(&text(member(c, "record")))),
         },
-        ("deal-v1/approval-notice", "records.json") => ok(v1::check(&text(&c["record"]))),
-        ("deal-v1/approval-notice", _) => ok(typed::<Vec<v1::NoticePayment>>(&c["payments"])),
+        ("deal-v1/approval-notice", "records.json") => ok(v1::check(&text(member(c, "record")))),
+        ("deal-v1/approval-notice", _) => {
+            ok(typed::<Vec<v1::NoticePayment>>(member(c, "payments")))
+        }
         ("deal-v1/sharing", _) => sharing(c),
         ("deal-v1/own-words", "cases.json" | "chain.json") => {
             let s = |k: &str| c[k].as_str().unwrap_or("");
             ok(v1::verify_words_agreed(
-                &c["words"],
+                member(c, "words"),
                 s("audience"),
                 s("deal_id"),
                 s("checkpoint_key"),
@@ -384,8 +386,8 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
         }
         // A whole keep copy.
         ("deal-v1/own-words", _) => ok(v1::verify_report_bundle(
-            &text(&c["extensions"]["x-deal-report/v0"]),
-            &text(&c["extensions"]["x-deal-v1"]),
+            &text(member(c, "extensions")["x-deal-report/v0"]),
+            &text(member(c, "extensions")["x-deal-v1"]),
         )),
         ("x-deal-v1-mldsa", "payment.json") => payment(c),
         ("x-deal-v1-mldsa", _) => {
@@ -393,7 +395,7 @@ pub fn read(set: &str, c: &Value) -> Result<(), String> {
             match c["kind"].as_str() {
                 Some("sent") => ok(v1::verify_sent(&pair, None)),
                 Some("book") => ok(v1::verify_book(&pair)),
-                Some("report") => ok(v1::verify_report(&pair, &text(&c["first"]))),
+                Some("report") => ok(v1::verify_report(&pair, &text(member(c, "first")))),
                 other => panic!("unknown kind {other:?}"),
             }
         }
