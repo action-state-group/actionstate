@@ -5,6 +5,10 @@ and `portedDefinitions` (`guard/engine.go`).
 
 ## Unreleased
 
+## 0.53.0 — 2026-12-31
+
+Pack list: `asg/everyday/0.4.1` added. Definition list: `caps/5.2.0` and `dedupe/1.2.0` added.
+
 - Added (actionstate#4392): `guard.Constraint.Blocking()`, the `blocking` value of the constraint record: `false` for a record-only check, `true` for every other, whatever its result.
 
 - `asg/everyday/0.4.1`. Rule 5 asks above 200 USD per purchase and above 500 USD over seven days (`caps/5.2.0`; 0.4.0 asks above 25 and 100).
