@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -33,4 +35,19 @@ func TestARailWithoutRefundableOpensADeal(t *testing.T) {
 	dealRun(t, note(`{"type":"purchase","who":{"name":"Kettle Shop"},"recourse":{"rail":"card"}}`)...)
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"terms":{"item":"kettle","price_minor":500,"currency":"USD"},"payment_ref_after_payment":true}`))
 	assert.NotContains(t, out["card"], "not refundable", "%v", out)
+}
+
+// Several pieces at a price each that is the order's total: the total typed as
+// the price of one.
+func TestAnOfferWithTheTotalAsThePriceOfOneIsRefused(t *testing.T) {
+	newV1Side(t)
+	offer := func(price string) []string {
+		body := strings.Replace(v1OfferInput, `"currency": "USD"}`, `"currency": "USD", "quantity": 3, "price_minor": `+price+`}`, 1)
+		return []string{"offer", "--input", writeJSON(t, body), "--out", filepath.Join(t.TempDir(), "offer.json")}
+	}
+	err := v1Err(t, offer("6000")...)
+	for _, part := range []string{"quantity is 3", "$180.00", "$60.00"} {
+		assert.Contains(t, err, part)
+	}
+	dealRun(t, offer("2000")...)
 }

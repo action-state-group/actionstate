@@ -424,6 +424,20 @@ func rowsUnderListed(prop *xdealv1.ProposeBody) (total, owed *int64, currency st
 	return total, rows, strings.ToUpper(currency)
 }
 
+// refuseTotalAsPrice refuses an offer of several pieces whose price per piece
+// is what the buyer pays for all of them: the order's total typed where the
+// price of one goes (actionstate#4515). Any other difference between the two
+// is the offer's to make (a discount, tax, a fee).
+func refuseTotalAsPrice(prop *xdealv1.ProposeBody) error {
+	total, owed, currency := rowsUnderListed(prop)
+	if owed == nil || statedQuantity(prop.Terms.Quantity) < 2 || *owed != *prop.Terms.PriceMinor {
+		return nil
+	}
+	return cli.InputError(fmt.Sprintf("terms.price_minor is the price of one piece and terms.quantity is %d, which comes to %s, but terms_rows has the buyer pay %s: "+
+		"that is the figure given as the price of one. Put the price of one piece in terms.price_minor, or the total in terms_rows and in no price",
+		statedQuantity(prop.Terms.Quantity), formatMoney(*total, currency), formatMoney(*owed, currency)))
+}
+
 // offerOwesField marks the promised_ask difference raised for an offer whose
 // rows owe less than its listed total: its text is what the card says.
 const offerOwesField = "offer_owes"

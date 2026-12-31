@@ -147,6 +147,9 @@ func dealOfferCommand() *cobra.Command {
 					return err
 				}
 			}
+			if err = refuseTotalAsPrice(&body); err != nil {
+				return err
+			}
 			if !offerRecipient(body.To) {
 				return cli.InputError("to must be the other side's key, the public_key its `deal init` printed, or null when it keeps no signed records")
 			}

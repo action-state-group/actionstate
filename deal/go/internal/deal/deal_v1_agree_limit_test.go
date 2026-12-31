@@ -429,7 +429,9 @@ func TestAPayCardOverOnlyByTheListedPriceSaysSo(t *testing.T) {
 // A payment on an offer whose rows owe less than its listed total is asked
 // about with both figures; one that owes the listed total is not.
 func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
-	for _, owed := range []int64{4000, 8000} {
+	// 4000, the price of one, is refused when the offer is written
+	// (actionstate#4515): the total typed as the price of one.
+	for _, owed := range []int64{5000, 8000} {
 		approvedRetail(t)
 		offer := strings.Replace(retailOffer(4000), `"price_minor": 4000`, `"quantity": 2, "price_minor": 4000`, 1)
 		offer = strings.Replace(offer, `"amount_minor": 4000`, fmt.Sprintf(`"amount_minor": %d`, owed), 1)
@@ -440,9 +442,9 @@ func TestAPaymentUnderTheListedTotalAsks(t *testing.T) {
 		dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
 		input := fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%[1]d,"terms":{"item":"lamp","quantity":2,"price_minor":4000,"currency":"USD"},"who":%s,"recourse":{"rail":"card","refundable":true},"payment_ref_after_payment":true}`, owed, kettleWho)
 		out, _ := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, input), "--summary")
-		if owed == 4000 {
+		if owed == 5000 {
 			assert.Contains(t, out, "I said I'd check with you before paying")
-			assert.Contains(t, out, "at the listed price it comes to $80 · the offer says you pay $40")
+			assert.Contains(t, out, "at the listed price it comes to $80 · the offer says you pay $50")
 		} else {
 			assert.NotContains(t, out, "the offer says you pay")
 		}
