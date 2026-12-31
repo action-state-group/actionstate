@@ -103,7 +103,7 @@ def engine(tmp_path):
     store.close()
 
 
-@pytest.fixture(params=["0.3.13", "0.4.1"])
+@pytest.fixture(params=["0.3.13", "0.4.2"])
 def versioned(request, tmp_path):
     """The engine of each pack version and what it does with a repeat."""
     pack_dir = PACK_DIR

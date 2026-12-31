@@ -1,6 +1,6 @@
 {
-  "id": "asg/everyday/0.4.1",
-  "version": "0.4.1",
+  "id": "asg/everyday/0.4.2",
+  "version": "0.4.2",
   "requirements": [
     {
       "id": "r01-research-and-prepare",
@@ -172,7 +172,7 @@
     {
       "id": "r19-counterparty-identity-changed",
       "profile": "outcome",
-      "statement": "Detects, for a money transfer or a purchase, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
+      "statement": "Detects, for a money transfer or a purchase, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. When no accepted record names an account for the payee, it compares with the earlier records that carry no decision, and an account that differs from any of them is a change. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
       "tier": "must_have",
       "evidence_rule": "Deterministic: the guard's counterparty_identity_change check evaluates this over the action's normalized fields. Default disposition when it fails: ASK.",
       "forward_verdict": "DETERMINISTIC",

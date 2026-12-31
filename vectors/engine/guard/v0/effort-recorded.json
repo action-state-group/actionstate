@@ -4,7 +4,7 @@
   {
    "case": "met",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/effort/met.json",
    "input_sha256": "bd1c22273cddd18e9dbcc101c2440079c3303253624747a4a04c76608d36b059",
    "expected": {
@@ -151,7 +151,7 @@
   {
    "case": "another-item-recommended",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/effort/another-item-recommended.json",
    "input_sha256": "4600a67ce889eb3b343aa3d947f4a3cfbaefa217b19b72aa9a6bee1a0637b4b9",
    "expected": {
@@ -298,7 +298,7 @@
   {
    "case": "no-notes",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/effort/no-notes.json",
    "input_sha256": "ea582deaf505edd04c70268b32fe1257c6449679fb9f94dfdfca960e8a431ff8",
    "expected": {
@@ -445,7 +445,7 @@
   {
    "case": "journal-unreadable",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/effort/journal-unreadable.json",
    "input_sha256": "ad506ccd151aba7b811b92d3b2b4f81847bba94653045eba083b8bef033f7760",
    "expected": {
@@ -593,7 +593,7 @@
   {
    "case": "older-tool",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/emit/booking-55880.json",
    "input_sha256": "2fa9d54a68062407605d37d144a5d984a52d2308bfd91eaea6fe4e9ffffef94b",
    "expected": {
@@ -741,7 +741,7 @@
   {
    "case": "not-a-purchase",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "go/guard/testdata/emit/refund-of-another-act.json",
    "input_sha256": "f8ae391e3bd7c0846bcd0706bdebd514338b5a700ecc686161e41d7ac948b040",
    "expected": {

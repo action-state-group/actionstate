@@ -87,6 +87,7 @@ CONFIGURED_CHECKS: dict[str, Callable[[Action, History, dict], CheckOutcome]] = 
     "counterparty_identity_change": lambda action, history, config: check_counterparty_identity_change(
         action, history, action_classes=config["action_classes"],
         any_action_type=config.get("any_action_type", False),
+        compare_undecided=config.get("compare_undecided", False),
     ),
     "counterparty_seen_before": lambda action, history, config: check_counterparty_seen_before(
         action,

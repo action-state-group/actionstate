@@ -139,7 +139,10 @@ class LabelledCases(unittest.TestCase):
                 self.assertTrue(case["why"].strip())
             seen.setdefault(case["rule_id"], []).append(case["expected"])
         for rule_id in known:
-            self.assertEqual(sorted(seen.get(rule_id, [])), ["met", "not_met", "out_of_scope"], rule_id)
+            want = ["met", "not_met", "out_of_scope"]
+            if rule_id == "8":  # a second not_met: nothing states whether the action can be undone
+                want = ["met", "not_met", "not_met", "out_of_scope"]
+            self.assertEqual(sorted(seen.get(rule_id, [])), want, rule_id)
 
 
 if __name__ == "__main__":

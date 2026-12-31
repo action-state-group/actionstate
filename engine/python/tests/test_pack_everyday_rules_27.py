@@ -90,7 +90,7 @@ def _rule_number(obligation_id: str) -> int:
 
 
 def test_the_pack_is_version_0_4_1_with_exactly_28_rules_numbered_1_to_28():
-    assert PACK.pack_id == "asg/everyday/0.4.1"
+    assert PACK.pack_id == "asg/everyday/0.4.2"
     assert len(PACK.obligations) == 28
     assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 29))
 
