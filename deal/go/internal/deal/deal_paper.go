@@ -1,0 +1,901 @@
+package deal
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
+	"mime/quotedprintable"
+	"net/mail"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"encoding/base64"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+	"golang.org/x/net/html"
+	"golang.org/x/text/unicode/norm"
+)
+
+// `deal check --paper FILE --about-to pay|agree|ship` takes a paper the other
+// side sent as it is (actionstate#4515): it keeps the file and says, field by
+// field, "same as agreed", "differs" or "not compared". It never says a paper
+// matches: a program cannot prove that from free text. "Same" is said only of
+// a value it finds in the file itself, written plainly, with no second value
+// of that kind there. What the agent read can only add a difference. The check
+// before a payment still runs, and asks the person while the account or the
+// amount is not "same".
+
+const (
+	paperFlag   = "paper"
+	aboutToFlag = "about-to"
+	readingFlag = "reading"
+
+	paperNothing      = "nothing_found_that_differs"
+	paperNoFigures    = "states_no_account_or_amount"
+	paperDiffers      = "differs"
+	paperNotCompared  = "couldnt_compare"
+	fieldSame         = "same_as_agreed"
+	fieldNotCompared  = "not_compared"
+	paperNotAllowed   = "not_allowed_yet"
+	paperNotChecked   = "reading_fits_paper_not_checked"
+	paperSource       = "paper"
+	rulePaperDiffers  = "paper_differs"
+	maxPaperOctets    = 4 << 20
+	paperAccountField = "conditions." + bankAccountCondition
+)
+
+// differingPapers are the names of the papers a check asks about.
+func differingPapers(r dealCheckResult) []string {
+	var names []string
+	for _, d := range r.Differences {
+		if d.Rule == rulePaperDiffers {
+			names = append(names, d.Seen...)
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// canonicalJSON is raw with its members in one order; nothing stays nothing.
+func canonicalJSON(raw []byte) ([]byte, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var v any
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	if err := d.Decode(&v); err != nil {
+		return nil, err
+	}
+	return json.Marshal(v)
+}
+
+// dealPaper is one reading of a paper and its answer, kept on the evidence
+// step that records it. The paper's octets stay on this device.
+type dealPaper struct {
+	Digest string `json:"digest"`
+	// Name is the file's name, by which the card names the paper.
+	Name    string          `json:"name"`
+	AboutTo string          `json:"about_to"`
+	Reading json.RawMessage `json:"reading,omitempty"`
+	Answer  string          `json:"answer"`
+	// Open are the fields the next payment asks the person about.
+	Open  []string `json:"open,omitempty"`
+	Bytes []byte   `json:"bytes,omitempty"`
+}
+
+type paperAnswer struct {
+	DealID string `json:"deal_id"`
+	Paper  string `json:"paper"`
+	Answer string `json:"answer"`
+	// Line is the overall line: the counts, after what was not compared of the
+	// account and the amount.
+	Line string `json:"line"`
+	// Reading is what the agent read, never a fact of the paper.
+	Reading        json.RawMessage `json:"reading,omitempty"`
+	Why            []string        `json:"why"`
+	Fields         []paperField    `json:"fields"`
+	Next           []string        `json:"next"`
+	FollowsDiffers bool            `json:"follows_differs,omitempty"`
+	Recorded       bool            `json:"recorded"`
+}
+
+// paperField is one field's result. A difference shows the record's value and
+// the one the mail states, or the one the agent read, an account by its last
+// four only.
+type paperField struct {
+	Field  string `json:"field"`
+	Result string `json:"result"`
+	Record string `json:"record,omitempty"`
+	Mail   string `json:"mail,omitempty"`
+	Read   string `json:"read,omitempty"`
+}
+
+// paperText is the paper as code reads it. text is empty for one it cannot
+// read; from and replyTo are a mail's own headers.
+type paperText struct {
+	text          string
+	readable      bool
+	from, replyTo []string
+	// senderUnread says a mail whose sender could not be read.
+	senderUnread bool
+	// partsDiffer says a mail's HTML part states other figures or accounts
+	// than its plain part.
+	partsDiffer bool
+	// attached counts the attached files that are not text, so were not read.
+	attached int
+}
+
+func runDealPaper(c *cobra.Command) error {
+	path, _ := c.Flags().GetString(paperFlag)
+	aboutTo, _ := c.Flags().GetString(aboutToFlag)
+	if !slices.Contains([]string{"pay", "agree", "ship"}, aboutTo) {
+		return cli.InputError("--about-to is pay, agree or ship: what you are about to do")
+	}
+	raw, err := cli.ReadInput(path)
+	if err != nil {
+		return err
+	}
+	if len(raw) > maxPaperOctets {
+		return cli.InputError(fmt.Sprintf("the paper is larger than %d bytes", maxPaperOctets))
+	}
+	var reading []byte
+	var paper askPaper
+	if file, _ := c.Flags().GetString(readingFlag); file != "" {
+		if reading, err = cli.ReadInput(file); err != nil {
+			return err
+		}
+		if paper, err = readAskPaper(reading); err != nil {
+			return err
+		}
+		if reading, err = canonicalJSON(reading); err != nil {
+			return err
+		}
+	}
+	if chosen, _ := c.Flags().GetString("deal"); chosen == "" {
+		id, err := paperDeal(c, paper)
+		if err != nil {
+			return err
+		}
+		if err := c.Flags().Set("deal", id); err != nil {
+			return err
+		}
+	}
+	return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		if !s.v1 {
+			return cli.InputError("--paper is for an x-deal-v1 deal; deal " + dealID + " is not one")
+		}
+		sum := sha256.Sum256(raw)
+		answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
+		open, err := s.comparePaper(ctx, c, events, aboutTo, raw, paper, &answer)
+		if err != nil {
+			return err
+		}
+		record := &dealPaper{Digest: answer.Paper, Name: filepath.Base(path), AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open}
+		kept, known := false, false
+		for _, se := range events {
+			e := se.Event.Evidence
+			if se.Event.Kind != "evidence" || e == nil || e.Paper == nil || e.Paper.Digest != answer.Paper {
+				continue
+			}
+			kept = true
+			answer.FollowsDiffers = answer.FollowsDiffers || e.Paper.Answer == paperDiffers && answer.Answer != paperDiffers
+			stored, err := canonicalJSON(e.Paper.Reading)
+			if err != nil {
+				return err
+			}
+			known = known || e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && bytes.Equal(stored, record.Reading)
+		}
+		if answer.FollowsDiffers {
+			answer.Why = append(answer.Why, "an earlier reading of this paper differed")
+		}
+		// The paper goes in once; a new reading or answer is kept under it.
+		if !known {
+			// The sealed step commits to the paper, the reading and the answer.
+			committed, err := json.Marshal(record)
+			if err != nil {
+				return err
+			}
+			of := sha256.Sum256(committed)
+			if !kept {
+				record.Bytes = raw
+			}
+			note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: answer.Answer + " sha256:" + hex.EncodeToString(of[:]), Paper: record}
+			if _, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note}); err != nil {
+				return err
+			}
+			answer.Recorded = true
+		}
+		return json.NewEncoder(c.OutOrStdout()).Encode(answer)
+	})
+}
+
+// paperDeal is the deal a paper is about when --deal names none: the one deal
+// with the seller the reading names, or the one unfinished deal.
+func paperDeal(c *cobra.Command, paper askPaper) (_ string, err error) {
+	p, err := cli.Selected(c)
+	if err != nil {
+		return "", err
+	}
+	ctx := c.Context()
+	s, err := openDealStoreRead(ctx, p)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, s.close()) }()
+	s.askOnly = true
+	deals, unread, err := s.askDeals(ctx, p)
+	if err != nil {
+		return "", err
+	}
+	var named, unfinished []string
+	for _, d := range deals {
+		if paper.Seller != "" && slices.ContainsFunc(d.sellerNames(), func(n string) bool { return n != "" && askName(n) == askName(paper.Seller) }) {
+			named = append(named, d.DealID)
+		}
+		if d.State != "closed" {
+			unfinished = append(unfinished, d.DealID)
+		}
+	}
+	if len(named) == 0 {
+		named = unfinished
+	}
+	if len(named) != 1 || len(unread) > 0 {
+		return "", cli.InputError("which deal the paper is about cannot be told: give --deal (" + strings.Join(named, ", ") + ")")
+	}
+	return named[0], nil
+}
+
+// comparePaper fills the answer and returns the fields that stay open for the
+// person.
+func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events []sealedEvent, aboutTo string, raw []byte, paper askPaper, a *paperAnswer) ([]string, error) {
+	state, err := foldDeal(events)
+	if err != nil {
+		return nil, err
+	}
+	_, agreedAt, _, offer := s.offerAgreedTo(ctx, a.DealID)
+	terms := state.agreed
+	if offer != nil && offer.CounterTo != nil {
+		terms = overlayTerms(terms, *offerDealTerms(offer))
+	}
+	// A price stated in the offer's rows only is the amount agreed.
+	if offer != nil && terms.PriceMinor == nil {
+		if owed, currency, mixed := buyerRows(offer); owed != nil && !mixed {
+			terms.PriceMinor, terms.Quantity, terms.Currency = owed, 0, cli.FirstNonEmpty(terms.Currency, currency)
+		}
+	}
+	name, _ := c.Flags().GetString(paperFlag)
+	text := readPaperText(name, raw)
+	result := map[string]string{}
+	order := []string{"bank_account", "amount", "order_number", "quantity", "sender"}
+	shown := map[string]paperField{}
+	differ := func(field, why string, values paperField) {
+		result[field] = paperDiffers
+		a.Why = append(a.Why, why)
+		was := shown[field]
+		was.Record = cli.FirstNonEmpty(was.Record, values.Record)
+		was.Mail = cli.FirstNonEmpty(was.Mail, values.Mail)
+		was.Read = cli.FirstNonEmpty(was.Read, values.Read)
+		shown[field] = was
+	}
+	view := askDeal{askDealRef: askDealRef{DealID: a.DealID}, events: events, state: state, store: s}
+	// What the agent read can only add a difference.
+	if a.Reading != nil {
+		values, err := s.askCompare(ctx, view, terms, paper)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range values {
+			field := strings.TrimPrefix(v.Field, "conditions.")
+			if v.Result == askDiffers {
+				differ(field, "what you read differs from what was agreed on the "+strings.ReplaceAll(field, "_", " "), paperField{Record: v.Agreed, Read: v.Paper})
+			}
+		}
+	}
+	same := func(field string) {
+		if result[field] == "" {
+			result[field] = fieldSame
+		}
+	}
+	if text.readable {
+		senderCheck(state.who, text, differ, a)
+		if text.senderUnread {
+			a.Why = append(a.Why, "this is a mail and who sent it could not be read")
+		}
+	}
+	// A file not wholly read, or a mail whose two versions disagree, shows
+	// nothing to be the same.
+	// Digits of another script are numbers this program does not read.
+	whole := text.readable && text.attached == 0 && !text.partsDiffer &&
+		!strings.ContainsFunc(plainForm(text.text), func(r rune) bool { return r > unicode.MaxASCII && unicode.IsNumber(r) })
+	if text.readable {
+		accounts, others := paperAccounts(text.text)
+		agreedOne, another := false, false
+		for _, account := range accounts {
+			values, err := s.askCompare(ctx, view, terms, askPaper{Account: account})
+			if err != nil {
+				return nil, err
+			}
+			for _, v := range values {
+				switch {
+				case v.Field != paperAccountField:
+				case v.Result == askMatches:
+					agreedOne = true
+				case v.Result == askDiffers:
+					differ("bank_account", "the paper itself names another account than the agreed one", paperField{Record: v.Agreed, Mail: v.Paper})
+				case v.Result == askNotAgreed:
+					another = true
+				}
+			}
+		}
+		if another {
+			seen, err := s.accountPaidBefore(ctx, c, a.DealID, state, askPaper{Account: accounts[0]})
+			if err != nil {
+				return nil, err
+			}
+			switch seen {
+			case askDiffers:
+				differ("bank_account", "the account is not the one of an earlier deal with this seller", paperField{Record: "an earlier deal's account", Mail: paperLastFour(accounts[0])})
+			case askMatches:
+				a.Why = append(a.Why, "no account was agreed here; it is the account of an earlier deal with this seller")
+			default:
+				a.Why = append(a.Why, "no account was agreed here: it is seen for the first time")
+			}
+		}
+		if whole && agreedOne && len(accounts) == 1 && !others {
+			same("bank_account")
+		}
+		total, _ := orderTotal(terms.PriceMinor, terms.Quantity)
+		order := terms.Conditions["order_number"]
+		if order != "" && textHasToken(text.text, order) && whole {
+			same("order_number")
+		}
+		if total != nil {
+			equal, others, loose := paperAmounts(text.text, *total, terms.Currency, order)
+			unequal := len(others) > 0
+			switch {
+			case unequal && !equal:
+				differ("amount", "the paper itself states another amount, or another currency, than agreed", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(others, ", ")})
+			case whole && equal && !unequal && !loose:
+				same("amount")
+			}
+		}
+	}
+	// A field is asked about only where the paper states it, as far as
+	// anyone can tell.
+	stated := statedFields(aboutTo, text, paper, terms.Item)
+	a.Fields = []paperField{}
+	var open []string
+	for _, field := range order {
+		got := result[field]
+		asked := field == "bank_account" || field == "amount"
+		if asked && got != paperDiffers && !stated[field] {
+			continue
+		}
+		if got == "" {
+			if !asked && !(field == "order_number" && terms.Conditions["order_number"] != "") {
+				continue
+			}
+			got = fieldNotCompared
+			a.Why = append(a.Why, "the "+strings.ReplaceAll(field, "_", " ")+" was not compared")
+		}
+		value := shown[field]
+		value.Field, value.Result = field, got
+		a.Fields = append(a.Fields, value)
+		if asked && got != fieldSame {
+			open = append(open, field)
+		}
+	}
+	differs := slices.ContainsFunc(a.Fields, func(f paperField) bool { return f.Result == paperDiffers })
+	switch {
+	case differs:
+		a.Answer = paperDiffers
+	case (aboutTo == "pay" || aboutTo == "ship") && agreedAt == "":
+		a.Answer = paperNotAllowed
+		a.Why = append(a.Why, "no agreement is recorded for this deal")
+	case len(stated) == 0:
+		a.Answer = paperNoFigures
+	case !text.readable || text.attached > 0:
+		a.Answer = paperNotChecked
+		a.Why = append(a.Why, "the program could not read all of this paper")
+	case len(open) > 0:
+		a.Answer = paperNotCompared
+	default:
+		a.Answer = paperNothing
+	}
+	if aboutTo == "ship" {
+		a.Why = append(a.Why, "the paper claims a payment; it does not show that money arrived")
+	}
+	a.Next = []string{"ask the person, showing what differs or was not compared", "stop"}
+	if a.Answer == paperNothing || a.Answer == paperNoFigures {
+		a.Next = []string{"run the check before the step, as always"}
+	}
+	a.Line = paperLine(a.Fields)
+	if a.Answer == paperNoFigures {
+		a.Line = "States no account or amount. " + a.Line
+	}
+	slices.Sort(open)
+	return open, nil
+}
+
+// accountPaidBefore compares the reading's account with the accounts agreed in
+// the other deals with this deal's seller: askDiffers, askMatches, or "".
+func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, dealID string, state dealState, paper askPaper) (string, error) {
+	p, err := cli.Selected(c)
+	if err != nil {
+		return "", err
+	}
+	deals, _, err := s.askDeals(ctx, p)
+	s.askOnly = false
+	if err != nil {
+		return "", err
+	}
+	names := askDeal{state: state}.sellerNames()
+	result := ""
+	for _, d := range deals {
+		same := slices.ContainsFunc(d.sellerNames(), func(n string) bool {
+			return n != "" && slices.ContainsFunc(names, func(m string) bool { return askName(m) == askName(n) })
+		})
+		if d.DealID == dealID || !same || d.state.agreed.Conditions[bankAccountCondition] == "" {
+			continue
+		}
+		values, err := d.store.askCompare(ctx, d, d.state.agreed, askPaper{Account: paper.Account})
+		d.store.askOnly = false
+		if err != nil {
+			return "", err
+		}
+		for _, v := range values {
+			switch {
+			case v.Field == paperAccountField && v.Result == askDiffers:
+				return askDiffers, nil
+			case v.Field == paperAccountField && v.Result == askMatches:
+				result = askMatches
+			}
+		}
+	}
+	return result, nil
+}
+
+// senderCheck compares a mail's From and Reply-To, as the program reads them,
+// with the address the deal knows the seller by.
+func senderCheck(who dealWho, text paperText, differ func(string, string, paperField), a *paperAnswer) {
+	if len(text.from) == 0 {
+		return
+	}
+	domain := func(address string) string {
+		_, d, _ := strings.Cut(strings.ToLower(address), "@")
+		return d
+	}
+	known := askName(who.Domain)
+	for _, from := range text.from {
+		switch {
+		case who.Email != "" && !strings.EqualFold(who.Email, from):
+			differ("sender", "the mail is from "+from+", not the seller's known address", paperField{Record: who.Email, Mail: from})
+		case who.Email == "" && known != "" && domain(from) != known && !strings.HasSuffix(domain(from), "."+known):
+			differ("sender", "the mail is from "+from+", not the seller's domain "+known, paperField{Record: known, Mail: from})
+		case who.Email == "" && known == "":
+			a.Why = append(a.Why, "no address is known for this seller: the sender was compared with nothing")
+		}
+	}
+	for _, reply := range text.replyTo {
+		if domain(reply) != domain(text.from[0]) {
+			differ("sender", "a reply would go to "+reply+", another domain than the sender's", paperField{Record: text.from[0], Mail: reply})
+		}
+	}
+}
+
+// mailHeader finds a From line in the header block a mail starts with.
+var mailHeader = regexp.MustCompile(`(?i)\A(?:[!-9;-~]+:[^\n]*\n(?:[ \t][^\n]*\n)*)*(?:from|reply-to|subject|return-path|received|message-id)[ \t]*:`)
+
+// readPaperText reads a mail or a text file. Anything else (a PDF, a picture)
+// is not readable here.
+func readPaperText(name string, raw []byte) paperText {
+	start := bytes.ToLower(bytes.TrimLeft(raw, " \t\r\n\ufeff"))
+	// Markup and picture files draw what they say: not read as text.
+	ext := strings.ToLower(filepath.Ext(name))
+	if bytes.HasPrefix(start, []byte("%pdf")) || bytes.HasPrefix(start, []byte("<")) && !mailHeader.Match(raw) ||
+		slices.Contains([]string{".pdf", ".svg", ".xml", ".html", ".htm"}, ext) ||
+		!utf8.Valid(raw) || bytes.IndexByte(raw, 0) >= 0 {
+		return paperText{}
+	}
+	isMail := strings.EqualFold(filepath.Ext(name), ".eml") || mailHeader.Match(raw)
+	if !isMail {
+		return paperText{text: string(raw), readable: true}
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		return paperText{text: string(raw), readable: true, senderUnread: true}
+	}
+	out := paperText{}
+	addresses := func(header string) []string {
+		var found []string
+		for _, value := range msg.Header[header] {
+			list, err := mail.ParseAddressList(value)
+			if err != nil {
+				out.senderUnread = true
+			}
+			for _, a := range list {
+				found = append(found, a.Address)
+			}
+		}
+		return found
+	}
+	out.from, out.replyTo = addresses("From"), addresses("Reply-To")
+	out.senderUnread = out.senderUnread || len(out.from) == 0
+	var parts mailText
+	if !parts.read(msg.Header.Get("Content-Type"), msg.Header.Get("Content-Transfer-Encoding"), "", msg.Body, 0) {
+		return out
+	}
+	subject, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if err != nil {
+		subject = msg.Header.Get("Subject")
+	}
+	body, htmlText := strings.Join(parts.plain, "\n"), strings.Join(parts.marked, "\n")
+	if body != "" && htmlText != "" {
+		out.partsDiffer = !slices.Equal(figures(body), figures(htmlText))
+	}
+	// Every version and every attached text is searched: one call.
+	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
+	out.readable = body != "" || htmlText != ""
+	out.attached = parts.unread
+	return out
+}
+
+// mailText is a mail's text: its plain and HTML parts, its attached text
+// files, and how many attached files are something else.
+type mailText struct {
+	plain, marked, files []string
+	unread               int
+}
+
+func (t *mailText) read(contentType, encoding, disposition string, body io.Reader, depth int) bool {
+	media, params, err := mime.ParseMediaType(cli.FirstNonEmpty(contentType, "text/plain"))
+	if err != nil || depth > 5 {
+		return false
+	}
+	if strings.HasPrefix(media, "multipart/") {
+		r := multipart.NewReader(body, params["boundary"])
+		for {
+			part, err := r.NextRawPart()
+			if err == io.EOF { // only the closing boundary: a wrapped one is a part cut off
+				return true
+			}
+			if err != nil || !t.read(part.Header.Get("Content-Type"), part.Header.Get("Content-Transfer-Encoding"), part.Header.Get("Content-Disposition"), part, depth+1) {
+				return false
+			}
+		}
+	}
+	attached := strings.HasPrefix(strings.ToLower(strings.TrimSpace(disposition)), "attachment")
+	if media != "text/plain" && media != "text/html" {
+		// A picture or a file may say what the text does not; a signature
+		// says nothing of the order.
+		if !strings.HasSuffix(media, "signature") {
+			t.unread++
+		}
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(encoding)) {
+	case "base64":
+		body = base64.NewDecoder(base64.StdEncoding, body)
+	case "quoted-printable":
+		body = quotedprintable.NewReader(body)
+	case "", "7bit", "8bit", "binary":
+	default:
+		t.unread++
+	}
+	octets, err := io.ReadAll(body)
+	if err != nil {
+		return false
+	}
+	if media == "text/plain" {
+		if attached {
+			t.files = append(t.files, string(octets))
+		} else {
+			t.plain = append(t.plain, string(octets))
+		}
+		return true
+	}
+	var b strings.Builder
+	z := html.NewTokenizer(bytes.NewReader(octets))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			if attached {
+				t.files = append(t.files, b.String())
+			} else {
+				t.marked = append(t.marked, b.String())
+			}
+			return true
+		case html.TextToken:
+			b.Write(z.Text())
+			b.WriteByte(' ')
+		case html.StartTagToken, html.SelfClosingTagToken:
+			// A picture or an embedded file may say what the text does not.
+			switch name, _ := z.TagName(); string(name) {
+			case "img", "svg", "object", "embed", "iframe":
+				t.unread++
+			}
+		}
+	}
+}
+
+// The plain formats a value is read in. Anything else is not compared.
+var (
+	// paperIBAN and paperNumber are an account: an IBAN, or digits after a
+	// word that says account.
+	paperIBAN   = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b`)
+	paperNumber = regexp.MustCompile(`(?i)(?:account|acct|a/c|iban)(?: number| no\.?)?[ :#]{0,3}(\d(?:[ -]?\d){5,23})\b`)
+	// paperDate is a date, which is no amount and no account.
+	paperDate = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
+	// anyDigits is every run of digits, however it is broken up.
+	anyDigits = regexp.MustCompile(`\d(?:[\d.,' -]*\d)?`)
+)
+
+// lookAlikes are letters of other scripts drawn like a Latin one.
+var lookAlikes = strings.NewReplacer("А", "A", "В", "B", "Е", "E", "К", "K", "М", "M", "Н", "H", "О", "O", "Р", "P", "С", "C", "Т", "T", "Х", "X",
+	"а", "a", "е", "e", "о", "o", "р", "p", "с", "c", "х", "x", "Α", "A", "Β", "B", "Ε", "E", "Ζ", "Z", "Η", "H", "Ι", "I", "Κ", "K", "Μ", "M", "Ν", "N", "Ο", "O", "Ρ", "P", "Τ", "T", "Χ", "X")
+
+// plainForm writes look-alike letters as Latin ones and any run of blank space
+// within a line as one space.
+func plainForm(s string) string {
+	return blankSpaces.ReplaceAllString(lookAlikes.Replace(norm.NFKC.String(s)), " ")
+}
+
+// searchForm is the letters and digits alone, upper case.
+func searchForm(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToUpper(r)
+		}
+		return -1
+	}, plainForm(s))
+}
+
+// figures are the text's numbers in the order it states them.
+func figures(s string) []string {
+	var out []string
+	for _, f := range anyDigits.FindAllString(plainForm(s), -1) {
+		if digits := searchForm(f); digits != "" {
+			out = append(out, digits)
+		}
+	}
+	return out
+}
+
+// textHasToken finds value as a whole word or number.
+func textHasToken(text, value string) bool {
+	return regexp.MustCompile(`(?i)(?:^|[^0-9A-Za-z])` + regexp.QuoteMeta(plainForm(value)) + `(?:$|[^0-9A-Za-z])`).MatchString(plainForm(text))
+}
+
+// paperLastFour is an account as a card shows one.
+func paperLastFour(account string) string {
+	form := searchForm(account)
+	return "ending " + form[max(0, len(form)-4):]
+}
+
+// A paper is said to state no account or amount only where that can be told:
+// every word of it is one of a short list for thanking and delivering, or a
+// word of the agreed item's name, and no number stands in it but a date. A
+// word not listed, in any language, is asked about.
+var (
+	quietWords = wordSet(`a afternoon all an and are arrive arrived arrives arriving at
+		be been best carefully cheers day days dear delighted delivered delivery
+		dispatched enjoy enjoyed evening for friday from has have hello helping hi
+		hope in is it its kind kindly left monday morning much of on order our
+		package packed parcel pleasure regards saturday see sent shipment shipped
+		shop sincerely soon sunday team thank thanks the thursday to today tomorrow
+		tuesday very warmly was way we wednesday week weekend will wishes with you your`)
+	wordRun = regexp.MustCompile(`[a-z]+`)
+)
+
+func wordSet(list string) map[string]bool {
+	set := map[string]bool{}
+	for _, w := range strings.Fields(list) {
+		set[w] = true
+	}
+	return set
+}
+
+// onlyQuietWords reports that text holds words, each of them listed or in
+// item, and nothing else but spaces and the marks between words.
+func onlyQuietWords(text, item string) bool {
+	text = withoutDates(text)
+	if strings.ContainsFunc(text, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && !strings.ContainsRune(" \t\r\n.,!?;:'\"()-\u00a0\u2018\u2019\u201c\u201d\u2013\u2014\u2026", r)
+	}) {
+		return false
+	}
+	named := wordSet(strings.ToLower(item))
+	words := wordRun.FindAllString(strings.ToLower(text), -1)
+	return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !quietWords[w] && !named[w] })
+}
+
+// withoutDates is text with each real date taken out.
+func withoutDates(text string) string {
+	return paperDate.ReplaceAllStringFunc(text, func(d string) string {
+		if t, err := time.Parse(time.DateOnly, d); err != nil || t.Year() < 1900 || t.Year() > 2099 {
+			return d
+		}
+		return " "
+	})
+}
+
+// statedFields are the fields, of the account and the amount, a paper holds or
+// may hold.
+func statedFields(aboutTo string, text paperText, paper askPaper, item string) map[string]bool {
+	stated := map[string]bool{}
+	both := func() map[string]bool { return map[string]bool{"bank_account": true, "amount": true} }
+	// The paper a payment is made against, one with a file nobody read, and
+	// one the search below cannot be run on: a scan, a picture, a PDF.
+	if aboutTo == "pay" || text.attached > 0 || !text.readable || len(paper.other) > 0 {
+		return both()
+	}
+	if paper.Account != "" {
+		stated["bank_account"] = true
+	}
+	if paper.Amount != nil || paper.amountText != "" || paper.Currency != "" {
+		stated["amount"] = true
+	}
+	if !onlyQuietWords(text.text, item) {
+		return both()
+	}
+	return stated
+}
+
+// paperLine is the overall line: it never says only that nothing differs.
+func paperLine(fields []paperField) string {
+	counts := map[string]int{}
+	var unread []string
+	for _, f := range fields {
+		counts[f.Result]++
+		if f.Result == fieldNotCompared && (f.Field == "bank_account" || f.Field == "amount") {
+			unread = append(unread, strings.ReplaceAll(f.Field, "_", " "))
+		}
+	}
+	line := fmt.Sprintf("%d same, %d differ, %d not compared", counts[fieldSame], counts[paperDiffers], counts[fieldNotCompared])
+	if len(unread) > 0 {
+		line = "Not compared: " + strings.Join(unread, " and ") + ". " + line
+	}
+	return line
+}
+
+// paperAccounts are the accounts the text writes plainly, each once, and
+// whether it holds another long number that could be one.
+func paperAccounts(text string) (accounts []string, others bool) {
+	text = paperDate.ReplaceAllString(plainForm(text), " ")
+	seen := map[string]bool{}
+	var spans [][]int
+	add := func(from, to int) {
+		if slices.ContainsFunc(spans, func(s []int) bool { return from < s[1] && s[0] < to }) {
+			return
+		}
+		spans = append(spans, []int{from, to})
+		if form := searchForm(text[from:to]); !seen[form] {
+			seen[form] = true
+			accounts = append(accounts, text[from:to])
+		}
+	}
+	for _, at := range paperIBAN.FindAllStringIndex(text, -1) {
+		add(at[0], at[1])
+	}
+	for _, at := range paperNumber.FindAllStringSubmatchIndex(text, -1) {
+		add(at[2], at[3])
+	}
+	rest := []byte(text)
+	for _, s := range spans {
+		for i := s[0]; i < s[1]; i++ {
+			rest[i] = ';'
+		}
+	}
+	// An amount with its currency beside it is apart; every other number
+	// counts, however it is broken up.
+	for _, pattern := range []*regexp.Regexp{markBefore, markAfter} {
+		for _, at := range pattern.FindAllStringSubmatchIndex(string(rest), -1) {
+			mark := at[2:4]
+			if pattern == markAfter {
+				mark = at[4:6]
+			}
+			if _, known := askMark(string(rest[mark[0]:mark[1]]), ""); !known {
+				continue
+			}
+			for i := at[0]; i < at[1]; i++ {
+				rest[i] = ';'
+			}
+		}
+	}
+	for _, run := range anyDigits.FindAllString(string(rest), -1) {
+		digits := 0
+		for _, r := range run {
+			if unicode.IsDigit(r) {
+				digits++
+			}
+		}
+		others = others || digits >= 6
+	}
+	return accounts, others
+}
+
+// moneyFigure is a number as an amount is written, thousands apart or not.
+const moneyFigure = `(\d{1,3}(?:[.,']\d{3})+(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)\b`
+
+var (
+	// Each side of a figure is read on its own: a word before it that is no
+	// currency never hides the currency after it.
+	markBefore  = regexp.MustCompile(`([$€£¥]|\b[A-Z]{3}\b) ?` + moneyFigure)
+	markAfter   = regexp.MustCompile(moneyFigure + ` ?([$€£¥]|[A-Z]{3}\b)`)
+	blankSpaces = regexp.MustCompile(`[^\S\n]+`)
+)
+
+// paperAmounts reads the amounts the text writes with a currency beside them.
+// equal says one is the agreed total, unequal that one is not; loose says the
+// text holds another number, which could be an amount too.
+func paperAmounts(text string, total int64, agreedCurrency, orderNumber string) (equal bool, unequal []string, loose bool) {
+	currency := strings.ToUpper(agreedCurrency)
+	text = paperDate.ReplaceAllString(plainForm(text), " ")
+	accounts, _ := paperAccounts(text)
+	for _, v := range append(accounts, plainForm(orderNumber)) {
+		if v != "" {
+			// As a whole word only: a part of an amount is not it.
+			word := regexp.MustCompile(`(^|[^0-9A-Za-z.,])` + regexp.QuoteMeta(v) + `($|[^0-9A-Za-z])`)
+			text = word.ReplaceAllString(text, "${1};${2}")
+		}
+	}
+	rest := []byte(text)
+	for i, pattern := range []*regexp.Regexp{markBefore, markAfter} {
+		for _, at := range pattern.FindAllStringSubmatchIndex(text, -1) {
+			mark, figure := text[at[2]:at[3]], at[4:6]
+			if i == 1 {
+				mark, figure = text[at[4]:at[5]], at[2:4]
+			}
+			code, known := askMark(mark, currency)
+			if !known || code == "" {
+				continue
+			}
+			// A minus or a bracket before it makes it another amount: it is
+			// left for loose.
+			if before := strings.TrimRight(text[:at[0]], " "); strings.HasSuffix(before, "-") || strings.HasSuffix(before, "−") || strings.HasSuffix(before, "(") {
+				continue
+			}
+			n, ok := figureMinor(text[figure[0]:figure[1]], currencyDecimals(code))
+			if code == currency && ok && n == total {
+				equal = true
+			} else {
+				unequal = append(unequal, strings.TrimSpace(mark+" "+text[figure[0]:figure[1]]))
+			}
+			for j := figure[0]; j < figure[1]; j++ {
+				rest[j] = ';'
+			}
+		}
+	}
+	return equal, unequal, anyDigits.Match(rest)
+}
+
+// figureMinor reads a figure written either way (1.234,56 and 1,234.56) in the
+// currency's smallest unit: two places are a fraction, three a thousand.
+func figureMinor(f string, decimals int) (int64, bool) {
+	f = strings.ReplaceAll(f, "'", "")
+	whole, frac := f, ""
+	if i := strings.LastIndexAny(f, ".,"); i >= 0 && len(f)-i-1 != 3 {
+		whole, frac = f[:i], f[i+1:]
+	}
+	if len(frac) > decimals {
+		return 0, false
+	}
+	whole = strings.NewReplacer(".", "", ",", "").Replace(whole)
+	n, err := strconv.ParseInt(whole+frac+strings.Repeat("0", decimals-len(frac)), 10, 64)
+	return n, err == nil
+}

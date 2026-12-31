@@ -33,6 +33,8 @@ var stopRules = map[string]bool{
 	"credentials_requested":     true,
 	"verification_code_request": true,
 	"pay_before_seeing":         true,
+	// The yes clears the paper, so the card names it every time.
+	rulePaperDiffers: true,
 }
 
 // cardReason is one row of the collapse table: the differences (by rule)
@@ -151,6 +153,7 @@ var cardReasons = []cardReason{
 	{key: "card.why.acceptance_too_old", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return f.acceptanceOld && !hasRule(r, "rules_deny") && hasRule(r, "rules_not_evaluable")
 	}},
+	{key: "card.why.paper_differs", rules: []string{rulePaperDiffers}},
 	{key: "card.why.over_limit_asked", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return f.askedOver && hasRule(r, "over_limit")
 	}},
@@ -342,6 +345,7 @@ func cardWhy(w cli.Wording, r dealCheckResult, snap dealSnapshot, f cardFacts) [
 		} else {
 			v := limitValues(limitsOf(row.key, f))
 			v["floor"], v["what"], v["days"], v["payee"] = f.floor, what, strconv.Itoa(cli.RulesHistoryDays), f.payee
+			v["paper"] = listWords(differingPapers(r), "and")
 			key := row.key
 			if key == "card.why.limit_failed" {
 				key, v = limitFailedKey(f)

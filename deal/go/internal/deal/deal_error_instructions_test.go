@@ -130,6 +130,7 @@ var errorInstructionsLeft = map[string]string{
 	"The person's yes is recorded and stays usable for that check: run the co": finishFirst,
 	"the person's yes comes with its words and its card: give --said":          refusedInput,
 	"to record the order in one call give --intent and --opening together":     refusedInput,
+	"which deal the paper is about cannot be told: give --deal":                refusedInput,
 	"a refund you make is a payer leg: it rests on your cancel check (--check": refusedInput,
 	"you owe this row: a payment you make rests on your pay check (--check), ": refusedInput,
 	"no payment on check  was sent: run deal settle --deal  --check  --sent b": refusedInput,

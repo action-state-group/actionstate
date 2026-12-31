@@ -1778,6 +1778,9 @@ func dealNoteCommand() *cobra.Command {
 			if err = cli.DecodeJSONAs("--input", raw, target); err != nil {
 				return err
 			}
+			if ev.Evidence != nil && (ev.Evidence.Paper != nil || ev.Evidence.Source == paperSource) {
+				return cli.InputError("a paper is recorded only by `deal check --paper`")
+			}
 			if ev.Claim != nil {
 				// What authorizes a claim is found when it is noted, never
 				// taken from the input file; the check it is noted against is
@@ -2627,13 +2630,25 @@ var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unver
 
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
-		if ask, _ := c.Flags().GetBool("ask"); ask {
+		ask, _ := c.Flags().GetBool("ask")
+		if ask && c.Flags().Changed(paperFlag) {
+			return cli.InputError("--ask does not go with --paper")
+		}
+		if ask {
 			for _, name := range []string{approveFlag, saidFlag, shownCardFlag} {
 				if c.Flags().Changed(name) {
 					return cli.InputError("--" + name + " does not go with --ask: a question records no answer")
 				}
 			}
 			return runDealAsk(c)
+		}
+		if c.Flags().Changed(paperFlag) || c.Flags().Changed(aboutToFlag) || c.Flags().Changed(readingFlag) {
+			for _, name := range []string{approveFlag, saidFlag, shownCardFlag, "input"} {
+				if c.Flags().Changed(name) {
+					return cli.InputError("--" + name + " does not go with --paper")
+				}
+			}
+			return runDealPaper(c)
 		}
 		path, _ := c.Flags().GetString("input")
 		raw, err := cli.ReadInput(path)
@@ -3171,6 +3186,9 @@ func dealCheckCommand() *cobra.Command {
 	cmd.Flags().String(saidFlag, "", "With --approve: the person's own words")
 	cmd.Flags().String(shownCardFlag, "", "With --approve: a file holding the exact card text they answered")
 	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
+	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail or text file; others are not read): kept, compared and answered. With --about-to and --reading")
+	cmd.Flags().String(aboutToFlag, "", "With --paper: pay, agree or ship, what you are about to do")
+	cmd.Flags().String(readingFlag, "", "With --paper: what you read from it, as JSON (seller, amount, currency, bank_account, order_number, date, quantity)")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce. On a pay, give the tax and shipping the checkout lists, part of amount_minor, as tax_minor and shipping_minor: they only word the question and never let a payment pass")
