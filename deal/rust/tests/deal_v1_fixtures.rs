@@ -12,6 +12,12 @@ use std::path::{Path, PathBuf};
 use actionstate_deal::v1;
 use capsule_evidence_store::canonical::jcs;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+#[path = "support/readers.rs"]
+mod readers;
+
+const FIXTURES_SET: &str = "deal/go/dealprofile/x-deal-v1/fixtures/";
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../deal/go/dealprofile/x-deal-v1/fixtures")
@@ -43,7 +49,7 @@ fn record_of(rel: &str) -> v1::Record {
 fn positives_pass_and_keep_their_bytes() {
     let mut files = Vec::new();
     json_files(&fixtures(), &mut files);
-    let mut n = 0;
+    let (mut n, mut marked) = (0, 0);
     for path in files {
         let rel = path
             .strip_prefix(fixtures())
@@ -58,6 +64,10 @@ fn positives_pass_and_keep_their_bytes() {
             continue;
         }
         n += 1;
+        if !readers::read_normally(&format!("{FIXTURES_SET}{rel}"), &f) {
+            marked += 1;
+            continue;
+        }
         let text = serde_json::to_vec(&f["record"]).unwrap();
         let r = v1::decode(&text).unwrap_or_else(|e| panic!("{rel}: decode: {e}"));
         assert_eq!(
@@ -81,6 +91,7 @@ fn positives_pass_and_keep_their_bytes() {
             v1::check_sealed(&text, ctx).unwrap_or_else(|e| panic!("{rel}: sealed: {e}"));
         }
     }
+    readers::say(&readers::count_line(FIXTURES_SET, marked, n));
     assert!(n >= 38, "every positive fixture is run ({n})");
 }
 
@@ -89,8 +100,14 @@ fn negatives_are_refused_at_their_stage() {
     let mut files = Vec::new();
     json_files(&fixtures().join("negative"), &mut files);
     assert!(!files.is_empty());
+    let (total, mut marked) = (files.len(), 0);
     for path in files {
         let f = read(&path);
+        let rel = path.strip_prefix(fixtures()).unwrap().display();
+        if !readers::read_normally(&format!("{FIXTURES_SET}{rel}"), &f) {
+            marked += 1;
+            continue;
+        }
         let name = f["fixture"].as_str().unwrap().to_string();
         let text: Vec<u8> = match f.get("record_text") {
             Some(t) => t.as_str().unwrap().as_bytes().to_vec(),
@@ -133,15 +150,25 @@ fn negatives_are_refused_at_their_stage() {
             );
         }
     }
+    readers::say(&readers::count_line(
+        &format!("{FIXTURES_SET}negative/"),
+        marked,
+        total,
+    ));
 }
 
+/// The last x-deal-v1 schema Rust reads. It is pinned, not compared with Go's:
+/// Rust takes no port of new function until Go's simplification, hardening and
+/// adoption are done (Steven), so Go's schema moves on without it. A record Go
+/// writes past it belongs in a shared case whose `readers` leave rust out.
+const SCHEMA_SHA256: &str = "a522d0f6b2f6340b959a3d80d5c4b516c6a4eb43a304152d74cdbcdb2ae3e860";
+
 #[test]
-fn vendored_schema_is_the_profiles() {
-    let go = fs::read(fixtures().join("../x-deal-v1.schema.json")).unwrap();
+fn vendored_schema_is_the_last_one_rust_reads() {
     assert_eq!(
-        v1::profile_schema(),
-        go.as_slice(),
-        "x-deal-v1.schema.json is vendored byte for byte"
+        hex::encode(Sha256::digest(v1::profile_schema())),
+        SCHEMA_SHA256,
+        "x-deal-v1.schema.json changes only with Rust's readers"
     );
 }
 
@@ -155,7 +182,7 @@ fn deal_id_presence_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/deal-id-presence.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = match c.get("context") {
@@ -186,7 +213,7 @@ fn admit_row_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/admit-rows.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&text);
@@ -215,7 +242,7 @@ fn admit_no_card_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/admit-no-card.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&text);
@@ -252,7 +279,7 @@ fn settle_rail_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/settle-rail.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&text);
@@ -286,7 +313,7 @@ fn settle_counterparty_class_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/settle-counterparty-class.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&text);
@@ -420,7 +447,7 @@ fn challenge_by_is_refused_by_the_frozen_port() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/challenge-by.json", cases) {
         let name = c["name"].as_str().unwrap();
         let text = serde_json::to_vec(&c["record"]).unwrap();
         let err = v1::check(&text).expect_err(name);
@@ -459,7 +486,7 @@ fn dispute_field_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/records/dispute-fields.json", cases) {
         let name = c["name"].as_str().unwrap();
         let got = v1::check(&serde_json::to_vec(&c["record"]).unwrap());
         if c["valid"].as_bool().unwrap() {
@@ -483,7 +510,7 @@ fn sent_message_vectors() {
     );
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/sent-message/vectors.json", cases) {
         let name = c["name"].as_str().unwrap();
         let got = match c.get("pair") {
             Some(p) => v1::verify_sent(&serde_json::to_vec(p).unwrap(), None).map(|_| ()),
@@ -510,7 +537,7 @@ fn approval_notice_vectors() {
     let records = read(&dir.join("records.json"));
     let cases = records.as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/deal-v1/approval-notice/records.json", cases) {
         let name = c["name"].as_str().unwrap();
         let raw = serde_json::to_vec(&c["record"]).unwrap();
         let got = v1::check(&raw);
@@ -525,7 +552,8 @@ fn approval_notice_vectors() {
     let matching = read(&dir.join("match.json"));
     let notice: v1::ApprovalNoticeBody =
         serde_json::from_value(matching["notice"].clone()).unwrap();
-    for c in matching["cases"].as_array().unwrap() {
+    let cases = matching["cases"].as_array().unwrap();
+    for c in &readers::listed("testdata/deal-v1/approval-notice/match.json", cases) {
         let payments: Vec<v1::NoticePayment> =
             serde_json::from_value(c["payments"].clone()).unwrap();
         assert_eq!(
@@ -556,7 +584,13 @@ fn sharing_vectors() {
     );
     let strings =
         |x: &serde_json::Value| -> Vec<String> { serde_json::from_value(x.clone()).unwrap() };
-    for c in v["match"].as_array().unwrap() {
+    let cases = |list: &str| {
+        readers::listed(
+            "testdata/deal-v1/sharing/vectors.json",
+            v[list].as_array().unwrap(),
+        )
+    };
+    for c in &cases("match") {
         let input = &c["input"];
         let sharing: Vec<v1::SharingEntry> =
             serde_json::from_value(input["offer"]["sharing"].clone()).unwrap();
@@ -587,7 +621,7 @@ fn sharing_vectors() {
         );
         assert_eq!(got.reason, want["reason"].as_str().unwrap(), "{name}");
     }
-    for c in v["distinct"].as_array().unwrap() {
+    for c in &cases("distinct") {
         let asks: Vec<v1::AskBody> = serde_json::from_value(c["asks"].clone()).unwrap();
         let want: Vec<usize> = serde_json::from_value(c["want"].clone()).unwrap();
         let at = strings(&c["at"]);
@@ -617,7 +651,7 @@ fn sharing_vectors() {
         });
         assert_eq!(read.result, c["result"].as_str().unwrap(), "{}", c["name"]);
     }
-    for c in v["records"].as_array().unwrap() {
+    for c in &cases("records") {
         let name = c["name"].as_str().unwrap();
         let got = v1::check(&serde_json::to_vec(&c["record"]).unwrap());
         if c["valid"].as_bool().unwrap() {
@@ -639,11 +673,15 @@ fn own_words_vectors() {
     // chain.json is the chain of a deal's intents (actionstate#3472).
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/own-words");
     let (cases, chain) = (read(&dir.join("cases.json")), read(&dir.join("chain.json")));
-    for c in cases
-        .as_array()
-        .unwrap()
+    let listed = |file: &str, cases: &Value| {
+        readers::listed(
+            &format!("testdata/deal-v1/own-words/{file}"),
+            cases.as_array().unwrap(),
+        )
+    };
+    for c in listed("cases.json", &cases)
         .iter()
-        .chain(chain.as_array().unwrap())
+        .chain(&listed("chain.json", &chain))
     {
         let text = |name: &str| c[name].as_str().unwrap();
         let got = v1::verify_words_agreed(
@@ -666,6 +704,10 @@ fn own_words_null_reads_as_left_out() {
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../testdata/deal-v1/own-words/copy-null-words.json"),
     );
+    let set = "testdata/deal-v1/own-words/copy-null-words.json";
+    if !readers::file_read_normally(set, &copied) {
+        return;
+    }
     assert!(copied["extensions"]["x-deal-v1"]["book"]["words"].is_null());
     let verify = |copied: &serde_json::Value| {
         let bytes = |name: &str| serde_json::to_vec(&copied["extensions"][name]).unwrap();
@@ -689,6 +731,9 @@ fn own_words_shared_copy() {
     let copied = read(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/own-words/copy.json"),
     );
+    if !readers::file_read_normally("testdata/deal-v1/own-words/copy.json", &copied) {
+        return;
+    }
     let bytes = |name: &str| serde_json::to_vec(&copied["extensions"][name]).unwrap();
     let ext = bytes("x-deal-v1");
     assert!(String::from_utf8_lossy(&ext).contains("\"words\""));

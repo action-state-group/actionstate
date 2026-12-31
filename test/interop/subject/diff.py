@@ -20,6 +20,10 @@ With --rust, RUST_BIN is the evidencebook-interop bin `subject`. With
 --python, CMD is a Python interpreter with the package installed, which runs
 python_side.py next to this file. At least one of them is required; the
 check fails on any disagreement with Go.
+
+A vector whose "readers" in vectors.json leaves a side out
+(test/interop/readers.py) is asked as written and never mutated, and that side
+must find it not valid.
 """
 
 import argparse
@@ -31,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import parallel
+import readers
 
 ROOT = Path(__file__).resolve().parents[3]
 VECTORS = ROOT / "testdata" / "subject"
@@ -40,10 +45,22 @@ STRINGS = ["", "x", "exchange-1", "deal-1", "log", "field:/correlation/exchange_
            "field:x", "full", "projection", "subject_bundle/0", "a" * 64, "0" * 64]
 
 
+def manifest():
+    return json.loads((VECTORS / "vectors.json").read_text())["vectors"]
+
+
 def bundles():
     """Every bundle file of the vectors, parsed, by name."""
-    manifest = json.loads((VECTORS / "vectors.json").read_text())
-    return {v["file"]: json.loads((VECTORS / v["file"]).read_text()) for v in manifest["vectors"]}
+    return {v["file"]: json.loads((VECTORS / v["file"]).read_text()) for v in manifest()}
+
+
+def marked_cases():
+    """The vectors some side does not have, each its name, its case and the
+    index of the request that asks it unchanged: requests() puts every bundle
+    first, by name."""
+    by_name = {v["file"]: v for v in manifest()}
+    return [(name, by_name[name], [i]) for i, name in enumerate(sorted(by_name))
+            if readers.lacking(by_name[name], readers.NAMES)]
 
 
 def paths(v, at=()):
@@ -248,8 +265,10 @@ def requests(rng, n):
     base = bundles()
     names = sorted(base)
     out = [{"kind": "verify", "bundle": json.dumps(base[name], separators=(",", ":"))} for name in names]
+    marked = {name for name, _, _ in marked_cases()}
+    mutable = [name for name in names if name not in marked]
     while len(out) < n:
-        b = copy.deepcopy(base[rng.choice(names)])
+        b = copy.deepcopy(base[rng.choice(mutable)])
         for _ in range(rng.choice([1, 1, 1, 2, 3])):
             if b.get("form") == "projection":
                 mutation = rng.choice([mutate_projection, mutate_projection, mutate_decoding, mutate_anywhere])
@@ -295,12 +314,14 @@ def main():
         sys.exit(f"answer counts differ: {len(lines)} asked, Go {len(go)}")
     valid = sum(1 for g in go if g != '{"valid":false}')
     print(f"seed {a.seed}: {len(lines)} inputs, Go finds {valid} valid")
-    failed = False
+    marked = marked_cases()
+    as_written = {i for _, _, indices in marked for i in indices}
+    failed = readers.report(f"seed {a.seed}", marked, answers)
     for name in [n for n in sides if n != "go"]:
         got = answers[name]
         if len(got) != len(lines):
             sys.exit(f"answer counts differ: {len(lines)} asked, {name} {len(got)}")
-        bad = [i for i, (g, s) in enumerate(zip(go, got)) if g != s]
+        bad = [i for i, (g, s) in enumerate(zip(go, got)) if g != s and i not in as_written]
         print(f"seed {a.seed}: {name}: {len(bad)} disagreements with Go")
         for i in bad[:5]:
             print(f"  input {i}:\n    bundle {reqs[i]['bundle'][:300]}\n    go     {go[i][:300]}\n    {name:6} {got[i][:300]}")

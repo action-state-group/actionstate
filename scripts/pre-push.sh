@@ -431,6 +431,10 @@ fi
 if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
   step "judge schemas" "uv run -q --no-project --with jsonschema python schemas/check_judge_record_examples.py"
 fi
+# The differentials' side of the `readers` marker (docs/PORT-PARITY.md).
+if touches '^test/interop/(test_)?readers\.py$'; then
+  step "interop readers tests" "python3 test/interop/test_readers.py"
+fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).
 if [[ "$(uname)" == Darwin ]] && touches '^test/interop/(test_)?parallel\.py$'; then

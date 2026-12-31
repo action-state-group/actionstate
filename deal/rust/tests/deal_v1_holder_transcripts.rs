@@ -35,6 +35,9 @@ use rusqlite::Connection;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+#[path = "support/readers.rs"]
+mod readers;
+
 const CADENCE_LOG: &str = "deal-cadence/0123456789abcdef";
 
 /// The scenarios not replayed until evidencebook#857 gives the Rust book
@@ -346,7 +349,10 @@ fn load() -> Vec<Value> {
     let p = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testdata/deal-v1/holder/transcripts.json");
     let v: Value = serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap();
-    v["transcripts"].as_array().unwrap().clone()
+    readers::listed(
+        "testdata/deal-v1/holder/transcripts.json",
+        v["transcripts"].as_array().unwrap(),
+    )
 }
 
 fn same(got: &Value, want: &Value, at: &str) {

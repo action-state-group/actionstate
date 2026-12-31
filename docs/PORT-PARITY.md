@@ -17,6 +17,34 @@ packages are capsule-evidence's, and their rows are in its
 | `needed-by-mesh #N` | No twin, and the Mesh plugin (`Mesh-LLM/capsules-plugin`) calls it. Not frozen. |
 | `not needed` | No twin is wanted: a Go sentinel error that each language reports through its own error type, or a Go struct type for data that Python reads as plain dicts (`dealprofile`, `dealprofile/xdealv1`, `rowstatus`). |
 
+## A case one reader does not have
+
+A case of a shared set (a vector, a transcript, a fixture, a differential input)
+may carry `"readers": ["go","python"]`, the readers that have it: `go`, always
+listed, `python` and `rust`. Without the member every reader has the case. Where
+a case is a whole file with no object to hold the member, the list is the
+content of `<file>.readers` beside it. A set Go writes is marked in the Go code
+that writes it.
+
+A reader that is not listed still reads the case and must refuse it, naming what
+it refuses; a case is never skipped, and a "valid" from that reader fails.
+
+- Rust's replay tests read a marked case through
+  `deal/rust/tests/support/readers.rs`, which checks every x-deal-v1 record the
+  case holds and then makes the set's own call, and print how many cases of each
+  list are not Rust's. They cover the x-deal-v1 fixtures, the `testdata/deal-v1`
+  sets the integration tests replay, `testdata/x-deal-v1-mldsa` and
+  `testdata/row-status`. A marker in any other set fails
+  `deal/rust/tests/shared_readers.rs` until its Rust replay requires the refusal.
+- The x-deal-v1 and subject differentials (`test/interop/readers.py`) ask a
+  marked case as written, never mutated, and print the count. The row status
+  differential draws no input from a shared set.
+
+The x-deal-v1 schema Rust vendors is the last one Rust reads, pinned by its
+digest in `deal/rust/tests/deal_v1_fixtures.rs`, not compared with Go's: there
+is no Rust port of new function until Go's simplification, hardening and
+adoption are done.
+
 One scoped exception to that freeze: the optional `received_history` member of
 an x-deal-v1 `verdict` body (evidencebook#666) is read by Go, Rust and Python
 alike, schema copies and types table included, so a release of one language
@@ -24,7 +52,7 @@ never refuses a verdict another writes (Ethan, 2026-11-25: "所有需要都修�
 没必要留一个雷", fix every place that needs it and leave no landmine). It
 covers that member only. The same holds, for the same reason, for the optional
 `seller` member of an x-deal-v1 `intent` body (evidencebook#1031): the vendored
-schema copies must match Go's byte for byte, so a Rust or Python reader that
+schema copies then had to match Go's byte for byte, so a Rust or Python reader that
 took the schema without the type would refuse an intent its own schema admits.
 And for the optional `rules_input` member of an x-deal-v1 `verdict` body
 (evidencebook#1379), read by all three before any writer emits it.
