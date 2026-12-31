@@ -1888,6 +1888,8 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
+	// What was said of refunds on another way to pay is not said of this one.
+	recourse = recourse.onItsRail()
 	rail := normRail(recourse.Rail)
 	add := func(q, rule, field, text string) {
 		r.Differences = append(r.Differences, dealDifference{Question: q, Rule: rule, Field: field, Text: text})

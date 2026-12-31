@@ -3,6 +3,9 @@
 package deal
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -161,12 +164,54 @@ func TestThePayLineTellsSilenceOnRefundsFromANo(t *testing.T) {
 			assert.Contains(t, got["say"], c.says, "%v", got)
 		})
 	}
-	// Said of another way to pay, it is not said of this one.
-	dealID := packDeal(t, 400, 5000, withRecourse(t, `{"rail":"card","refundable":true}`))
-	require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
-	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
-	in := strings.Replace(retailPay(400, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"invoice"}`, 1)
-	got := dealCheckOf(t, dealID, strings.Replace(in, `"price_minor":4000`, `"price_minor":400`, 1))
-	assert.Equal(t, "pause", got["verdict"])
-	assert.NotContains(t, got["card"], "refundable")
+}
+
+// What was said of refunds on a card is not said of an invoice: neither the
+// card, the sealed check nor the remote check's request carries it over.
+func TestARefundWordStaysWithItsWayToPay(t *testing.T) {
+	approvedRetail(t)
+	for _, said := range []string{"true", "false"} {
+		t.Run(said, func(t *testing.T) {
+			dealID := packDeal(t, 400, 5000, withRecourse(t, `{"rail":"card","refundable":`+said+`}`))
+			require.Equal(t, "GO", dealRun(t, "admit", "--deal", dealID, "--pack", retailPackPath(t))["verdict"])
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			var asked string
+			remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				asked = string(b)
+				w.WriteHeader(http.StatusInternalServerError)
+			}))
+			defer remote.Close()
+			t.Setenv(dealCheckURLEnv, remote.URL)
+			in := strings.Replace(retailPay(400, "USD", "card", true, kettleWho), `"recourse":{"rail":"card","refundable":true}`, `"recourse":{"rail":"invoice"}`, 1)
+			got := dealCheckOf(t, dealID, strings.Replace(in, `"price_minor":4000`, `"price_minor":400`, 1))
+			remote.Close() // waits for the handler, which writes asked
+			assert.Equal(t, "pause", got["verdict"])
+			assert.NotContains(t, got["card"], "refundable")
+			assert.Contains(t, asked, `"rail":"invoice"`)
+			assert.NotContains(t, asked, "refundable")
+			var checks int
+			for _, step := range v1Steps(t, dealID) {
+				if step.Event.Check != nil {
+					checks++
+					assert.NotContains(t, step.Event.Check.Notes, "not refundable")
+				}
+			}
+			assert.Equal(t, 1, checks)
+		})
+	}
+}
+
+// v1Steps are the sealed steps of an x-deal-v1 deal. The session is closed at
+// once: the next command needs the store.
+func v1Steps(t *testing.T, dealID string) []sealedEvent {
+	t.Helper()
+	p, err := cli.LoadProfile("deal")
+	require.NoError(t, err)
+	s, err := openDealSession(t.Context(), p)
+	require.NoError(t, err)
+	events, err := s.v1Events(t.Context(), dealID)
+	require.NoError(t, s.close())
+	require.NoError(t, err)
+	return events
 }

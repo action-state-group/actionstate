@@ -120,6 +120,7 @@ func dealRemoteCheck(ctx context.Context, s dealState, snap dealSnapshot, local 
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
+	recourse = recourse.onItsRail()
 	amount := snap.AmountMinor
 	if amount == nil {
 		amount = terms.PriceMinor

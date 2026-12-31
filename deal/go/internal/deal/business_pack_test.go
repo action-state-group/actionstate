@@ -176,14 +176,7 @@ func businessOrderByInvoice(t *testing.T, recourse, says string) {
 	same := pay(account)
 	require.Equal(t, "pass", same["verdict"], "%v", same)
 	assert.Contains(t, same["say"], "You pay by invoice, "+says+".")
-	p, err := evidencecli.LoadProfile("deal")
-	require.NoError(t, err)
-	session, err := openDealSession(t.Context(), p)
-	require.NoError(t, err)
-	events, err := session.v1Events(t.Context(), dealID)
-	require.NoError(t, session.close()) // the next command needs the store
-	require.NoError(t, err)
-	assert.Equal(t, strings.Contains(recourse, "refundable"), events[0].Event.Open.Recourse.Refundable != nil, "nothing is recorded in its place")
+	assert.Equal(t, strings.Contains(recourse, "refundable"), v1Steps(t, dealID)[0].Event.Open.Recourse.Refundable != nil, "nothing is recorded in its place")
 	assert.Contains(t, same["say"], "Your business rules allowed this order, within the $13,000 limit you set.")
 
 	moved := pay(changed)
