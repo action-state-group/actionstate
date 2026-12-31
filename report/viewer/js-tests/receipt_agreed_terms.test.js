@@ -24,32 +24,46 @@ describe("a bank account on the page", () => {
   });
 });
 
-// The rows are read from the sealed offer by the script's model, then drawn on the holder's own page only.
+// The terms are read from a sealed offer by the script's own reader, then drawn by its module on the holder's own page
+// only. An offer's words cannot be changed under the agreement that cites it, so the reader is called directly.
 describe("the agreement's box lists what the offer agreed", () => {
   const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "tests", "testdata", "deal-v1");
-  const bundle = JSON.parse(readFileSync(join(DATA, "keep-copy.bundle.json"), "utf8"));
-  const terms = [
-    { key: "delivery_by", value: "2027-01-05T00:00:00Z", fmt: "time" },
-    { key: "place", value: "Unit 4, Dock Road", fmt: "trim" },
-    { key: "bank_account", value: "ending 5432 sha256-" + "a".repeat(64), fmt: "account_ending" },
-    { key: "condition", name: "delivery_schedule", value: "40 on Jan 5, 60 on Jan 12", fmt: "trim" },
-    { key: "condition", name: "supplier_iban", value: "DE89 3700 0400 4400 5432 19", fmt: "account_ending" },
-  ].map((t) => ({ ...t, src: { record: "a".repeat(64), path: "/agent_input/body/terms/x" } }));
-  const drawn = async (audience) => {
+  const read = (f) => JSON.parse(readFileSync(join(DATA, f), "utf8"));
+  const offered = {
+    when: "January 5",
+    place: "Unit 4, Dock Road",
+    conditions: {
+      delivery_by: "2027-01-07T00:00:00Z",
+      bank_account: "ending 5432 sha256-" + "a".repeat(64),
+      delivery_schedule: "40 on 2027-01-05, 60 on 2027-01-12",
+      supplier_iban: "DE89 3700 0400 4400 5432 19",
+      payment_destination: "123456789012",
+      note: "send it to 9876 5432 1098",
+      order_number: "100234567",
+      refund_policy_url: "https://shop.example/returns",
+      delivery_date_from: "shop",
+    },
+  };
+  const drawn = async (audience, bundle) => {
     const lib = loadScript("deal");
-    const module = lib.api.createModule("deal", { audience, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }) });
-    const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
-    await module.canRender(context);
+    const module = lib.api.createModule("deal", { audience, verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS), deal_offer: read("buyer-paid/keep-copy.offer.json") }) });
+    const context = { bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    expect(await module.canRender(context)).toBe(true);
     const model = await module.buildModel(context);
-    model.offer_terms = terms;
+    const read_from_offer = lib.api.offerTerms(offered, "USD", () => ({ report: "deal_offer", path: "/body/terms" }), false);
+    model.offer_terms = read_from_offer;
     const host = renderInto(lib, module, model, "L2");
-    return [host.L0, host.L1, host.L2].map((region) => region.textContent).join(" ");
+    return [host.L0, host.L1, host.L2].flatMap((r) => [...r.querySelectorAll("[data-sealed-words]")]).map((n) => n.textContent).join(" ");
   };
 
-  it("on the holder's own page, the account numbers by their last four only", async () => {
-    const text = await drawn("keep");
-    for (const said of ["Delivery date", "Unit 4, Dock Road", "Bank account", "ending 5432", "Delivery schedule", "40 on Jan 5, 60 on Jan 12", "Supplier iban", "ending 3219"]) expect(text).toContain(said);
-    for (const whole of ["sha256-" + "a".repeat(64), "3700 0400", "delivery_schedule"]) expect(text).not.toContain(whole);
+  it("on the holder's own page, every term, an account number by its last four only", async () => {
+    const text = await drawn("keep", read("buyer-paid/keep-copy.bundle.json"));
+    for (const said of ["Quantity", "Delivery date", "January 5", "Deliver by", "Unit 4, Dock Road", "Bank account", "ending 5432", "Delivery schedule", "40 on 2027-01-05, 60 on 2027-01-12", "Supplier iban", "ending 3219", "ending 9012", "send it to ending 1098", "100234567", "https://shop.example/returns"]) expect(text).toContain(said);
+    for (const whole of ["sha256-" + "a".repeat(64), "3700 0400", "123456789012", "9876 5432", "delivery_schedule", "Delivery date from"]) expect(text).not.toContain(whole);
+  });
+  it("on a shared copy, none of them", async () => {
+    const text = await drawn(null, read("counterparty-copy.bundle.json"));
+    for (const term of ["Bank account", "Dock Road", "Supplier iban", "100234567"]) expect(text).not.toContain(term);
   });
 });
 
@@ -86,8 +100,22 @@ describe("asked to buy", () => {
   it("says nothing where the words do not open to what was sealed", async () => {
     expect(await block((lines) => { lines.find((l) => l.openings[0].member === "verbatim_commitment").openings[0].text += " and more"; })).toBeNull();
   });
-  it("jumps from Check again to the commands under Technical details, naming none above them", async () => {
-    const button = await block(() => {}, () => {}, "button[data-check-again]");
+  it("jumps from Check again to the commands, opening Technical details", async () => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", { audience: "keep", verification: () => ({ verifier: "test", outcome: "verified", checks: [] }), assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }) });
+    const bundle = structuredClone(copy);
+    const context = { bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    await module.canRender(context);
+    const host = renderInto(lib, module, await module.buildModel(context), "L0");
+    lib.document.body.append(host.L0, host.L1, host.L2);
+    const target = lib.document.querySelector('[data-surface="check"]');
+    let scrolled = 0;
+    target.scrollIntoView = () => { scrolled += 1; };
+    const fold = target.closest("details");
+    expect(fold.open).toBe(false);
+    const button = lib.document.querySelector("button[data-check-again]");
     expect(button.textContent).toBe("Check again ↗");
+    button.click();
+    expect([fold.open, scrolled]).toEqual([true, 1]);
   });
 });

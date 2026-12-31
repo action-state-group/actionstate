@@ -202,6 +202,7 @@ describe("the countersigned mark on the face", () => {
     // Checked over part of the records and not listed: the label says the second; the mark says the first (#4040).
     ["part, not listed", (model) => { copy(false)(model); model.countersigned_copy.k = 1; },
       "Countersigned by Example Countersigner · not listed as independent"],
+    ["a copy with no finding", copy(undefined), "Countersigned by Example Countersigner · independence not checked"],
     ["no countersignature", () => {}, "Countersignature"],
   ])("%s", async (_, change, said) => {
     expect(await mark(change)).toBe(said);

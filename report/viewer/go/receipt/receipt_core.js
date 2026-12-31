@@ -2905,22 +2905,27 @@
   // where, the deposit and each recorded condition, in the offer's own words. The conditions the page already says
   // elsewhere (where the delivery date came from, the shop's words for it, the refund link) are not repeated.
   function keyTitle(k) { var s = String(k).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function offerTerms(t, currency, src) {
+  function offerTerms(t, currency, src, unsigned) {
     var out = [], cond = map(get(t, "conditions"));
     var put = function (key, value, path, fmt, name) { if (value !== null && value !== "") out.push({ key: key, value: value, src: src(path), fmt: fmt, name: name }); };
-    put("when", str(get(t, "when")), "/when", "trim");
-    if (str(get(t, "when")) === null) put("delivery_by", str(get(cond, "delivery_by")), "/conditions/delivery_by", "time");
-    put("place", str(get(t, "place")), "/place", "trim");
+    put("when", str(get(t, "when")), "/when", "no_account");
+    put("delivery_by", str(get(cond, "delivery_by")), "/conditions/delivery_by", "time");
+    put("place", str(get(t, "place")), "/place", "no_account");
     var deposit = int(get(t, "deposit_minor"));
     if (deposit !== null && currency !== null) out.push({ key: "deposit", value: { minor: deposit, currency: currency }, src: src(""), deposit: true });
-    put("handover", str(get(t, "handover")), "/handover", "trim");
-    var said = ["delivery_by", "delivery_date_from", "delivery_date_shop_text", "refund_policy_url"];
+    put("handover", str(get(t, "handover")), "/handover", "no_account");
+    // Where the date came from and the shop's words for it describe the date above, not another term. An unsigned shop
+    // page's refund link is already said in its own place.
+    var said = ["delivery_by", "delivery_date_from", "delivery_date_shop_text"].concat(unsigned ? ["refund_policy_url"] : []);
     Object.keys(cond).sort().filter(function (k) { return said.indexOf(k) < 0; }).forEach(function (k) {
       var path = "/conditions/" + k.replace(/~/g, "~0").replace(/\//g, "~1");
-      // Whatever the term is called, an account number is drawn by its last four only (Sherlock, Buzz f1c62cb7).
-      var account = /account|iban/i.test(k);
+      // An account number is drawn by its last four only, whatever the term is called (Sherlock, Buzz f1c62cb7): the
+      // whole value where the name says it holds one, else any account-shaped number inside it. A reference the name
+      // says is an order's or an invoice's own number stays.
+      var account = /account|iban|bank|payee|payment_|pay_to|destination|remit|sort_code|routing|wire/i.test(k);
+      var fmt = account ? "account_ending" : /order|invoice|reference|tracking/i.test(k) ? "trim" : "no_account";
       if (k === "bank_account") put("bank_account", str(get(cond, k)), path, "account_ending");
-      else put("condition", str(get(cond, k)), path, account ? "account_ending" : "trim", k);
+      else put("condition", str(get(cond, k)), path, fmt, k);
     });
     return out;
   }
@@ -2966,7 +2971,7 @@
       item: sourced(item !== null && item.trim() !== "" ? item.trim() : null, src("/item")),
       quantity: sourced(int(get(t, "quantity")), src("/quantity")),
       price: sourced(minor !== null && currency !== null ? { minor: minor, currency: currency } : null, src("")),
-      terms: offerTerms(t, currency, src),
+      terms: offerTerms(t, currency, src, unsigned),
     };
   }
   // The seller's name (and domain) a buyer's keep copy carries (evidencebook#1174, PROFILE section 5): book.opening is
@@ -3016,7 +3021,7 @@
       var minor = int(get(body, "max_total_minor")), currency = str(get(map(get(body, "asked")), "currency"));
       return {
         words: sourced(text, { bundle: base + "/openings/0/text" }),
-        limit: minor === null || currency === null ? null : { minor: sourced(minor, { bundle: base + "/record/body/max_total_minor" }), currency: sourced(currency, { bundle: base + "/record/body/asked/currency" }) },
+        limit: minor === null || currency === null || currency.trim() === "" ? null : { minor: sourced(minor, { bundle: base + "/record/body/max_total_minor" }), currency: sourced(currency, { bundle: base + "/record/body/asked/currency" }) },
       };
     }
     return null;
@@ -3489,7 +3494,7 @@
     var c = map(reportedEntry(verification, "countersigned_copy"));
     var name = str(get(c, "name")), at = str(get(c, "at")), k = get(c, "k"), n = get(c, "n");
     if (name === null || at === null || !Number.isInteger(k) || !Number.isInteger(n) || k < 1 || k > n) return null;
-    return { name: name, at: at, k: k, n: n, independent: get(c, "independent") === true };
+    return { name: name, at: at, k: k, n: n, independent: typeof get(c, "independent") === "boolean" ? get(c, "independent") : null };
   }
   function reportedCommand(verification) {
     var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
@@ -4282,6 +4287,16 @@
     account_ending: function (v) {
       var s = String(v), m = /^ending ([0-9A-Za-z]{1,4})(?![0-9A-Za-z])/.exec(s);
       return "ending " + (m !== null ? m[1] : s.replace(/[^0-9A-Za-z]/g, "").slice(-4));
+    },
+    // Free text with any account-shaped number inside it cut to its last four (actionstate#4506): an IBAN, or nine or
+    // more digits written together or in groups. A date written year-month-day is not one.
+    no_account: function (v) {
+      return String(v).trim().split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
+        if (i % 2) return part;
+        return part.replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,}(?:[ -]?[A-Z0-9]{1,3})?\b|\d(?:[ -]?\d){8,}/g, function (found) {
+          return "ending " + found.replace(/[^0-9A-Za-z]/g, "").slice(-4);
+        });
+      }).join("");
     },
     // A money member ({value, assetCode, assetScale}), once, in its recorded asset (moneyOf).
     amount: function (v) { return moneyOf(v); },
@@ -7505,7 +7520,7 @@
     var copyAt = copy ? stepTime(null, copy.at) : null;
     if (copy && copyAt !== null && validUtcTime(copyAt)) {
       var through = copy.k < copy.n ? "partial_copy" : "filled_copy";
-      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", independent: copy.independent === true, signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
+      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", independent: typeof copy.independent === "boolean" ? copy.independent : null, signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
         at: copyAt, at_src: at(S.countersigned_copy, "/at"), k: this.val(copy.k, at(S.countersigned_copy, "/k")), n: this.val(copy.n, at(S.countersigned_copy, "/n")) };
     }
     var list = model.countersigned;
@@ -7975,6 +7990,7 @@
   P.agreementTerms = function (model) {
     var self = this, rows = [];
     if (this.offerShown(model, model.item)) rows.push([w("deal.drawer.item"), this.val(model.item.value, model.item.src, "trim")]);
+    if (this.ownPage(model) && !drawShared && this.offerShown(model, model.quantity)) rows.push([w("deal.drawer.terms.quantity"), this.val(model.quantity.value, model.quantity.src, "text")]);
     if (this.offerShown(model, model.price)) rows.push([w("deal.drawer.price"), this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price")]);
     // The other agreed terms (actionstate#4506): the holder's own page only, until what a shared copy shows is ruled.
     if (this.ownPage(model) && !drawShared) model.offer_terms.forEach(function (t) {
@@ -10464,6 +10480,8 @@
     // The anti-hardcode test's formatters and derivations (capsule-viewer#488), unit-tested there.
     FORMATS: FORMATS,
     DERIVATIONS: DERIVATIONS,
+    // The agreed terms read from a sealed offer's terms (actionstate#4506), unit-tested in js-tests.
+    offerTerms: offerTerms,
     // The report model a module reads from a sealed report's own object (its sources named as the module names them): for
     // the anti-hardcode test's drawer cases that give a section content (capsule-viewer#533).
     reportOf: function (capsuleId, raw) { return report(capsuleId, raw); },
