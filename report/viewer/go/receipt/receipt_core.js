@@ -4276,7 +4276,10 @@
   }
   // The closed list of formatters a value node's text comes from; each is unit-tested (ts/test).
   function cutNumbers(text, least) {
-    var found = new RegExp("\\b[A-Z]{2}\\d{2}(?:[ .-]?[A-Z0-9]{4}){2,}(?:[ .-]?[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
+    // Text that itself speaks of an account is read as an account's, whatever its term is called.
+    if (/\baccount\b|\bacct\b|\ba\/c\b|\bIBAN\b|\bsort code\b|\brouting\b/i.test(text)) least = Math.min(least, 6);
+    // An IBAN's groups after the first carry a digit, so a currency code or a word after it is not part of it.
+    var found = new RegExp("\\b[A-Z]{2}\\d{2}[ .-]?[A-Z0-9]{4}(?:[ .-]?(?=[A-Z]{0,3}\\d)[A-Z0-9]{4}){1,}(?:[ .-]?(?=[A-Z]{0,2}\\d)[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
     return text.split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
       return i % 2 ? part : part.replace(found, function (number) { return "ending " + number.replace(/[^0-9A-Za-z]/g, "").slice(-4); });
     }).join("");

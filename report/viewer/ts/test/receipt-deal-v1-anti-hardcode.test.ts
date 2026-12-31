@@ -210,6 +210,8 @@ describe("the formatters a value's text comes from", () => {
     expect(f["no_account"]!("pay to DE89 3700 0400 4400 5432 19 by 2027-01-07")).toBe("pay to ending 3219 by 2027-01-07");
     expect(f["no_account"]!("123456789012")).toBe("ending 9012");
     expect(f["account_ending"]!("Jane Doe")).toBe("Jane Doe");
+    expect(f["account_ending"]!("GB82 WEST 1234 5698 7654 32 GBP")).toBe("ending 5432 GBP");
+    expect(f["no_account"]!("Sort code 12-34-56, account 12345678")).toBe("Sort code ending 3456, account ending 5678");
     expect(f["account_ending"]!("123.456.789")).toBe("ending 6789");
     expect(f["account_ending"]!("Acme Ltd, 1234 Main Street")).toBe("Acme Ltd, 1234 Main Street");
     expect(f["account_ending"]!("Acme Ltd, 12-34-56 1234 5678")).toBe("Acme Ltd, ending 5678");

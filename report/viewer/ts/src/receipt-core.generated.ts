@@ -4333,7 +4333,10 @@ function bandFloorText(currency /*: string */, decade /*: number */) /*: string 
   }
   // The closed list of formatters a value node's text comes from; each is unit-tested (ts/test).
   function cutNumbers(text, least) {
-    var found = new RegExp("\\b[A-Z]{2}\\d{2}(?:[ .-]?[A-Z0-9]{4}){2,}(?:[ .-]?[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
+    // Text that itself speaks of an account is read as an account's, whatever its term is called.
+    if (/\baccount\b|\bacct\b|\ba\/c\b|\bIBAN\b|\bsort code\b|\brouting\b/i.test(text)) least = Math.min(least, 6);
+    // An IBAN's groups after the first carry a digit, so a currency code or a word after it is not part of it.
+    var found = new RegExp("\\b[A-Z]{2}\\d{2}[ .-]?[A-Z0-9]{4}(?:[ .-]?(?=[A-Z]{0,3}\\d)[A-Z0-9]{4}){1,}(?:[ .-]?(?=[A-Z]{0,2}\\d)[A-Z0-9]{1,3})?\\b|\\d(?:[ .\\/\\u00a0-]?\\d){" + (least - 1) + ",}", "g");
     return text.split(/(\d{4}-\d{2}-\d{2})/).map(function (part, i) {
       return i % 2 ? part : part.replace(found, function (number) { return "ending " + number.replace(/[^0-9A-Za-z]/g, "").slice(-4); });
     }).join("");
@@ -10617,7 +10620,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "67cb431b9c0292bc90205eaabac2dad2027220a2e525e82aa59b471994fe2747",
+      "script_sha256": "726af2a1e421cbbc10ced4dbefc8a7f9569baa07da076491572a408fd854d601",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10664,7 +10667,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d6f35668e14485702c1303fd7e00bf8dfd00246e4201268e33f60fea8c4a11e6",
+      "script_sha256": "d728f1481db52bdb5392e2d5d12791bd6bd1b75a57ed3ab6db780a3b9eadbaed",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10710,7 +10713,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1be5f12e62c1fc422f287f4ad29dc817fbdacda0de73587302eaec0e97d91bbd",
+      "script_sha256": "8d0e7d2b14f0013732a352e1d6fa3275e19e6c58425b033850992e52aea463ae",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10758,7 +10761,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a669362255ceeefed5704780ea1f064c1794214943bf71b1b1e8168aaec6f8b1",
+      "script_sha256": "8b0505a75f8bedcd5cde3e9f34e677be54ed15b34d19884633c4248690d7a0c9",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -10800,7 +10803,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6eda991f354e5e18f8c7134fd29578a18a651399844e81f3176815d18ef135cd",
+      "script_sha256": "5f100978bd7ff01540747f80d05f8b933a011f307bdffad262893af6551cd54b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
