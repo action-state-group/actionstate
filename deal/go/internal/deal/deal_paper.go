@@ -293,16 +293,25 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 		if readAs != nil && readAs.Terms == termsNotSure {
 			kept := *readAs
 			quoted := quotedSentences(text.text, kept.Line)
-			kept.Line = strings.Join(quoted, " ")
+			shown := strings.Join(quoted, " ")
+			kept.Line = maskAccounts(shown)
 			readAs = &kept
 			switch {
 			case len(quoted) == 0:
 				answer.Why = append(answer.Why, "the line that was not sure could not be read in the mail's words")
-			case holds && len(text.from) == 1:
-				sender = strings.ToLower(text.from[0])
-				if readAs.unsureOnly() {
+			default:
+				from := ""
+				if m := noted.Email; m != nil && m.KeySource == "dns" && len(text.from) == 1 && signedByShop(m.DKIM, dealShop(events)) {
+					from = strings.ToLower(text.from[0])
+				}
+				// A yes to a sentence shown only in part, an account masked
+				// in it, does not carry.
+				if kept.Line == oneSpaced(shown) {
+					sender = from
+				}
+				if holds && readAs.unsureOnly() {
 					var err error
-					if excused, err = s.excusedBy(ctx, c, dealID, sender, quoted); err != nil {
+					if excused, err = s.excusedBy(ctx, c, dealID, from, quoted); err != nil {
 						return none, nil, err
 					}
 				}
@@ -389,14 +398,21 @@ func maskReading(raw []byte) []byte {
 		return raw
 	}
 	account := oneSpaced(fmt.Sprint(cmp.Or(values[bankAccountCondition], any(""))))
-	if v := values[bankAccountCondition]; v != nil {
-		values[bankAccountCondition] = paperLastFour(fmt.Sprint(v))
-	}
 	out, err := json.Marshal(values)
 	if err != nil {
 		return nil
 	}
-	// Every other string, however deeply it stands.
+	// An account under its own name, however deeply it stands, then every
+	// other string.
+	out = accountMember.ReplaceAllFunc(out, func(member []byte) []byte {
+		at := bytes.IndexByte(member, ':') + 1
+		value := strings.Trim(string(member[at:]), `"`)
+		masked, err := json.Marshal(paperLastFour(value))
+		if err != nil {
+			return nil
+		}
+		return append(slices.Clip(member[:at]), masked...)
+	})
 	return quotedString.ReplaceAllFunc(out, func(quoted []byte) []byte {
 		var text string
 		if json.Unmarshal(quoted, &text) != nil {
@@ -412,6 +428,8 @@ func maskReading(raw []byte) []byte {
 		return masked
 	})
 }
+
+var accountMember = regexp.MustCompile(`"` + bankAccountCondition + `":("(?:[^"\\]|\\.)*"|[0-9]+)`)
 
 var quotedString = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
 
@@ -847,7 +865,7 @@ func readPaperText(name string, raw []byte) paperText {
 		out.shownMore = slices.ContainsFunc(moneyStated(htmlText), func(a string) bool { return !slices.Contains(stated, a) })
 	}
 	// Every version and every attached text is searched: one call.
-	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
+	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n\n")
 	out.readable = body != "" || htmlText != "" || parts.layers > 0
 	out.pictures = parts.inside + max(parts.named, parts.images)
 	out.unloaded = parts.away + max(0, parts.named-parts.images)
@@ -1326,7 +1344,7 @@ var (
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
-	totalBefore = regexp.MustCompile(`(?i)\b(pay|now|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
+	totalBefore = regexp.MustCompile(`(?i)\b(pay|now|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
 	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?))[^0-9]*$`)
 )
 
@@ -1390,9 +1408,9 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 				}
 			case same && n == total:
 				read.equal = true
-			case unit != nil && same && n == *unit:
 			case totalBefore.MatchString(before) && !partTotal.MatchString(before):
 				read.wrongTotal = append(read.wrongTotal, written)
+			case unit != nil && same && n == *unit:
 			default:
 				read.unsure = append(read.unsure, written)
 			}

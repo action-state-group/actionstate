@@ -70,6 +70,9 @@ func parseNoteReading(value string) (*noteReading, error) {
 		return nil, cli.InputError("--read-as is not a reading: it is " + readingShape + "; each field is " + readingFieldWords + ", terms is " + readingTermsWords + ", and words is your own")
 	}
 	r.Words = maskAccounts(r.Words)
+	if r.Terms != termsNotSure {
+		r.Line = ""
+	}
 	return &r, nil
 }
 
@@ -104,7 +107,7 @@ var (
 )
 
 // sentences are the text's sentences, each with its line breaks and spaces
-// evened out, an account in it by its last four only.
+// evened out.
 func sentences(text string) (out []string) {
 	for _, paragraph := range blankLine.Split(text, -1) {
 		rest := strings.Join(strings.Fields(paragraph), " ")
@@ -113,7 +116,7 @@ func sentences(text string) (out []string) {
 			if at := sentenceEnd.FindStringIndex(rest); at != nil {
 				end = at[0] + 1
 			}
-			out = append(out, maskAccounts(rest[:end]))
+			out = append(out, rest[:end])
 			rest = strings.TrimSpace(rest[end:])
 		}
 	}
@@ -126,7 +129,7 @@ func sentences(text string) (out []string) {
 func quotedSentences(text, line string) (out []string) {
 	all := sentences(text)
 	joined := strings.Join(all, " ")
-	quote := maskAccounts(strings.Join(strings.Fields(line), " "))
+	quote := oneSpaced(line)
 	if quote == "" {
 		return nil
 	}

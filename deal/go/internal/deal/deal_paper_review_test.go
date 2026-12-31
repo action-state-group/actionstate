@@ -38,3 +38,25 @@ func TestAPaperRecordIsAsItsStepSays(t *testing.T) {
 	assert.False(t, paperSealedAs(arrived))
 	assert.False(t, paperSealedAs(&dealEvidence{Detail: "nothing_found_that_differs", Paper: &dealPaper{}}))
 }
+
+func TestAnAccountIsMaskedWhereverItStands(t *testing.T) {
+	got := string(maskReading([]byte(`{"extra":{"bank_account":"31415926"},"list":["account 2718 2818"]}`)))
+	assert.NotContains(t, got, "31415926")
+	assert.NotContains(t, got, "2718 2818")
+	r, err := parseNoteReading(readingWith(termsChanged, "pay to account 31415926"))
+	assert.NoError(t, err)
+	assert.Empty(t, r.Line)
+}
+
+// Two accounts with the same last four are two sentences, and a subject is
+// no part of the body's first one.
+func TestAQuoteIsComparedAsWritten(t *testing.T) {
+	text := readPaperText("m.eml", []byte("From: a@b.example\r\nSubject: Order confirmation\r\n\r\nReturns are accepted within 30 days.\r\n"))
+	assert.Equal(t, []string{"Returns are accepted within 30 days."}, quotedSentences(text.text, "accepted within 30 days."))
+	assert.Empty(t, quotedSentences("Pay to account 11115926.", "Pay to account 22225926."))
+}
+
+func TestALabelledTotalEqualToTheUnitPriceDiffers(t *testing.T) {
+	unit := int64(1300)
+	assert.Len(t, paperAmounts("Total: $13.00", 9828, &unit, "USD", "").wrongTotal, 1)
+}
