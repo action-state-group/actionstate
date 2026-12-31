@@ -54,6 +54,12 @@
 .cv-sh__witness { margin: 0; font-weight: 600; }
 [data-sh-witness-list="true"] textarea { display: block; inline-size: stretch; box-sizing: border-box; margin: var(--cv-space-1) 0; font-size: var(--cv-font-size-sm); }
 [data-sh-witness-list="true"] button { margin-right: var(--cv-space-2); }
+/* actionstate#4461: on paper the sections follow one another and may break across pages, so the card starts on the first page. */
+@media print {
+  .cv-sh__cols, .cv-sh__cols:has(> [data-sh="card"]) { display: block; columns: auto; }
+  .cv-sh__cols > * { break-inside: auto; }
+  .cv-sh__row { break-inside: avoid; }
+}
 /* BEGIN GENERATED DARK (scripts/gen-tokens.py, from tokens/tokens.json "kit-dark"). Do not edit by hand. */
 @media screen { :where(html:has([data-sh-module])) { color-scheme: light dark; } }
 @supports (color: light-dark(#000, #fff)) {

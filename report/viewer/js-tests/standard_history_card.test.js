@@ -703,6 +703,18 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
     };
   })()`;
 
+  // actionstate#4461: on paper the sections follow one another and may break across pages, so the card starts on page 1.
+  it("prints the sections in one flow that may break across pages", async () => {
+    await tab.open(urls["person-own"], { width: 794, media: "print" });
+    const m = await tab.evaluate(`(() => [...document.querySelectorAll(".cv-sh__cols")].map((e) => [getComputedStyle(e).display, getComputedStyle(e).columnCount,
+      [...e.children].map((c) => getComputedStyle(c).breakInside)]))()`);
+    expect(m.length).toBeGreaterThan(0);
+    for (const [display, columns, breaks] of m) {
+      expect([display, columns]).toEqual(["block", "auto"]);
+      expect(new Set(breaks)).toEqual(new Set(["auto"]));
+    }
+  });
+
   for (const width of [390, 1280]) {
     for (const c of CASES) {
       it(`${c.name} at ${width}px`, async () => {

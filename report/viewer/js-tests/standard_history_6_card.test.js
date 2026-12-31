@@ -170,6 +170,20 @@ describe("a /6 card in the page", () => {
     expect(line(host, "returns")).toContain(`${first.card.returns.both} of ${first.card.returns.of}`);
     expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(6);
   });
+  it("a window with no deal says so once, with no line or section of 0 of 0", () => {
+    // actionstate#4461
+    const m = modelOf(contextOf(first));
+    const c = m.card;
+    c.in_window = { of: 0, counted: 0, not_counted: 0 };
+    c.outcomes = { of: 0, held: 0, did_not_hold: 0, undecided: 0 };
+    c.returns.of = 0;
+    const host = renderAll(l, m);
+    expect(host.L0.querySelector('[data-sh-total="none"]').textContent).toBe("No deal in this window counts on the card.");
+    for (const name of ["not-counted-line", "shop-preauth", "local-times", "kind-line", "counted", "not-counted"]) {
+      expect(host.L0.querySelector(`[data-sh-${name}]`) ?? host.L1.querySelector(`[data-sh-${name}]`), name).toBeNull();
+    }
+    for (const name of ["roles", "happened"]) expect(host.L1.querySelector(`[data-sh-section="${name}"]`), name).toBeNull();
+  });
   it("where no dispute is recorded, no line counts disputes beside the section that says so", () => {
     const m = modelOf(contextOf(first));
     for (const side of ["raised", "received"]) m.card.disputes[side].of = 0;
