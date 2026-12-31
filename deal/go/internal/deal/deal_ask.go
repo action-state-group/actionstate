@@ -217,9 +217,10 @@ func askParts(written, currency string) (whole, frac, code string, other, ok boo
 		if !known {
 			return "", "", "", false, false
 		}
+		// Its own mark sets its precision, whatever it is compared with.
 		if marked != currency {
 			other = other || currency != ""
-			code = cli.FirstNonEmpty(currency, marked)
+			code = marked
 		}
 	}
 	return strings.ReplaceAll(m[2], ",", ""), strings.TrimPrefix(m[3], "."), code, other, true

@@ -201,3 +201,22 @@ func TestAQuestionAboutAnOfferSaysItIsOne(t *testing.T) {
 		assert.Nil(t, v.(map[string]any)["agreed"], "%v", v)
 	}
 }
+
+// An amount in any currency is read by its own precision, then told apart from
+// the agreed currency: never refused for the other one's decimals.
+func TestAnAmountInAnotherCurrencyIsADifference(t *testing.T) {
+	for _, written := range []string{"KWD 1.234", "1.234 KWD", "JPY 40", "€40.00", "EUR 40.5", "BHD 0.001"} {
+		for _, agreed := range []string{"USD", "JPY", "KWD"} {
+			if strings.Contains(written, agreed) {
+				continue
+			}
+			_, other, ok := askMinor(written, agreed)
+			assert.True(t, ok && other, "%s against %s", written, agreed)
+		}
+	}
+	placeDealOffering(t, func(key string) string {
+		return strings.Replace(offerTo(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 4000`, 1)
+	})
+	out := dealRun(t, "check", "--ask", "--input", writeJSON(t, `{"seller":"Kettle Shop","amount":"KWD 1.234"}`))
+	assert.Equal(t, askDiffers, askResults(t, out)["amount"], "%v", out)
+}
