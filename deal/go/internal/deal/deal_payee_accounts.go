@@ -24,10 +24,12 @@ import (
 var (
 	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*(?:[:#=]|-\s)?\s*`)
 	// Digits with the gaps a number is written with.
-	accountDigits = regexp.MustCompile(`^\d(?:[ \-./]?\d){3,33}`)
+	accountDigits = regexp.MustCompile(`^\d(?:[ \-./]?\d){5,33}`)
 	// What may be an IBAN, with whatever follows it: its checksum says where it ends.
-	ibanWritten    = regexp.MustCompile(`(?i)^[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}`)
-	accountAnother = regexp.MustCompile(`(?i)^\s*(?:,|/|&|\bor\b|\band\b)\s*`)
+	ibanWritten = regexp.MustCompile(`(?i)^[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}`)
+	// The number a shop gives the customer is no account to pay into.
+	accountOfCustomer = regexp.MustCompile(`(?i)\b(?:your|customer|client|member|membership|loyalty|rewards|user)(?:'s)?\s+$`)
+	accountAnother    = regexp.MustCompile(`(?i)^\s*(?:,|/|&|\bor\b|\band\b)\s*`)
 )
 
 // paperAccount is one account a paper writes after a cue.
@@ -80,6 +82,9 @@ func ibanChecks(n string) bool {
 func accountsNamed(text string) []string {
 	var out []string
 	for _, cue := range accountCue.FindAllStringIndex(text, -1) {
+		if accountOfCustomer.MatchString(text[:cue[0]]) {
+			continue
+		}
 		rest := text[cue[1]:]
 		for {
 			found := writtenAccount(rest)
@@ -147,7 +152,9 @@ func mailSays(raw []byte) []string {
 // write that may be the payee's: a mail from another domain than all of the
 // payee's is left out, and words with no sender count.
 func (s *dealSession) payeeAccounts(ctx context.Context, domains []string) (_ []paperAccount, err error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT deal_id, local FROM deal_v1_events WHERE deal_id LIKE ? ORDER BY deal_id, n`, dealapi.ErrandPrefix+"%")
+	// Errands are written in the profile's own store, whichever store the
+	// deal is in.
+	rows, err := s.root().db.QueryContext(ctx, `SELECT deal_id, local FROM deal_v1_events WHERE deal_id LIKE ? ORDER BY deal_id, n`, dealapi.ErrandPrefix+"%")
 	if err != nil {
 		if strings.Contains(err.Error(), "no such table") {
 			return nil, nil
@@ -201,10 +208,25 @@ const ruleOtherAccountOnPaper = "other_account_on_paper"
 // accounts the payee's papers write, and returns each as the check records an
 // account. A number that only ends like the paid one is another account.
 func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, events []sealedEvent, state dealState, snap dealSnapshot) (string, []string, error) {
-	if snap.Terms == nil || snap.Terms.Conditions[bankAccountCondition] == "" {
+
+	var paid string
+	if snap.Terms != nil {
+		paid = snap.Terms.Conditions[bankAccountCondition]
+	}
+	if paid == "" {
+		// A check that names none is paid to the agreed one: the send holds
+		// --paid-account to it.
+		agreed := &dealTerms{Conditions: map[string]string{bankAccountCondition: state.agreed.Conditions[bankAccountCondition]}}
+		if agreed.Conditions[bankAccountCondition] != "" {
+			if err := s.fingerprintAccount(ctx, dealID, events, agreed); err != nil {
+				return "", nil, err
+			}
+			paid = agreed.Conditions[bankAccountCondition]
+		}
+	}
+	if paid == "" {
 		return "", nil, nil
 	}
-	paid := snap.Terms.Conditions[bankAccountCondition]
 	var domains []string
 	for _, d := range []string{shopDomain(state, snap), state.who.Domain} {
 		if d != "" {

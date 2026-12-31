@@ -24,6 +24,9 @@ func TestAnAccountAPaperWritesAfterACueIsReadAndOtherNumbersAreNot(t *testing.T)
 		"Acct no. 7654321":                                "7654321",
 		"Account - 87654321":                              "87654321",
 		"BE68 account-44443333 ref":                       "",
+		"Your account number: 87654321":                   "",
+		"Customer account 87654321":                       "",
+		"account 4321":                                    "",
 		"IBAN BE68 5390 0754 7034 19":                     "BE68539007547034",
 		"iban: be68 5390 0754 7034 BIC: KREDBEBB":         "BE68539007547034",
 		"IBAN BE68 5390 0754 7034 99 more":                "BE68539007547034",
@@ -57,6 +60,10 @@ func TestEveryErrandsPaperIsReadForAnotherAccount(t *testing.T) {
 		got, err = s.payeeAccounts(t.Context(), nil)
 		require.NoError(t, err)
 		require.Len(t, got, 2)
+		// A seller's store reads the errands of the profile's own.
+		of, err := (&dealSession{home: s}).payeeAccounts(t.Context(), nil)
+		require.NoError(t, err)
+		assert.Equal(t, got, of)
 		assert.Contains(t, []string{got[0].Errand, got[1].Errand}, unattachedID)
 	})
 }
@@ -116,7 +123,11 @@ func TestAnotherAccountOnAPaperPausesTheCheckAndStopsTheSend(t *testing.T) {
 	withAccount := writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"`+v1LnHash+`"`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"12345678"}}`, 1))
 	quiet := dealRun(t, "check", "--deal", h.dealID, "--input", pay)
 	assert.NotContains(t, fmt.Sprint(quiet), "outside this deal")
+	// The paid account on a paper says nothing, and no number is said whole.
+	invoice("12345678")
 	out := dealRun(t, "check", "--deal", h.dealID, "--input", withAccount)
+	assert.NotContains(t, fmt.Sprint(out), "12345678")
+	assert.NotContains(t, fmt.Sprint(out), "87654321")
 	assert.Equal(t, "pause", out["verdict"])
 	said := fmt.Sprint(out)
 	assert.Contains(t, said, "account ending 5678")
