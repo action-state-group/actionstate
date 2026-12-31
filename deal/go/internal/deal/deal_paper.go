@@ -138,6 +138,8 @@ type paperText struct {
 	partsDiffer bool
 	// attached counts the attached files that are not text, so were not read.
 	attached int
+	// layer says the text is a PDF's text layer, not what its pages show.
+	layer bool
 }
 
 func runDealPaper(c *cobra.Command) error {
@@ -317,10 +319,13 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 			a.Why = append(a.Why, "this is a mail and who sent it could not be read")
 		}
 	}
+	if text.layer {
+		a.Why = append(a.Why, "the PDF's text layer was read, not the picture of its pages: it can show a difference, never that something is the same")
+	}
 	// A file not wholly read, or a mail whose two versions disagree, shows
 	// nothing to be the same.
 	// Digits of another script are numbers this program does not read.
-	whole := text.readable && text.attached == 0 && !text.partsDiffer &&
+	whole := text.readable && !text.layer && text.attached == 0 && !text.partsDiffer &&
 		!strings.ContainsFunc(plainForm(text.text), func(r rune) bool { return r > unicode.MaxASCII && unicode.IsNumber(r) })
 	if text.readable {
 		accounts, others := paperAccounts(text.text)
@@ -409,7 +414,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		a.Why = append(a.Why, "no agreement is recorded for this deal")
 	case len(stated) == 0:
 		a.Answer = paperNoFigures
-	case !text.readable || text.attached > 0:
+	case !text.readable || text.layer || text.attached > 0:
 		a.Answer = paperNotChecked
 		a.Why = append(a.Why, "the program could not read all of this paper")
 	case len(open) > 0:
@@ -507,7 +512,13 @@ func readPaperText(name string, raw []byte) paperText {
 	start := bytes.ToLower(bytes.TrimLeft(raw, " \t\r\n\ufeff"))
 	// Markup and picture files draw what they say: not read as text.
 	ext := strings.ToLower(filepath.Ext(name))
-	if bytes.HasPrefix(start, []byte("%pdf")) || bytes.HasPrefix(start, []byte("<")) && !mailHeader.Match(raw) ||
+	if bytes.HasPrefix(start, []byte("%pdf")) {
+		if text, ok := pdfText(raw); ok {
+			return paperText{text: text, readable: true, layer: true}
+		}
+		return paperText{}
+	}
+	if bytes.HasPrefix(start, []byte("<")) && !mailHeader.Match(raw) ||
 		slices.Contains([]string{".pdf", ".svg", ".xml", ".html", ".htm"}, ext) ||
 		!utf8.Valid(raw) || bytes.IndexByte(raw, 0) >= 0 {
 		return paperText{}
@@ -741,7 +752,7 @@ func statedFields(aboutTo string, text paperText, paper askPaper, item string) m
 	both := func() map[string]bool { return map[string]bool{"bank_account": true, "amount": true} }
 	// The paper a payment is made against, one with a file nobody read, and
 	// one the search below cannot be run on: a scan, a picture, a PDF.
-	if aboutTo == "pay" || text.attached > 0 || !text.readable || len(paper.other) > 0 {
+	if aboutTo == "pay" || text.attached > 0 || !text.readable || text.layer || len(paper.other) > 0 {
 		return both()
 	}
 	if paper.Account != "" {
