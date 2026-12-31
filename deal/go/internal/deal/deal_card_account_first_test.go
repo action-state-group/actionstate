@@ -369,6 +369,8 @@ func TestThePaidAccountIsWrittenNowhereElse(t *testing.T) {
 // A settled payment with no answer on record says so on the report, however
 // its send was closed (check recovery asks nobody); a failed one says nothing.
 func TestASettledPaymentWithNoAnswerIsNotSilent(t *testing.T) {
+	refuseNamedOfferAccounts = false // "A:1234" is an offer no check's rule takes
+	t.Cleanup(func() { refuseNamedOfferAccounts = true })
 	const agreed = "GB29NWBK60161331926819"
 	for _, c := range []struct {
 		status, offered string
