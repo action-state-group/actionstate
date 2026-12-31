@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -120,12 +121,70 @@ func (s *dealSession) checkedBeforeAgreed(ctx context.Context, dealID, at string
 	return at <= agreed
 }
 
+// listedSent are the payments sent on the deal, by the check each was sent on,
+// as their sealed "payment sent" records commit to them. One that cannot be
+// shown from what is sealed stops the payment, as it stops the deal's total.
+func (s *dealSession) listedSent(ctx context.Context, dealID string) (map[string]*sealedPayment, error) {
+	deals, err := s.sealedDeals(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*sealedPayment{}
+	d := deals[dealID]
+	if d == nil {
+		return out, nil
+	}
+	if len(d.unshown) > 0 {
+		u := d.unshown[0]
+		return nil, sealedRefusal(&dealapi.AlteredError{RecordID: u.recordID, Kind: dealapi.AlteredKind("act"), DealID: dealID, Missing: u.missing, Total: true})
+	}
+	for _, p := range d.payments {
+		if p.action == "pay" {
+			out[p.check] = p
+		}
+	}
+	return out, nil
+}
+
+// listedSentSince is whether a payment of snap's amount and currency was sent
+// after verdict, the record of its check's verdict, by the journal's order:
+// what that check said of which listed payment this is no longer holds.
+func (s *dealSession) listedSentSince(ctx context.Context, dealID string, events []sealedEvent, verdict string, snap dealSnapshot, self string) (bool, error) {
+	sent, err := s.listedSent(ctx, dealID)
+	if err != nil || snap.AmountMinor == nil {
+		return false, err
+	}
+	journal, err := s.sealedJournal(ctx)
+	if err != nil {
+		return false, err
+	}
+	checked := journal[verdict].seq
+	currency := paidCurrency(events, &snap)
+	for check, p := range sent {
+		if check == self || !strings.EqualFold(p.currency, currency) {
+			continue
+		}
+		// A record not yet appended has no place: it counts as later.
+		if p.seq != 0 && p.seq < checked {
+			continue
+		}
+		if slices.ContainsFunc(events, func(se sealedEvent) bool {
+			pay := se.Event.Snapshot
+			return se.Digest == check && pay != nil && pay.AmountMinor != nil && *pay.AmountMinor == *snap.AmountMinor
+		}) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // fillListed marks the rows the deal's payments so far take, one for each check a
 // payment was made on. The payer's leg decides, also when a stopped run left its
 // send open: a failed one takes no row, a pending one is not known. A send with
-// no leg is not known either. A refund takes none; a payment made as a remedy
-// takes one like any other, since its send does not say that it is one. Neither a
-// check's yes nor anything the seller says takes a row.
+// no leg is not known either. A refund's leg takes none; one still with no leg
+// takes a row until its leg is recorded. A payment made as a remedy takes one
+// like any other, since its send does not say that it is one. Neither a check's
+// yes nor anything the seller says takes a row.
 func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, events []sealedEvent, self string, rows []listedDue) error {
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
@@ -152,7 +211,7 @@ func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, 
 		}
 		legs[b.Check.Digest] = m.Status
 	}
-	st, err := s.dealStore(ctx)
+	sent, err := s.listedSent(ctx, dealID)
 	if err != nil {
 		return err
 	}
@@ -161,17 +220,14 @@ func (s *dealSession) fillListed(ctx context.Context, d *v1Deal, dealID string, 
 		if pay == nil || pay.AmountMinor == nil || se.Digest == self {
 			continue
 		}
-		send, err := st.SendOf(ctx, dealID, se.Digest)
-		if err != nil {
-			return libErr(err)
-		}
+		p := sent[se.Digest]
 		status, closed := legs[se.Digest]
-		if closed && (status == "" || status == legFailed) || !closed && (send == nil || send.Reverses != "") {
+		if closed && (status == "" || status == legFailed) || !closed && p == nil {
 			continue
 		}
 		cur := paidCurrency(events, pay)
-		if send != nil && send.Currency != "" {
-			cur = send.Currency
+		if p != nil && p.currency != "" {
+			cur = p.currency
 		}
 		if i := slices.IndexFunc(rows, func(r listedDue) bool { return !r.taken && r.is(*pay.AmountMinor, cur) }); i >= 0 {
 			rows[i].taken, rows[i].unknown = true, status != legSettled

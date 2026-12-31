@@ -84,8 +84,9 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 			return ""
 		}
 		for _, deal := range deals {
-			// A test payment moved no money (v1RulesActs).
-			if store.shopSaysTest(ctx, deal) {
+			// A test payment moved no money (v1RulesActs): only the offer the
+			// sealed agreement cites says it was one (actionstate#4319).
+			if store.shopSaysTest(ctx, deal) && store.shopOfferAsSealed(ctx, deal) {
 				continue
 			}
 			accounts, err := store.settledAccounts(ctx, deal, keys, paying)
@@ -152,6 +153,11 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 	}
 	if err != nil {
 		return nil, err
+	}
+	// A deal that sent a payment has a book: without it, what was paid is not
+	// known.
+	if d.OwnLogID == "" {
+		return nil, fmt.Errorf("deal %s sent a payment and its deal book is not held", dealID)
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {

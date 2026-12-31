@@ -67,8 +67,12 @@ func sealedRefusal(fact *dealapi.AlteredError) error {
 type sealedRecord struct {
 	id, dealID, recordType string
 	content                []byte
-	changed                bool
-	err                    error
+	// committed is the log's own time of the record.
+	committed string
+	// seq is the record's place in the journal, 0 for one not yet appended.
+	seq     uint64
+	changed bool
+	err     error
 }
 
 // sealedJournal is the journal's records by payload digest.
@@ -86,7 +90,7 @@ func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecor
 	}
 	for _, r := range records {
 		for _, c := range r.Header.PayloadCommitments {
-			rec := sealedRecord{id: r.RecordID}
+			rec := sealedRecord{id: r.RecordID, seq: r.Seq, committed: r.Header.CommittedAt}
 			payload, err := j.ResolvePayload(ctx, r.RecordID, c)
 			var gone *evidencebook.UnavailableError
 			switch {
@@ -180,16 +184,52 @@ func (s *dealSession) decide(ctx context.Context, dealID string) ([]sealedEvent,
 	return s.v1Events(ctx, dealID)
 }
 
-// verifiedEvents is dealID's steps, held to the sealed records. A step a
-// stopped run stored is verified as it stands before it is appended, and the
-// whole again after.
+// changedInTotal is the running total's refusal of a payment, where it needs a
+// record that was changed. It is nil where money may already have left (the
+// refusal says the payment was not made) and where no payment is being made.
+func (s *dealSession) changedInTotal(ctx context.Context, dealID string) error {
+	if !dealapi.IsForPayment(ctx) || s.handedOver {
+		return nil
+	}
+	if sent, err := s.paymentInFlight(ctx, dealID); err != nil || sent {
+		return err
+	}
+	err := s.totalsReadable(ctx)
+	var refusal *alteredRefusal
+	if errors.As(err, &refusal) && refusal.fact.Total {
+		// The changed record stops every payment, not only this total's.
+		refusal.fact.SealedChanged, refusal.fact.Until = true, ""
+		return sealedRefusal(refusal.fact)
+	}
+	return err
+}
+
+// verifiedEvents is dealID's steps, held to the sealed records. Where a
+// running total covers a payment that cannot be shown, a refusal about a
+// payment is said in the total's words.
 func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
+	events, err := s.appendedEvents(ctx, dealID)
+	var fact *dealapi.AlteredError
+	if errors.As(err, &fact) && !fact.Total && !fact.Recording && !fact.Recorded && !fact.Failed && fact.Kind == dealapi.AlteredKind("act") {
+		total := s.totalsReadable(ctx)
+		if total != nil {
+			return nil, total
+		}
+	}
+	return events, err
+}
+
+// appendedEvents reads the steps verified. A step a stopped run stored is
+// verified as it stands before it is appended, and the whole again after.
+func (s *dealSession) appendedEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	for appended := false; ; appended = true {
 		events, unappended, err := s.verifyRead(ctx, dealID)
 		// While a payment of the deal is in flight, the money may have left: no
-		// refusal says it was not paid.
+		// refusal says it was not paid. A payment record that no longer matches,
+		// with none in flight, is of a payment made where one is recorded.
 		var refusal *alteredRefusal
-		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere) {
+		act := errors.As(err, &refusal) && refusal.fact.Kind == dealapi.AlteredKind("act")
+		if errors.As(err, &refusal) && (refusal.fact.Missing || refusal.fact.Elsewhere || act) {
 			sent, serr := s.paymentInFlight(ctx, dealID)
 			if serr != nil {
 				return nil, serr
@@ -197,6 +237,14 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 			if sent {
 				refusal.fact.Recording = true
 				return nil, sealedRefusal(refusal.fact)
+			}
+			if act {
+				if perr := s.sayPaid(ctx, dealID, refusal.fact); perr != nil {
+					return nil, perr
+				}
+				if refusal.fact.Recorded || refusal.fact.Failed || refusal.fact.Recording {
+					return nil, sealedRefusal(refusal.fact)
+				}
 			}
 		}
 		if err != nil || !unappended {
@@ -222,6 +270,24 @@ func (s *dealSession) verifiedEvents(ctx context.Context, dealID string) ([]seal
 	}
 }
 
+// paymentLeft is that a payment of dealID was ever counted as sent, by the
+// store's own count or by its sealed record.
+func (s *dealSession) paymentLeft(ctx context.Context, dealID string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_v1_sends WHERE deal_id=?`, dealID).Scan(&n)
+	if err != nil && !strings.Contains(err.Error(), "no such table") {
+		return false, err
+	}
+	if n > 0 || s.shelf == nil {
+		return n > 0, nil
+	}
+	h, err := s.readHistory(ctx)
+	if err != nil {
+		return false, err
+	}
+	return h.paymentRecorded(dealID), nil
+}
+
 // paymentInFlight is that a payment of dealID was sent (--sent) and its result
 // is not recorded yet.
 func (s *dealSession) paymentInFlight(ctx context.Context, dealID string) (bool, error) {
@@ -237,9 +303,9 @@ func (s *dealSession) paymentInFlight(ctx context.Context, dealID string) (bool,
 // matches its sealed record; unappended is that a record is still to be
 // appended. A step that does not match or whose record is missing, and a
 // sealed check or approval of this deal that no step names, refuses. Another
-// deal's unusable record stops nothing here, except where payments are
-// totalled. A step whose record was removed refuses, its trace in the log
-// notwithstanding. A removed record no step names, and an intent or approval
+// deal's changed record refuses; one only lost stops nothing here, except where
+// a total needs it (totalsReadable). A step whose record was removed refuses,
+// its trace in the log notwithstanding. A removed record no step names, and an intent or approval
 // that belongs to no deal that can be told, are left in s.uncompared: they stop
 // no deal, and the check's card and the agreement name them. It writes nothing.
 func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealedEvent, unappended bool, err error) {
@@ -257,8 +323,11 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	if slices.ContainsFunc(slices.Collect(maps.Values(journal)), func(r sealedRecord) bool { return r.changed }) {
 		defer func() {
 			var refusal *alteredRefusal
-			if errors.As(err, &refusal) && !refusal.fact.Missing && !refusal.fact.Elsewhere {
+			if errors.As(err, &refusal) && !refusal.fact.Elsewhere {
 				refusal.fact.SealedChanged = true
+				for _, r := range journal {
+					refusal.fact.RecordChanged = refusal.fact.RecordChanged || r.changed && r.id == refusal.fact.RecordID
+				}
 				err = sealedRefusal(refusal.fact)
 			}
 		}()
@@ -296,12 +365,18 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 		of, isNamed := named[digest]
 		// A changed one is not this deal's here: verifySteps refused those.
 		if r.changed {
+			// Where a running total needs it, it is said in the total's words.
+			if isNamed {
+				if err := s.changedInTotal(ctx, dealID); err != nil {
+					return nil, false, err
+				}
+			}
 			return nil, false, sealedRefusal(&dealapi.AlteredError{RecordID: r.id, DealID: of, Elsewhere: true})
 		}
 		if r.err != nil {
-			// Whose it is cannot be told, or a total should count it: it
-			// refuses as the read does.
-			if !isNamed || s.totalsRead() {
+			// Whose it is cannot be told: it refuses as the read does.
+			// Whether a total needs a named one is totalsReadable's to say.
+			if !isNamed {
 				return nil, false, r.err
 			}
 			s.badRecords[r.id] = true
@@ -326,6 +401,9 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 		}
 	}
 	s.uncompared = append(s.uncompared, unlisted...)
+	if err := s.ownDealSealed(ctx, dealID); err != nil {
+		return nil, false, err
+	}
 	return events, len(pending) > 0, nil
 }
 

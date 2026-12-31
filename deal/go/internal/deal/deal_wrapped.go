@@ -335,6 +335,11 @@ func checkWrappedNote(s *dealSession, events []sealedEvent) error {
 	if !s.onBook && !s.v1 {
 		return cli.InputError("a held object is sealed on a deal kept on a book; this deal is an older one, which takes no new kinds of step: start a new deal (`deal offer`)")
 	}
+	// A deal whose only step is an act says no side and no shop
+	// (actionstate#4455).
+	if len(events) > 0 && events[0].Event.Open == nil {
+		return errNoOpening
+	}
 	if dealRole(events) == dealRoleSeller {
 		return cli.InputError("a held object is recorded on a deal where the user buys; where the user sells, payment_received and delivered wrap the rail's objects")
 	}

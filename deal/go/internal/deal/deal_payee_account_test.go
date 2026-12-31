@@ -24,10 +24,20 @@ func anotherPurchase(t *testing.T, who string) string {
 // ("" agrees none).
 func anotherPurchaseAgreeing(t *testing.T, who, account string) string {
 	t.Helper()
-	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	conditions := ""
 	if account != "" {
-		offer = strings.Replace(offer, `"currency": "USD"}`, `"currency": "USD", "conditions": {"bank_account": "`+account+`"}}`, 1)
-		require.Contains(t, offer, account)
+		conditions = `"bank_account": "` + account + `"`
+	}
+	return anotherPurchaseOn(t, who, conditions)
+}
+
+// anotherPurchaseOn is anotherPurchase with the offer's conditions.
+func anotherPurchaseOn(t *testing.T, who, conditions string) string {
+	t.Helper()
+	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	if conditions != "" {
+		offer = strings.Replace(offer, `"currency": "USD"}`, `"currency": "USD", "conditions": {`+conditions+`}}`, 1)
+		require.Contains(t, offer, conditions)
 	}
 	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "o.json"))
 	dealID := offered["deal_id"].(string)
@@ -179,6 +189,30 @@ func TestTheAccountNoticeReadsOnlyRecordsThatVerify(t *testing.T) {
 	for _, account := range []string{firstIBAN, otherIBAN} {
 		next := accountCheck(t, anotherPurchase(t, kettle), account)
 		assert.NotContains(t, next, "account_notice", "%s", account)
+	}
+}
+
+// A payment is not read as none because a value kept beside it says so: an
+// account paid to is never said never paid (actionstate#4319).
+func TestAPaidAccountIsNeverSaidNeverPaid(t *testing.T) {
+	for name, edit := range map[string]func(t *testing.T, paid string){
+		"a test payment's offer": func(t *testing.T, paid string) {
+			marked := anotherPurchaseOn(t, kettle, `"test_payment": "yes"`)
+			execStore(t, `UPDATE deal_v1 SET side='acceptor', offer_digest=(SELECT offer_digest FROM deal_v1 WHERE deal_id=?) WHERE deal_id=?`, marked, paid)
+		},
+		"no deal book": func(t *testing.T, paid string) {
+			execStore(t, `UPDATE deal_versions SET own_log_id='' WHERE deal_id=?`, paid)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			newV1Side(t)
+			first := anotherPurchase(t, kettle)
+			payTo(t, first, accountCheck(t, first, firstIBAN), legSettled)
+			second := anotherPurchase(t, kettle)
+			payTo(t, second, accountCheck(t, second, otherIBAN), legSettled)
+			edit(t, second)
+			assert.NotContains(t, accountCheck(t, anotherPurchase(t, kettle), otherIBAN), "account_notice")
+		})
 	}
 }
 

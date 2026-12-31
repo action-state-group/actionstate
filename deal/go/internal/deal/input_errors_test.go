@@ -76,8 +76,9 @@ var joinAllowed = map[string]string{
 // target in a list, to keep another command's error class while showing that
 // command's own reason.
 var classifyAllowed = map[string]string{
-	"canaryStep": "keeps a deal verb's error class; the shown reason is the verb's own SafeError text",
-	"Unwrap":     "PluginExit reads a plugin's exit code as its error class; the plugin printed the reason itself",
+	"canaryStep":   "keeps a deal verb's error class; the shown reason is the verb's own SafeError text",
+	"lostRecordOr": "keeps an input refusal's error class; the shown reason is the lost-record sentence",
+	"Unwrap":       "PluginExit reads a plugin's exit code as its error class; the plugin printed the reason itself",
 }
 
 // shownTypes are the error values SafeError prints in their own words.

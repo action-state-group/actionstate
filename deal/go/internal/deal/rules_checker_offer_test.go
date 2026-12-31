@@ -170,8 +170,8 @@ func TestTheEverydayRulesOnAPaymentListedTwice(t *testing.T) {
 }
 
 // Several offers are held: the one the holder's agreement cites is the one
-// sent, even when the deal's own row names another (a deal id can hold two
-// received offers, and the agreement may cite the later).
+// sent. Sealing the agreement makes the deal's own row name it, so a row that
+// then names another was rewritten, and stops (actionstate#4319).
 func TestTheOfferSentIsTheOneTheAgreementCites(t *testing.T) {
 	h := agreedBoth(t, offerTo)
 	h.seller.act(t)
@@ -195,8 +195,6 @@ func TestTheOfferSentIsTheOneTheAgreementCites(t *testing.T) {
 		require.NoError(t, err)
 		_, err = s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_offers (offer_digest, deal_id, signer_key, payload, pair) VALUES (?, ?, ?, ?, NULL)`, digest, h.dealID, held.Signer, payload)
 		require.NoError(t, err)
-		_, err = s.db.ExecContext(t.Context(), `UPDATE deal_v1 SET offer_digest=? WHERE deal_id=?`, digest, h.dealID)
-		require.NoError(t, err)
 		other = digest
 	})
 	require.NotEqual(t, h.offer, other)
@@ -205,7 +203,13 @@ func TestTheOfferSentIsTheOneTheAgreementCites(t *testing.T) {
 	stated, recomputed, terms := offerMember(t, checkerInput(t, checker))
 	assert.Equal(t, h.offer, stated, "the agreed offer, not the row's")
 	assert.Equal(t, h.offer, recomputed)
-	assert.NotContains(t, terms, "price_minor", "the agreed offer names no price; the row's offer names 9999")
+	assert.NotContains(t, terms, "price_minor", "the agreed offer names no price; the other names 9999")
+
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1 SET offer_digest=? WHERE deal_id=?`, other, h.dealID)
+		require.NoError(t, err)
+	})
+	assert.Contains(t, v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, v1SellerCommit)), "(offer) in deal "+h.dealID+" no longer match what was sealed.")
 }
 
 // An offer that is not held leaves the member out and the check still runs:

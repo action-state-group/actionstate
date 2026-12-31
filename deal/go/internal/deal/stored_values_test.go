@@ -26,7 +26,11 @@ const (
 	alteredBody = " no longer match what was sealed. This can't tell you who changed it, when, or whether it was damage. Don't rely on this deal's amounts or terms here. "
 	alteredTail = alteredBody + "Your other deals are not blocked by this."
 	// changedTail ends the refusal where the sealed record itself was changed.
-	changedTail = alteredBody + "Until this is fixed, your agent can't pay on your other deals either."
+	changedTail = alteredBody + "Until this is fixed, your agent can't pay on your other deals either." + restoreTail
+	// restoreTail says how a hold made by a changed sealed record ends.
+	restoreTail = " To go on, restore the deal folder from your latest backup in which this record is unchanged. " +
+		"Payments made after that backup are not in it, so check your bank statement before you pay again. " +
+		"Payments start again once the record matches what was sealed."
 	missingTail = " is missing or can't be read on this computer, so your agent can't check this payment against it. This payment was not made. Before you start a new deal, check with your bank or card and with Kettle Shop that this order isn't already paid or on its way."
 )
 
@@ -316,7 +320,7 @@ func TestAnAgreedDealIsCheckedAfterALostRecord(t *testing.T) {
 	} {
 		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
 		require.Error(t, err, "%s: %s", name, out)
-		assert.Contains(t, err.Error(), "holds it purged", name)
+		assert.Contains(t, err.Error(), "Your agent can't receive or agree to a new deal", name)
 	}
 
 	// $35 is over the $30 agreed, so the check asks and the person answers.
@@ -401,7 +405,7 @@ func TestEveryOtherLossStillRefusesAPayment(t *testing.T) {
 // so: on its own deal, and on another deal by naming the record and, when it
 // can be told, the deal it is in. A payment already sent is not called unmade.
 func TestAChangedSealedRecordSaysWhatItStops(t *testing.T) {
-	const notMade = " no longer match what was sealed. This payment was not made. Your agent can't make payments while that is so."
+	const notMade = " no longer match what was sealed. This payment was not made. Your agent can't make payments while that is so." + restoreTail
 	for name, known := range map[string]bool{"its deal is known": true, "its deal is not known": false} {
 		t.Run(name, func(t *testing.T) {
 			h, _ := checkedStore(t)
@@ -472,15 +476,17 @@ func TestARecordWithANullDealIsNotTheStepsRecord(t *testing.T) {
 	}
 }
 
-// Where payments are totalled the same hole stops a new deal too.
-func TestALostRecordStopsANewDealWherePaymentsAreTotalled(t *testing.T) {
+// Where payments are totalled, a lost record the total does not need stops the
+// deal that lost it and no new deal: the payment's amount is still shown.
+func TestALostIntentStopsNoNewDealWhereTheAmountIsShown(t *testing.T) {
 	h, check := checkedStore(t)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 	other := secondDeal(t, h, 4000)
 	pinChecker(t, map[string]any{"command": []string{stubChecker(t, "rules-pass", checkerPrints("allow", passFinding))}})
 	purge(t)
 	v1Err(t, "check", "--deal", h.dealID, "--input", writeJSON(t, storedPay()))
-	v1Err(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	out := dealRun(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	assert.NotEmpty(t, out["check_id"])
 }
 
 // unplacedTail ends the line about a record no deal can be told for.
@@ -640,7 +646,7 @@ func TestARefusalDoesNotRepeatAnAccountNumber(t *testing.T) {
 		"lost": {func(t *testing.T) { purge(t) }, mayBeMade},
 		"changed": {func(t *testing.T) {
 			execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
-		}, changedTail},
+		}, mayBeMade},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, check := checkedStore(t)

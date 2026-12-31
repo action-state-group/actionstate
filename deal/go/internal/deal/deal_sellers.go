@@ -131,13 +131,13 @@ func (s *dealSession) sellerProfile(c evidencebook.Counterparty, secret []byte) 
 		switch {
 		case err == nil:
 			if err := json.Unmarshal(raw, &doc); err != nil || doc.COSEKey == "" {
-				return cli.Profile{}, "", cli.InputError(fmt.Sprintf("the record key of %q cannot be read: restore %s from a backup", c.Label, c.Dir))
+				return cli.Profile{}, "", cli.InputError(recordKeyUnreadableLine(c.Label, filepath.Join(c.Dir, recordkey.File)))
 			}
 			cose = doc.COSEKey
 		case !errors.Is(err, fs.ErrNotExist):
 			return cli.Profile{}, "", err
 		case s.root().shared:
-			return cli.Profile{}, "", cli.InputError(fmt.Sprintf("the record key of %q is missing: restore %s from a backup", c.Label, c.Dir))
+			return cli.Profile{}, "", cli.InputError(fmt.Sprintf("The record key file for %q is missing on this computer (%s). Nothing is lost: it is made again the next time your agent records something for this seller. Until then, this seller's records can't be read.", c.Label, filepath.Join(c.Dir, recordkey.File)))
 		default:
 			seed := filepath.Join(c.Dir, recordkey.SeedFile)
 			if _, err := os.Lstat(seed); errors.Is(err, fs.ErrNotExist) {
@@ -176,6 +176,10 @@ func (s *dealSession) sellerStore(ctx context.Context, c evidencebook.Counterpar
 		}
 	} else {
 		made := filepath.Join(c.Dir, sellerStoreMade)
+		// A lost list stops here, before anything is added to what is left.
+		if _, err := s.madeSellers(); err != nil {
+			return nil, err
+		}
 		if _, err = os.Stat(p.Connection.Database); errors.Is(err, fs.ErrNotExist) {
 			// A store that was made and is gone is never made again, empty:
 			// what it held would read as nothing spent.
@@ -184,7 +188,7 @@ func (s *dealSession) sellerStore(ctx context.Context, c evidencebook.Counterpar
 				return nil, kerr
 			}
 			if _, err := os.Lstat(made); err == nil || known[id] != "" {
-				return nil, cli.InputError(fmt.Sprintf("the records of %q are missing: restore %s from a backup", c.Label, p.Connection.Database))
+				return nil, cli.InputError(sellerGoneLine(c.Label, p.Connection.Database, false))
 			}
 			if err = initSellerStore(ctx, p); err != nil {
 				return nil, err
@@ -192,10 +196,11 @@ func (s *dealSession) sellerStore(ctx context.Context, c evidencebook.Counterpar
 		} else if err != nil {
 			return nil, err
 		}
-		if err = os.WriteFile(made, nil, 0o600); err != nil {
+		// The list first: a store that is marked made is always on it.
+		if err = root.rememberSeller(id, c.Label); err != nil {
 			return nil, err
 		}
-		if err = root.rememberSeller(id, c.Label); err != nil {
+		if err = os.WriteFile(made, nil, 0o600); err != nil {
 			return nil, err
 		}
 		if st, err = openDealSessionAs(ctx, p, operator); err == nil {
@@ -275,7 +280,7 @@ func (s *dealSession) readableStores(ctx context.Context) (stores []*dealSession
 		return nil, nil, err
 	}
 	for _, label := range gone {
-		unread = append(unread, fmt.Sprintf("the records of %q are missing: restore %s from a backup", label, filepath.Join(s.root().storeDir(), sellersDir)))
+		unread = append(unread, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), false))
 	}
 	stores = []*dealSession{s.root()}
 	for _, c := range list {
@@ -297,6 +302,88 @@ func (s *dealSession) profileStores(ctx context.Context) ([]*dealSession, error)
 		err = unreadSellers(unread)
 	}
 	return stores, err
+}
+
+// recordKeyUnreadableLine says a seller's record key file cannot be read.
+func recordKeyUnreadableLine(label, path string) string {
+	return fmt.Sprintf("The record key file for %q can't be read on this computer (%s). Until this is fixed, your agent can't make any payments. Rename only that file and leave everything else in the folder: a new one is made the next time your agent records something for this seller.", label, path)
+}
+
+// sellerGoneLine says a seller's records are gone. pay is that a payment is
+// asked for.
+func sellerGoneLine(label, path string, pay bool) string {
+	line := fmt.Sprintf("The records of %q are missing on this computer (%s). If you moved that folder, put the same one back, not an older copy.", label, path)
+	if pay {
+		line += " Until then your agent can't make any payments, because it can't tell whether one was already made. You can still pay yourself, but this check won't cover it."
+	}
+	return line
+}
+
+// sellersPresent stops a payment while a seller's records are gone from this
+// computer, or their record key file cannot be read.
+func (s *dealSession) sellersPresent() error {
+	on, err := s.sellersOn()
+	if err != nil || !on {
+		return err
+	}
+	set, _, err := s.sellerSet()
+	if err != nil {
+		return err
+	}
+	// A store whose name cannot be read is one of those the list lacks.
+	list, _ := set.List()
+	gone, err := s.goneSellers(list)
+	if err != nil {
+		return err
+	}
+	made, err := s.madeSellers()
+	if err != nil {
+		return err
+	}
+	var lines []string
+	for _, label := range gone {
+		lines = append(lines, sellerGoneLine(label, filepath.Join(s.root().storeDir(), sellersDir), true))
+	}
+	for _, c := range list {
+		if _, err := os.Stat(c.ShelfPath()); !errors.Is(err, fs.ErrNotExist) {
+			if path := filepath.Join(c.Dir, recordkey.File); len(s.root().p.TrustedCOSEKeys) > 0 && !recordKeyReadable(path) {
+				lines = append(lines, recordKeyUnreadableLine(c.Label, path))
+			}
+			continue
+		}
+		_, merr := os.Lstat(filepath.Join(c.Dir, sellerStoreMade))
+		if merr == nil || made[hex.EncodeToString(c.Index)] != "" {
+			lines = append(lines, sellerGoneLine(c.Label, c.ShelfPath(), true))
+		}
+	}
+	if len(lines) > 0 {
+		return cli.InputError(strings.Join(lines, " "))
+	}
+	return nil
+}
+
+// recordKeyReadable is whether the record key file holds a key, or is not
+// there: a missing one is made again.
+func recordKeyReadable(path string) bool {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	var doc recordkey.Doc
+	return err == nil && json.Unmarshal(raw, &doc) == nil && doc.COSEKey != ""
+}
+
+// asForPayment is err, said as a check says it for a settle or an answer on a
+// deal whose store cannot be reached.
+func (s *dealSession) asForPayment(c *cobra.Command, err error) error {
+	kind, _ := c.Flags().GetString("kind")
+	if c.Name() != "settle" && !(c.Name() == "note" && kind == "approval") {
+		return err
+	}
+	if gone := s.sellersPresent(); gone != nil {
+		return gone
+	}
+	return err
 }
 
 // unreadSellers is the refusal that names the sellers whose records cannot be
@@ -435,7 +522,7 @@ func (s *dealSession) namedSeller(ctx context.Context, name string) (*dealSessio
 			return nil, gerr
 		}
 		if slices.Contains(gone, name) {
-			return nil, cli.InputError(fmt.Sprintf("the records of %q are missing: restore %s from a backup", name, filepath.Join(s.root().storeDir(), sellersDir)))
+			return nil, cli.InputError(sellerGoneLine(name, filepath.Join(s.root().storeDir(), sellersDir), true))
 		}
 		return nil, nil
 	}
@@ -460,19 +547,63 @@ func (s *dealSession) recordKeyHex() string {
 // it.
 const sellersMadeFile = "sellers.made"
 
+// sellersUnreadable stops a payment where the list of sellers cannot be relied
+// on.
+func (s *dealSession) sellersUnreadable() error {
+	return cli.InputError(fmt.Sprintf("The list of your sellers (%s) can't be read on this computer. Don't replace it with an older copy. Until it can be read, your agent can't make payments.", filepath.Join(s.root().storeDir(), sellersMadeFile)))
+}
+
 func (s *dealSession) madeSellers() (map[string]string, error) {
 	made := map[string]string{}
-	raw, err := os.ReadFile(filepath.Join(s.root().storeDir(), sellersMadeFile))
+	path := filepath.Join(s.root().storeDir(), sellersMadeFile)
+	unreadable := s.sellersUnreadable()
+	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
+		lost, err := s.sellersListLost()
+		if err != nil {
+			return nil, err
+		}
+		if lost {
+			return nil, unreadable
+		}
 		return made, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal(raw, &made); err != nil {
-		return nil, cli.InputError(sellersMadeFile + " cannot be read: restore it from a backup")
+		return nil, unreadable
 	}
 	return made, nil
+}
+
+// sellersListLost is whether a profile with no list of its sellers once had
+// one: a seller has a kept key, a seller's store is marked as made, or a
+// seller was added and no store is left.
+func (s *dealSession) sellersListLost() (bool, error) {
+	if keyed, err := s.keyedSellers(); err != nil || len(keyed) > 0 {
+		return err == nil, err
+	}
+	dir := filepath.Join(s.root().storeDir(), sellersDir)
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	added, stores := false, false
+	for _, e := range entries {
+		if !e.IsDir() {
+			added = true // the set's lock, made by the first seller added
+			continue
+		}
+		stores = true
+		if _, err := os.Lstat(filepath.Join(dir, e.Name(), sellerStoreMade)); err == nil {
+			return true, nil
+		}
+	}
+	return added && !stores, nil
 }
 
 func (s *dealSession) rememberSeller(id, label string) error {
@@ -493,6 +624,17 @@ func (s *dealSession) goneSellers(list []evidencebook.Counterparty) ([]string, e
 	made, err := s.madeSellers()
 	if err != nil {
 		return nil, err
+	}
+	keyed, err := s.keyedSellers()
+	if err != nil {
+		return nil, err
+	}
+	// A seller with a kept key that neither list names was taken out of the
+	// list of sellers: it is not read as never made.
+	for _, id := range keyed {
+		if _, ok := made[id]; !ok && !slices.ContainsFunc(list, func(c evidencebook.Counterparty) bool { return filepath.Base(c.Dir) == id }) {
+			return nil, s.sellersUnreadable()
+		}
 	}
 	for _, c := range list {
 		delete(made, hex.EncodeToString(c.Index))

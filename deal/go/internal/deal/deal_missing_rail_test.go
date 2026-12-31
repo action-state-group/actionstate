@@ -166,6 +166,31 @@ func TestThePayLineTellsSilenceOnRefundsFromANo(t *testing.T) {
 	}
 }
 
+// A checkout that shows no way to pay, or no word on refunds, is not given one
+// because an earlier check of the deal stated another way (actionstate#4319).
+func TestAnEarlierCheckDoesNotFillInTheCheckoutsWayToPay(t *testing.T) {
+	const stated = `"recourse":{"rail":"card","refundable":true},`
+	for name, c := range map[string]struct{ earlier, checkout string }{
+		"no way to pay":                  {"invoice", ""},
+		"no way to pay, after no return": {"zelle", ""},
+		"no word on refunds":             {"invoice", `"recourse":{"rail":"card"},`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			check := func(earlier bool) string {
+				dealID := retailAgreed(t, 4000, 5000)
+				if earlier {
+					dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, `"recourse":{"rail":"`+c.earlier+`"},`, 1))
+				}
+				return dealCheckOf(t, dealID, strings.Replace(retailPay(4000, "USD", "card", true, kettleWho), stated, c.checkout, 1))["card"].(string)
+			}
+			alone, after := check(false), check(true)
+			const unshown, needsCard = "the checkout doesn't show how it is paid", "need a refundable card payment"
+			assert.Equal(t, strings.Contains(alone, unshown), strings.Contains(after, unshown), "alone:\n%s\nafter:\n%s", alone, after)
+			assert.Equal(t, strings.Contains(alone, needsCard), strings.Contains(after, needsCard), "alone:\n%s\nafter:\n%s", alone, after)
+		})
+	}
+}
+
 // What was said of refunds on a card is not said of an invoice: neither the
 // card, the sealed check nor the remote check's request carries it over.
 func TestARefundWordStaysWithItsWayToPay(t *testing.T) {

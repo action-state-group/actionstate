@@ -384,7 +384,7 @@ func dealSettleCommand() *cobra.Command {
 				return cli.InputError("--history goes with --sent: the payment is checked again there against the History its check read")
 			}
 			v1ReceiveContext(c)
-			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+			return runDealFor(c, false, in.sent, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				return s.settle(ctx, c, in)
 			})
 		},
@@ -427,6 +427,88 @@ func dealSettleCommand() *cobra.Command {
 	return cmd
 }
 
+// sayOutcome sets on fact what is known of the payment whose result is being
+// recorded: in flight, recorded as sent or failed, or none.
+func (s *dealSession) sayOutcome(ctx context.Context, dealID string, fact *dealapi.AlteredError) error {
+	inFlight, err := s.paymentInFlight(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	fact.Recording, fact.Recorded, fact.Failed, fact.Unsent = inFlight, false, false, false
+	if inFlight {
+		return nil
+	}
+	err = s.sayPaid(ctx, dealID, fact)
+	fact.Unsent = !fact.Recording && !fact.Recorded && !fact.Failed
+	return err
+}
+
+// sayPaid sets on fact what is known of dealID's payments once none is in
+// flight, nothing where none was ever counted as sent. One is said to be
+// recorded as sent only where a readable "payment sent" record shows it and no
+// failure is recorded of it; where only the store's own count says one left,
+// it is said that it may have been made.
+func (s *dealSession) sayPaid(ctx context.Context, dealID string, fact *dealapi.AlteredError) error {
+	left, err := s.paymentLeft(ctx, dealID)
+	if err != nil || !left {
+		return err
+	}
+	sent := 0
+	if s.shelf != nil {
+		h, err := s.readHistory(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range h.journal {
+			if _, _, ok := paymentSentBody(r); ok && r.dealID == dealID && r.err == nil && !r.changed {
+				sent++
+			}
+		}
+	}
+	failed, known := s.failedSends(ctx, dealID)
+	switch {
+	// With the book unreadable, a failure may be recorded that cannot be seen.
+	case !known:
+		fact.Recording = true
+	case sent > failed:
+		fact.Recorded = true
+	case failed > 0:
+		fact.Failed = true
+	default:
+		fact.Recording = true
+	}
+	return nil
+}
+
+// failedSends is how many of dealID's payments its sealed book records as
+// failed; known is false where the book cannot be read, or the store names
+// none: a payment was sent, so there is one.
+func (s *dealSession) failedSends(ctx context.Context, dealID string) (n int, known bool) {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.OwnLogID == "" {
+		return 0, false
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return 0, false
+	}
+	failed := map[string]bool{}
+	for _, r := range book {
+		b, ok := settleOf(r)
+		if !ok || b.Leg != xdealv1.LegPayer || b.Check == nil {
+			continue
+		}
+		f, err := s.sealedFailure(ctx, dealID, b.Check.Digest)
+		if err != nil {
+			return 0, false
+		}
+		if f {
+			failed[b.Check.Digest] = true
+		}
+	}
+	return len(failed), true
+}
+
 func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn) error {
 	// A leg that cites a check is the payment of one.
 	if in.check != "" {
@@ -434,14 +516,23 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 	}
 	// The limit, the intent and the approvals are not used before they match
 	// what was sealed (actionstate#4319).
+	s.handedOver = !in.sent
 	if _, err := s.decide(ctx, in.dealID); err != nil {
-		// Without --sent this records a payment already handed over; with it,
-		// one already counted as in flight may have left too (Recording). The
+		// A payment counted as in flight may have left (Recording), and one
+		// recorded as sent is said to be; without --sent, one that is neither
+		// is not said to be either. The
 		// reference given here is kept nowhere if refused: it is repeated, a
 		// preimage never, and an account or card number is not.
 		var refusal *alteredRefusal
 		if errors.As(err, &refusal) && (!in.sent || refusal.fact.Recording) {
-			refusal.fact.Recording = true
+			if !in.sent {
+				if err := s.sayOutcome(ctx, in.dealID, refusal.fact); err != nil {
+					return err
+				}
+				// A leg that cites no check is money received: a seller's
+				// payment, or a buyer's refund.
+				refusal.fact.Receiving = in.check == ""
+			}
 			if v := in.ref.Value; v != "" && v != in.preimage {
 				refusal.fact.Reference = s.shownReference(ctx, in.dealID, in.ref.Type, v)
 			}

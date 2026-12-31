@@ -60,12 +60,16 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// Counted on the whole deal as it is now, not on what the check read
 	// (actionstate#3898).
 	said, stop, err := s.listedPayment(ctx, dealID, events, *events[si].Event.Snapshot, checkDigest)
+	since := false
+	if err == nil && stop == "" && said != nil {
+		since, err = s.listedSentSince(ctx, dealID, events, events[ci].Digest, *events[si].Event.Snapshot, checkDigest)
+	}
 	switch {
 	case err != nil:
 		return err
 	case stop != "":
 		return cli.InputError(stop + " Nothing was sent")
-	case said != nil && (orig.Listed != nil && *said != *orig.Listed || orig.Listed == nil && s.checkedBeforeAgreed(ctx, dealID, events[ci].Event.At)):
+	case said != nil && (since || orig.Listed != nil && *said != *orig.Listed || orig.Listed == nil && s.checkedBeforeAgreed(ctx, dealID, events[ci].Event.At)):
 		now := ""
 		if *said != "" {
 			now = " It is now: " + *said
@@ -93,6 +97,9 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	atCheck := state
 	atCheck.countSent(base)
 	state.countSent(events)
+	if err := s.sellersPresent(); err != nil {
+		return err
+	}
 	if state.memory, err = s.counterpartyMemory(ctx, dealID); err != nil {
 		return err
 	}
@@ -108,6 +115,12 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// (actionstate#4287).
 	if accountNotCompared(state, snap) && statesAnotherAccount(events[ci+1:], state.agreed.Conditions[bankAccountCondition]) {
 		return cli.InputError("check " + checkDigest + " named no bank account, and a later record of this deal states one that is not the agreed account, so the yes given to it, which covers the agreed account only, does not cover this payment. Nothing was sent")
+	}
+	if snap.Action == "pay" {
+		if err := s.totalsReadable(ctx); err != nil {
+			return err
+		}
+		state.said = s.waysSaid(ctx, dealID, events[:si])
 	}
 	// Judged as the check was: one that could not say who picked still cannot.
 	state.pickerUnknown = len(orig.Unattributed) > 0
@@ -135,11 +148,67 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if atCheck.paidMoves != state.paidMoves && overAgreedLine(*orig) != "" {
 		added = append(added, "Money was sent or came back after this check asked about an amount over what was agreed")
 	}
+	// The payments together, or the order, over a per-order limit: by a
+	// payment the check did not count, or under a limit lower than it read,
+	// the deal's own narrowed by a later note or the rules' as they are now.
+	words, _ := cli.ActiveWording(s.p)
+	limits := orig.Rules
+	refresh := snap.Action == "pay" && len(s.p.RulesChecker.Command) > 0
+	if refresh && s.contract != nil {
+		// A check plugin runs once at a send, in its gate, and judges this
+		// payment alone there. It is asked here too only where more than that
+		// is held to a limit, or the check was already over one.
+		amount := paymentAmount(state.terms, snap)
+		more, err := s.perOrderOver(ctx, amount, state, snap, events, nil, checkDigest, nil)
+		if err != nil {
+			return err
+		}
+		refresh = more != nil || slices.ContainsFunc(perOrderFindings(orig.Rules), func(f dealRulesFinding) bool { return f.Verdict == "fail" })
+	}
+	if refresh {
+		input, history, err := s.rulesInput(ctx, events[si].CapsuleID, base)
+		if err != nil {
+			return err
+		}
+		if current := runRulesChecker(ctx, s.p, dealRole(events), input, history, false); current.Status == "evaluated" {
+			limits = &current
+		}
+	}
+	latest, err := foldDeal(events)
+	if err != nil {
+		return err
+	}
+	over, err := s.perOrderOver(ctx, latest.intent.MaxTotalMinor, state, snap, events, limits, checkDigest, s.askOfAmount(ctx, events[si].CapsuleID, base))
+	if err != nil {
+		return err
+	}
+	then, err := s.perOrderOver(ctx, state.intent.MaxTotalMinor, state, snap, events, orig.Rules, checkDigest, nil)
+	if err != nil {
+		return err
+	}
+	verdict := now.Verdict
+	// A payment newly over a rules limit all by itself is left to the rules'
+	// re-run below, which names the rule. One already over at the check is
+	// not: the rule reads as it did, under whatever limit is now lower.
+	changed := false
+	switch {
+	case over == nil:
+	case then == nil:
+		changed = over.together() || !over.rulesSay
+	default:
+		changed = over.limit < then.limit
+	}
+	if over.unasked(orig) || changed {
+		d := over.difference(words, nil)
+		added = append(added, d[0].Text)
+		if checkRank(verdict) < checkRank("pause") {
+			verdict = "pause"
+		}
+	}
 	// A payment to this seller recorded as failed after the check was sealed,
 	// an approved retry included, was not asked about (actionstate#3587).
 	if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-		words, _ := cli.ActiveWording(s.p)
-		line, failed, err := s.failedPayments(ctx, words, state, snap)
+		line, failed, err := s.failedPayments(ctx, words, state, snap, nil)
 		if err != nil {
 			return err
 		}
@@ -154,7 +223,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
 		// What the deal's own evaluation reads changed (the counterparty
 		// memory, the pinned materiality), not what was paid.
-		return recheckRefusal(dealID, "your check no longer passes now", now.Verdict, added)
+		return recheckRefusal(dealID, "your check no longer passes now", verdict, added)
 	}
 	if len(s.p.RulesChecker.Command) == 0 {
 		if s.contract != nil && sealed != nil {

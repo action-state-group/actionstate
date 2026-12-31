@@ -440,6 +440,16 @@ func (s *dealSession) receiveV1(ctx context.Context, c *cobra.Command, push v1Pu
 		return cli.InputError("A statement about the person's approval came in and was refused: " + reason + ".")
 	}
 	if rerr != nil {
+		// A new deal that a lost record stops is refused in plain words.
+		if info != nil {
+			d, err := s.v1DealOf(ctx, info.dealID)
+			if err != nil {
+				return errors.Join(rerr, err)
+			}
+			if d == nil || d.CounterpartyAgreement == "" {
+				rerr = s.sayLostRecord(ctx, rerr)
+			}
+		}
 		out["refused"] = rerr.Error()
 		_ = cli.Output(c, out)
 		return rerr

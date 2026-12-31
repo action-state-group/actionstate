@@ -1231,6 +1231,10 @@ func validPartyRole(role string) error {
 	return nil
 }
 
+// errNoOpening refuses a note, a check or an answer on a deal whose only steps
+// are acts: each is read against the opening (actionstate#4455).
+var errNoOpening = cli.InputError("this deal has no opening, only recorded acts, so it takes no note, check or answer. Nothing new was recorded")
+
 // dealRole is the side of the deal the user is on, from the deal's opening:
 // buyer when the deal records none.
 func dealRole(events []sealedEvent) string {
@@ -1276,8 +1280,11 @@ type dealState struct {
 	// agreedRecourse is the way back as agreed: the baseline's, updated only
 	// by an approved check.
 	agreedRecourse dealRecourse
-	claims         []dealClaim
-	messages       []dealMessage
+	// said are the ways to pay the deal's records stated before this check
+	// (waysSaid), nil where the caller read none.
+	said     []dealRecourse
+	claims   []dealClaim
+	messages []dealMessage
 	// memory is the cross-deal counterparty memory, when the check has one.
 	memory *dealCounterpartyMemory
 	// promisedAsk is, on a pay, that an earlier card promised the user to
@@ -1325,6 +1332,9 @@ type dealState struct {
 	// pickerUnknown is the host saying, on this check, that it does not know
 	// who picked what the user never named (`deal check --picker-unknown`).
 	pickerUnknown bool
+	// sentOver is set, when a card is drawn, on a payment that with what was
+	// already sent on the deal is over a per-order limit (sentOverLimit).
+	sentOver *sentOver
 	// words are the user's own so far: the opening, then each sealed intent.
 	words string
 	// checked is, by check sealed under rule inputs "3" on, the proposal it
@@ -1908,6 +1918,12 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	}
 	// What was said of refunds on another way to pay is not said of this one.
 	recourse = recourse.onItsRail()
+	stated := recourse
+	if snap.Action == "pay" && len(s.said) > 0 {
+		if use, rail, both := stricterWay(s.said, recourse); rail != "" || both {
+			recourse = use
+		}
+	}
 	rail := normRail(recourse.Rail)
 	add := func(q, rule, field, text string) {
 		r.Differences = append(r.Differences, dealDifference{Question: q, Rule: rule, Field: field, Text: text})
@@ -2274,6 +2290,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	if recourse.Refundable != nil && !*recourse.Refundable && !refundChanged {
 		r.Notes = append(r.Notes, "not refundable")
 	}
+	r.Differences = wayToPayAsks(s, snap, stated, r.Differences)
 	settleCheck(&r, s)
 	return r
 }

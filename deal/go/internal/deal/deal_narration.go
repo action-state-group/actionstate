@@ -314,7 +314,7 @@ func receiptLinesMarked(w cli.Wording, events []sealedEvent) []string {
 		boundCur := state.boundCurrency()
 		sameCurrency := m.Other == 0 && strings.EqualFold(m.Currency, boundCur)
 		switch {
-		case item != "" && limit != nil && sameCurrency && m.NetMinor <= *limit:
+		case item != "" && limit != nil && sameCurrency && m.NetMinor <= *limit && !paymentFailed(events):
 			lines = append(lines, w.Line("say.receipt.done.within", cli.V{"item": item, "amount": amount, "limit": limitPhrase(markedMoney(*limit, m.Currency), perOrderKind)}))
 		case item != "":
 			lines = append(lines, w.Line("say.receipt.done", cli.V{"item": item, "amount": amount}))

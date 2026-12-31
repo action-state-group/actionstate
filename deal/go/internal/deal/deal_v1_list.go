@@ -98,10 +98,15 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 		l.CounterpartyFingerprint = &fp
 	}
 	sum := dealSummary{What: dealNotRecorded, Counterparty: dealNotRecorded, Outcome: d.State}
+	// A broken copy of this deal's offer leaves it listed without the
+	// offer's words; a check of the deal names the record.
+	brokenOffer := false
 	if d.OfferDigest != "" {
 		offer, err := s.offerByDigest(ctx, d.OfferDigest)
 		if err != nil {
-			return dealListing{}, false, err
+			if brokenOffer = s.offerUnreadable(ctx, d.OfferDigest); !brokenOffer {
+				return dealListing{}, false, err
+			}
 		}
 		if offer != nil {
 			l.OpenedAt, l.LastRecordAt = offer.Record.Block.At, offer.Record.Block.At
@@ -174,9 +179,11 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 	if name != "" {
 		sum.Counterparty = name
 	}
-	noLayer, err := s.v1NoLayer(ctx, d)
-	if err != nil {
-		return dealListing{}, false, err
+	noLayer := false
+	if !brokenOffer {
+		if noLayer, err = s.v1NoLayer(ctx, d); err != nil {
+			return dealListing{}, false, err
+		}
 	}
 	sum.Text = v1SummaryText(sum, name, l.PaymentRows, noLayer)
 	l.Summary = sum

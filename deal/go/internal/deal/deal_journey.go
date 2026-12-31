@@ -608,6 +608,10 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 	if len(events) > 0 && events[0].Event.Open != nil {
 		currency = events[0].Event.Open.Terms.Currency
 	}
+	// The payments sent so far, and whether one failed: "within" is said of
+	// the deal's payments together (actionstate#4386).
+	var sent int64
+	failed := false
 	for i, se := range events {
 		e := se.Event
 		switch {
@@ -748,6 +752,11 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 			out[len(out)-1].facts["classes"] = spokenClasses(classes)
 		case e.Kind == "act" && e.Act != nil:
 			a := e.Act
+			// Only a payment with a send of its own (x-deal-v1) is summed.
+			isSend := a.Action == "pay" && e.Nonces["sent"] != ""
+			if isSend && a.AmountMinor == nil {
+				failed = true
+			}
 			move := "act." + a.Action
 			if !slices.Contains([]string{"pay", "commit", "sign", "cancel", "offer"}, a.Action) {
 				move = "act.other"
@@ -759,8 +768,13 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				}
 				vals := cli.V{"amount": markedMoney(*a.AmountMinor, cur)}
 				key := "journey.agent.act.pay"
+				total := *a.AmountMinor
+				if isSend && strings.EqualFold(cur, currency) {
+					sent = addCapped(sent, total)
+					total = sent
+				}
 				if state, err := foldDeal(events[:i]); err == nil && state.intent.MaxTotalMinor != nil &&
-					strings.EqualFold(cur, state.boundCurrency()) && *a.AmountMinor <= *state.intent.MaxTotalMinor {
+					strings.EqualFold(cur, state.boundCurrency()) && total <= *state.intent.MaxTotalMinor && !(isSend && failed) {
 					// The value stops before "limit": the sentence says it, here
 					// and on capsule-viewer's page (evidencebook#1288).
 					key, vals["limit"] = "journey.agent.act.pay.within", markedMoney(*state.intent.MaxTotalMinor, cur)+" "+perOrderKind

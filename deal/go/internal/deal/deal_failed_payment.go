@@ -2,9 +2,11 @@ package deal
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -34,6 +36,53 @@ func (s *dealSession) sentAmount(ctx context.Context, dealID string, n int64) (a
 	return amount, currency, err == nil
 }
 
+// sealedFailed is that the holder's sealed book records the payment sent on
+// check as failed: an act that counts no amount is not taken at its word.
+func (s *dealSession) sealedFailed(ctx context.Context, dealID, check string) bool {
+	failed, err := s.sealedFailure(ctx, dealID, check)
+	return err == nil && failed
+}
+
+// sealedFailure is sealedFailed with the error of a book that cannot be read,
+// where whether a failure is recorded is not known.
+func (s *dealSession) sealedFailure(ctx context.Context, dealID, check string) (bool, error) {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return false, err
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return false, err
+	}
+	failed := false
+	var unread error
+	for _, r := range book {
+		b, ok := settleOf(r)
+		if !ok || b.Leg != xdealv1.LegPayer || b.Check == nil || b.Check.Digest != check {
+			continue
+		}
+		member, err := s.ownSettleMember(ctx, d, int(r.Block.Seq))
+		var m struct {
+			Status string `json:"status"`
+		}
+		if err == nil {
+			err = json.Unmarshal(member, &m)
+		}
+		// The latest leg of the check says how it went.
+		failed, unread = m.Status == legFailed, err
+	}
+	return failed, unread
+}
+
+// sentCheck is the check the payment at step n of the deal was sent on.
+func (s *dealSession) sentCheck(ctx context.Context, dealID string, n int64) string {
+	var check string
+	if err := s.db.QueryRowContext(ctx, `SELECT check_digest FROM deal_v1_sends WHERE deal_id=? AND event_n=?`, dealID, n).Scan(&check); err != nil {
+		return ""
+	}
+	return check
+}
+
 // failedSendHistory is the deal's events as the rules history reads the act
 // actID, when it is a failed send: with what was sent, or ok false when it is
 // left out. Any other act's events are returned unchanged. The copy is read
@@ -60,16 +109,31 @@ func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID strin
 	return evs, true
 }
 
+// failedPay is what a payment that may be recorded as failed bound: from the
+// sealed payment where the deal is read from those, as the stored act and send
+// are not taken at their word there, and else from them.
+func (s *dealSession) failedPay(ctx context.Context, a v1RulesAct, ev dealEvent) (amount int64, currency, check string, ok bool) {
+	if p := a.proven; p != nil {
+		return p.amount, p.currency, p.check, p.action == "pay"
+	}
+	if !failedAct(ev) || ev.Act.Action != "pay" {
+		return 0, "", "", false
+	}
+	amount, currency, ok = s.sentAmount(ctx, a.deal, ev.N)
+	return amount, currency, s.sentCheck(ctx, a.deal, ev.N), ok
+}
+
 // failedPaymentLine is the card's line for the latest payment recorded as
 // failed, inside the history window, to the party snap pays, in any of the
 // person's stores; "" when there is none.
 func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
-	line, _, err := s.failedPayments(ctx, w, state, snap)
+	line, _, err := s.failedPayments(ctx, w, state, snap, nil)
 	return line, err
 }
 
 // failedPayments is failedPaymentLine with the acts of every such payment.
-func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, []string, error) {
+// The line is not about one of covered, which the card speaks of elsewhere.
+func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot, covered []string) (string, []string, error) {
 	paying := state.who
 	if snap.Who != nil {
 		paying = overlayWho(paying, *snap.Who)
@@ -97,12 +161,12 @@ func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state d
 				continue
 			}
 			i := slices.IndexFunc(evs, func(se sealedEvent) bool { return se.CapsuleID == a.id })
-			if i < 0 || !failedAct(evs[i].Event) || evs[i].Event.Act.Action != "pay" {
+			if i < 0 || evs[i].Event.Act == nil {
 				continue
 			}
-			amount, currency, found := store.sentAmount(ctx, a.deal, evs[i].Event.N)
+			amount, currency, check, ok := store.failedPay(ctx, a, evs[i].Event)
 			then, err := foldDeal(evs[:i])
-			if !found || err != nil {
+			if !ok || err != nil || !store.sealedFailed(ctx, a.deal, check) {
 				continue
 			}
 			paid := then.who
@@ -118,7 +182,7 @@ func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state d
 				continue
 			}
 			seen = append(seen, a.id)
-			if line != "" && !a.at.After(latest) {
+			if slices.Contains(covered, a.id) || line != "" && !a.at.After(latest) {
 				continue
 			}
 			latest = a.at

@@ -126,6 +126,9 @@ type dealSession struct {
 	// told for, any of which may have held a limit.
 	decides    string
 	badRecords map[string]bool
+	// handedOver: this call records a payment already made (settle without
+	// --sent).
+	handedOver bool
 	uncompared []string
 	// journalRead and namedRead, while set, are the journal and the records the
 	// deals' steps name as one read found them, for a read of many deals
@@ -1079,6 +1082,12 @@ func dealCommands() *cobra.Command {
 // runDeal selects the profile, opens a locked session, loads the named deal
 // (when dealID is set) and refuses further steps on a finally closed deal.
 func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error) (err error) {
+	return runDealFor(c, needDeal, false, fn)
+}
+
+// runDealFor is runDeal; pay is that a payment is asked for, which stops
+// while a seller's records are gone.
+func runDealFor(c *cobra.Command, needDeal, pay bool, fn func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error) (err error) {
 	defer func() { err = checkNotPaid(c.Name(), err) }()
 	p, err := cli.Selected(c)
 	if err != nil {
@@ -1108,9 +1117,14 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	// Said last, once the session is closed.
 	defer func() { err = sayShopNumberRefusal(c, p, sayCodedRefusal(c, sayRulesRefusal(c, p, err))) }()
 	defer func() { err = errors.Join(err, home.close()) }()
+	if pay {
+		if err := home.sellersPresent(); err != nil {
+			return err
+		}
+	}
 	if needDeal {
 		if s, err = home.storeOfDeal(ctx, dealID); err != nil {
-			return err
+			return home.asForPayment(c, err)
 		}
 	} else if on, oerr := home.sellersOn(); oerr != nil {
 		return oerr
@@ -1118,7 +1132,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 		// A command that names a deal or an offer works in its store.
 		if id, _ := c.Flags().GetString("deal"); id != "" {
 			if s, err = home.storeOfDeal(ctx, id); err != nil {
-				return err
+				return home.asForPayment(c, err)
 			}
 		} else if args := c.Flags().Args(); len(args) > 0 && c.Name() != "fetch" { // deal shop fetch names an address
 			if s, err = home.storeOfOffer(ctx, args[0]); err != nil {
@@ -1183,6 +1197,10 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 				ctx = dealapi.ForPayment(ctx)
 			}
 			events, opened, verr := s.useV1Note(ctx, dealID, kind, raw, opening)
+			// Before "already open": such a deal has no opening to be.
+			if verr == nil && !opened && len(events) > 0 && events[0].Event.Open == nil {
+				return errNoOpening
+			}
 			if verr == nil && !opened && opening != nil {
 				return cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open")
 			}
@@ -1927,7 +1945,9 @@ func dealNoteCommand() *cobra.Command {
 		if ev.Approval != nil {
 			v1ReceiveContext(c)
 		}
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		asked, _ := c.Flags().GetString("kind")
+		choice, _ := c.Flags().GetString("choice")
+		return runDealFor(c, true, asked == "approval" && choice == "proceed", func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			if act.Posting != nil {
 				return cli.InputError(saleStepsRetired)
 			}
@@ -2652,10 +2672,13 @@ func dealCheckCommand() *cobra.Command {
 		// A pay check asks the first-act gate what settle will.
 		v1ReceiveContext(c)
 		var hold *payHold
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		return runDealFor(c, true, snap.Action == "pay", func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
+			if len(events) > 0 && events[0].Event.Open == nil {
+				return errNoOpening
+			}
 			state, err := foldDeal(s.withAgreedTotal(ctx, dealID, events))
 			if err != nil {
 				return err
@@ -2859,6 +2882,9 @@ func dealCheckCommand() *cobra.Command {
 			}
 			state.countSent(events)
 			state.memory = memory
+			if snap.Action == "pay" {
+				state.said = s.waysSaid(ctx, dealID, events[:len(events)-1])
+			}
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
 			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
@@ -2876,6 +2902,13 @@ func dealCheckCommand() *cobra.Command {
 			}
 			state.promisedAsk = state.promisedAsk || offerOwes != ""
 			result := evaluateDeal(state, snap)
+			// An earlier payment a total needs is shown, or this stops
+			// (actionstate#4319).
+			if snap.Action == "pay" {
+				if err := s.totalsReadable(ctx); err != nil {
+					return err
+				}
+			}
 			// A record nothing accounts for may have held a limit, so it asks.
 			unplaced := s.unplacedLines()
 			for _, text := range unplaced {
@@ -2941,19 +2974,35 @@ func dealCheckCommand() *cobra.Command {
 			result.Differences = append(result.Differences, ruleDiffs...)
 			// A deal admitted under a retail pack: the checkout is evaluated
 			// again, and one the admission does not cover is held.
-			coverage := admissionCoverage(words, events, snap, s.currentDenyList(ctx))
+			already, err := s.retailSent(ctx, events, strictSnapshot(state, snap), "")
+			if err != nil {
+				return err
+			}
+			coverage := admissionCoverage(words, events, strictSnapshot(state, snap), s.currentDenyList(ctx), already)
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
 			if result.Listed = listed; stop != "" {
 				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
 			}
+			// The deal's payments together are held to a per-order limit
+			// (actionstate#4386).
+			over, err := s.perOrderOver(ctx, state.intent.MaxTotalMinor, state, snap, events, &rules, "", s.askOfAmount(ctx, snapped.CapsuleID, events))
+			if err != nil {
+				return err
+			}
+			if over != nil && !over.raise {
+				over = nil
+			}
+			if over != nil {
+				result.Differences = over.difference(words, result.Differences)
+			}
 			// A payment to this seller recorded as failed may still have
 			// gone through: any new one asks (actionstate#3587).
 			failedBefore := ""
 			var failedSeen []string
 			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
+				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap, over.covered()); err != nil {
 					return err
 				}
 				if failedBefore != "" {
@@ -2966,6 +3015,7 @@ func dealCheckCommand() *cobra.Command {
 			// one question, the facts, the reasons and the buttons.
 			// On a pause or a deny its text is the card the answer is sealed
 			// against. A passing check has no card.
+			state.sentOver = over
 			labelOptions(words, &result, snap, state)
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)

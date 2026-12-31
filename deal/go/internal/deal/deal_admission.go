@@ -1122,8 +1122,11 @@ type retailCoverage struct {
 	refundable *bool
 	limit      *retailLimit
 	authorized bool // the amount evaluated is the authorized maximum
-	changes    []string
-	next       string // the wording key of what the person can do
+	// sent is what was already sent on the deal, when the amount evaluated
+	// includes it.
+	sent    string
+	changes []string
+	next    string // the wording key of what the person can do
 }
 
 // hold adds a change, and its advice when that cause ranks above the advice
@@ -1175,7 +1178,7 @@ func (s *dealSession) currentDenyList(ctx context.Context) denyReader {
 // the person's records as read then and the deny list as it is now. The
 // payee must be the shop the admission read, by the stricter reading of a
 // payee (sameParty), and a checkout that names none is not shown to be it.
-func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, deny denyReader) *retailCoverage {
+func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, deny denyReader, already int64) *retailCoverage {
 	ev := admittingEvent(events)
 	if ev == nil || !isRetailDigest(ev.PackDigest) {
 		return nil
@@ -1249,6 +1252,13 @@ func admissionCoverage(w cli.Wording, events []sealedEvent, snap dealSnapshot, d
 		if t := snap.Terms; t != nil {
 			if total, _ := orderTotal(t.PriceMinor, t.Quantity); total != nil && *total > bound {
 				bound = *total
+			}
+		}
+		// What was already sent on the deal and this payment together, when
+		// that is more (actionstate#4386). The order's total is not added to.
+		if amount := paymentAmount(dealTerms{}, snap); already > 0 {
+			if total := addCapped(already, *amount); total > bound {
+				bound, cov.sent = total, minorDecimal(already, scale)+" "+cur
 			}
 		}
 		in.Amount, in.Currency = minorDecimal(bound, scale), cur
@@ -1327,7 +1337,11 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 			if card {
 				next = "retail.next.limit_card"
 			}
-			cov.hold(w, key, map[string]string{"amount": checkout.Amount + " " + checkout.Currency, "limit": l.Amount + " " + l.Currency}, next)
+			v := map[string]string{"amount": checkout.Amount + " " + checkout.Currency, "limit": l.Amount + " " + l.Currency}
+			if cov.sent != "" {
+				key, v["sent"] = "retail.change.total_sent", cov.sent
+			}
+			cov.hold(w, key, v, next)
 		}
 	}
 	if unpaid && (failed["refundable-card"] || failed["invoice-with-term"]) {
@@ -1342,13 +1356,22 @@ func (cov *retailCoverage) checkoutCauses(w cli.Wording, dec admission.Decision,
 		// The pack admits a payment that is not a refundable card only
 		// under $10 in USD and under 10,000 sat in BTC; in any other
 		// currency, never (design section 3).
+		threshold := ""
 		switch checkout.Currency {
 		case "USD":
-			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "$10"}, "retail.next.card")
+			threshold = "$10"
 		case "BTC":
-			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": "10,000 sat"}, "retail.next.card")
-		default:
+			threshold = "10,000 sat"
+		}
+		switch {
+		case threshold == "":
 			cov.hold(w, "retail.change.refundable_card_in", map[string]string{"currency": checkout.Currency}, "retail.next.card")
+		// With what was already sent, the total is named beside the rule's
+		// bound, which is no limit the person gave.
+		case cov.sent != "" && !failed["buyer-limit"]:
+			cov.hold(w, "retail.change.cap_sent", map[string]string{"sent": cov.sent, "amount": checkout.Amount + " " + checkout.Currency, "threshold": threshold}, "retail.next.card")
+		default:
+			cov.hold(w, "retail.change.refundable_card", map[string]string{"threshold": threshold}, "retail.next.card")
 		}
 	}
 	if len(cov.changes) == 0 {
@@ -1387,6 +1410,18 @@ func conflictingProfiles(a, b []string) bool {
 	return pa != "" && pb != "" && pa != pb
 }
 
+// retailSent is what was already sent on an admitted deal for the pay check
+// snap, leaving out exclude's own send. A payment recorded as failed is left
+// out here: an uncovered checkout has no way past, so counting it would stop
+// the deal for good. It still counts toward the per-order limits.
+func (s *dealSession) retailSent(ctx context.Context, events []sealedEvent, snap dealSnapshot, exclude string) (int64, error) {
+	if ev := admittingEvent(events); ev == nil || !isRetailDigest(ev.PackDigest) || snap.Action != "pay" || snap.Terms == nil {
+		return 0, nil
+	}
+	sent, err := s.sentSoFar(ctx, events[0].Event.DealID, snap.Terms.Currency, exclude, events)
+	return addCapped(sent.pending, sent.paid), err
+}
+
 // retailAtSend refuses a send that the retail admission does not cover:
 // the check it sends under is evaluated again against the deal's admission
 // as it stands now (a check made before the admit was never evaluated
@@ -1398,7 +1433,17 @@ func (s *dealSession) retailAtSend(ctx context.Context, events []sealedEvent, ch
 		return nil // recheckAtSend refuses it
 	}
 	w, _ := cli.ActiveWording(s.p)
-	cov := admissionCoverage(w, events, *events[i].Event.Snapshot, s.currentDenyList(ctx))
+	state, err := foldDeal(events[:i])
+	if err != nil {
+		return err
+	}
+	state.said = s.waysSaid(ctx, events[i].Event.DealID, events[:i])
+	snap := strictSnapshot(state, *events[i].Event.Snapshot)
+	already, err := s.retailSent(ctx, events, snap, check)
+	if err != nil {
+		return err
+	}
+	cov := admissionCoverage(w, events, snap, s.currentDenyList(ctx), already)
 	if cov == nil {
 		return nil
 	}

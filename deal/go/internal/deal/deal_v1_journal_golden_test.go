@@ -86,6 +86,12 @@ func TestDealJournalGolden(t *testing.T) {
 	res = g.run(buyer, "second pay check", []string{"check", "--deal", dealID, "--input", part})
 	require.NotNil(t, res, "%+v", g.steps)
 	check2, _ := res["check_id"].(string)
+	// The two payments together are over the $50 per-order limit
+	// (actionstate#4386), so this one asks, and the person says yes.
+	shown := g.file("card.txt")
+	card, _ := res["card"].(string)
+	require.NoError(t, os.WriteFile(shown, []byte(card), 0o600))
+	g.run(buyer, "second yes", []string{"note", "--deal", dealID, "--kind", "approval", "--check", check2, "--choice", "proceed", "--said", "Yes, pay it.", "--shown-card", shown})
 	failed := g.file("failed.json")
 	g.run(buyer, "second send", []string{"settle", "--deal", dealID, "--check", check2, "--sent", "--payment-ref-type", "ln.payment_hash"})
 	g.run(buyer, "second failed", []string{"settle", "--deal", dealID, "--check", check2, "--status", "failed", "--out", failed}, failed)

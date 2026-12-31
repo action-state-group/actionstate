@@ -232,6 +232,10 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		return nil, err
 	}
 	var v1 []indexedStep
+	// A v1 deal that does not match what was sealed shows no earlier dealing,
+	// telling or payment; what it holds against a shop still counts
+	// (actionstate#4319).
+	unconfirmed := map[string]bool{}
 	// A v1 offer its writer cancelled and declared never sent is not a
 	// dealing: nothing was sent and nothing paid (evidencebook#1331). Only
 	// its opening and leg steps are dropped from the dealings; a telling made
@@ -243,6 +247,13 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			return nil, err
 		}
 		v1 = append(v1, steps...)
+		sealed, err := st.sealedDeals(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for id, d := range sealed {
+			unconfirmed[id] = !d.confirmed
+		}
 		dropped, err := st.v1UnsentDeals(ctx)
 		if err != nil {
 			return nil, err
@@ -260,11 +271,13 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	// counterparty is to that leg's, and every leg of another deal is a
 	// dealing with its counterparty (deal_journey.go).
 	leg := map[string]dealWho{}
+	// The v1 deals nothing is taken as dealt with from.
+	noDealing := map[string]bool{}
 	// The website each held or asked check was about, by the check's id.
 	checked := map[string]string{}
 	dealtWith := func(id string, w dealWho) {
 		leg[id] = w
-		if id != dealID && w != (dealWho{}) && !unsent[id] {
+		if id != dealID && w != (dealWho{}) && !unsent[id] && !noDealing[id] {
 			m.dealt = append(m.dealt, dealPartyDeal{keys: counterpartyKeys(w, opened[id].Channel), deal: id})
 		}
 	}
@@ -281,16 +294,19 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 	history := map[string][]sealedEvent{}
 	// Each deal's latest snapshot, which the check after it is about.
 	seen := map[string]*dealSnapshot{}
-	for _, st := range steps {
+	for i, st := range steps {
 		var ev dealEvent
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
+			if i >= v1From {
+				continue
+			}
 			return nil, err
 		}
 		switch a := ev.Approval; {
 		case st.Kind != "approval" || a == nil:
 		case !a.Proceed:
 			saidNo[a.Check] = true
-		case a.Reason == "":
+		case a.Reason == "" && (i < v1From || !unconfirmed[st.DealID]):
 			for _, name := range stepNames(st) {
 				checkOf[name] = a.Check
 			}
@@ -303,7 +319,14 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		id, kind := st.DealID, st.Kind
 		var ev dealEvent
 		if err = json.Unmarshal([]byte(st.Local), &ev); err != nil {
+			if i >= v1From {
+				continue
+			}
 			return nil, err
+		}
+		bad := i >= v1From && unconfirmed[id]
+		if bad {
+			noDealing[id] = true
 		}
 		cited := cli.FirstNonEmpty(st.CapsuleID, st.Digest)
 		if i >= v1From {
@@ -311,7 +334,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 		}
 		history[id] = append(history[id], sealedEvent{CapsuleID: cited, Digest: st.Digest, Sequence: uint64(st.N), Event: ev})
 		switch {
-		case kind == "approval" && ev.Approval != nil:
+		case kind == "approval" && ev.Approval != nil && !bad:
 			// The user's own yes only: a standing authority's is none.
 			if on := checked[ev.Approval.Check]; on != "" && !saidNo[ev.Approval.Check] && ev.Approval.Proceed && ev.Approval.Reason == "" && ev.Approval.Approver == "user" {
 				m.paidOn = append(m.paidOn, siteEvent{site: on, deal: id, at: ev.At})
@@ -327,11 +350,11 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 			}
 		case kind == "snapshot":
 			seen[id] = ev.Snapshot
-		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "":
+		case kind == "act" && ev.Act != nil && ev.Act.Action == "pay" && ev.Act.AuthorizedBy != "" && !bad:
 			// Under an approval, or under the passing check itself.
 			paid[cli.FirstNonEmpty(checkOf[ev.Act.AuthorizedBy], ev.Act.AuthorizedBy)] = ev.At
 		case kind == "check" && ev.Check != nil:
-			if snap := seen[id]; snap != nil && snap.Action == "pay" {
+			if snap := seen[id]; snap != nil && snap.Action == "pay" && !bad {
 				who := leg[id]
 				if snap.Who != nil {
 					who = overlayWho(who, *snap.Who)
@@ -359,7 +382,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 					m.holds = append(m.holds, siteEvent{site: on, deal: id, at: ev.At})
 				}
 			}
-			if rc := ev.Check.Recipient; rc != nil && rc.NewProfile && ev.Check.Verdict == "pause" {
+			if rc := ev.Check.Recipient; rc != nil && rc.NewProfile && ev.Check.Verdict == "pause" && !bad {
 				m.newProfileNoted = true
 			}
 		// Only what was given with the user's rules or approval is told: a
@@ -372,7 +395,7 @@ func (s *dealSession) counterpartyMemory(ctx context.Context, dealID string) (_ 
 				t := dealPartyTold{keys: keys, class: f.Class, at: ev.At}
 				if ev.Disclosure.AuthorizedBy == "" {
 					m.leaked = append(m.leaked, t)
-				} else {
+				} else if !bad {
 					m.told = append(m.told, t)
 				}
 			}

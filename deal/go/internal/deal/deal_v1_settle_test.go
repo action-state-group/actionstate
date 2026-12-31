@@ -701,11 +701,15 @@ func TestARefundOnACancelWithAFeeIsNotBuilt(t *testing.T) {
 	// send recorded, and the user is told that amount is not checked. The
 	// guard is package deal's since #899 phase 3, so the send that predates
 	// it is stored here as such a run left it: open, on the fee-bearing
-	// check, reversing the leg received.
+	// check, reversing the leg received, its step and "payment sent" record
+	// stored and not yet appended.
 	withSession(t, func(s *dealSession) {
 		var n int64
-		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT max(n) FROM deal_v1_events WHERE deal_id=?`, h.dealID).Scan(&n))
+		var prev string
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT n, record_digest FROM deal_v1_events WHERE deal_id=? ORDER BY n DESC LIMIT 1`, h.dealID).Scan(&n, &prev))
+		n++
 		ref := strings.Repeat("71", 32)
+		storeSentStep(t, s, h.dealID, n, prev, cancel, "cancel", "ln.payment_hash", ref, 4500)
 		_, err := s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, ?, 4500, 'USD', 'ln.payment_hash', ?, ?, ?)`,
 			h.dealID, cancel, n, ref, `{"type":"ln.payment_hash","value":"`+ref+`"}`, received["digest"].(string))
 		require.NoError(t, err)
@@ -1183,4 +1187,37 @@ func TestASendInFlightSaysTheAmount(t *testing.T) {
 		assert.Contains(t, got, c.want, c.currency)
 		assert.NotContains(t, got, c.minor+" "+c.currency)
 	}
+}
+
+// storeSentStep stores a send's act step and its "payment sent" record as
+// package deal's storeSend does before the append.
+func storeSentStep(t *testing.T, s *dealSession, dealID string, n int64, prev, check, action, refType, ref string, amount int64) {
+	t.Helper()
+	var intent string
+	require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT record_digest FROM deal_v1_events WHERE deal_id=? AND kind='intent' ORDER BY n LIMIT 1`, dealID).Scan(&intent))
+	at, nonce := cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339), strings.Repeat("ab", 32)
+	text, err := json.Marshal(map[string]any{"check": check, "amount_minor": amount, "currency": "USD", "ref_type": refType, "ref": ref})
+	require.NoError(t, err)
+	commitment, err := dealprofile.CommitText(nonce, string(text))
+	require.NoError(t, err)
+	about := xdealv1.RefTo(intent)
+	raw, err := json.Marshal(map[string]any{
+		xdealv1.Profile: map[string]any{"profile": xdealv1.Profile, "canonicalization": xdealv1.Canonicalization, "record_type": xdealv1.TypeEvidence,
+			"at": at, "deal_id": dealID, "commit_alg": dealprofile.CommitAlg,
+			"refs": []any{map[string]any{"rel": "about", "type": about.Type, "digest_alg": about.DigestAlg, "digest": about.Digest}}},
+		"body": map[string]any{"source": paymentSentSource, "verified": false, "detail_commitment": commitment},
+	})
+	require.NoError(t, err)
+	payload, digest, err := xdealv1.Encode(json.RawMessage(raw))
+	require.NoError(t, err)
+	// The yes the send rests on: the latest answer or check result.
+	var yes int64
+	require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT n FROM deal_v1_events WHERE deal_id=? AND kind IN ('approval','verdict') ORDER BY n DESC LIMIT 1`, dealID).Scan(&yes))
+	local, err := json.Marshal(dealEvent{DealID: dealID, N: n, Kind: "act", At: at, Prev: prev,
+		Act:    &dealAct{Action: action, AmountMinor: &amount, Currency: "USD", Direction: "in", Reference: ref, AuthorizedBy: v1EventID(dealID, yes)},
+		Nonces: map[string]string{"sent": nonce}})
+	require.NoError(t, err)
+	_, err = s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload, record_type) VALUES (?, ?, 'act', ?, ?, ?, ?)`,
+		dealID, n, string(local), digest, payload, xdealv1.TypeEvidence)
+	require.NoError(t, err)
 }

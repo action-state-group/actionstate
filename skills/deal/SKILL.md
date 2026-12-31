@@ -356,12 +356,16 @@ capsulectl. Follow them; never make up your own narration of a step.
   the deal is agreed, the same check, and the yes to it, can be used for `deal
   settle --sent`; don't ask the person again unless it tells you to check again.
 - **After a stop on a record, never pay another way.** When a refusal says a
-  record's contents "no longer match what was sealed", or that it "is missing or
-  can't be read", say it as written and make no payment for that deal, by any
+  record's contents "no longer match what was sealed", or that it "is missing"
+  (with or without "or can't be read"), say it as written and make no payment for that deal, by any
   tool, card or route. Never take the person's reply to it as a yes to pay.
-  Never start a new deal for it by yourself: the person says so first. If it
+  Never start a new deal for it by yourself: the person says so first. "You can
+  still pay yourself" is for the person, not for you. If it
   says the payment may already have been made, do not retry the payment, have
   the person check their bank or card, and give them any reference it names.
+- **Never rename a record key file by yourself.** When a refusal says to rename
+  one, say it as written; the person renames it, or you do after a clear yes.
+  Rename only that file.
 - **On an error, hold.** If any `capsulectl` command exits non-zero, do not
   act. Tell the user what happened and hold. The one exception is a step the
   failure marks retryable, and only to read, wait, or run the same command

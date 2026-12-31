@@ -1,7 +1,6 @@
 package deal
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -137,40 +136,49 @@ func TestAShopNamedAsThePayeeIsStillCompared(t *testing.T) {
 }
 
 // On x-deal-v1 deals a yes names its check by local event id: it lifts the hold another deal put
-// on the website (actionstate#3255).
+// on the website (actionstate#3255). A yes nothing sealed lifts nothing (actionstate#4319).
 func TestAYesOnAV1DealLiftsAHeldWebsite(t *testing.T) {
-	dealFixture(t)
+	h := agreedBoth(t, lampAt(3000))
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+	held, paid, third := h.dealID, secondDeal(t, h, 6000), "deal-3333333333333333"
+	const site = "shop.example"
 	withSession(t, func(s *dealSession) {
-		_, err := s.dealStore(t.Context()) // makes the v1 tables
-		require.NoError(t, err)
-		const site = "shop.example"
-		held, paid, third := "deal-1111111111111111", "deal-2222222222222222", "deal-3333333333333333"
-		put := func(id string, n int, kind, at string, ev dealEvent) {
-			ev.DealID, ev.N, ev.Kind, ev.At = id, int64(n), kind, at
-			local, err := json.Marshal(ev)
+		seal := func(id string, ev dealEvent) string {
+			events, err := s.v1Events(t.Context(), id)
 			require.NoError(t, err)
-			_, err = s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_events (deal_id, n, kind, local, record_digest, payload) VALUES (?, ?, ?, ?, ?, ?)`,
-				id, n, kind, string(local), strings.Repeat(id[5:6], 60)+fmt.Sprintf("%04d", n), []byte{})
+			sealed, err := s.sealV1(t.Context(), id, events, ev, false)
 			require.NoError(t, err)
+			return sealed.CapsuleID
 		}
-		put(held, 1, "check", "2026-10-01T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause",
-			Differences: []dealDifference{{Rule: "payee_or_contact_changed", Field: "domain"}}}})
-		put(paid, 1, "check", "2026-10-02T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause"}})
-
-		m, err := s.counterpartyMemory(t.Context(), third)
-		require.NoError(t, err)
-		require.Equal(t, held, m.heldOn(site))
+		check := func(id string, differences []dealDifference) string {
+			snap := seal(id, dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "pay"}})
+			return seal(id, dealEvent{Kind: "check", Check: &dealCheckResult{Snapshot: snap, Site: site, Verdict: "pause", Differences: differences, Card: "Pay?",
+				Options: []dealOption{{ID: "proceed", Label: "Pay"}}}})
+		}
+		yes := func(id, on, approver string) {
+			seal(id, dealEvent{Kind: "approval", Approval: &dealApproval{Check: on, Choice: "proceed", Approver: approver, ShownCard: "Pay?", Proceed: true}})
+		}
+		heldOn := func() string {
+			m, err := s.counterpartyMemory(t.Context(), third)
+			require.NoError(t, err)
+			return m.heldOn(site)
+		}
+		check(held, []dealDifference{{Question: "who", Rule: "payee_or_contact_changed", Field: "domain", Text: "changed"}})
+		other := []dealDifference{{Question: "safety", Rule: "domain_recent", Text: "recent"}}
+		asked := check(paid, other)
+		require.Equal(t, held, heldOn())
 
 		// An answer without the user's own words is not their yes.
-		put(third, 1, "check", "2026-10-02T10:00:00Z", dealEvent{Check: &dealCheckResult{Site: site, Verdict: "pause"}})
-		put(third, 2, "approval", "2026-10-02T10:01:00Z", dealEvent{Approval: &dealApproval{Check: v1EventID(third, 1), Choice: "proceed", Approver: "agent_card", Proceed: true}})
-		m, err = s.counterpartyMemory(t.Context(), third)
-		require.NoError(t, err)
-		require.Equal(t, held, m.heldOn(site))
+		yes(paid, asked, "agent_card")
+		require.Equal(t, held, heldOn())
 
-		put(paid, 2, "approval", "2026-10-02T10:01:00Z", dealEvent{Approval: &dealApproval{Check: v1EventID(paid, 1), Choice: "proceed", Approver: "user", Proceed: true}})
-		m, err = s.counterpartyMemory(t.Context(), third)
+		yes(paid, check(paid, other), "user")
+		assert.Empty(t, heldOn())
+
+		// The same yes on a deal whose opening cannot be shown lifts nothing.
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_events SET record_digest=? WHERE deal_id=? AND kind='intent'`, strings.Repeat("0", 64), paid)
 		require.NoError(t, err)
-		assert.Empty(t, m.heldOn(site))
+		assert.Equal(t, held, heldOn())
 	})
 }
