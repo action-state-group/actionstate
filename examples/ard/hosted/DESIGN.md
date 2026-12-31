@@ -417,7 +417,7 @@ the end-to-end test has passed, and is owed after it; the twin's and her answers
 3. At the limit: "This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try
    again once it is listed." (No promise about the old deals and no time.)
 4. For one key: "This demo seller takes 3 deals in 24 hours from one buyer key; try again later." (The code's window is a rolling 24 hours.)
-5. A dispute against a hosted seller: "The guest run does not include disputes: this is a demo seller."
+5. A dispute against a hosted seller: "The guest run does not include disputes: this is a demo seller. The demo run on your own computer does."
 The twin also noted the one open point, which the ruling already settles: guests see counts that include other guests' deals; the real Sherlock2's ruling
 is followed, and the screens say "counts only, never keys, ids or files".
 

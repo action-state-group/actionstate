@@ -489,7 +489,7 @@ NOT_ASSESSED = ("I have no current assessment of this seller, so I did not pick 
 SEARCH_CHANGED = ("While I was doing this, the sellers were found again, or a card, assessment or pick changed, so I did "
                   "not use the result. Nothing was paid. Ask me to do it again.")  # Sherlock2's words (buzz b3567cb3)
 #: A dispute against a hosted seller.
-HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."
+HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller. The demo run on your own computer does."
 
 
 #: Why a seller whose listing's name cannot be shown is refused (#967; Sherlock2, buzz 670b45c8).
