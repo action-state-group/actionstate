@@ -86,6 +86,12 @@ func (s *dealSession) listedPayment(ctx context.Context, dealID string, events [
 	}
 	_, _, _, offer := s.offerAgreedTo(ctx, dealID)
 	if offer == nil {
+		// At the check (no digest yet) the pay gate says the agreement cannot be
+		// read and holds the payment (actionstate#4552): the card says nothing of
+		// listed payments. At the send they cannot be counted, so it is refused.
+		if self == "" {
+			return nil, "", nil
+		}
 		return nil, "", fmt.Errorf("%w: deal %s: the offer you agreed to cannot be read, so its payments cannot be counted", cli.ErrConflict, dealID)
 	}
 	rows := listedRows(offer)
