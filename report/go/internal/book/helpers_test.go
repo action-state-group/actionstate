@@ -61,7 +61,7 @@ func invoke(t *testing.T, input string, args ...string) (string, error) {
 	c.SetErr(&out)
 	c.SetArgs(args)
 	e := c.ExecuteContext(t.Context())
-	// older_reader_notice_test.go reads this line; here it would stand before the result.
+	// The core's own `bundle` and `disclose` still say this line; here it would stand before the result.
 	return strings.Replace(out.String(), newerFormatNotice+"\n", "", 1), e
 }
 
@@ -269,3 +269,5 @@ func mintReceipt(t *testing.T, statement []byte, key ed25519.PrivateKey) map[str
 		"receipt_b64": base64.StdEncoding.EncodeToString(raw), "leaf_index": 0, "tree_size": 1,
 	}
 }
+
+const newerFormatNotice = "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update."

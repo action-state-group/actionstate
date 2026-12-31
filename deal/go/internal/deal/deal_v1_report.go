@@ -475,7 +475,6 @@ func runV1Report(c *cobra.Command) (err error) {
 			return cli.InputError("the report sealed with this profile's signing key does not verify against your agreement (" + err.Error() + "): the key that signed the agreement must sign the report; run it with the profile you agreed with (--profile)")
 		}
 		kind := "report"
-		var carried []byte // the bundle in the file
 		if asBundle {
 			// The holder's own copy carries the other party's half when the
 			// shelf holds it (evidencebook#850): what the History card
@@ -495,7 +494,6 @@ func runV1Report(c *cobra.Command) (err error) {
 			if err != nil {
 				return err
 			}
-			carried = bundle
 			file, kind = append(bundle, '\n'), "bundle"
 			if asPage {
 				proof, dirPath, cleanupWitness, err := s.v1PageWitness(ctx, c, d, bundle)
@@ -614,9 +612,6 @@ func runV1Report(c *cobra.Command) (err error) {
 			result["html"] = out
 		case asBundle:
 			result["bundle"] = out
-		}
-		if carried != nil {
-			addReaderNotice(c, result, carried)
 		}
 	}
 	return cli.Output(c, result)
@@ -1657,7 +1652,6 @@ func runV1CopyPage(c *cobra.Command) error {
 		return err
 	}
 	result := map[string]any{"deal_id": dealID, "audience": audience, "html": out}
-	addReaderNotice(c, result, bundle)
 	return cli.Output(c, result)
 }
 

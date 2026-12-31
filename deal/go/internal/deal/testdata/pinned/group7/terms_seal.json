@@ -1118,12 +1118,12 @@
       "name": "cli_share_default_picks_newest",
       "stdout_raw": {
         "nil": false,
-        "raw": "{\"bundle\":\"<tmp>/share-newest.json\",\"deal_id\":\"deal-7011223344556677\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"record_id\":\"<newest-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":3,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":2},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}\n",
-        "sha256": "a3bd702bc584605456f9c87b0353b69765a9f6cf295d99f4cde819d558d167af",
-        "len": 498
+        "raw": "{\"bundle\":\"<tmp>/share-newest.json\",\"deal_id\":\"deal-7011223344556677\",\"record_id\":\"<newest-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":3,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":2},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}\n",
+        "sha256": "7b62b4c906d4494c8bcf3e97e2793ac3e249ba61eae935e5aa2c257a8b07fae6",
+        "len": 358
       },
-      "stdout_jcs": "{\"bundle\":\"<tmp>/share-newest.json\",\"deal_id\":\"deal-7011223344556677\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"record_id\":\"<newest-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":3,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":2},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}",
-      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "stdout_jcs": "{\"bundle\":\"<tmp>/share-newest.json\",\"deal_id\":\"deal-7011223344556677\",\"record_id\":\"<newest-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":3,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":2},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}",
+      "stderr": "",
       "exit_code": 0,
       "results_book": {
         "exists": true,
@@ -1140,12 +1140,12 @@
       "name": "cli_share_explicit_record_first",
       "stdout_raw": {
         "nil": false,
-        "raw": "{\"bundle\":\"<tmp>/share-first.json\",\"deal_id\":\"deal-7011223344556677\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"record_id\":\"<first-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":4,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":3},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}\n",
-        "sha256": "36589368d4dc320fd4baf218cd34db1f0764f8b7c658a6187c82e12250ec5027",
-        "len": 496
+        "raw": "{\"bundle\":\"<tmp>/share-first.json\",\"deal_id\":\"deal-7011223344556677\",\"record_id\":\"<first-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":4,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":3},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}\n",
+        "sha256": "e06932902cc6dcb85b81b5136d82d58c7f41414af6a099a18764a934c07e24bb",
+        "len": 356
       },
-      "stdout_jcs": "{\"bundle\":\"<tmp>/share-first.json\",\"deal_id\":\"deal-7011223344556677\",\"reader_notice\":\"Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\",\"record_id\":\"<first-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":4,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":3},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}",
-      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "stdout_jcs": "{\"bundle\":\"<tmp>/share-first.json\",\"deal_id\":\"deal-7011223344556677\",\"record_id\":\"<first-record-id>\",\"share\":{\"audience\":\"counterparty\",\"checkpoint\":4,\"disclosure_record\":\"<disclosure-digest>\",\"log_id\":\"deal/deal-7011223344556677/disclosures\",\"recipient\":\"the seller\",\"sequence\":3},\"spec_version\":\"capsule-cli-result/v1\",\"state\":\"sealed\",\"voice\":\"silent\"}",
+      "stderr": "",
       "exit_code": 0,
       "results_book": {
         "exists": true,

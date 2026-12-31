@@ -85,7 +85,6 @@ func v1DealBundle(c *cobra.Command, use string) (served bool, err error) {
 	if err != nil {
 		return true, err
 	}
-	sayOlderReaders(c, encoded)
 	if left := len(records) - int(latest.Entries); left > 0 {
 		fmt.Fprintf(c.ErrOrStderr(), "Not in this copy: the last %d record(s), which no checkpoint covers yet (`deal tick`).\n", left)
 	}

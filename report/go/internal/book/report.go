@@ -193,8 +193,6 @@ func readContract(path, digest string) (*report.Contract, error) {
 }
 
 type reportBuildResult struct {
-	// ReaderNotice says which earlier releases call the written file invalid.
-	ReaderNotice string `json:"reader_notice,omitempty"`
 	// CasesNotSizeChecked are the cases left off a case-book page whose size
 	// against one fetch reply no book at hand could check.
 	CasesNotSizeChecked []string `json:"cases_left_off_not_size_checked,omitempty"`
@@ -461,15 +459,6 @@ func reportCommands() *cobra.Command {
 			return cli.Hint(cli.ErrInput, fmt.Sprintf("--out %s already exists (or was created by another process while this one ran); nothing was overwritten; pass another path", out))
 		} else if err != nil {
 			return err
-		}
-		// An invalid bundle's diagnostic page gets no notice: it would say the
-		// file is not invalid.
-		if page.Verdict != "INVALID" {
-			left := slices.Clone(page.IgnoredReceipts)
-			for _, r := range page.UncarriedReceipts {
-				left = append(left, r.Exchange)
-			}
-			result.ReaderNotice = sayOlderReaders(c, append([][]byte{raw}, carriedReceipts(view.Receipts, left)...)...)
 		}
 		if sealProfile != nil {
 			// The page is on disk from here on: a failure sealing it still

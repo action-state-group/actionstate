@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -12,13 +11,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/internal/plugin/recordkey"
-	"github.com/action-state-group/actionstate/report/go"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
@@ -791,8 +788,6 @@ type closeResult struct {
 	Capsule       string `json:"capsule,omitempty"`
 	Bundle        string `json:"bundle,omitempty"`
 	BundleDigest  string `json:"bundle_digest,omitempty"`
-	// ReaderNotice says which earlier releases call the written file invalid.
-	ReaderNotice string `json:"reader_notice,omitempty"`
 }
 
 // sealedClose is one Close read by its record_version: exactly one of v1
@@ -1352,7 +1347,6 @@ func closeOutputs(c *cobra.Command, opened openedBook, p cli.Profile, result *cl
 		return err
 	}
 	result.Bundle, result.BundleDigest = path, bundle.Digest
-	result.ReaderNotice = sayOlderReaders(c, bundle.JSON)
 	return nil
 }
 
@@ -1839,67 +1833,4 @@ func refuseUnderReproduction(verb string) error {
 		return cli.InputError(fmt.Sprintf("%s stamps the wall clock into its records, so it does not run with %s set (a reproduced scratch book); unset it", verb, SourceDateEpochEnv))
 	}
 	return nil
-}
-
-// olderReaderNotice is the core's notice for value: earlier releases call a
-// bundle of a log in the newer format invalid. value is a bundle or holds some.
-// A report of the older format can carry newer bundles, as JSON or as a record's
-// base64 payload, so every bundle inside is asked about.
-func olderReaderNotice(value any) string {
-	var inside []any
-	switch v := value.(type) {
-	case map[string]any:
-		if notice := cli.OlderReaderNotice(v); notice != "" {
-			return notice
-		}
-		for _, member := range v {
-			inside = append(inside, member)
-		}
-	case []any:
-		inside = v
-	case string:
-		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
-		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
-			var decoded any
-			if json.Unmarshal(raw, &decoded) == nil {
-				inside = []any{decoded}
-			}
-		}
-	}
-	for _, member := range inside {
-		if notice := olderReaderNotice(member); notice != "" {
-			return notice
-		}
-	}
-	return ""
-}
-
-// sayOlderReaders prints that notice, once a file with bundles is written, and
-// returns it for the command's result.
-func sayOlderReaders(c *cobra.Command, bundles ...[]byte) string {
-	for _, bundle := range bundles {
-		var value any
-		if json.Unmarshal(bundle, &value) != nil {
-			continue
-		}
-		if notice := olderReaderNotice(value); notice != "" {
-			fmt.Fprintln(c.ErrOrStderr(), notice)
-			return notice
-		}
-	}
-	return ""
-}
-
-// carriedReceipts are the receipt bundles a report page carries: not those it
-// ignored, nor one of an entry that states no receipt.
-func carriedReceipts(receipts *report.Receipts, ignored []string) (bundles [][]byte) {
-	if receipts == nil {
-		return nil
-	}
-	for _, r := range receipts.Deals {
-		if r.Bundle != "" && !r.Held && !r.NotClosed && !r.NoDeal && r.Refused == "" && !slices.Contains(ignored, r.Exchange) {
-			bundles = append(bundles, []byte(r.Bundle))
-		}
-	}
-	return bundles
 }
