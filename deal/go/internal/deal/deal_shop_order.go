@@ -96,11 +96,22 @@ func readWoo(a *shopAnswer) (*wooDoc, error) {
 }
 
 // wooOrderIDs are the numbers an order answer gives its own order: order_number
-// and order_id at the checkout, and id when that order was asked for by it.
+// and order_id at the checkout, and id when that order was asked for by it. A
+// page's tool gives one on a completed checkout.
 func wooOrderIDs(e *dealEvidence) []string {
 	asked := shopAbout.FindStringSubmatch(e.About)
+	if asked == nil { // not an answer deal shop kept
+		return nil
+	}
+	if e.Wrapped.Type == shopTypePageTool {
+		d := &ucpCheckout{}
+		if json.Unmarshal(e.Wrapped.Object, d) != nil || d.step() != stepDone {
+			return nil
+		}
+		return []string{d.Order.ID}
+	}
 	d, err := readWoo(&shopAnswer{body: e.Wrapped.Object})
-	if err != nil || asked == nil {
+	if err != nil {
 		return nil
 	}
 	switch id := strconv.FormatInt(d.ID, 10); {
@@ -212,6 +223,8 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 // out: from then on this check sends no other. N is the number its answer gets.
 type shopOrderState struct {
 	N int `json:"n"`
+	// Page is there when the submits went through a page's tools.
+	Page *pageSubmits `json:"page,omitempty"`
 }
 
 func readShopOrder(path string) (st shopOrderState, err error) {
@@ -220,7 +233,7 @@ func readShopOrder(path string) (st shopOrderState, err error) {
 		err = json.Unmarshal(raw, &st)
 	}
 	if err == nil && st.N < 1 {
-		err = errors.New("no answer number")
+		err = shopFailed("no answer number")
 	}
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		err = shopFailed("the state of the order in %s cannot be read, so whether an order went out is not known", filepath.Base(path))
@@ -361,6 +374,11 @@ func (s *dealSession) shopNext(ctx context.Context, dealID, check string, events
 	if err := (&shopBuy{s: s, h: h, events: events, check: check}).mayOrder(ctx); err != nil {
 		return err.Error() + hold
 	}
+	if p, err := h.page(); err != nil {
+		return err.Error() + hold
+	} else if p != nil {
+		return "a test payment: call no payment tool, and place the order now. Run deal shop submit --hold " + h.id + " --check " + check + ", and do what its next says"
+	}
 	return "a test payment: call no payment tool, and place the order now. Run deal shop order --hold " + h.id + " --check " + check + " --input order.json (billing_address and shipping_address), and do what its next says"
 }
 
@@ -448,6 +466,31 @@ func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 	return b.follow(ctx, placed)
 }
 
+// storeOrder is what the kept answer to the order request says of the order.
+func (h *shopHold) storeOrder(n int) orderKnown {
+	placed, err := h.readAnswer(n)
+	if err != nil || placed.Method != "POST" || placed.Address != h.Origin+wooCheckout {
+		return orderUnknown
+	}
+	doc, err := readWoo(placed)
+	switch {
+	case err != nil:
+		return orderUnknown
+	case doc.refused(placed.Status):
+		return orderNone
+	case placed.Status/100 == 2 && doc.OrderID != 0: // also one that cannot be read back
+		return orderExists
+	}
+	return orderUnknown
+}
+
+// refused is one of the only refusals that come before the shop could have made
+// an order.
+func (d *wooDoc) refused(status int) bool {
+	return status == 409 && d.Code == "woocommerce_rest_checkout_total_mismatch" ||
+		status == 400 && (d.Code == "rest_missing_callback_param" || d.Code == "rest_invalid_param")
+}
+
 // follow reads the order back and compares it: what became of the payment, and
 // whether the order is the one approved.
 func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome, error) {
@@ -455,9 +498,7 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome,
 	if err != nil {
 		return b.result(shopUnknown, "", nil), nil
 	}
-	// The only refusals that come before the shop could have made an order.
-	if placed.Status == 409 && doc.Code == "woocommerce_rest_checkout_total_mismatch" ||
-		placed.Status == 400 && (doc.Code == "rest_missing_callback_param" || doc.Code == "rest_invalid_param") {
+	if doc.refused(placed.Status) {
 		return b.result(shopRefused, "", nil), nil
 	}
 	if placed.Status/100 != 2 || doc.OrderID == 0 || doc.OrderKey == "" {
@@ -524,12 +565,8 @@ func (b *shopBuy) ask(ctx context.Context, kind, path string, body any, n int) (
 // the shop's answer, and digits here would be read as private ones by the share
 // gate, which would then refuse the deal's every copy.
 func (b *shopBuy) sealComparison(ctx context.Context, answer int, parts []shopPart) error {
-	found := make([]string, len(parts))
-	for j, p := range parts {
-		found[j] = p.Part + " " + p.Result
-	}
 	about := fmt.Sprintf("the order as the shop sent it to this tool, compared with the check of step %d", b.step)
-	detail := strings.Join(found, ", ")
+	detail := foundWords(parts)
 	if slices.ContainsFunc(b.events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
 		return e != nil && e.Source == shopCompareSource && e.About == about && strings.HasSuffix(e.Detail, ": "+detail)
@@ -560,7 +597,11 @@ type shopOutcome struct {
 
 func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 	settle := "deal settle --deal " + b.h.Deal + " --check " + b.check + " --status "
-	failed := settle + "failed --rail simulated --out FILE, then run deal check for a new approval"
+	word, once := "", ""
+	if b.h.orderOf(b.check) == orderUnknown { // as in a folder that had a browser
+		word, once = "--no-order \"THEIR WORDS\" ", " once they have looked at the shop and say it has no order"
+	}
+	failed := settle + "failed " + word + "--rail simulated --out FILE" + once + ", then run deal check for a new approval"
 	ref := "--payment-ref " + number
 	if xdealv1.CardLike(number) {
 		ref = "--no-payment-ref"
@@ -575,5 +616,12 @@ func (b *shopBuy) result(result, number string, parts []shopPart) *shopOutcome {
 		shopUnknown:    "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it sends no second order",
 		shopNotOrdered: "the cart is not what was approved, and no order was sent. Tell the person which part. Run " + failed,
 	}[result]
+	if result == shopUnknown {
+		if b.h.orderOf(b.check) == orderExists {
+			next = "the shop's answer names an order, and this tool could not check it. Tell the person to look at it at the shop. The payment stays open; never order again for it. This command can be run again: it sends no second order"
+		} else {
+			next += ". " + noOrderNext
+		}
+	}
 	return &shopOutcome{Result: result, DealID: b.h.Deal, Hold: b.h.id, TestShop: true, Check: b.check, Scope: shopScope, Next: next, OrderNumber: number, Compared: parts}
 }

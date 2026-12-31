@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -275,11 +276,12 @@ func TestShopOrderResults(t *testing.T) {
 		"bad parameter": {refuse(400, `{"code":"rest_invalid_param","data":{"status":400}}`), shopRefused},
 		"other 4xx":     {refuse(400, `{"code":"woocommerce_rest_payment_error","data":{"status":400}}`), shopUnknown},
 		"server error":  {refuse(500, `oops`), shopUnknown},
+		"no key":        {refuse(200, `{"order_id":77,"status":"processing"}`), shopUnknown},
 		"empty":         {refuse(200, ``), shopUnknown},
 		"too large":     {refuse(200, strings.Repeat("x", maxWrappedObject+1)), shopUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
-			w, hold, _, check := shopSent(t)
+			w, hold, dealID, check := shopSent(t)
 			c.set(w)
 			first := []string{askCart, askOrder}
 			again := []string{}
@@ -294,6 +296,25 @@ func TestShopOrderResults(t *testing.T) {
 			before = len(w.requests)
 			assert.Equal(t, c.want, ordered(t, hold, check)["result"])
 			assert.Equal(t, again, w.since(before))
+
+			// The payment is not closed as failed while the shop has an order, and
+			// one that is not known only on the person's word.
+			failed := []string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
+			word := append(slices.Clone(failed), "--no-order", "the shop has none")
+			switch {
+			case c.want == shopRefused:
+				assert.Contains(t, v1Err(t, word...), "that is not so here")
+				dealRun(t, failed...)
+			case c.want == shopUnknown && name != "no key" && name != "another order":
+				assert.Contains(t, got["next"], "--no-order")
+				assert.Contains(t, v1Err(t, failed...), "it is not known whether the shop has an order")
+				dealRun(t, word...)
+			default:
+				assert.NotContains(t, got["next"], "not known whether")
+				assert.NotContains(t, got["next"], "--no-order")
+				assert.Contains(t, v1Err(t, failed...), "the shop has an order")
+				assert.Contains(t, v1Err(t, word...), "the shop has an order")
+			}
 		})
 	}
 }
@@ -463,7 +484,7 @@ func TestShopGoMarkNotSynced(t *testing.T) {
 // The comparison's source is this tool's own: no note made by hand carries it.
 func TestShopCompareSourceReserved(t *testing.T) {
 	_, _, dealID, _ := shopChecked(t)
-	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the order","source":"order_compare"}`)), "sealed only by deal shop order")
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the order","source":"order_compare"}`)), "sealed only by deal shop")
 }
 
 // An order number that repeats the order's key is not printed.
@@ -590,5 +611,51 @@ func TestShopPageAtTheGate(t *testing.T) {
 	// What the shop did not declare a page, or nobody did, is read in full.
 	for _, media = range []string{"text/plain", "application/json", ""} {
 		assert.True(t, refused(copied, held(shopTypePage, page("<style>"+phone+"</style>"))), media)
+	}
+}
+
+// A refused order request says nothing of a browser that ran in the same folder.
+func TestShopFailedAfterABrowser(t *testing.T) {
+	for name, set := range map[string]func(w *testShop){
+		"refused": func(w *testShop) {
+			w.checkout = func(rw http.ResponseWriter, _ *http.Request) {
+				w.say(rw, 400, `{"code":"rest_invalid_param","data":{"status":400}}`)
+			}
+		},
+		"another cart": func(w *testShop) { w.sku = "LAMP-2" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, hold, dealID, check := shopSent(t)
+			set(w)
+			withSession(t, func(s *dealSession) {
+				require.NoError(t, os.WriteFile(filepath.Join(s.shopRoot(), hold, shopWatchFile), nil, 0o600))
+			})
+			got := ordered(t, hold, check)
+			require.Contains(t, []any{shopRefused, shopNotOrdered}, got["result"], "%v", got)
+			assert.Contains(t, got["next"], `--status failed --no-order "THEIR WORDS" --rail simulated --out FILE once they have looked`)
+			failed := []string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}
+			assert.Contains(t, v1Err(t, failed...), "it is not known whether")
+			dealRun(t, append(failed, "--no-order", "the shop has none")...)
+		})
+	}
+}
+
+// A folder that cannot be read holds up only a payment to a test shop, whose
+// folder it may be.
+func TestShopFailedBesideADamagedFolder(t *testing.T) {
+	for origin, asks := range map[string]bool{storeA: true, "https://shop.example": false} {
+		t.Run(origin, func(t *testing.T) {
+			_, hold, dealID, check := shopSent(t)
+			withSession(t, func(s *dealSession) {
+				require.NoError(t, os.WriteFile(filepath.Join(s.shopRoot(), hold, shopStateFile), []byte("{"), 0o600))
+				_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1_sends SET ref_json=replace(ref_json, ?, ?)`, storeA, origin)
+				require.NoError(t, err)
+			})
+			if asks {
+				assert.Contains(t, v1Err(t, "settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")), "it is not known whether")
+				return
+			}
+			shopLeg(t, dealID, check, "failed")
+		})
 	}
 }

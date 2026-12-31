@@ -36,6 +36,9 @@ import (
 //	shop/HOLD/N.body             the body alone, made again from N.answer
 //	shop/HOLD/go-CHECK           deal settle --sent gave the go on this check
 //	shop/HOLD/order-CHECK.json   the one order request of this check
+//	shop/HOLD/N.dropped          a page tool's answer that was not kept, and why
+//
+// deal_shop_browser.go names the files of a purchase through a page's tools.
 const (
 	shopDir       = "shop"
 	shopStateFile = "shop.json"
@@ -64,6 +67,8 @@ type shopSeams struct {
 	connect func(ctx context.Context, origin, network, addr string) (net.Conn, error)
 	tls     *tls.Config
 	stop    func(point string)
+	launch  func(chrome string, args []string, lock *os.File) (shopBrowser, error)
+	hearing func() // before the recorder takes in an event
 }
 
 type shopSeamsKey struct{}
@@ -76,6 +81,12 @@ func shopSeamsOf(ctx context.Context) shopSeams {
 	if s.stop == nil {
 		s.stop = func(string) {}
 	}
+	if s.launch == nil {
+		s.launch = launchChrome
+	}
+	if s.hearing == nil {
+		s.hearing = func() {}
+	}
 	return s
 }
 
@@ -86,6 +97,9 @@ type shopState struct {
 	Deal      string            `json:"deal,omitempty"`
 	Cookies   map[string]string `json:"cookies,omitempty"`
 	Nonce     string            `json:"nonce,omitempty"`
+	// Port is where a test shop listens on this machine, once deal shop browser
+	// has started there.
+	Port int `json:"port,omitempty"`
 }
 
 type shopHold struct {
@@ -94,7 +108,8 @@ type shopHold struct {
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
-// has no query: an order's holds its access key.
+// has no query: an order's holds its access key. An answer of a page's tool
+// (Tool) has the page's full address in Page, and it is never printed.
 type shopAnswer struct {
 	N           int       `json:"n"`
 	Type        string    `json:"type"`
@@ -105,6 +120,8 @@ type shopAnswer struct {
 	ReceivedAt  time.Time `json:"received_at"`
 	Length      int       `json:"length"`
 	SHA256      string    `json:"sha256"`
+	Tool        string    `json:"tool,omitempty"`
+	Page        string    `json:"page,omitempty"`
 	body        []byte
 	// location is where the shop sent the reader on to, without its query. It
 	// is printed and not kept.
@@ -114,13 +131,16 @@ type shopAnswer struct {
 // about names the answer in the deal: its number is unique in the folder, and
 // a deal has one folder.
 func (a *shopAnswer) about() string {
+	if a.Tool != "" {
+		return pageAbout(a.N, a.Tool, a.Address, a.ReceivedAt)
+	}
 	return fmt.Sprintf("answer %d: %s %s, HTTP %d, received %s", a.N, a.Method, a.Address, a.Status, a.ReceivedAt.Format(time.RFC3339))
 }
 
 // shopAbout is about's form: the method, the path and nothing else is read from
 // it. deal note refuses an object note in this form, so one in a deal is an
 // answer deal shop kept.
-var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (GET|POST) https?://[^/ ]+(/\S*), HTTP [0-9]{3}, received \S+$`)
+var shopAbout = regexp.MustCompile(`^answer [1-9][0-9]*: (?:(GET|POST) https?://[^/ ]+(/\S*), HTTP [0-9]{3}|page tool \S+ at \S+), received \S+$`)
 
 // writeShopFile replaces a file whole, so a stopped run leaves the old one or
 // the new one and never a part.
@@ -199,7 +219,7 @@ func (s *dealSession) shopHoldOf(id string) (*shopHold, error) {
 		err = json.Unmarshal(raw, &h.shopState)
 	}
 	if origin, oerr := shopOrigin(h.Origin); err == nil && (oerr != nil || origin != h.Origin) {
-		err = errors.New("its shop's address is not one this tool wrote")
+		err = shopFailed("its shop's address is not one this tool wrote")
 	}
 	if err != nil {
 		return nil, shopFailed("the holding folder %s cannot be read", id)
@@ -278,11 +298,18 @@ func (h *shopHold) numbers() ([]int, error) {
 }
 
 // nextNumber is the number of the next answer: never one an order request
-// reserved, whose answer may be lost.
+// reserved, whose answer may be lost, nor one of an answer that was not kept.
 func (h *shopHold) nextNumber() (int, error) {
 	used, err := h.numbers()
 	if err != nil {
 		return 0, err
+	}
+	dropped, err := h.dropped()
+	if err != nil {
+		return 0, err
+	}
+	for _, d := range dropped {
+		used = append(used, d.N)
 	}
 	orders, err := filepath.Glob(filepath.Join(h.dir, "order-*.json"))
 	if err != nil {
@@ -364,12 +391,22 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 			fmt.Fprintln(say, "warning:", err)
 			continue
 		}
-		over, unsealed, err := s.shopHoldOver(ctx, h)
+		over, closed, unsealed, err := s.shopHoldOver(ctx, h)
 		if err != nil {
 			fmt.Fprintln(say, "warning: the holding folder "+id+" is kept: the payments of its deal "+h.Deal+" could not be read")
 			continue
 		}
+		if !over && !closed {
+			continue
+		}
+		if !h.browserGone() {
+			fmt.Fprintln(say, "warning: the holding folder "+id+" is kept, since its browser still runs and has the shop's session: close that browser")
+			continue
+		}
 		if !over {
+			if err := os.RemoveAll(h.profile()); err != nil {
+				fmt.Fprintln(say, "warning: the browser's profile of the holding folder "+id+" could not be deleted: remove "+h.profile())
+			}
 			continue
 		}
 		if len(unsealed) > 0 {
@@ -381,34 +418,46 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 	}
 }
 
-// shopHoldOver is whether a folder's time is over, and its answers no step of
-// the deal holds.
-func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over bool, unsealed []int, err error) {
+// shopHoldOver is whether a folder's time is over, whether its deal's payments
+// are closed, and its answers no step of the deal holds.
+func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over, closed bool, unsealed []int, err error) {
 	now := cli.Clock()
 	if h.Deal == "" {
-		return now.Sub(h.CreatedAt) > shopHoldUntied, nil, nil
+		return now.Sub(h.CreatedAt) > shopHoldUntied, false, nil, nil
 	}
 	ds, err := s.root().storeOfDeal(ctx, h.Deal)
 	if err != nil {
-		return false, nil, err
+		return false, false, nil, err
 	}
 	events, err := ds.v1Events(ctx, h.Deal)
 	if err != nil {
-		return false, nil, err
+		return false, false, nil, err
 	}
 	if len(events) == 0 {
-		return false, nil, shopFailed("the deal is not here")
+		return false, false, nil, shopFailed("the deal is not here")
 	}
-	open, settled, err := ds.shopPayments(ctx, h.Deal, events)
+	open, closed, settled, err := ds.shopPayments(ctx, h.Deal, events)
 	if err != nil || open {
-		return false, nil, err
+		return false, false, nil, err
 	}
 	kept, damaged, err := h.answers()
 	if err != nil {
-		return false, nil, err
+		return false, false, nil, err
+	}
+	dropped, err := h.dropped()
+	if err != nil {
+		return false, false, nil, err
 	}
 	last := h.CreatedAt
 	unsealed = damaged
+	for _, d := range dropped {
+		if d.ReceivedAt.After(last) {
+			last = d.ReceivedAt
+		}
+		if !d.sealed(events) {
+			unsealed = append(unsealed, d.N)
+		}
+	}
 	for _, a := range kept {
 		if a.ReceivedAt.After(last) {
 			last = a.ReceivedAt
@@ -417,15 +466,15 @@ func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over bool,
 			unsealed = append(unsealed, a.N)
 		}
 	}
-	return settled && len(unsealed) == 0 || now.Sub(last) > shopHoldTied, unsealed, nil
+	return settled && len(unsealed) == 0 || now.Sub(last) > shopHoldTied, closed, unsealed, nil
 }
 
 // shopPayments is whether one of the deal's sends is open, a refund's too, and
-// whether a payment settled.
-func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []sealedEvent) (open, settled bool, err error) {
+// whether one was closed at all and whether a payment settled.
+func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []sealedEvent) (open, closed, settled bool, err error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
-		return false, false, err
+		return false, false, false, err
 	}
 	for _, se := range events {
 		if se.Event.Snapshot == nil {
@@ -433,19 +482,20 @@ func (s *dealSession) shopPayments(ctx context.Context, dealID string, events []
 		}
 		send, err := st.SendOf(ctx, dealID, se.Digest)
 		if err != nil {
-			return false, false, err
+			return false, false, false, err
 		}
 		if send == nil {
 			continue
 		}
 		if send.Leg == "" {
-			return true, settled, nil
+			return true, closed, settled, nil
 		}
+		closed = true
 		settled = settled || send.Reverses == "" && slices.ContainsFunc(events, func(e sealedEvent) bool {
 			return e.Event.N == send.N && e.Event.Act != nil && !failedAct(e.Event)
 		})
 	}
-	return false, settled, nil
+	return false, closed, settled, nil
 }
 
 // shopOrigin is a shop's origin in normal form: https, or http at a test shop.

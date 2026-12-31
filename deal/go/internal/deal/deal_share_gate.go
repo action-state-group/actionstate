@@ -832,7 +832,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			// number, as a merchant's email does: for a payment reference
 			// alone, that number is left out of that step's text.
 			var order *emailSource
-			if w := e.Evidence.Wrapped; forRef && w != nil && w.Type == shopTypeOrder {
+			if w := e.Evidence.Wrapped; forRef && w != nil && (w.Type == shopTypeOrder || w.Type == shopTypePageTool) {
 				order = &emailSource{texts: []string{e.Evidence.About}, orderIDs: wooOrderIDs(e.Evidence)}
 				emails = append(emails, order)
 			} else {

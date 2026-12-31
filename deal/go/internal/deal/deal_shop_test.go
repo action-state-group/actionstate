@@ -217,6 +217,17 @@ func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID str
 	hold = shopOpened(t, origin)
 	dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")
 	dealRun(t, "shop", "cart", "--hold", hold, "--add", "12")
+	sealed := 0
+	if seal {
+		sealed = 3
+	}
+	return hold, shopAgreeAt(t, hold, origin, terms, sealed)
+}
+
+// shopAgreeAt is a deal with the folder's shop, up to its agreement. The folder
+// is tied to it when it holds answers to seal, sealed of them.
+func shopAgreeAt(t *testing.T, hold, origin, terms string, sealed int) (dealID string) {
+	t.Helper()
 	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
 	offer = strings.Replace(offer, `"currency": "USD"},`, terms+`},`, 1)
 	require.Contains(t, offer, terms)
@@ -224,12 +235,12 @@ func shopDealAt(t *testing.T, origin, terms string, seal bool) (hold, dealID str
 	dealID = offered["deal_id"].(string)
 	opening := strings.NewReplacer("kettle.example", shopHost(origin), `"rail": "card"`, `"rail": "simulated"`).Replace(v1Opening)
 	intent := dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, opening))
-	if seal {
-		require.Len(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"], 3)
+	if sealed > 0 {
+		require.Len(t, dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)["sealed"], sealed)
 	}
 	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
-	return hold, dealID
+	return dealID
 }
 
 // A purchase from open to settled: every answer is sealed with the digest of

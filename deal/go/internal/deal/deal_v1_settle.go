@@ -165,6 +165,8 @@ type settleIn struct {
 	hasRoutingFee, hasReceived, hasReceiveFee bool
 	statements, marks                         []string
 	remedyRow                                 string
+	// noOrder is --no-order: the person's word that the shop has no order.
+	noOrder string
 	// rail is --rail: the rail the run used, "" when not given.
 	rail string
 	// preimageFile and receivedTo are --preimage-file and --received-to: the
@@ -318,6 +320,10 @@ func dealSettleCommand() *cobra.Command {
 			in.approval, _ = f.GetString("approval")
 			in.finishRecord, _ = f.GetBool("finish-check-record")
 			in.checkRecordRequest, _ = f.GetString("check-record-request")
+			in.noOrder, _ = f.GetString("no-order")
+			if in.noOrder = strings.TrimSpace(in.noOrder); f.Changed("no-order") && (in.noOrder == "" || in.check == "" || in.status != legFailed) {
+				return cli.InputError("--no-order is the person's own words that the shop has no order, and goes only with --check and --status failed")
+			}
 			if in.rail != "" && !xdealv1.ValidRail(in.rail) {
 				return cli.InputError("--rail is a lowercase token: simulated, or the id of the rail the payment ran on (such as lightning)")
 			}
@@ -412,6 +418,7 @@ func dealSettleCommand() *cobra.Command {
 	f.StringArray("statement", nil, "row=value[:remedy], how a row went (repeatable)")
 	f.StringArray("mark", nil, "A named record of the offer that this leg is (repeatable)")
 	f.String("paid-account", "", "For a payment whose check named no bank account: the account you pay (with --sent) or paid (with --status); only its ending is kept")
+	f.String("no-order", "", "With --status failed, for an order at a test shop when it is not known whether the shop has it: the person's own words that the shop has none, after they looked. Sealed in your own journal; refused when the shop has the order")
 	f.String("remedy-row", "", "Make the leg a remedy for this row")
 	f.String("out", "", "Where to write the file to send (required with --status)")
 	return cmd
@@ -760,7 +767,12 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 	if err != nil {
 		return err
 	}
-	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error { return refuseExistingOut(in.out) })
+	before, err := s.sealCheck(ctx, in.dealID, func(xdealv1.Record, *xdealv1.ActAuthorization) error {
+		if err := refuseExistingOut(in.out); err != nil || in.status != legFailed {
+			return err
+		}
+		return s.closeFailed(ctx, in)
+	})
 	if err != nil {
 		return err
 	}
@@ -815,6 +827,7 @@ func (s *dealSession) settleAnswered(ctx context.Context, c *cobra.Command, st *
 			return err
 		}
 	}
+	s.cleanShopBrowser(ctx, in.dealID, c.ErrOrStderr()) // the payment is closed: what fails here is only said
 	result := map[string]any{"deal_id": in.dealID, "record": xdealv1.TypeSettle, "leg": xdealv1.LegPayer, "status": in.status, "digest": res.Digest, "seq": res.Seq}
 	if !res.Again {
 		actResult(result, res.Gate, res.Authorization)
