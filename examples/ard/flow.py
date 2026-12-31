@@ -1182,7 +1182,7 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
                     + f" Against {screens.stop(who)}"
                     + "".join(f" {w}" for w in [screens.remedy_words(c.row, (c.ruling.get("remedy") or {}).get("due"),
                                                                        who)] if w)
-                    + f" Either side has {adj.CHALLENGE_DAYS} days to challenge it; these windows have no step for that. "
+                    + f" Either side has {adj.CHALLENGE_DAYS} days to challenge it. The deal's receipt page shows the command; these windows have no step for that. "
                     "A challenge is recorded beside the ruling and never replaces it.",
                     f"ruling {c.ruling['ruling'][:8]}…"]
         found = "not met" if c.ruling["value"] == "not_met" else "met"

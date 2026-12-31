@@ -298,7 +298,7 @@ def test_the_ruling_and_why_in_sherlock2s_words():
                   decision=DECISIVE, observed={"rec-1": "150 of 200 badges"})
     assert flow.ruling_lines(c, names)[0] == (
         "Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its record "
-        "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side has 7 days to challenge it; these windows have no step for that. A challenge is "
+        "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side has 7 days to challenge it. The deal's receipt page shows the command; these windows have no step for that. A challenge is "
         "recorded beside the ruling and never replaces it.")
     waiting = flow.ruling_lines(flow.Case(DEAL, "delivered"), names)
     assert waiting[0].startswith("Not ruled yet: ")
@@ -333,7 +333,7 @@ def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothi
 
 
 RULED = ("Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its record "
-         "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side has 7 days to challenge it; these windows have no step for that. A challenge is "
+         "says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side has 7 days to challenge it. The deal's receipt page shows the command; these windows have no step for that. A challenge is "
          "recorded beside the ruling and never replaces it.")
 BOOKS = ["Maya's statement on the delivery: not met", "Kestrelwick Badge Works's own signed delivery record: 150 of 200 badges",
          "Kestrelwick Badge Works's statement on the delivery: not met"]
