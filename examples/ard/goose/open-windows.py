@@ -43,7 +43,7 @@ import wording  # noqa: E402
 
 #: Both sellers' first message, one text for both (#827): their owners are told the same facts about the same kind of
 #: state. It names the one tool whose output holds both times (the publish line in its log, the card's as-of time), so
-#: the first reply's first sentence gives both, and the card's counts follow (Sherlock2 on PR 831). A reply about the card says the time it is as of, so a card cut before a
+#: the first sentence after the tool returns gives both, and the card's counts follow (Sherlock2 on PR 831). A reply about the card says the time it is as of, so a card cut before a
 #: dispute its window's lines show is never read as current (#826), and before any count it says a tool's line that the
 #: card does not count a ruling yet (#474, #727). The counts are the card's words, said whole and outside the sentence and
 #: word limits, since agents shortened them to fit and dropped the sample-deal clause and the dispute counts (#925).
