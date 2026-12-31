@@ -47,6 +47,8 @@ func DecodeCheckInput(raw []byte) (Action, InputHistory, error) {
 		// What the agent's own notes hold before a purchase
 		// (evidencebook#3628), read by effort_recorded.
 		AgentEffort json.RawMessage `json:"agent_effort"`
+		// The offer the deal was opened on, as sealed, read by dedupe/1.2.0.
+		Offer json.RawMessage `json:"offer"`
 	}
 	if err := json.Unmarshal(raw, &in); err != nil {
 		return Action{}, InputHistory{}, fmt.Errorf("input: %w", err)
@@ -68,6 +70,7 @@ func DecodeCheckInput(raw []byte) (Action, InputHistory, error) {
 	}
 	a = withProposalAt(WithItemRef(a, itemRef), entry.ProposalAt)
 	a = WithPartyRole(a, in.PartyRole)
+	a = withOffer(a, in.Offer)
 	// live_history.py history_ledger: a history that is absent or null is
 	// never complete, whatever its scope declares; an empty list can be.
 	h := InputHistory{Days: in.HistoryScope.Days, Complete: in.HistoryScope.Complete && in.InputHistory != nil, TaskAuthorityRecord: in.TaskAuthorityRecord, AgentEffort: in.AgentEffort,

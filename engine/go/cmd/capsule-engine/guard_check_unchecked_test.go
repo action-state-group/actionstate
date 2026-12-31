@@ -39,7 +39,7 @@ func TestGuardCheckUncheckedCaps(t *testing.T) {
 	}
 	const per, win = "r05-spending-limits#per_purchase", "r05-spending-limits#7d"
 	// The purchase is 2000 and the week's total with it 4000; the pack's
-	// defaults are 2500 and 10000, so only a limit the person set fails.
+	// defaults are 20000 and 50000, so only a limit the person set fails.
 	cases := map[string]struct {
 		args    []string
 		wantPer string // verdict, "" when no finding
@@ -53,8 +53,8 @@ func TestGuardCheckUncheckedCaps(t *testing.T) {
 		"per_action unchecked": {[]string{"--limits", writeLimits(t, windowOnly), "--unchecked-caps", "per_action"}, "", "fail", 0, 3000},
 		// Today's behavior when the host says nothing: the other period
 		// falls to the pack default and is compared.
-		"neither named":      {[]string{"--limits", writeLimits(t, perActionOnly)}, "fail", "pass", 1500, 10000},
-		"nothing at all":     {nil, "pass", "pass", 2500, 10000},
+		"neither named":      {[]string{"--limits", writeLimits(t, perActionOnly)}, "fail", "pass", 1500, 50000},
+		"nothing at all":     {nil, "pass", "pass", 20000, 50000},
 		"names listed twice": {[]string{"--limits", writeLimits(t, perActionOnly), "--unchecked-caps", "window,window"}, "fail", "", 1500, 0},
 	}
 	for name, c := range cases {
@@ -176,9 +176,9 @@ func TestGuardCheckUncheckedCapsSuppressesADefaultFailure(t *testing.T) {
 		"booking, window unchecked": {"booking-55880.json", "window", "fail", ""},
 		"booking, per_action":       {"booking-55880.json", "per_action", "", "fail"},
 		"booking, both":             {"booking-55880.json", "per_action,window", "", ""},
-		"over the week, nothing":    {"pay-history-over.json", "", "pass", "fail"},
-		"over the week, window":     {"pay-history-over.json", "window", "pass", ""},
-		"over the week, per_action": {"pay-history-over.json", "per_action", "", "fail"},
+		"over the week, nothing":    {"pay-history-over-500.json", "", "pass", "fail"},
+		"over the week, window":     {"pay-history-over-500.json", "window", "pass", ""},
+		"over the week, per_action": {"pay-history-over-500.json", "per_action", "", "fail"},
 		"authorised 3000, per":      {"pay-authorised-3000.json", "per_action", "", "pass"},
 	} {
 		t.Run(name, func(t *testing.T) {

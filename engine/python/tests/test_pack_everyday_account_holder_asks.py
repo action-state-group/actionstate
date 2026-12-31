@@ -11,7 +11,7 @@ communication.send, the class r13's first-message check flags. Taxonomy 6
 names it on the three seller classes price_floor covers, so a below-floor
 offer asks the seller. Integrity failures (verify_before_dispatch, and dedupe
 on the same key) still deny, alone or beside a failure that could ask; from
-asg/everyday/0.4.0 a repeat under no key of its own asks.
+asg/everyday/0.4.1 a repeat under no key of its own asks.
 
 Purchases run through a pack-installed engine, each on a fresh ledger.
 """
@@ -34,7 +34,7 @@ PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog"
 # The frozen 0.3.13, as the Go engine vendors it: a repeat in one deal is refused
 # there and asked about from 0.4.0 (dedupe/1.1.0).
 FROZEN_0_3_13_DIR = Path(__file__).resolve().parents[2] / "go" / "packs" / "everyday-0.3.13"
-PER_ACTION_MINOR = 2_500  # caps/5.0.0's per-action default, cited by the pack
+PER_ACTION_MINOR = 20_000  # caps/5.2.0's per-action default, cited by the pack
 ACCOUNT_HOLDER_CLASSES = ("money.purchase", "money.subscription", "booking.create", "booking.modify")
 # Taxonomy 4: the classes the everyday pack's remaining ASK gate rules flag
 # (r11 r12 r15 r17 r18; tests/test_gate_rules_declared_ask.py).
@@ -103,7 +103,7 @@ def engine(tmp_path):
     store.close()
 
 
-@pytest.fixture(params=["0.3.13", "0.4.0"])
+@pytest.fixture(params=["0.3.13", "0.4.1"])
 def versioned(request, tmp_path):
     """The engine of each pack version and what it does with a repeat."""
     pack_dir = PACK_DIR

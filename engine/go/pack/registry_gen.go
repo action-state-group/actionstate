@@ -63,6 +63,11 @@ func LoadEveryday040() (Pack, error) {
 	return LoadFrom(packs.Everyday040, packs.Everyday040Dir)
 }
 
+// LoadEveryday041 loads asg/everyday/0.4.1, at the digest its PROVENANCE.json records.
+func LoadEveryday041() (Pack, error) {
+	return LoadFrom(packs.Everyday041, packs.Everyday041Dir)
+}
+
 // LoadInference010 loads asg/inference/0.1.0, at the digest its PROVENANCE.json records.
 func LoadInference010() (Pack, error) {
 	return LoadFrom(packs.Inference010, packs.Inference010Dir)
@@ -124,6 +129,7 @@ func Embedded() []EmbeddedPack {
 		{packs.Everyday0312Dir, LoadEveryday0312},
 		{packs.Everyday0313Dir, LoadEveryday0313},
 		{packs.Everyday040Dir, LoadEveryday040},
+		{packs.Everyday041Dir, LoadEveryday041},
 		{packs.Inference010Dir, LoadInference010},
 		{packs.Seller010Dir, LoadSeller010},
 		{packs.Seller011Dir, LoadSeller011},
@@ -151,6 +157,7 @@ var vendored = []struct {
 	{packs.Everyday0312, packs.Everyday0312Dir},
 	{packs.Everyday0313, packs.Everyday0313Dir},
 	{packs.Everyday040, packs.Everyday040Dir},
+	{packs.Everyday041, packs.Everyday041Dir},
 	{packs.Inference010, packs.Inference010Dir},
 	{packs.Seller010, packs.Seller010Dir},
 	{packs.Seller011, packs.Seller011Dir},

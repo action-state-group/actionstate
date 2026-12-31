@@ -245,6 +245,8 @@ type Action struct {
 	// does not apply to it (capsule-engine #107, report/replay.py
 	// _states_no_act).
 	statesNoAct bool
+	// listed is the buyer's payments of the offer on the check (withOffer).
+	listed []listedPayment
 	// ignoredInputs names each input the action was built without because
 	// it was not in its agreed shape (DecodeCheckInputRecord: a
 	// counterparty_profile block), as the engine's Action.ignored_inputs

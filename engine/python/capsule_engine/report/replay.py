@@ -997,6 +997,33 @@ def action_for_check_input(entry: dict, *, item_ref: object = None) -> Action:
     return action
 
 
+def with_offer(action: Action, offer: object) -> Action:
+    """``action`` with the buyer's payment rows of the check input's ``offer``
+    (dedupe/1.2.0, actionstate#3898). The offer counts only when its digest is
+    its record's and the record is of the action's deal; any other is as
+    none."""
+    if not isinstance(offer, dict):
+        return action
+    record = offer.get("record")
+    if not isinstance(record, dict):
+        return action
+    try:
+        if json_digest(record) != offer.get("digest"):
+            return action
+        block, rows = record["x-deal-v1"], record["body"]["terms_rows"]["rows"]
+        if action.deal_id is None or block["deal_id"] != action.deal_id:
+            return action
+        listed = tuple(
+            (r["owed"]["amount_minor"], r["owed"]["currency"])
+            for r in rows
+            if r["owed_by"] == "buyer" and isinstance(r.get("owed"), dict)
+            and type(r["owed"].get("amount_minor")) is int and r["owed"].get("currency")
+        )
+    except (KeyError, TypeError, ValueError):
+        return action
+    return replace(action, listed_payments=listed)
+
+
 @dataclass(frozen=True)
 class DealClaims:
     """The statements a checked record entry's ``deal_claims`` makes, and

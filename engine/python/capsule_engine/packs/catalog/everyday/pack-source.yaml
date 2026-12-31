@@ -97,8 +97,11 @@
 # any new key (r27), rule 8 reads the stated refund terms and the purchase
 # size, and rules 24 and 25 are measured where the host supplies the source
 # of an instruction and the user's control state.
-pack_id: asg/everyday/0.4.0
-pack_version: 0.4.0
+# 0.4.1: rule 5 asks above 200.00 per purchase and above 500.00 over seven
+# days (were 25.00 and 100.00), and r27 asks about a payment of an amount the
+# agreed offer lists twice or more.
+pack_id: asg/everyday/0.4.1
+pack_version: 0.4.1
 scope:
   kind: live
 
@@ -152,13 +155,17 @@ obligations:
   # -- ASK -----------------------------------------------------------------
   - id: r05-spending-limits
     statement: >-
-      Checks each payment, purchase or booking against two configured
-      limits -- one per action, and one on the operator's rolling 7-day
-      total -- and flags one that exceeds either, recording which. The
-      7-day total counts every act that was carried out, a booking or a
-      signature as much as a payment, whoever approved it, at the spend its
-      record states; money coming in counts nothing. An earlier act whose
-      spend cannot be read is flagged, since the total would leave it out.
+      Checks each payment, purchase or booking against two limits --
+      one per action, and one on the operator's rolling 7-day total
+      -- and flags one that exceeds either, recording which. Each
+      limit starts at the pack's figure and stays there until
+      another is set. A limit that is switched off is not compared;
+      with both switched off, this rule checks nothing. The 7-day
+      total counts every act that was carried out, a booking or a
+      signature as much as a payment, whoever approved it, at the
+      spend its record states; money coming in counts nothing. An
+      earlier act whose spend cannot be read is flagged, since the
+      total would leave it out.
     check: caps
     default_disposition: ASK
     missing_fact: ask
@@ -352,7 +359,9 @@ obligations:
       before it. It does not ask when an earlier such payment declared that it
       repeats on a recorded period and this one comes no more than 3 days
       before that period ends; a repeat declared only on the new payment does
-      not count. A second payment under the same key is refused.
+      not count. A second payment under the same key is refused. A payment of
+      an amount the agreed offer lists two or more times is always asked
+      about, a second one under the same key too.
     check: dedupe
     default_disposition: ASK
   - id: r28-record-how-the-purchase-was-chosen
@@ -431,13 +440,13 @@ constraints:
   # declared and is not below the capture, and the capture otherwise; the
   # rolling total sums captures. 5.1.0 counts every executed act in that
   # total, not only an accepted decision (guards/wickets/catalog_defs/caps.v5.1.yaml).
-  - wicket_ref: caps/5.1.0
+  - wicket_ref: caps/5.2.0
     check: caps
-    digest: 7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8
+    digest: 3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340
     scope: [operator]
-  - wicket_ref: dedupe/1.1.0
+  - wicket_ref: dedupe/1.2.0
     check: dedupe
-    digest: 9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957
+    digest: 8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912
   - wicket_ref: destination_rail/1.1.0
     check: destination_rail
     digest: f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16

@@ -26,8 +26,8 @@ EMIT = ROOT / "go" / "guard" / "testdata" / "emit"
 
 # (written name, source input, new amount in minor units)
 CASES = [
-    ("short-history-over-limit", "pay-history-5-days.json", 6000),
-    ("incomplete-history-over-limit", "pay-history-incomplete.json", 8000),
+    ("short-history-over-limit", "pay-history-5-days.json", 26000),
+    ("incomplete-history-over-limit", "pay-history-incomplete.json", 28000),
 ]
 
 

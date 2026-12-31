@@ -159,7 +159,7 @@ func TestCheckRulesUncoveredPeriodUsesTheDefault(t *testing.T) {
 	if i < 0 {
 		t.Fatalf("no window part: %+v", row)
 	}
-	if w := row.Parts[i]; w.LimitSource != guard.LimitSourceDefault || w.ThresholdMinor != 10000 || w.Verdict != guard.VerdictPass {
+	if w := row.Parts[i]; w.LimitSource != guard.LimitSourceDefault || w.ThresholdMinor != 50000 || w.Verdict != guard.VerdictPass {
 		t.Fatalf("window part %+v", w)
 	}
 }

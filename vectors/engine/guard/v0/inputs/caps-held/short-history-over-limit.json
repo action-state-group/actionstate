@@ -256,19 +256,19 @@
    "body": {
     "action": "pay",
     "action_class": "money.purchase",
-    "amount_minor": 6000,
+    "amount_minor": 26000,
     "currency": "USD",
     "description_commitment": "6666666666666666666666666666666666666666666666666666666666666666",
     "recourse": {
      "rail": "card",
      "refundable": true
     },
-    "spend_minor": 6000,
+    "spend_minor": 26000,
     "taxonomy_version": "6",
     "terms": {
      "currency": "USD",
      "item": "Example item",
-     "price_minor": 6000,
+     "price_minor": 26000,
      "quantity": 1
     }
    },
@@ -320,7 +320,7 @@
   "key_id": "4444444444444444444444444444444444444444444444444444444444444444",
   "model_attestation": {
    "compute_attestation": {
-    "agent_input_digest": "e5bae919e871994b4561d79392bb428cd0e21840e639bf9f3fd60d8bd85b8122"
+    "agent_input_digest": "b6397db0cac156a3c8664ebf90663fb62b4e6951456050d4e165325bcb36969a"
    }
   },
   "operator": "deal",

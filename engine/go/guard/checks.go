@@ -250,7 +250,13 @@ type repeatConfig struct {
 	ActionClasses []string       `yaml:"action_classes" json:"action_classes"`
 	PeriodDays    map[string]int `yaml:"period_days" json:"period_days"`
 	EarlyDays     int            `yaml:"early_days" json:"early_days"`
+	// ListedTwice is dedupe/1.2.0's: "ask" for a payment of an amount the
+	// offer lists twice or more.
+	ListedTwice string `yaml:"listed_twice" json:"listed_twice"`
 }
+
+// listedTwiceReason is dedupe.py _LISTED_TWICE_REASON.
+const listedTwiceReason = "the offer lists this amount more than once: confirm which payment this is"
 
 // repeatReason is dedupe.py _REPEAT_REASON.
 const repeatReason = "a payment of the same amount to the same payee was recorded inside the window: confirm it is wanted"
@@ -264,6 +270,14 @@ func (e *Engine) checkRepeatPayment(a Action, h *historyReader, at time.Time, am
 	key, err := equivalenceKeyForAction(a)
 	if err != nil {
 		return Constraint{}, err
+	}
+	// Nothing tells a retried payment from the next one listed, so the person
+	// is asked, whatever the history holds (actionstate#3898).
+	if e.repeats.ListedTwice == "ask" && a.listedTwice(amount) {
+		c := decided(id, method, Fail, canon.Obj(canon.M("equivalence_key", canon.Str(key)),
+			canon.M("repeat", canon.Str("listed_twice"))))
+		c.asksApprover, c.failNote = true, listedTwiceReason
+		return c, nil
 	}
 	keyed := a.EquivalenceKey != nil || a.EquivalenceKeyDigest != nil
 	var otherKeyed, latest *Record
@@ -378,6 +392,11 @@ func (e *Engine) checkCaps(a Action, h *historyReader, at time.Time, in checkInp
 	engineAmount, amountReads := a.engineAmount()
 	rd = append(rd, amountReads...)
 	if engineAmount == nil {
+		// With both periods left unchecked nothing is compared, so no amount
+		// is needed and none is missing.
+		if windowUnchecked && e.uncheckedCaps[CapsKeyPerAction] {
+			return outOfScope(id, method)
+		}
 		return missingField(id, method, "amount_minor")
 	}
 	keyValue := a.Developer

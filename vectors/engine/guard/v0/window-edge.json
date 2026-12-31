@@ -4,7 +4,7 @@
   {
    "case": "end-1us-after",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-1us-after.json",
    "input_sha256": "fb7561d9f1f8eb6a0574423b3db2317b2baa069bef8ada4222255f08a819721e",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "5d3f8a80555d7aa7e80502b0ae53c2206e4630999adf52a92335e28c555f242e"
+      "evidence_digest": "d5d002148ac64935b059583da9cc11b7de433a0b2bf712581dd7e6e08b4994f2"
      },
      {
       "id": "verify_before_dispatch",
@@ -151,7 +151,7 @@
   {
    "case": "end-exact",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-exact.json",
    "input_sha256": "d998f7c83e3ed5f1d5804420476a932bbb135b383b31e8ffc4be0ea83185d0c3",
    "expected": {
@@ -165,9 +165,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "be8a6a608f9f507cd8f6e232fdb9283685c853520f14c4044c772301cbc40a18"
+      "evidence_digest": "26577293b9ac348831fd6ef99fb06e9f1eb1e2b2b126481c9098726ff956f0c3"
      },
      {
       "id": "verify_before_dispatch",
@@ -298,7 +298,7 @@
   {
    "case": "end-sub-us",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/end-sub-us.json",
    "input_sha256": "9639ce686648f99294805cfc64cb43bc16a567d6fa48aae472c12e7b4065290d",
    "expected": {
@@ -312,9 +312,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "be8a6a608f9f507cd8f6e232fdb9283685c853520f14c4044c772301cbc40a18"
+      "evidence_digest": "26577293b9ac348831fd6ef99fb06e9f1eb1e2b2b126481c9098726ff956f0c3"
      },
      {
       "id": "verify_before_dispatch",
@@ -445,7 +445,7 @@
   {
    "case": "start-1us-after",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-1us-after.json",
    "input_sha256": "53898f13eb913c02f64409672dcc00e3f46328fb26a0fbb4aefeb338d528dd4a",
    "expected": {
@@ -459,9 +459,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "be8a6a608f9f507cd8f6e232fdb9283685c853520f14c4044c772301cbc40a18"
+      "evidence_digest": "26577293b9ac348831fd6ef99fb06e9f1eb1e2b2b126481c9098726ff956f0c3"
      },
      {
       "id": "verify_before_dispatch",
@@ -592,7 +592,7 @@
   {
    "case": "start-1us-before",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-1us-before.json",
    "input_sha256": "a4282e02611a06c47430f0a2b356805926aa7cb0dccdccb3c60af7a090f0b39c",
    "expected": {
@@ -608,7 +608,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "5d3f8a80555d7aa7e80502b0ae53c2206e4630999adf52a92335e28c555f242e"
+      "evidence_digest": "d5d002148ac64935b059583da9cc11b7de433a0b2bf712581dd7e6e08b4994f2"
      },
      {
       "id": "verify_before_dispatch",
@@ -739,7 +739,7 @@
   {
    "case": "start-exact",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-exact.json",
    "input_sha256": "ebdac33ba2a007c0d23d3a57ebb652f3b005ec393e333f8fe722c6c5a10b3170",
    "expected": {
@@ -753,9 +753,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "be8a6a608f9f507cd8f6e232fdb9283685c853520f14c4044c772301cbc40a18"
+      "evidence_digest": "26577293b9ac348831fd6ef99fb06e9f1eb1e2b2b126481c9098726ff956f0c3"
      },
      {
       "id": "verify_before_dispatch",
@@ -886,7 +886,7 @@
   {
    "case": "start-sub-us",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/window-edge/start-sub-us.json",
    "input_sha256": "ec4eed6960352bdaed53a24c4230ca8398bc61038af216ec286ba9b05f3c4de5",
    "expected": {
@@ -900,9 +900,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "be8a6a608f9f507cd8f6e232fdb9283685c853520f14c4044c772301cbc40a18"
+      "evidence_digest": "26577293b9ac348831fd6ef99fb06e9f1eb1e2b2b126481c9098726ff956f0c3"
      },
      {
       "id": "verify_before_dispatch",

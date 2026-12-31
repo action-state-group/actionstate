@@ -43,22 +43,22 @@ from capsule_engine.policy.limits import activation_records, read_caps_limits
 
 REPO = Path(__file__).parent.parent
 EVERYDAY_DIR = REPO / "capsule_engine" / "packs" / "catalog" / "everyday"
-CAPS_V5 = REPO / "capsule_engine" / "guards" / "wickets" / "catalog_defs" / "caps.v5.1.yaml"
+CAPS_V5 = REPO / "capsule_engine" / "guards" / "wickets" / "catalog_defs" / "caps.v5.2.yaml"
 SIGNER = LocalSigner(key_id="operator-limits-test-key", secret=b"operator-limits-test-fixed-key")
 # Same key id, different secret: a record made without this node's key.
 OTHER_KEY = LocalSigner(key_id="operator-limits-test-key", secret=b"not-this-node-secret")
 OPERATOR = "household-limits-fixture"
 
-# The everyday pack (0.4.0) and its caps wicket as released: an operator
+# The everyday pack (0.4.1) and its caps wicket as released: an operator
 # limit must not move either.
-EVERYDAY_PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
-CAPS_V5_WICKET_DIGEST = "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8"
-CAPS_V5_FILE_SHA256 = "0588eebe725ae317e89234def7adce0010441e476a1031325a396964cb8bb7fe"
+EVERYDAY_PACK_DIGEST = "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2"
+CAPS_V5_WICKET_DIGEST = "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340"
+CAPS_V5_FILE_SHA256 = "179e3a673b38371ded65036f062d2db397c49624f73f6b2b0adb3d462cc31dca"
 
-# caps/5.1.0 defaults money.purchase to a 25.00 per-action limit and a
-# 100.00 rolling-window limit.
-PACK_PER_ACTION_DEFAULT = 2_500
-PACK_WINDOW_DEFAULT = 10_000
+# caps/5.2.0 defaults money.purchase to a 200.00 per-action limit and a
+# 500.00 rolling-window limit.
+PACK_PER_ACTION_DEFAULT = 20_000
+PACK_WINDOW_DEFAULT = 50_000
 
 
 def _profile(per_action: int | None = None, window: int | None = None) -> PolicyProfile:
@@ -174,7 +174,7 @@ def test_an_operator_set_5_dollar_limit_holds_a_6_dollar_purchase_for_approval(h
     # The pack and its caps wicket are the released ones, byte for byte.
     assert household.installed.manifest.packs[0].digest == EVERYDAY_PACK_DIGEST
     assert household.pack.definition_digest() == EVERYDAY_PACK_DIGEST
-    (caps_ref,) = [w for w in household.installed.manifest.wickets if w.wicket_id == "caps/5.1.0"]
+    (caps_ref,) = [w for w in household.installed.manifest.wickets if w.wicket_id == "caps/5.2.0"]
     assert caps_ref.digest == CAPS_V5_WICKET_DIGEST
     assert hashlib.sha256(CAPS_V5.read_bytes()).hexdigest() == CAPS_V5_FILE_SHA256
 
@@ -201,10 +201,10 @@ def test_an_operator_set_5_dollar_limit_holds_a_6_dollar_purchase_for_approval(h
 def test_with_no_profile_the_pack_default_applies_and_the_evidence_says_so(household):
     household.activate(None, "2026-10-08T09:00:00Z")
 
-    held, caps = household.check("twenty-six-dollars", 2_600, "2026-10-08T09:01:00Z")
+    held, caps = household.check("just-over-the-default", 20_100, "2026-10-08T09:01:00Z")
     assert held.outcome == ESCALATE
     assert caps.evidence["tripped"] == [
-        {"limit": "per_action", "threshold_minor": PACK_PER_ACTION_DEFAULT, "observed_minor": 2_600}
+        {"limit": "per_action", "threshold_minor": PACK_PER_ACTION_DEFAULT, "observed_minor": 20_100}
     ]
     assert caps.evidence["limit_sources"] == {
         "per_action": {"limit_source": "definition_default"},
@@ -262,16 +262,16 @@ def test_a_raise_inside_the_cooling_off_keeps_the_earlier_limit_and_says_why(hou
 
 
 def test_a_first_profile_above_the_pack_default_waits_too(household):
-    forty = _profile(4_000)
+    forty = _profile(40_000)
     household.activate(forty, "2026-10-08T09:00:00Z")
 
-    decision, caps = household.check("first-profile-raise", 3_000, "2026-10-08T10:00:00Z")
+    decision, caps = household.check("first-profile-raise", 30_000, "2026-10-08T10:00:00Z")
     assert decision.outcome == ESCALATE
     assert caps.evidence["per_action_cap_minor"] == PACK_PER_ACTION_DEFAULT
     assert _per_action(caps) == {
         "limit_source": "definition_default",
         "pending_raise": {
-            "value_minor": 4_000,
+            "value_minor": 40_000,
             "effective_at": "2026-10-08T21:00:00Z",
             "limit_source": "operator_profile",
             "profile_digest": forty.profile_digest(),
@@ -314,7 +314,7 @@ def test_a_later_lowering_cancels_a_pending_raise(household):
 
 def test_a_window_limit_follows_the_same_rule_independently(household):
     # One activation lowers the per-action limit and raises the window limit.
-    both = _profile(per_action=500, window=20_000)
+    both = _profile(per_action=500, window=60_000)
     household.activate(both, "2026-10-08T09:00:00Z")
 
     _, caps = household.check("both-limits", 400, "2026-10-08T10:00:00Z")
@@ -325,7 +325,7 @@ def test_a_window_limit_follows_the_same_rule_independently(household):
         "window": {
             "limit_source": "definition_default",
             "pending_raise": {
-                "value_minor": 20_000,
+                "value_minor": 60_000,
                 "effective_at": "2026-10-08T21:00:00Z",
                 "limit_source": "operator_profile",
                 "profile_digest": both.profile_digest(),

@@ -30,7 +30,7 @@ from capsule_engine.packs import (
 
 PACK_DIR = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "everyday"
 PACK = load_pack_dir(PACK_DIR)
-PACK_DIGEST = "80bc800585d2c5e7953e019c51a07c1b709208ed773e2a92466a19b18172c493"
+PACK_DIGEST = "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2"
 
 SELECTOR = {
     "r01-research-and-prepare": "non_consequential",
@@ -120,7 +120,7 @@ def _gate_table(pack, decisions) -> dict[str, dict[str, str]]:
 
 
 def test_each_gate_rule_names_its_selector_and_the_digest_is_recorded():
-    assert PACK.pack_id == "asg/everyday/0.4.0"
+    assert PACK.pack_id == "asg/everyday/0.4.1"
     assert {o.id: o.selector for o in PACK.obligations if o.check == "action_class_gate"} == SELECTOR
     assert all(o.selector is None for o in PACK.obligations if o.check != "action_class_gate")
     assert PACK.definition_digest() == PACK_DIGEST

@@ -55,8 +55,10 @@ import (
 var portedDefinitions = map[string]string{
 	"caps/5.0.0":                         "2807e174dc7c817917621f90a53f3fa54992b76fe3ec28e8567f814b9e72a741",
 	"caps/5.1.0":                         "7fd8def459eb42af32878108626748a76faea2bdf4f402530445f807ac5df2a8",
+	"caps/5.2.0":                         "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340",
 	"dedupe/1.0.0":                       "18ab5d489f1e5774d576b8f99897edd4f4b20f609b85683456a3e3b6b4912abb",
 	"dedupe/1.1.0":                       "9aaf8786d531d448ec9ac8bfc3d697fdb4c633a305d3702a4a51b0420e9fa957",
+	"dedupe/1.2.0":                       "8e5297e2931a51102fdf349401ec55c644c6f87bce47151503048a002ae1d912",
 	"destination_rail/1.0.0":             "4d76251eba138b37e6be3e83390072315ebcea42cd8d790f7e9765ecf1f63429",
 	"destination_rail/1.1.0":             "f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16",
 	"counterparty_identity_change/1.0.0": "0cfb1cb380b355abb88ea385334f3bb31f2e145269a2768022f85005665fc6fe",

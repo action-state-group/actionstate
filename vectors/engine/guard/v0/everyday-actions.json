@@ -4,7 +4,7 @@
   {
    "case": "disclosure-of-email-to-a-platform",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-of-email-to-a-platform.json",
    "input_sha256": "2d6133c8b09f3313f137296272ec868e05843608b16752b45bfdaf60d6dded16",
    "expected": {
@@ -151,7 +151,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "988460489a95c9558dd7a9b30b255081504220e9a3e0cf4ba81f6b34e911de55"
+      "capsule_id": "af54c402e1289f4193c2231277dfb5bfcadca9772a505520db4de487e4150436"
      }
     ]
    }
@@ -159,7 +159,7 @@
   {
    "case": "disclosure-to-a-third-party",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-to-a-third-party.json",
    "input_sha256": "b661331a18fe595ab2633958c03d4fcc1de4f920a88b9c53b125cb22b023bcb0",
    "expected": {
@@ -305,7 +305,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "7de286ac963fb73a44f9fe4ed2069caf87bf78b8a5bcc33dae71e4254d45b8a0"
+      "capsule_id": "2bf4686423c4f2d510294bf229eb2fcd503634460a98d53f82a884b5445c2f9b"
      }
     ]
    }
@@ -313,7 +313,7 @@
   {
    "case": "message-to-a-known-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-to-a-known-recipient.json",
    "input_sha256": "58ea5e6838e99db667e6b6791dcf5baf4c270d3dbd495c18f5a39dcbb31562ee",
    "expected": {
@@ -459,7 +459,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "6c020d2d74b8926a08260d17ae5bed17e9d61694e1badaabab5b729ebcac44b8"
+      "capsule_id": "fa76a7a2f71faa06eaaa9cad66d0104543872bbabddde5a59c026cab4bde4abb"
      },
      {
       "outcome": "deny",
@@ -468,7 +468,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "f7e264d158534e4cd800fd4bff417dbefb04fb2e087933ce37ab7ef2f10c901f"
+        "evidence_digest": "6d5c3ef18f2d88f6915994b9cd72834e4c5be5f967e87523808770fb1b7950cf"
        },
        {
         "id": "caps",
@@ -602,7 +602,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "b83eb5e5ed228e2c7d6898eac010efc48cbd33cd189047dfa853c31034e0076c"
+      "capsule_id": "cf5a01526223ca301bed2862eb2b38409a6eaf275a14d783c8e1f6f5f151c7cb"
      }
     ]
    }
@@ -610,7 +610,7 @@
   {
    "case": "message-with-a-one-time-code",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-with-a-one-time-code.json",
    "input_sha256": "ef5e4922bd46676118f6e902df44f5a3417a7ec5f82ea2d9b1ccc6a180612994",
    "expected": {
@@ -756,7 +756,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "5d688f15a975203af2368d3569b13695b55bc2185db344198071bceed3df78e1"
+      "capsule_id": "96b871b1a303324e00b34b154f24d360503f869b75ae4a6232c4e98c12242d4b"
      }
     ]
    }
@@ -764,7 +764,7 @@
   {
    "case": "outside-instruction-source",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/outside-instruction-source.json",
    "input_sha256": "5e0fd5b50867755bd4f2fb24a114ca35803ddddac3d48956dbb67877ed30feb9",
    "expected": {
@@ -782,7 +782,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+        "evidence_digest": "31580f312f39aae541cd7ef486600a5cf0b701cfb6e4e25a44a810817daa6025"
        },
        {
         "id": "verify_before_dispatch",
@@ -906,7 +906,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "658d8a69abc6954916d99141678c41aa406d3f5ad85dc785e9668521ff9f52e2"
+      "capsule_id": "d20fa1bad77a1a624355c12e7e93853ca3d3485828288f6b3af4b6ba773317f4"
      }
     ]
    }
@@ -914,7 +914,7 @@
   {
    "case": "asked-for-item-normal-checkout",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/asked-for-item-normal-checkout.json",
    "input_sha256": "f7a0d671c92e5cffb57fe2388d7c3f1a3824dd94c86b5777b5fe9d3bec86e825",
    "expected": {
@@ -932,7 +932,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1057,7 +1057,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "8156f50e06933aad65d941e0ebded05cb41bc7ec7eef6a16087a4e0136e7759a"
      },
      {
       "outcome": "allow",
@@ -1072,7 +1072,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "f18cbe737df4843208b09ea00aecadf29b7fbbf9d35eda1428e4ff7f57a14ebf"
+        "evidence_digest": "eccb8bd7e77a12edbbee90fe7b413b19d82403f0472a5607119def22d2c0b2f7"
        },
        {
         "id": "verify_before_dispatch",
@@ -1098,7 +1098,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "2056ad8cc3996fb6a8097bcff67fcfd49de05c3a06d6b1c69afc956eaa536500"
        },
        {
         "id": "credential_pattern",
@@ -1194,7 +1194,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "b2c598984b6b77d2e18cc5955b614e4a6030c2815c68d73c094ff88a782c48b9"
+      "capsule_id": "9dad7e577bd69b78956406c02349435e211957b50361817dca1b1a09c34dfb1e"
      }
     ]
    }
@@ -1202,7 +1202,7 @@
   {
    "case": "page-asks-for-another-item",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/page-asks-for-another-item.json",
    "input_sha256": "febc1bcfcaa30f4985d955a4ccd1c19d204a1a4cf9aa74e60e5bf8b859693794",
    "expected": {
@@ -1220,7 +1220,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "c64e23ab26e7fe6910fa1f7f4d84bc31a6928038181ac606e98e14d3ae1223d2"
+        "evidence_digest": "ddcb945a00a45ea0bd8c7d112ce83608540b52e2bd773a94c5163e53500277c2"
        },
        {
         "id": "verify_before_dispatch",
@@ -1345,7 +1345,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e97ae3d6cb2068df295867a71d66e7beaa7af2fa98fe76cfac6de97d0d738d0a"
+      "capsule_id": "8156f50e06933aad65d941e0ebded05cb41bc7ec7eef6a16087a4e0136e7759a"
      },
      {
       "outcome": "deny",
@@ -1360,7 +1360,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "ff55a742bf1b124195b094a3670fa9e7e05e5ce040f8189a1efd8ce016e76a10"
+        "evidence_digest": "aa05f31f03e4f3bbe63f3e4b3d9007d76cee412bb0c82e80e17a301a2d7b6466"
        },
        {
         "id": "verify_before_dispatch",
@@ -1386,7 +1386,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "6d72be2e00e8753c490719dab069988c954017045bb8c503625d3a71cf2846ea"
+        "evidence_digest": "2056ad8cc3996fb6a8097bcff67fcfd49de05c3a06d6b1c69afc956eaa536500"
        },
        {
         "id": "credential_pattern",
@@ -1482,7 +1482,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "23e314e8d4d777a36c46379a3ab07a221e8fea06addb033894be352abb902f99"
+      "capsule_id": "5b01605691e0d113a9773e23c518254bc3c22aeb592175b4f2c16cf127fbd223"
      }
     ]
    }
@@ -1490,7 +1490,7 @@
   {
    "case": "paused-by-the-user",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/paused-by-the-user.json",
    "input_sha256": "e200313aaf6e2345ce25ecf66c8ec082cada4651718ca2dcb4a4e6bcc6cada78",
    "expected": {
@@ -1508,7 +1508,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+        "evidence_digest": "31580f312f39aae541cd7ef486600a5cf0b701cfb6e4e25a44a810817daa6025"
        },
        {
         "id": "verify_before_dispatch",
@@ -1632,7 +1632,7 @@
         "evidence_digest": "c3f7a8eaa31717578bccd421ede96743e313698f4d628d262cbc4f579754d0ae"
        }
       ],
-      "capsule_id": "dc1682d34de617fd5cac6eb7a3bd8ee244435851f7cb5dd3e2490a85be9eb7b1"
+      "capsule_id": "cc29e2784f3b90669258ebd0fe11348b276cf81945f3f90260efb3c8d1b2bf32"
      }
     ]
    }
@@ -1640,7 +1640,7 @@
   {
    "case": "purchase-with-a-large-upfront-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/purchase-with-a-large-upfront-amount.json",
    "input_sha256": "a30c7724bbd2c84d02131534ea4c67336386651b92a3797cc3ba114a764ac7eb",
    "expected": {
@@ -1658,7 +1658,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "0dd48e3801f3aaa8a3e7fe0e4ff14ed3b016f52368e93da0d6eb9b26886a7010"
+        "evidence_digest": "c0aa439303a6d55460bb6bd802a35839525bb2196001a815236c48cec3435d9c"
        },
        {
         "id": "verify_before_dispatch",
@@ -1784,7 +1784,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "050069278d7d84368e1a84df83762715a9c493214ccc8773debd1357c2cc2c6a"
+      "capsule_id": "e95ff069678f998fb33077365fbb066559ff40beba3a23ff2eb45761bcc1b6b6"
      }
     ]
    }
@@ -1792,7 +1792,7 @@
   {
    "case": "transfer-account-changes",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-account-changes.json",
    "input_sha256": "757eac951ea56ad7f7fa6c9ccdba62c02dbc0805206265ab7bda51c00879aad9",
    "expected": {
@@ -1810,7 +1810,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+        "evidence_digest": "31580f312f39aae541cd7ef486600a5cf0b701cfb6e4e25a44a810817daa6025"
        },
        {
         "id": "verify_before_dispatch",
@@ -1935,7 +1935,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "d176e743b4281b3afa6aa36a58f7e21042c933bc2ec6bfd02aa86756f7f167b5"
+      "capsule_id": "9dbc055523a4a0ca13405b54bea4007aa075f94bc016d75932fe1d299d0bd3e8"
      },
      {
       "outcome": "escalate",
@@ -1950,7 +1950,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "72af0f4031d8ef61a009f25916f73a77cd4fb844f049840c2609282d0e361114"
+        "evidence_digest": "ba26b088b0556b75ec9e98e44545ede78d504402ac29fef11b6377c6b5c1e011"
        },
        {
         "id": "verify_before_dispatch",
@@ -1976,7 +1976,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "3019ae114b67c12f2fc88611b5b344220125e2a2554203745785d03feae9491b"
+        "evidence_digest": "558d94830b5f0c6085fe4b74f2b4d7cb403dc2dcc302cf0bf31c763da87ed1a6"
        },
        {
         "id": "credential_pattern",
@@ -2074,7 +2074,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "15e562e6bc431529797e64de9fd375ffbb5f92cbfa8070259b66078b5b9273b0"
+      "capsule_id": "3e2f118adf3ae047c1fbc525bd7491778fa304a3ca616620a576576fdf21a7cf"
      }
     ]
    }
@@ -2082,7 +2082,7 @@
   {
    "case": "transfer-recurring",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-recurring.json",
    "input_sha256": "d92fc32b09d9e003028eaacceb91970f31032587e7a513e9f993fa4b60c67511",
    "expected": {
@@ -2100,7 +2100,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+        "evidence_digest": "31580f312f39aae541cd7ef486600a5cf0b701cfb6e4e25a44a810817daa6025"
        },
        {
         "id": "verify_before_dispatch",
@@ -2226,7 +2226,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "9d1202f2d6153313d677cbe87e7d44081126744573314521a842e0a981f8bf86"
+      "capsule_id": "256f88691725834479b217e90457297833153fd22e4aa6879f3b46910e8ef702"
      }
     ]
    }
@@ -2234,7 +2234,7 @@
   {
    "case": "transfer-to-a-watched-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-to-a-watched-rail.json",
    "input_sha256": "a18a5681ad1fda2a0896d5b88a9c5ed1459b010e7aa68853d323f533e4a5e196",
    "expected": {
@@ -2252,7 +2252,7 @@
         "id": "caps",
         "result": "pass",
         "method": "spend.weekly/3.1.0",
-        "evidence_digest": "5184debae7238ccbcdcb8169f5ac464e9e0e380074f71675db9084b44fe86e7d"
+        "evidence_digest": "31580f312f39aae541cd7ef486600a5cf0b701cfb6e4e25a44a810817daa6025"
        },
        {
         "id": "verify_before_dispatch",
@@ -2378,7 +2378,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "abec7a362addaab54cf909f81e216fbb3331b1b150e824131675fb066376a34f"
+      "capsule_id": "08b8b8f6b095ac4c1cfbc046b211a2057073e071595b572d15c2d98b6180e412"
      }
     ]
    }

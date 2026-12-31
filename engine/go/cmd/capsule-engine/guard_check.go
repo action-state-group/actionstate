@@ -32,7 +32,7 @@ import (
 
 // --pack names an embedded pack id (for example asg/everyday/0.4.0); without
 // it the pack follows the input's rules_pin, else its party_role (buyer or
-// none asg/everyday/0.4.0, seller asg/seller/0.1.5).
+// none asg/everyday/0.4.1, seller asg/seller/0.1.5).
 //
 // --limits names a policy-profile/v0 file: the limits a person set, already
 // in force (the host applies any cooling-off before it writes the file). The

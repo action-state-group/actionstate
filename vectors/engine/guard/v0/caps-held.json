@@ -4,9 +4,9 @@
   {
    "case": "incomplete-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/incomplete-history-over-limit.json",
-   "input_sha256": "145f203f6073c0120aab5ab03df2b635e49bac4c1a7ef94175543c2695df30d2",
+   "input_sha256": "a0e120c83e75cf659ec7159d0bab57de4d87b9d5558a73bcaad01791df05c1f0",
    "expected": {
     "outcome": "escalate",
     "constraints": [
@@ -14,13 +14,13 @@
       "id": "dedupe",
       "result": "pass",
       "method": "exact_match_index_v0",
-      "evidence_digest": "b5858c9105b73ce485d267f899c936ad9d4ec0e5365c1a4586ec8ad83a38741c"
+      "evidence_digest": "677cd2283b3730ba4f444c53b91b104a1e464e1080d39935ea3237b5691fa2a1"
      },
      {
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "179ea5d912bbc2c110a0ec1454ab638761e802a393d6d167c3c9925e03d1d1a7"
+      "evidence_digest": "66a78636a1b94cf8f8fef247def34c83b97006c13ecb7a3e1519dc7385a9dcdf"
      },
      {
       "id": "verify_before_dispatch",
@@ -85,9 +85,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -151,9 +151,9 @@
   {
    "case": "short-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/short-history-over-limit.json",
-   "input_sha256": "9c314d9767212351c693aa34d24a23100356f97ae5d41d9bd319c31dc1285a1e",
+   "input_sha256": "908cc8dcf3225f2cc304e4c0112b134fe14ebad34f9b9897d802f689322c7ca7",
    "expected": {
     "outcome": "escalate",
     "constraints": [
@@ -161,13 +161,13 @@
       "id": "dedupe",
       "result": "pass",
       "method": "exact_match_index_v0",
-      "evidence_digest": "67c9243cfef10afba67c0c8e94bbad7b342766f94da11aebe42d483f126dfd35"
+      "evidence_digest": "6cb001bc00dca8f5a841b0f4a71d3d8136748de7fdddf25fc717f63b3abf6a72"
      },
      {
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b9cddd86fb2fd98db54d129818d9271739a2c13390df87ff1f6654bb3a1871d6"
+      "evidence_digest": "0fc5aa18428f7720c21d98265a3371c9b9e7cc9380f93d9eaa752eaa4e7da5e4"
      },
      {
       "id": "verify_before_dispatch",
@@ -232,9 +232,9 @@
      },
      {
       "id": "refundability",
-      "result": "pass",
+      "result": "fail",
       "method": "declared_boolean_v0",
-      "evidence_digest": "cf53a11a6ce19a4ec1d4942b04c15446cfaaa58f18f87fd09dd194cbe6a8610b"
+      "evidence_digest": "911c86a4ae3a25570f747d2166d1ff353c19c6e8f1931080ec2ca20927d148fd"
      },
      {
       "id": "material_fields_changed",
@@ -298,7 +298,7 @@
   {
    "case": "unchecked-act-foreign-taxonomy",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/unchecked-act-foreign-taxonomy.json",
    "input_sha256": "8ec7ea9fe3fc113fd1c7d7df00e84b118ca4cac43e13a01ece89b1c7d4e9134d",
    "expected": {

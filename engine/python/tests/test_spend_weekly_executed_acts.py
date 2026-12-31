@@ -282,11 +282,11 @@ def test_money_in_counts_nothing_whatever_its_spend_says(action_class):
 
 def test_the_window_counts_past_the_cap_and_asks():
     decision, caps = _last(_replay(
-        *(acted(f"deal-{n}", _act_body("commit", 2_400, spend=2_400), DAY_1) for n in range(4)),
-        check("deal-5", 2_000, DAY_2),
+        *(acted(f"deal-{n}", _act_body("commit", 12_000, spend=12_000), DAY_1) for n in range(4)),
+        check("deal-5", 4_000, DAY_2),
     ))
-    assert (caps.result, caps.evidence["weekly_spend_minor"]) == ("fail", 9_600)
-    assert caps.evidence["tripped"] == [{"limit": "window", "threshold_minor": 10_000, "observed_minor": 11_600}]
+    assert (caps.result, caps.evidence["weekly_spend_minor"]) == ("fail", 48_000)
+    assert caps.evidence["tripped"] == [{"limit": "window", "threshold_minor": 50_000, "observed_minor": 52_000}]
     assert decision.outcome == ESCALATE
 
 
@@ -376,9 +376,9 @@ def test_an_accepted_act_counts_its_amount():
 
 
 def test_a_per_action_limit_the_action_exceeds_still_fails():
-    _, caps = _last(_replay(acted("deal-1", _act_body("sign", None), DAY_1), check("deal-2", 3_000, DAY_2)))
+    _, caps = _last(_replay(acted("deal-1", _act_body("sign", None), DAY_1), check("deal-2", 30_000, DAY_2)))
     assert caps.result == "fail"
-    assert caps.reason.startswith("per_action limit 2500 exceeded by 3000")
+    assert caps.reason.startswith("per_action limit 20000 exceeded by 30000")
     assert caps.evidence["window_unreadable_count"] == 1
 
 

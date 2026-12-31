@@ -489,7 +489,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/other-merchant.as-sealed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/other-merchant.as-sealed.json",
    "input_sha256": "8f0e2a732fb1bc1a4abcc8ace0613843fffc3d4248d53a4f8754f6d79dd1f791",
    "expected": {
@@ -505,7 +505,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -634,7 +634,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile-malformed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile-malformed.json",
    "input_sha256": "2a66540336523e8f11a65e6427a50eaa5e8b47699a1649a9246e6fc194fe71d7",
    "expected": {
@@ -650,7 +650,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -779,7 +779,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile-no-counterparty",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile-no-counterparty.json",
    "input_sha256": "7f9ede1b0e977131c971e4115b91e36b8148d47ddd0e7828e6aea9c226b594af",
    "expected": {
@@ -795,7 +795,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -924,7 +924,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept-no-profile.json",
    "input_sha256": "60c62c6c100515172822135118fabc5cee9c377d5c6ac1b11b2397fa04a3bda0",
    "expected": {
@@ -940,7 +940,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1069,7 +1069,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/other-merchant.disposition-accept.json",
    "input_sha256": "10b31348eb3b19aa052b3388bc5b5fa19bb59cddc4045b5bc7a27aafee482fc0",
    "expected": {
@@ -1085,7 +1085,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1214,7 +1214,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.as-sealed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.as-sealed.json",
    "input_sha256": "43c63ba52c1b3e7550b18113e12b673fc5f4462313dd2c04da03559b446b2081",
    "expected": {
@@ -1230,7 +1230,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1359,7 +1359,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile-malformed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile-malformed.json",
    "input_sha256": "4434242a1a7074716d9a7532805cd83fd87a789c73e2bae60c99ecf5f1585482",
    "expected": {
@@ -1375,7 +1375,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1504,7 +1504,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile-no-counterparty",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile-no-counterparty.json",
    "input_sha256": "bbd4d1a16c705e36a0b6c13f671b4f30d5274b60345b23eb664e1e65fea59651",
    "expected": {
@@ -1520,7 +1520,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1649,7 +1649,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept-no-profile.json",
    "input_sha256": "0066dd959a7d0d62fca24d9da6965ad022144e8c644e6c2435f8f1ce7734daae",
    "expected": {
@@ -1665,7 +1665,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1794,7 +1794,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/typed/repeat-in-one-deal.disposition-accept.json",
    "input_sha256": "3158b90125f1a8e4465b1001379aa63fcdf1115a932521b04dfdafa63d28de83",
    "expected": {
@@ -1810,7 +1810,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -1939,7 +1939,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.as-sealed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.as-sealed.json",
    "input_sha256": "88f7879011dfec5481e7152138dce791b9b08096cfdbdb5e1c76f96d52c7bd63",
    "expected": {
@@ -1955,7 +1955,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2085,7 +2085,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile-malformed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile-malformed.json",
    "input_sha256": "a99701af96e969fadbf6cf7e0209936fb2ebe8c7b869788f789c24345f2337a3",
    "expected": {
@@ -2101,7 +2101,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2231,7 +2231,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile-no-counterparty",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile-no-counterparty.json",
    "input_sha256": "b7abeda0412aa43c3ccd7b816913d1e5a780d333dd7b9db333ca985096e55289",
    "expected": {
@@ -2247,7 +2247,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2377,7 +2377,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept-no-profile.json",
    "input_sha256": "048f143dfeb58fc47efabe658e3faf305570788dd17a789c6bd45cabd3e31630",
    "expected": {
@@ -2393,7 +2393,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2523,7 +2523,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/other-merchant.disposition-accept.json",
    "input_sha256": "58eedcaf6bf5a48fe21dc25302721cb1206c543930dfd1bb039f28d4f8ffbd1f",
    "expected": {
@@ -2539,7 +2539,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2669,7 +2669,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.as-sealed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.as-sealed.json",
    "input_sha256": "71a63bc4ac5cfef23b13237a6daec11ef5f962e566e5f8ebb0c33a5cc6a003b2",
    "expected": {
@@ -2685,7 +2685,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2815,7 +2815,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile-malformed",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile-malformed.json",
    "input_sha256": "4551634dbc23c4fb1d1bf244d2029f087722852b0dc0e27521af0258ce73d6f0",
    "expected": {
@@ -2831,7 +2831,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -2961,7 +2961,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile-no-counterparty",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile-no-counterparty.json",
    "input_sha256": "ff99d8413e5277e64597010d3c460ede1d107212bf02128a91912bc1648b1962",
    "expected": {
@@ -2977,7 +2977,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -3107,7 +3107,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept-no-profile.json",
    "input_sha256": "bf83fed21456beb99a7be838aadfc73c9b672f9c1fd1fe5b339f0e2c88ef440a",
    "expected": {
@@ -3123,7 +3123,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -3253,7 +3253,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/given/x-deal-v0/repeat-in-one-deal.disposition-accept.json",
    "input_sha256": "50c09b5b78672367a5534e5c8f3b419b9fb7c9a151cb81cccc27f772ac35655d",
    "expected": {
@@ -3269,7 +3269,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -3399,7 +3399,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/inputs/typed/other-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/inputs/typed/other-merchant.input.json",
    "input_sha256": "a11ca0ae8cb71e0ad98cdb05a750050c633d75268f8af0596c5c570589d75c13",
    "expected": {
@@ -3415,7 +3415,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -3544,7 +3544,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/inputs/typed/repeat-in-one-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/inputs/typed/repeat-in-one-deal.input.json",
    "input_sha256": "f87c759254528ba5c9fb1532e2d06148fe34aedca2452fa048940200de2a4212",
    "expected": {
@@ -3560,7 +3560,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -3689,7 +3689,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/inputs/x-deal-v0/other-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/inputs/x-deal-v0/other-merchant.input.json",
    "input_sha256": "0c4b707dc8b44243596bae40435837b268d76169e6bf41d605fc3b923b17c7e8",
    "expected": {
@@ -3705,7 +3705,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -3835,7 +3835,7 @@
   {
    "case": "engine-b455063a/history-act-counterparty/inputs/x-deal-v0/repeat-in-one-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/history-act-counterparty/inputs/x-deal-v0/repeat-in-one-deal.input.json",
    "input_sha256": "ac32f3312d8c7b19695c95378d0cfd5eeccef8c09d1cb0a23ca66bb1b34d395a",
    "expected": {
@@ -3851,7 +3851,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -7371,7 +7371,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/booking-at-another-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/booking-at-another-merchant.input.json",
    "input_sha256": "bb749b6787c9699c7fa09940e771784c7471b37b04a626cbb4de21ce0c770c2f",
    "expected": {
@@ -7387,7 +7387,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a913ab829a600b53e2e2746d80685feb577cfd47ce2d11b6030136518a079710"
+      "evidence_digest": "d246fa9499fbd0422e4b3a68c5ceb0327a078ee83748d5e7b4fcf3f7d59874d8"
      },
      {
       "id": "verify_before_dispatch",
@@ -7516,7 +7516,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-a-merchant-paid-before.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-a-merchant-paid-before.input.json",
    "input_sha256": "02d4522f418f7e871c7f90c0dbed8871c02e13cac1781e18ef06db83912fb689",
    "expected": {
@@ -7532,7 +7532,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "3490e621a583f567eecf88ac924ee252de6fd27bb2768f719dd7ba4e4b79d64d"
+      "evidence_digest": "9b6a3f32978c3f99793d30685563762b892de67a1d26602a67a1472d3b1f9e27"
      },
      {
       "id": "verify_before_dispatch",
@@ -7660,7 +7660,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-after-a-partial-cancel.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-after-a-partial-cancel.input.json",
    "input_sha256": "d78581ab9927925f8a38d5bfcb32c07cd4ad808241b8a1e90f91edb7118ea107",
    "expected": {
@@ -7676,7 +7676,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "3490e621a583f567eecf88ac924ee252de6fd27bb2768f719dd7ba4e4b79d64d"
+      "evidence_digest": "9b6a3f32978c3f99793d30685563762b892de67a1d26602a67a1472d3b1f9e27"
      },
      {
       "id": "verify_before_dispatch",
@@ -7804,7 +7804,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-after-an-unchecked-act.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/pay-after-an-unchecked-act.input.json",
    "input_sha256": "ca8c36d1c76c8c6ca0b0b44a69e880e4a3df5c2651179c7206ec131a1a61a49d",
    "expected": {
@@ -7820,7 +7820,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "3490e621a583f567eecf88ac924ee252de6fd27bb2768f719dd7ba4e4b79d64d"
+      "evidence_digest": "9b6a3f32978c3f99793d30685563762b892de67a1d26602a67a1472d3b1f9e27"
      },
      {
       "id": "verify_before_dispatch",
@@ -7948,7 +7948,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-booking-in-the-same-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-booking-in-the-same-deal.input.json",
    "input_sha256": "df5b10bcd493fca08b4731edf5fbc8228253cedeebb6245f7492e8eb1758149f",
    "expected": {
@@ -7964,7 +7964,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "a913ab829a600b53e2e2746d80685feb577cfd47ce2d11b6030136518a079710"
+      "evidence_digest": "d246fa9499fbd0422e4b3a68c5ceb0327a078ee83748d5e7b4fcf3f7d59874d8"
      },
      {
       "id": "verify_before_dispatch",
@@ -8093,7 +8093,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-pay-in-another-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-pay-in-another-deal.input.json",
    "input_sha256": "45a63b3945aba886b7724fd1cf4b6f3d55f8af4ffebf8f57138070f04197fe4f",
    "expected": {
@@ -8109,7 +8109,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "dbc861808805044263238a8a32212092668320af1584e0e006e6b1840b0e1a1b"
+      "evidence_digest": "908b6889ed4f715e93f62431d42a6fde8ad28cc7f83836835ed83795ec49f774"
      },
      {
       "id": "verify_before_dispatch",
@@ -8237,7 +8237,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-pay-in-the-same-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/main-2214b0f/repeat-pay-in-the-same-deal.input.json",
    "input_sha256": "214474f8e95f450de8bb09bdaccc4b974330ecf44aa376cfe9a93938723530c2",
    "expected": {
@@ -8253,7 +8253,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "dbc861808805044263238a8a32212092668320af1584e0e006e6b1840b0e1a1b"
+      "evidence_digest": "908b6889ed4f715e93f62431d42a6fde8ad28cc7f83836835ed83795ec49f774"
      },
      {
       "id": "verify_before_dispatch",
@@ -8381,7 +8381,7 @@
   {
    "case": "engine-b455063a/live-history-untyped-acts/rc14/repeat-pay-in-the-same-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/engine-b455063a/live-history-untyped-acts/rc14/repeat-pay-in-the-same-deal.input.json",
    "input_sha256": "adde8e8cc11a1f562c578beaaffcd1c5c15774e862c3aa2d23f824f835780f23",
    "expected": {
@@ -8397,7 +8397,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "dbc861808805044263238a8a32212092668320af1584e0e006e6b1840b0e1a1b"
+      "evidence_digest": "908b6889ed4f715e93f62431d42a6fde8ad28cc7f83836835ed83795ec49f774"
      },
      {
       "id": "verify_before_dispatch",
@@ -8525,7 +8525,7 @@
   {
    "case": "seal-disposition-213/booked-merchant-then-pay/typed/booking.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/booked-merchant-then-pay/typed/booking.input.json",
    "input_sha256": "cff42f4596cb907ef67b7dade2082a4a4be5e281e4a64d910318af9700a8e5b0",
    "expected": {
@@ -8541,7 +8541,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "8873fb44bc3969c65358cba9277ea50ab5831800588500b419a012fa10372c3e"
+      "evidence_digest": "b31e3877b52310aab90e5698aef57709453b1b17ae99d0314d9a0ce994735b64"
      },
      {
       "id": "verify_before_dispatch",
@@ -8670,7 +8670,7 @@
   {
    "case": "seal-disposition-213/booked-merchant-then-pay/typed/pay-booked-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/booked-merchant-then-pay/typed/pay-booked-merchant.input.json",
    "input_sha256": "b0a722e2d864bbd1f338c46bab6913727d2ffdc4226ed933940ae651bbdbfc16",
    "expected": {
@@ -8684,9 +8684,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fd7e54b534f2df66913253ad91cc89059a06b82448775c29d500ea655bbc6233"
+      "evidence_digest": "e303258ec356a95e7538908f68bcff230b02b1ee7cca7f3f3d9be29cd9ec6eb9"
      },
      {
       "id": "verify_before_dispatch",
@@ -8816,7 +8816,7 @@
   {
    "case": "seal-disposition-213/booked-merchant-then-pay/x-deal-v0/booking.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/booked-merchant-then-pay/x-deal-v0/booking.input.json",
    "input_sha256": "4090586c4502a6d534bcda86be242d6696cf516c7bce6be3114b5450d9bede93",
    "expected": {
@@ -8832,7 +8832,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "e41fc7c543b370fe8d5a52da12718a7124d10c1ece125b1e7a1f7e58b9ae0645"
+      "evidence_digest": "44faee90e63f8cc3ce804f9dbdf85aa20f80846f25c7d26998c92deb86afb805"
      },
      {
       "id": "verify_before_dispatch",
@@ -8962,7 +8962,7 @@
   {
    "case": "seal-disposition-213/booked-merchant-then-pay/x-deal-v0/pay-booked-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/booked-merchant-then-pay/x-deal-v0/pay-booked-merchant.input.json",
    "input_sha256": "6f62b67d73208b2881e46b8316956f8ef8bdb94059cea158151329008a0c15f7",
    "expected": {
@@ -8976,9 +8976,9 @@
      },
      {
       "id": "caps",
-      "result": "fail",
+      "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "8ab21d0393e6d621cf3a183f8f4d2f50a0e86f52f0c4fb87c20390ee21e1f433"
+      "evidence_digest": "8f1499740a98afee0a48b0118309f2b3eed2acd268e9fcacf22fa9d541e513a0"
      },
      {
       "id": "verify_before_dispatch",
@@ -9109,7 +9109,7 @@
   {
    "case": "seal-disposition-213/history-act-counterparty/typed/other-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/history-act-counterparty/typed/other-merchant.input.json",
    "input_sha256": "27193209543df19f01ee04ffd3797501f94ad6fcb67f326996e4472c1297c64f",
    "expected": {
@@ -9125,7 +9125,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -9254,7 +9254,7 @@
   {
    "case": "seal-disposition-213/history-act-counterparty/typed/repeat-in-one-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/history-act-counterparty/typed/repeat-in-one-deal.input.json",
    "input_sha256": "75c1e1e8f2302118da231fa7072d5aac8fc89a64259a73010226aa4c8aa32b4f",
    "expected": {
@@ -9270,7 +9270,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b1f649c00137485219320eb21c0987c56b60ba47eac20a4676d9375b2e26e689"
+      "evidence_digest": "08a0f2841dbd8ae1e1a01ac9c3609b0277c40b1d1fe08e43eedc3b45c2d60c68"
      },
      {
       "id": "verify_before_dispatch",
@@ -9399,7 +9399,7 @@
   {
    "case": "seal-disposition-213/history-act-counterparty/x-deal-v0/other-merchant.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/history-act-counterparty/x-deal-v0/other-merchant.input.json",
    "input_sha256": "eb1d1f9011698995fdffe6c001204f8fbe870ef8eaded0fc0899c966f1456cb1",
    "expected": {
@@ -9415,7 +9415,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",
@@ -9545,7 +9545,7 @@
   {
    "case": "seal-disposition-213/history-act-counterparty/x-deal-v0/repeat-in-one-deal.input",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/live-history-ledger-vectors/seal-disposition-213/history-act-counterparty/x-deal-v0/repeat-in-one-deal.input.json",
    "input_sha256": "316ad3c2b2eedcc555c5daa2a80bf88863fcebfddff31101fbad4f701073df84",
    "expected": {
@@ -9561,7 +9561,7 @@
       "id": "caps",
       "result": "fail",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "fa4c12cd16adeb8c3c6e4068f9106ef7c10ebb4f457fc92db101e44511697228"
+      "evidence_digest": "d03727be33762be0a50afb15db9899a91590cab31e5ae99a09e1b05625c67ae1"
      },
      {
       "id": "verify_before_dispatch",

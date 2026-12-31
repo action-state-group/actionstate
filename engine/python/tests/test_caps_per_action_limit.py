@@ -173,7 +173,7 @@ def test_the_installed_everyday_pack_wires_the_per_action_limit(store, signer, t
     installed = install_pack(load_pack_dir(EVERYDAY_DIR), project_dir=tmp_path / "project", mode="enforce")
     assert installed.resolved.per_action_minor() == _everyday_caps_config()["per_action_minor"]
     engine = build_engine(installed, history=store, signer_provider=lambda: signer)
-    caps = _caps(engine.check(_action(1, "money.purchase", 6_000)))
+    caps = _caps(engine.check(_action(1, "money.purchase", 60_000)))
     assert caps.evidence["tripped"][0]["limit"] == "per_action"
 
 

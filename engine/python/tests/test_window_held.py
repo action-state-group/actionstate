@@ -22,6 +22,7 @@ from capsule_engine.guards.classes import ENGINE_TAXONOMY, same_classes
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.guards.history_state import WINDOW_HELD, history_state
 from capsule_engine.packs import install_pack, load_pack_dir
+from capsule_engine.packs.enforce import accept_thresholds
 from capsule_engine.report.live_check import decide_check_input
 from capsule_engine.report.live_history import _act_taxonomy_version, history_ledger, window_held_reason
 
@@ -110,8 +111,12 @@ def test_a_carried_taxonomy_with_the_engines_classes_is_the_same_classes():
 def test_a_failing_per_purchase_limit_still_stands_under_a_held_window():
     envelope = json.loads((REPO_ROOT.parent / "vectors" / "engine" / "guard" / "v0" / "inputs" / "caps-held"
                            / "short-history-over-limit.json").read_text())
-    decision, caps = _caps(envelope)
+    # The input pays over caps/5.2.0's default too, so the reason says which
+    # limit failed: the person's own 25.00.
+    lower = accept_thresholds(PACK, {}, accepted_per_action={"money.purchase": 2_500})
+    decision, caps = _caps(envelope, lower)
     assert caps.result == "fail"
+    assert "per_action limit 2500" in caps.reason
     assert decision.outcome == "escalate"
 
 

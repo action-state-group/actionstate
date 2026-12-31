@@ -223,6 +223,7 @@ def _repeat_in_another_deal(key: str, earlier: _EarlierAct) -> CheckOutcome:
     )
 
 
+_LISTED_TWICE_REASON = "the offer lists this amount more than once: confirm which payment this is"
 _REPEAT_REASON = "a payment of the same amount to the same payee was recorded inside the window: confirm it is wanted"
 
 
@@ -244,6 +245,15 @@ def _check_repeat_payment(action: Action, history: History, repeats: Mapping, si
     same agent asks, whatever key it carries. The same key again is the same
     payment sent again, and is judged as 1.0.0 judges it."""
     own_key = action.sealed_equivalence_key
+    # Nothing tells a retried payment from the next one listed, so the person
+    # is asked, whatever the history holds (actionstate#3898).
+    if (repeats.get("listed_twice") == "ask"
+            and [tuple(p) for p in action.listed_payments].count((action.amount_minor, action.currency)) > 1):
+        return CheckOutcome(constraint=ConstraintOutcome(
+            id="dedupe", result="fail", reason=_LISTED_TWICE_REASON,
+            evidence={"equivalence_key": equivalence_key_for_action(action), "repeat": "listed_twice"},
+            check_type="policy", method="exact_match_index_v0",
+        ), asks_approver=True)
     paid = _paid(operator=action.operator, developer=action.developer, action_class=action.action_class,
                  target=action.target, amount=action.amount_minor, currency=action.currency)
     same_key, latest = [], None

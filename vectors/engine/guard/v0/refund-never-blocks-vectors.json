@@ -4,7 +4,7 @@
   {
    "case": "real/acc-probe-purchase-after-a-refund",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/refund-never-blocks-vectors/real/acc-probe-purchase-after-a-refund.json",
    "input_sha256": "722d9d5955a160b53edc768e581e1e3ecf28f69b5b400e741afcbf84cdc8cd42",
    "expected": {
@@ -20,7 +20,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "b5fbb072f416dad038bfb617cf6b4d0de6c583313a69c49a105595c7e0534001"
+      "evidence_digest": "b28cb1a1e985cf52fb14feb1ed197dc56516a3918bcaefe24e440d7bd990c565"
      },
      {
       "id": "verify_before_dispatch",
@@ -148,7 +148,7 @@
   {
    "case": "real/acc-refund-repeat-same-reversed-act",
    "kind": "check-input",
-   "pack": "everyday-0.4.0",
+   "pack": "everyday-0.4.1",
    "input": "go/guard/testdata/refund-never-blocks-vectors/real/acc-refund-repeat-same-reversed-act.json",
    "input_sha256": "da5e8c24b8f07282b7520aa7eec48211fd7726c92b537a09adbc5faa9f6d6793",
    "expected": {
@@ -164,7 +164,7 @@
       "id": "caps",
       "result": "pass",
       "method": "spend.weekly/3.1.0",
-      "evidence_digest": "ea24dd115f0b13868003d78b5cfebb5220460b7cd33232d51795bf2d740b8453"
+      "evidence_digest": "a27ac3010a34f9297d1839431655e4b328537285d117da0ad387354393989e6f"
      },
      {
       "id": "verify_before_dispatch",
