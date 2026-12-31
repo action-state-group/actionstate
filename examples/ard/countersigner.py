@@ -343,6 +343,9 @@ _started: dict[int, tuple[Path, subprocess.Popen]] = {}
 
 
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
+    # :func:`is_ours` looks for the folder inside the command: a relative one would match the command of another
+    # folder's countersigner that ends the same way.
+    d = d.resolve()
     for sig in (signal.SIGTERM, signal.SIGKILL):
         if not is_ours(d, pid):
             break
@@ -355,7 +358,7 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
             time.sleep(0.2)
     # Another folder's state may name this pid (a copied home): only the folder it was started for may end it.
     folder, proc = _started.get(pid, (None, None))
-    if proc is not None and folder == d.resolve():
+    if proc is not None and folder == d:
         # This process started it, so it is the countersigner whatever ``ps`` shows: an ending child can leave the list a
         # moment before it can be waited for (actionstate#4568), and one never waited for stays a zombie.
         try:
@@ -453,7 +456,7 @@ def _name_directory(d: Path, parties) -> None:
 
 def stop(d: str | Path) -> bool:
     """Stop the countersigner of folder ``d``; True when one was running. Safe to call when none is."""
-    d = Path(d).expanduser()
+    d = Path(d).expanduser().resolve()
     st = _state(d)
     if st is None:
         return False

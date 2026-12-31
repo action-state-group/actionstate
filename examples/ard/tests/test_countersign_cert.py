@@ -247,3 +247,12 @@ def test_a_child_of_another_folder_is_left_alone(tmp_path, monkeypatch):
     monkeypatch.setattr(cs, "_started", {4242: ((tmp_path / "first").resolve(), child)})
     cs._kill(tmp_path / "copy", 4242, 0.01)
     assert child.waits == 0 and not child.killed and 4242 in cs._started
+
+
+def test_a_folder_named_from_inside_its_home_is_matched_in_full(tmp_path, monkeypatch):
+    """A relative folder would be found inside the command of any countersigner whose folder ends the same way."""
+    asked = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: asked.append(d) is not None)
+    cs._kill(Path("countersigner"), 4242, 0.01)
+    assert asked == [tmp_path.resolve() / "countersigner"]
