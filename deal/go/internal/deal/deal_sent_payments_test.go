@@ -29,8 +29,7 @@ func TestASentPaymentIsSaidBySettlementAndList(t *testing.T) {
 	assert.Contains(t, plain, h.dealID+": A payment of $45")
 }
 
-// A payment recorded as failed is not said as sent, and is said as failed
-// where no row shows it.
+// A payment recorded as failed is said as failed, never as sent.
 func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 	h, check := buyerChecked(t, v1LnHash)
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
@@ -43,9 +42,9 @@ func TestAFailedPaymentIsNotSaidAsSent(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, said, 1)
 		assert.Regexp(t, `^A send of \$45 to .+ is recorded as failed\.$`, said[0])
-		said, err = s.paymentsSent(t.Context(), h.dealID, true)
+		listed, err := s.paymentsSent(t.Context(), h.dealID, true)
 		require.NoError(t, err)
-		assert.Empty(t, said)
+		assert.Equal(t, said, listed)
 	})
 }
 

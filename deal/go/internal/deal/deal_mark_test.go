@@ -31,5 +31,5 @@ func TestTheUpperEmailLineSaysTheKeyWasSupplied(t *testing.T) {
 	lines := v1ConfirmationLines([]v1Confirmation{{SignedByShop: true, KeySupplied: true, Compared: compared}, {SignedByShop: true, Compared: compared}})
 	require.Len(t, lines, 2)
 	assert.Equal(t, "The shop's email (email 1 of 2): its total, $64, is the amount checked for this payment; the sender was checked with a key given in a file, not looked up, so the sender is not confirmed.", lines[0])
-	assert.NotContains(t, lines[1], "we were given")
+	assert.NotContains(t, lines[1], "a key given in a file")
 }

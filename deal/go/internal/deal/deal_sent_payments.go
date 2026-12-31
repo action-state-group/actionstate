@@ -15,10 +15,10 @@ import (
 )
 
 // paymentsSent is one sentence for each payment the deal's records hold a
-// send of, oldest first; with openOnly, only those with no result to say. "Is
-// recorded as sent" stands only on a send whose own step reads and, once a
-// result closed it, on that result's record; anything else is said as a send
-// that was started. A payment its record says failed is not said.
+// send of, oldest first. With openOnly a settled one is left to its row. "Is
+// recorded as sent" stands on a send with no result whose own step reads, or
+// on a settled result's record; a failed one is said as failed; anything else
+// is a send that was started.
 func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly bool) (said []string, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT event_n, amount_minor, currency, leg_digest FROM deal_v1_sends WHERE deal_id=? AND reverses='' ORDER BY event_n`, dealID)
 	if err != nil {
@@ -63,12 +63,9 @@ func (s *dealSession) paymentsSent(ctx context.Context, dealID string, openOnly 
 			}
 		}
 		status := results[p.leg]
-		// Listed rows show a failed result; without them it would look like none.
-		if status == dealapi.LegFailed && openOnly {
-			continue
-		}
 		what := spokenMoney(p.amount, p.currency) + to
 		switch {
+		// Said always: a listed row need not show it, and then it would look like none.
 		case status == dealapi.LegFailed:
 			said = append(said, "A send of "+what+on+" is recorded as failed.")
 		// A settled record shows the send even where the step does not read.
