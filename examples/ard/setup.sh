@@ -57,7 +57,8 @@ SKILLS="$DEMO/evidencebook-skills"
 VPY="$SKILLS/.venv/bin/python"
 LOCAL_BIN="$HOME/.local/bin"
 PLUGINS="$HOME/.local/lib/capsulectl/plugins"
-APP=/Applications/Goose.app
+APP=${ARD_GOOSE_APP:-/Applications/Goose.app}  # ARD_GOOSE_APP: the tests' own folder, so they touch no real app
+GOOSE_KEPT=""  # where this run keeps the Goose it replaces (goose_step)
 CORE_V=""
 CORE_NOTE=""
 PLATFORM=darwin-arm64
@@ -538,18 +539,43 @@ install_goose() {
   dl=$(mktemp -d "${TMPDIR:-/tmp}/ard-goose.XXXXXX") || return 1
   curl -fsSL -o "$dl/Goose.zip" "https://github.com/aaif-goose/goose/releases/download/v$GOOSE_VERSION/Goose-darwin-arm64.zip" \
     && ditto -x -k "$dl/Goose.zip" "$dl/x" && [ -d "$dl/x/Goose.app" ] \
-    && rm -rf "$APP" && mv "$dl/x/Goose.app" /Applications/ && rm -rf "$dl"
+    || return 1
+  if [ -n "$GOOSE_KEPT" ]; then mkdir -p "${GOOSE_KEPT%/*}" && mv "$APP" "$GOOSE_KEPT" || return 1; fi
+  if ! mv "$dl/x/Goose.app" "$APP"; then
+    [ -z "$GOOSE_KEPT" ] || mv "$GOOSE_KEPT" "$APP"
+    return 1
+  fi
+  rm -rf "$dl"
+}
+# Another Goose is in Applications, newer or older: nothing of it is quit or moved without a yes (#4321). It is
+# kept, never removed, so that the person can go back.
+ask_to_replace_goose() {  # ask_to_replace_goose <its version, or empty when unreadable>
+  local have=${1:-unknown}
+  GOOSE_KEPT="$HOME/ard-goose-before/Goose-$have.app"
+  [ ! -e "$GOOSE_KEPT" ] || GOOSE_KEPT="${GOOSE_KEPT%.app}-$(date +%Y%m%d-%H%M%S).app"
+  say "  Applications has Goose ${1:-of a version that cannot be read}. The demo needs Goose $GOOSE_VERSION."
+  say "  Replacing it quits Goose and moves your copy to $GOOSE_KEPT."
+  printf '  Replace it? [y/N] '
+  read -r REPLY || REPLY=""
+  say ""  # ends the prompt's line when no newline was echoed: the failure object must be a line of its own
+  case $REPLY in
+    y|Y|yes|Yes|YES) ;;
+    *) stop "Goose was not quit or changed. The demo's windows need Goose $GOOSE_VERSION: run this again and answer y to replace it (your copy is kept)." ;;
+  esac
 }
 goose_step() {
+  local have
   say "Goose Desktop $GOOSE_VERSION ..."
-  if [ "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null)" = "$GOOSE_VERSION" ]; then
+  have=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null) || have=""
+  if [ "$have" = "$GOOSE_VERSION" ]; then
     already "already installed"; return 0
   fi
-  if [ -d "$APP" ]; then say "  Replacing the Goose in Applications with $GOOSE_VERSION ..."
+  if [ -d "$APP" ]; then ask_to_replace_goose "$have"
   else say "  Installing it into Applications ..."; fi
   quit_goose
   DOING="downloading and installing Goose Desktop $GOOSE_VERSION"
   run install_goose
+  [ -z "$GOOSE_KEPT" ] || say "  Your earlier Goose is in $GOOSE_KEPT."
 }
 
 # ---- Steps 6 to 9: the demo's own Goose, its model and its extensions ----------------------------------------------
@@ -770,7 +796,7 @@ witness_step() {
   # testbed.sh hands this check to the testbed, which measures the hosted witness and offers the local one when it is
   # slow (evidencebook-skills#382): a slow or refusing hosted witness must not stop the set-up before that offer
   if [ "${ARD_SETUP_WITNESS:-}" = testbed ]; then
-    say "Action State's witness: the testbed measures it next."
+    say "Witness: no test stamp here. The testbed sets up the witness next."
     return 0
   fi
   say "Action State's witness: one test stamp (it can take up to a minute) ..."

@@ -27,7 +27,7 @@ f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/e
 
 Action State's own team uses [a different command](#action-states-own-set-up).
 
-It first downloads and installs what the demo needs. Then it asks for your one choice:
+It first downloads and installs what the demo needs. **If Applications already has a Goose Desktop of another version, newer or older, it asks `Replace it? [y/N]` first** and stops unless you answer `y`. On `y` it quits Goose and keeps your copy in `~/ard-goose-before`; to go back, quit Goose, delete `/Applications/Goose.app` and move the kept copy to that name. Then it asks for your one choice:
 
 The screen shows `Type 1 or 2, then press Return:`.
 

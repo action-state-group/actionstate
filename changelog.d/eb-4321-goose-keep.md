@@ -1,0 +1,3 @@
+- The demo set-up no longer replaces another Goose in Applications without asking: it asks before it quits or changes anything, stops unless answered `y`, and keeps the replaced copy in `~/ard-goose-before` (#4321).
+- The set-up run for the testbed no longer says Action State's witness will be measured when the run uses another (#4336).
+- The buy-and-sell run sheet says where the demo's files are when `ARD_DEMO_DIR` is set (#4335).

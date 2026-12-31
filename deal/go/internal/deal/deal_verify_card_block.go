@@ -70,9 +70,9 @@ func disclosedRoot(value map[string]interface{}, result aacbundle.VerificationRe
 
 // cardBlockEntry checks a History card bundle's x-standard-history/v0 block
 // against the card (#4132). A member that disagrees fails. Otherwise the
-// entry passes only when every carried member was checked; if not, it stays
-// uninterpreted and the sentence returned says what was checked and what only
-// the holder states.
+// entry stays uninterpreted and the sentence returned says what was checked
+// and what only the holder states. It never passes: whether the block's deal
+// entries match their records is only the holder's statement (#4356).
 func cardBlockEntry(value map[string]interface{}, result aacbundle.VerificationResult, statement []byte) (map[string]any, []aacbundle.ClaimResult, string) { //nolint:antislop // the file's decoded JSON, as the core's reader hands it over
 	fail := func(finding string) (map[string]any, []aacbundle.ClaimResult, string) { //nolint:antislop // the file's decoded JSON, as the core's reader hands it over
 		return map[string]any{"kind": shExtension, "status": "fail", "findings": []string{finding}},
@@ -200,9 +200,6 @@ func cardBlockEntry(value map[string]interface{}, result aacbundle.VerificationR
 		if !slices.Contains(cardAsOfMembers, member) {
 			unknown = append(unknown, "as_of."+member)
 		}
-	}
-	if len(stated)+len(unknown) == 0 && recounted {
-		return map[string]any{"kind": shExtension, "status": "pass"}, []aacbundle.ClaimResult{{Status: "pass"}}, ""
 	}
 	say := "Checked on the History card: " + strings.Join(checked, "; ") + "."
 	switch {
