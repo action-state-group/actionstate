@@ -18,9 +18,9 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 )
 
-// returnReceived plays a return to its receipt: the buyer records it, the
+// sealedReturnReceipt plays a return to its receipt: the buyer records it, the
 // seller records receiving it, and the buyer holds that record.
-func returnReceived(t *testing.T) *handshakeV1 {
+func sealedReturnReceipt(t *testing.T) *handshakeV1 {
 	t.Helper()
 	h, _ := adjudicatedDeal(t)
 	d := t.TempDir()
@@ -84,7 +84,7 @@ func heldReceipts(t *testing.T, c receiptCopy) []byte {
 // The buyer's own copy can carry the seller's receipt of the return, and no
 // other copy can (actionstate#4017).
 func TestAV1BuyersCopyCarriesTheSellersReturnReceipt(t *testing.T) {
-	h := returnReceived(t)
+	h := sealedReturnReceipt(t)
 	h.buyer.act(t)
 	file := filepath.Join(t.TempDir(), "own.json")
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
