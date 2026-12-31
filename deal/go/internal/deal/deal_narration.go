@@ -644,13 +644,18 @@ func emailLines(w cli.Wording, m *merchantEmail, state dealState, compared []com
 // everything matches. A duplicate charge or an early charge that was not
 // found is not said.
 func comparedLines(w cli.Wording, compared []comparedValue) []string {
-	var matched, missing, differs []string
+	var lines, matched, missing, differs []string
 	limit := ""
 	for _, v := range compared {
 		agreed := v.What == "total" || v.What == "quantity"
 		switch {
+		case v.What == "total" && v.Result == "differs" && len(lines) > 0:
+			// Right after the checked amount it agrees with.
+			lines = append(lines, v.Detail+".")
 		case v.Result == "differs", v.Result == "not_compared" && v.Detail != "":
 			differs = append(differs, v.Detail+".")
+		case v.Result == "match" && v.What == comparedCheckedTotal:
+			lines = append(lines, w.Line("say.compared.checked_total", cli.V{"amount": v.Confirmed}))
 		case v.Result == "match":
 			matched = append(matched, w.Line("say.compared."+v.What, nil))
 		case v.Result == "within_limit":
@@ -659,7 +664,6 @@ func comparedLines(w cli.Wording, compared []comparedValue) []string {
 			missing = append(missing, w.Line("say.compared."+v.What, nil))
 		}
 	}
-	var lines []string
 	if len(matched) > 0 {
 		lines = append(lines, w.Line("say.compared.matches", cli.V{"what": strings.Join(matched, ", ")}))
 	}

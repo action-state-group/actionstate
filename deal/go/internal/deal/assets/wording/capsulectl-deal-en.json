@@ -556,6 +556,7 @@
     "say.close.nothing_paid": "The receipt shows nothing paid.",
     "say.close.open": "Noted; this stays open until it arrives.",
     "say.close.received": "Closed: it arrived.",
+    "say.compared.checked_total": "The confirmation's total, {amount}, is the amount checked for this payment.",
     "say.compared.matches": "The confirmation matches this deal on: {what}.",
     "say.compared.not": "Not compared: {what}.",
     "say.compared.quantity": "quantity",

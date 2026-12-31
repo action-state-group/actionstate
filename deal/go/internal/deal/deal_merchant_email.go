@@ -29,6 +29,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/emersion/go-msgauth/dkim"
@@ -1657,13 +1658,19 @@ type comparedValue struct {
 // sender's is named where it differs and is not compared where it does not.
 // nil when the deal's state cannot be read.
 func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue {
+	return confirmationComparedAt(before, e, "")
+}
+
+// confirmationComparedAt is confirmationCompared for an email recorded at the
+// time given, "" for one that is being recorded now.
+func confirmationComparedAt(before []sealedEvent, e dealEvidence, at string) []comparedValue {
 	// Only an email that confirms has comparisons: a quote, a cancellation or
 	// one that says neither confirms nothing.
 	if e.Email == nil || e.Email.Parsed.Kind != "confirmation" {
 		return nil
 	}
 	const this = "this step"
-	se := sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &e}, CapsuleID: this}
+	se := sealedEvent{Event: dealEvent{Kind: "evidence", At: at, Evidence: &e}, CapsuleID: this}
 	events := append(slices.Clone(before), se)
 	state, err := foldDeal(events)
 	if err != nil {
@@ -1694,7 +1701,7 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 		}
 		return v
 	}
-	total := comparedTotal(events, state, p, own, says)
+	total := comparedTotal(events, at, state, p, own, says)
 	quantity := comparedValue{What: "quantity", Result: "not_compared"}
 	var qty int64
 	for _, it := range p.Items {
@@ -1719,34 +1726,159 @@ func confirmationCompared(before []sealedEvent, e dealEvidence) []comparedValue 
 	if duplicate.Result == "none_found" && slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "duplicate_charge" }) {
 		duplicate.Result = "not_compared"
 	}
-	return []comparedValue{
-		total,
+	compared := []comparedValue{total}
+	if checked := comparedWithCheck(before, state, p, own, says); checked != nil {
+		// The payment's own amount comes first when it agrees: the price alone
+		// would read as a difference on an order with shipping or tax.
+		if checked.Result == "match" {
+			compared = []comparedValue{*checked, total}
+		} else {
+			compared = append(compared, *checked)
+		}
+	}
+	return append(compared,
 		quantity,
 		// Both dates are the email's own, so a charge that is not early is
 		// nothing found, never something recorded. With no stated charge
 		// date there is nothing to compare.
 		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && statedChargeDate(e.Email.Raw) != ""),
 		duplicate,
-	}
+	)
 }
+
+// agreedRows is what the buyer's rows of the agreed offer owe, with the terms
+// they were agreed for.
+type agreedRows struct {
+	total int64
+	terms dealTerms
+	at    string // when the holder agreed
+}
+
+// agreedTotalNamed is what an amount the buyer's rows owe is called.
+const agreedTotalNamed = "the agreed total"
+
+// withAgreedTotal is the deal's steps with what the agreed offer's buyer rows
+// owe beside the opening (actionstate#4444): the local steps hold the price
+// alone, without tax and shipping. The steps are unchanged on a seller's deal,
+// before the holder agrees, and when the rows name no amount or two currencies.
+func (s *dealSession) withAgreedTotal(ctx context.Context, dealID string, events []sealedEvent) []sealedEvent {
+	if len(events) == 0 || events[0].Event.Open == nil {
+		return events
+	}
+	ag, at, _, offer := s.offerAgreedTo(ctx, dealID)
+	if ag == nil || ag.Role == xdealv1.RoleSeller {
+		return events
+	}
+	rows, currency, mixed := buyerRows(offer)
+	if rows == nil || mixed {
+		return events
+	}
+	open := *events[0].Event.Open
+	open.agreedTotal = &agreedRows{total: *rows, terms: dealTermsOf(offer.Terms), at: at}
+	open.agreedTotal.terms.Currency = currency
+	events = slices.Clone(events)
+	events[0].Event.Open = &open
+	return events
+}
+
+// before says whether a step's time is before the agreement's. A step not
+// sealed yet has no time and is after it. Both times are in whole seconds, and
+// nothing else orders the two: within one second the agreement is first, as a
+// confirmation follows what it confirms.
+func (a *agreedRows) before(step string) bool {
+	if step == "" {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339, step)
+	agreed, agreedErr := time.Parse(time.RFC3339, a.at)
+	return err != nil || agreedErr != nil || at.Before(agreed)
+}
+
+// sameShop is sameWho, and true too for two that are named alike word for word:
+// sameWho knows no party in a marketplace's domain alone, not even itself.
+func sameShop(a, b dealWho) bool {
+	return sameWho(a, b) || (a.Name == b.Name && a.Domain == b.Domain && a.Payee == b.Payee && a.Phone == b.Phone && a.Email == b.Email &&
+		a.RelayAddress == b.RelayAddress && a.ProfileID == b.ProfileID)
+}
+
+// confirmedAgainst is the total a confirmation recorded at the time given is
+// compared with, and what it is called: what the agreed offer's buyer rows owe
+// when that is more than the price times the quantity, as long as it was
+// agreed by then and the deal's shop, item and terms are still that offer's;
+// else that product. ok is false when the quantity cannot be read.
+func (s dealState) confirmedAgainst(recordedAt string) (total *int64, named string, ok bool) {
+	total, ok = orderTotal(s.agreed.PriceMinor, s.agreed.Quantity)
+	named = "the deal's price"
+	if s.agreed.Quantity > 1 {
+		named = "the deal's total"
+	}
+	a := s.open.agreedTotal
+	if !ok || total == nil || a == nil || a.total <= *total || a.before(recordedAt) ||
+		!sameShop(s.legFirst, s.open.Who) || !strings.EqualFold(strings.TrimSpace(a.terms.Item), strings.TrimSpace(s.agreed.Item)) ||
+		a.terms.PriceMinor == nil || *a.terms.PriceMinor != *s.agreed.PriceMinor ||
+		max(a.terms.Quantity, 1) != max(s.agreed.Quantity, 1) || !sameCurrency(a.terms.Currency, s.agreed.Currency) {
+		return total, named, ok
+	}
+	return &a.total, agreedTotalNamed, true
+}
+
+// sentPayments are the x-deal-v1 payments that were sent and have not failed:
+// `deal settle --sent` leaves the nonce of its "payment sent" record on the
+// act, and a failure clears the act's amount.
+func sentPayments(events []sealedEvent) (sent []dealAct) {
+	for _, se := range events {
+		if a := se.Event.Act; a != nil && a.Action == "pay" && a.AmountMinor != nil && se.Event.Nonces["sent"] != "" {
+			sent = append(sent, *a)
+		}
+	}
+	return sent
+}
+
+// comparedWithCheck sets a confirmation's total beside the amount of the check
+// the deal's payment was sent on, shipping and tax included (actionstate#4441).
+// A payment counts as sent before the money moves, so this never says "paid".
+// nil when no payment was sent.
+func comparedWithCheck(before []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) *comparedValue {
+	sent := sentPayments(before)
+	if len(sent) == 0 {
+		return nil
+	}
+	v := &comparedValue{What: comparedCheckedTotal, Result: "not_compared"}
+	if len(sent) > 1 {
+		v.Detail = "More than one payment was sent on this deal, so this email was not matched to one of them"
+		return v
+	}
+	v.Recorded, v.Basis = spokenMoney(*sent[0].AmountMinor, sent[0].Currency), "the amount checked for this payment"
+	if p.TotalMinor == nil {
+		return v
+	}
+	cur := cli.FirstNonEmpty(p.Currency, state.terms.Currency)
+	v.Confirmed = spokenMoney(*p.TotalMinor, cur)
+	switch {
+	case !sameCurrency(cur, sent[0].Currency) || *p.TotalMinor != *sent[0].AmountMinor:
+		v.Result, v.Detail = "differs", "The amount checked for this payment was "+v.Recorded+"; "+says+v.Confirmed
+	case own:
+		v.Result = "match"
+	}
+	return v
+}
+
+// comparedCheckedTotal names the total's comparison with the sent payment's check.
+const comparedCheckedTotal = "checked_total"
 
 // comparedTotal compares a confirmation's total with the deal's recorded
 // price, then with what a check of the deal went ahead on, then with the
 // person's limit. It claims no approval: the checked amount can be an earlier
 // merchant's.
-func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed, own bool, says string) comparedValue {
+func comparedTotal(events []sealedEvent, recordedAt string, state dealState, p merchantEmailParsed, own bool, says string) comparedValue {
 	v := comparedValue{What: "total", Result: "not_compared"}
 	// price_minor is one item's: the email's total is compared with the order's.
 	// Without a usable quantity nothing is compared, and that is said: a
 	// silent line would read as if the two agree.
-	price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity)
+	price, named, ok := state.confirmedAgainst(recordedAt)
 	if !ok {
 		v.Detail = "The quantity on this deal could not be read, so the total was not compared"
 		return v
-	}
-	named := "price"
-	if state.agreed.Quantity > 1 {
-		named = "total"
 	}
 	approved, approvedCur, _, _, limit := approvedAmount(events, state)
 	var checked *int64
@@ -1757,7 +1889,7 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	boundCur := state.boundCurrency()
 	switch {
 	case price != nil:
-		v.Recorded, v.Basis = spokenMoney(*price, state.agreed.Currency), "the deal's "+named
+		v.Recorded, v.Basis = spokenMoney(*price, state.agreed.Currency), named
 	case checked != nil:
 		v.Recorded, v.Basis = spokenMoney(*checked, approvedCur), "an earlier check"
 	case bound != nil:
@@ -1782,10 +1914,10 @@ func comparedTotal(events []sealedEvent, state dealState, p merchantEmailParsed,
 	switch {
 	case price != nil && other(*price, state.agreed.Currency):
 		was := v.Recorded
-		if q := state.agreed.Quantity; q > 1 {
+		if q := state.agreed.Quantity; q > 1 && named != agreedTotalNamed {
 			was += " (" + strconv.FormatInt(q, 10) + " at " + spokenMoney(*state.agreed.PriceMinor, state.agreed.Currency) + " each)"
 		}
-		v.Result, v.Detail = "differs", "The deal's "+named+" was "+was+"; "+says+v.Confirmed+within
+		v.Result, v.Detail = "differs", sentenceStart(named)+" was "+was+"; "+says+v.Confirmed+within
 	case checked != nil && other(*checked, approvedCur):
 		v.Result, v.Detail = "differs", sentenceStart(says)+v.Confirmed+"; an earlier check on this deal was for "+spokenMoney(*checked, approvedCur)
 	case over:
@@ -1928,16 +2060,15 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 			}
 		}
 		// With nothing approved and no limit, the email's total is set
-		// beside the deal's own price: quantity times the one-item price.
-		if price, ok := orderTotal(state.agreed.PriceMinor, state.agreed.Quantity); ok && price != nil && !cancels && approved == nil && p.TotalMinor != nil &&
+		// beside the deal's own total.
+		if price, whose, ok := state.confirmedAgainst(se.Event.At); ok && price != nil && !cancels && approved == nil && p.TotalMinor != nil &&
 			(!sameCurrency(p.Currency, state.agreed.Currency) || *p.TotalMinor != *price) {
 			said := "This deal says "
 			from := dealTermsSteps(events, se)
+			if own || whose == agreedTotalNamed {
+				said = sentenceStart(whose) + " was "
+			}
 			if own {
-				said = "The deal's price was "
-				if state.agreed.Quantity > 1 {
-					said = "The deal's total was "
-				}
 				flag("charged_differs", said+spokenMoney(*price, state.agreed.Currency)+"; the shop's email says "+row.Charged, from...)
 			} else {
 				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+spokenMoney(*price, state.agreed.Currency)+".", from...)

@@ -711,7 +711,8 @@ a private payment-ref type, `x-deal-v1.merchant_order` (Settlement Records -01: 
   number and binds the payment as any reference fixed before paying does;
 - when it does not, the pay check carries no `payment_ref`, the payer leg carries the order number
   once paid, and a reader is told the reference was recorded after payment. A checkout that failed
-  and left no order number has a payer leg whose `value` is `""`;
+  and left no order number has a payer leg whose `value` is `""`, and so has a settled one when
+  the shop showed no order number, or one that looks like a card number;
 - a generic verifier does not recognize the type and reads a pair of legs under it as `unjoined`
   (Settlement Records -01), so such a pair is not matched against each other.
 

@@ -46,7 +46,7 @@ const (
 	noteRefAfterPayment = "payment reference recorded after payment: the checkout showed no reference before paying, so the merchant's order number was recorded once paid, and the payment was not bound to it beforehand"
 	noteOneSided        = "the other side keeps no signed records of its own, so this record is one-sided: it holds your side only"
 	notePrivateType     = "the payment's reference is the merchant's order number, in a type private to x-deal-v1 (" + merchantOrderType + "), which a generic verifier does not join, so the two sides' legs are not matched against each other"
-	noteNoRef           = "no payment reference recorded: the merchant's order number was left out, so nothing in the record ties the payment to the order"
+	noteNoRef           = "no payment reference recorded, so this payment is not tied to an order number"
 )
 
 // v1PaymentRowNotes are the notes for a deal's payment rows, by row id:

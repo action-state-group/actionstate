@@ -410,8 +410,8 @@
     },
     {
       "name": "no_layer_no_payment_ref",
-      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"no payment reference recorded: the merchant's order number was left out, so nothing in the record ties the payment to the order\"]}",
-      "sha256": "5b1ae6c5e0e355bff64defb7c1c43a84a073fab1cd651faea5c2e8dd0bf99938"
+      "notes_jcs": "{\"paid_as_agreed\":[\"the other side keeps no signed records of its own, so this record is one-sided: it holds your side only\",\"no payment reference recorded, so this payment is not tied to an order number\"]}",
+      "sha256": "2c3d11536ff7c93c6610e644955f67d5de47efd8687c871c1475eedf1647c6d9"
     },
     {
       "name": "no_layer_failed_checkout_no_after_note",

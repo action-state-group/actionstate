@@ -301,14 +301,14 @@
     {
       "name": "no_ref_on_non_merchant_refused",
       "error_kind": "ErrInput",
-      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref",
-      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref"
+      "error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying (x-deal-v1.merchant_order), and without --payment-ref",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying (x-deal-v1.merchant_order), and without --payment-ref"
     },
     {
       "name": "no_ref_on_failed_refused",
       "error_kind": "ErrInput",
-      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref",
-      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying (x-deal-v1.merchant_order), and without --payment-ref"
+      "error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying (x-deal-v1.merchant_order), and without --payment-ref",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying (x-deal-v1.merchant_order), and without --payment-ref"
     },
     {
       "name": "no_ref_valid_after_payment",
@@ -363,8 +363,8 @@
     {
       "name": "merchant_after_payment_settled_missing_value_refused",
       "error_kind": "ErrInput",
-      "error": "--payment-ref is required: the merchant's order number, which the checkout shows once paid (a failed checkout may leave it out with --status failed; one that looks like a card number is left out with --no-payment-ref)",
-      "safe_error": "--payment-ref is required: the merchant's order number, which the checkout shows once paid (a failed checkout may leave it out with --status failed; one that looks like a card number is left out with --no-payment-ref)"
+      "error": "--payment-ref is required: the merchant's order number, as the checkout shows it once paid (a failed checkout may leave it out with --status failed; one the shop does not show, or that looks like a card number, is left out with --no-payment-ref)",
+      "safe_error": "--payment-ref is required: the merchant's order number, as the checkout shows it once paid (a failed checkout may leave it out with --status failed; one the shop does not show, or that looks like a card number, is left out with --no-payment-ref)"
     },
     {
       "name": "x402_pay_missing_tx_refused",
@@ -567,8 +567,8 @@
     {
       "name": "no_payment_ref_on_sent",
       "error_kind": "ErrInput",
-      "error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying",
-      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout whose order number came after paying"
+      "error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying",
+      "safe_error": "--no-payment-ref goes only with --status settled on a card checkout that showed no order number before paying"
     },
     {
       "name": "approval_without_sent",

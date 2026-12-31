@@ -1,0 +1,1 @@
+- On an x-deal-v1 purchase whose agreed payment row owes more than the item's price, with tax or shipping, a confirmation email's total is compared with that agreed total, and a difference names it ("The agreed total was $30.24"). It was compared with the price alone, so a correct taxed total read as a difference (actionstate#4444).
