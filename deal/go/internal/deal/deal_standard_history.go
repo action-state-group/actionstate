@@ -11,12 +11,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/action-state-group/actionstate/internal/plugin/standardhistoryhost"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/action-state-group/actionstate/internal/plugin/standardhistoryhost"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
@@ -96,12 +97,6 @@ type shCut struct {
 	// Unstated are the logs (ids only, never why) of the books this tick kept without a fact because their status could
 	// not be built (evidencebook#2597): what the card verb says the card does not state. Local state, never in a card.
 	Unstated []string `json:"unstated,omitempty"`
-}
-
-// recordSHCut keeps the cut time of the tick just made (the newest only: a
-// card as of an older tick falls back to that tick's coarsened time).
-func recordSHCut(p cli.Profile, n uint64, at time.Time) error {
-	return recordSHCutUnstated(p, n, at, nil)
 }
 
 // recordSHCutUnstated is recordSHCut with the logs the tick kept without a fact.

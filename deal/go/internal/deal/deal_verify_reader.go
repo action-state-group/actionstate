@@ -8,12 +8,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"io/fs"
 	"maps"
 	"os"
 	"slices"
 	"strings"
+
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -316,12 +317,6 @@ func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any
 		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
 	return entries, claims
-}
-
-// dealAssess is `verify --bundle`'s verdict, page verdict and report for a
-// deal copy, with the plugin's reader. A reader bug is returned as an error.
-func dealAssess(value map[string]interface{}) (verdict, pageVerdict string, report map[string]any, err error) {
-	return cli.AssessBundle(value, nil, newDealReader)
 }
 
 // dealBundleVerdict is rc47's cli.BundleVerdict for a deal copy: the verdict

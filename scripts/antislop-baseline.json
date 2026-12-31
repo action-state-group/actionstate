@@ -11,9 +11,9 @@
  "deal/go/internal/deal": {
   "noadhoctypeswitch": 18,
   "noanyreturn": 10,
-  "nomonkeypatch": 245,
+  "nomonkeypatch": 244,
   "noreflect": 5,
-  "nountypedmap": 406,
+  "nountypedmap": 403,
   "safetyassert": 71
  },
  "deal/go/test/interop/caller-sealed": {
@@ -85,7 +85,7 @@
  "report/go": {
   "noadhoctypeswitch": 1,
   "noanyreturn": 1,
-  "nountypedmap": 29,
+  "nountypedmap": 27,
   "safetyassert": 1
  },
  "report/go/internal/book": {
