@@ -1046,11 +1046,11 @@ func (s *dealSession) ownHistory(ctx context.Context, dealID string, shop []stri
 	return own, nil
 }
 
-// ownUnreadable is the refusal of an order whose shop has an earlier deal here,
-// id, that cannot be read, in words the person sees.
+// ownUnreadable is the refusal of an order while an earlier deal here, id,
+// cannot be read, in words the person sees. Whose deal it was may be unknown.
 func ownUnreadable(id string, err error) error {
-	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, "your own records with this shop cannot be read (deal "+id+
-		"), so this order is not admitted. If a record was changed on this computer, restore the deal store from a backup."), err)
+	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, "your records of an earlier deal ("+id+
+		") cannot be read, so this order is not admitted. Try once more. If it says the same again: "+keepDealFolder), err)
 }
 
 // localReader reads one earlier deal for the count; a test's context can name

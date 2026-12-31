@@ -652,7 +652,7 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 		require.ErrorContains(t, err, "signature")
 		dealID := packDeal(t, 4000, 5000, v1Opening)
 		assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)),
-			"your own records with this shop cannot be read (deal "+earlier+")")
+			"your records of an earlier deal ("+earlier+") cannot be read, so this order is not admitted")
 		assert.Empty(t, admissionEvents(t, dealID))
 	})
 	t.Run("a received record", func(t *testing.T) {
@@ -675,13 +675,16 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 			}
 			return dealID, out
 		}
-		// newest changes the last hex digit of the signature of the newest
-		// record held from signer, and gives back what puts it right again.
-		newest := func(signer string) (repair func()) {
+		// holds is that the newest record held from signer gives verdict, and
+		// that the next order stops, whatever of that record was changed.
+		holds := func(signer, verdict string) {
+			t.Helper()
 			db := openWritableDB(t)
 			var digest string
-			var raw []byte
-			require.NoError(t, db.QueryRow(`SELECT digest, record FROM shelf_received WHERE sender_key = ? ORDER BY position DESC LIMIT 1`, signer).Scan(&digest, &raw))
+			var position int
+			var raw, other []byte
+			require.NoError(t, db.QueryRow(`SELECT digest, position, record FROM shelf_received WHERE sender_key = ? ORDER BY position DESC LIMIT 1`, signer).Scan(&digest, &position, &raw))
+			require.NoError(t, db.QueryRow(`SELECT record FROM shelf_received WHERE digest <> ? AND deal_id = ? LIMIT 1`, digest, h.dealID).Scan(&other))
 			var pair map[string]map[string]any
 			require.NoError(t, json.Unmarshal(raw, &pair))
 			signature := pair["record"]["signature"].(string)
@@ -689,22 +692,25 @@ func TestTheCountChecksEverySignatureWithoutACheckpoint(t *testing.T) {
 			if strings.HasSuffix(signature, last) {
 				last = "1"
 			}
-			write := func(record []byte) {
-				_, err := db.Exec(`UPDATE shelf_received SET record = ? WHERE digest = ?`, record, digest)
+			write := func(record []byte, position int) {
+				_, err := db.Exec(`UPDATE shelf_received SET record = ?, position = ? WHERE digest = ?`, record, position, digest)
 				require.NoError(t, err)
 			}
-			write([]byte(strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)))
-			return func() { write(raw) }
-		}
-		holds := func(signer, verdict string) {
-			t.Helper()
 			_, out := admit()
 			require.Contains(t, out, `"verdict":"`+verdict+`"`)
-			repair := newest(signer)
-			dealID, out := admit()
-			assert.Contains(t, out, "your own records with this shop cannot be read (deal "+h.dealID+")")
-			assert.Empty(t, admissionEvents(t, dealID), "nothing is admitted, not even as LIMIT")
-			repair()
+			for name, change := range map[string]func(){
+				"its signature": func() {
+					write([]byte(strings.Replace(string(raw), signature, signature[:len(signature)-1]+last, 1)), position)
+				},
+				"another signed record": func() { write(other, position) },
+				"its place in the book": func() { write(raw, position+7) },
+			} {
+				change()
+				dealID, out := admit()
+				assert.Contains(t, out, "your records of an earlier deal ("+h.dealID+") cannot be read, so this order is not admitted", name)
+				assert.Empty(t, admissionEvents(t, dealID), "%s: nothing is admitted, not even as LIMIT", name)
+				write(raw, position)
+			}
 			_, out = admit()
 			assert.Contains(t, out, `"verdict":"`+verdict+`"`)
 		}
