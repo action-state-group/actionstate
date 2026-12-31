@@ -129,6 +129,14 @@ func mailDomain(m *merchantEmail) string {
 	return domain
 }
 
+// decodedHeader is a header's value as a person reads it.
+func decodedHeader(v string) string {
+	if decoded, err := new(mime.WordDecoder).DecodeHeader(v); err == nil {
+		return decoded
+	}
+	return v
+}
+
 // mailSays is every part of a mail's text and its subject: what it says, not
 // whom it was sent to.
 func mailSays(raw []byte) []string {
@@ -138,15 +146,11 @@ func mailSays(raw []byte) []string {
 		of := headerTexts(h)
 		texts = slices.DeleteFunc(texts, func(t string) bool { return slices.Contains(of, t) })
 		if subject := h.Get("Subject"); subject != "" {
-			texts = append(texts, subject)
+			texts = append(texts, decodedHeader(subject))
 		}
 	}
 	if msg, _ := emailText(raw); msg != nil {
-		subject := msg.Header.Get("Subject")
-		if decoded, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
-			subject = decoded
-		}
-		texts = append(texts, subject)
+		texts = append(texts, decodedHeader(msg.Header.Get("Subject")))
 	}
 	return texts
 }

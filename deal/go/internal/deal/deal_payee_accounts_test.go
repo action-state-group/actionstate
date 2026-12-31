@@ -82,11 +82,12 @@ func TestEveryPartOfAMailAndItsSubjectAreRead(t *testing.T) {
 
 func TestAForwardedMailsRecipientIsNoAccount(t *testing.T) {
 	raw := "From: a@shop.example\r\nSubject: fwd\r\nContent-Type: message/rfc822\r\n\r\n" +
-		"From: b@shop.example\r\nTo: Account 44443333 <buyer@example.com>\r\nSubject: Invoice\r\n\r\nPay to account 87654321\r\n"
+		"From: b@shop.example\r\nTo: Account 44443333 <buyer@example.com>\r\nSubject: =?utf-8?q?account_55554444?=\r\n\r\nPay to account 87654321\r\n"
 	var named []string
 	for _, text := range mailSays([]byte(raw)) {
 		named = append(named, accountsNamed(text)...)
 	}
 	assert.Contains(t, named, "87654321")
+	assert.Contains(t, named, "55554444")
 	assert.NotContains(t, named, "44443333")
 }
