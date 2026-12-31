@@ -9,6 +9,7 @@ package deal
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -62,7 +63,6 @@ type errandAnswer struct {
 	Filed *errandFiled `json:"filed,omitempty"`
 }
 
-var errandIDInText = regexp.MustCompile(`errand-[0-9a-f]{16}`)
 
 // noteErrand is `deal note --from`: it begins an errand, or adds to the one
 // --deal names.
@@ -90,7 +90,7 @@ func noteErrand(c *cobra.Command) (err error) {
 	case emailPath == "" && (keyPath != "" || dmarcPath != ""):
 		return cli.InputError("--key-record and --dmarc-record go with --email")
 	case emailPath != "" && words != "":
-		return cli.InputError("give --words or --email, one thing per call")
+		return cli.InputError("--words and --email are two things, and a call records one")
 	case emailPath == "" && (said == "" || said == wordsPlaceholder):
 		return cli.InputError("--from " + from + " needs what was said: --words, or for the shop --email")
 	}
@@ -107,16 +107,14 @@ func noteErrand(c *cobra.Command) (err error) {
 		if err := attachEmail(ev.Evidence, emailPath, keyPath, dmarcPath); err != nil && !errors.As(err, &deferred) {
 			return err
 		}
-		if ev.Evidence.Email == nil {
-			// The keys could not be read: the mail is kept as it came, its
-			// sender unchecked.
-			raw, err := cli.ReadInput(emailPath)
-			if err != nil {
-				return err
-			}
-			ev.Evidence.Email = &merchantEmail{Raw: raw}
+		if deferred != nil {
+			// The keys could not be read: the mail is kept as it was read,
+			// its sender unchecked.
+			ev.Evidence.Email = &merchantEmail{Raw: deferred.raw}
 		}
-		paper = string(ev.Evidence.Email.Raw)
+		// A commitment is over text: the mail's exact bytes, in base64url, so
+		// one that is not UTF-8 is bound as it came.
+		paper = base64.RawURLEncoding.EncodeToString(ev.Evidence.Email.Raw)
 	}
 	id, _ := c.Flags().GetString("deal")
 	if id != "" && !errandIDPattern.MatchString(id) {
@@ -159,7 +157,7 @@ func noteErrand(c *cobra.Command) (err error) {
 		}
 		id = dealapi.ErrandPrefix + hex.EncodeToString(raw)
 	default:
-		filed = filePaper(before, paper, ev.Evidence)
+		filed = filePaper(before, ev.Evidence)
 		id = filed.In
 	}
 	nonce := make([]byte, 32)
@@ -243,7 +241,7 @@ func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_
 			note.From = "shop"
 		}
 		if ev.Evidence != nil && ev.Evidence.Email != nil {
-			note.Email = &errandEmail{FromDomain: ev.Evidence.Email.DKIM.FromDomain, SenderChecked: ev.Evidence.Email.DKIM.Result == "pass"}
+			note.Email = &errandEmail{FromDomain: ev.Evidence.Email.DKIM.FromDomain, SenderChecked: senderChecked(ev.Evidence)}
 		}
 		l.Noted = append(l.Noted, note)
 		if in != nil && in.contains(at) {
@@ -257,24 +255,18 @@ func (s *dealSession) errandListings(ctx context.Context, in *dealListBounds) (_
 	return out, rows.Err()
 }
 
-// filePaper chooses where a shop's paper goes when the caller named no
-// errand: the one whose exact id the paper carries, else none.
-func filePaper(errands []dealListing, paper string, ev *dealEvidence) *errandFiled {
-	var named []string
-	for _, id := range errandIDInText.FindAllString(paper, -1) {
-		if !slices.Contains(named, id) && slices.ContainsFunc(errands, func(l dealListing) bool { return l.DealID == id }) {
-			named = append(named, id)
-		}
-	}
-	switch len(named) {
-	case 1:
-		return &errandFiled{In: named[0], Ground: "the paper carries its id"}
-	case 0:
-	default:
-		return &errandFiled{In: unattachedID, Ground: "the paper carries the ids of " + strings.Join(named, " and ") + ": ask the person which"}
-	}
-	out := &errandFiled{In: unattachedID, Ground: "nothing in the paper names an errand"}
-	if ev == nil || ev.Email == nil || ev.Email.DKIM.Result != "pass" {
+// senderChecked is that the mail's own domain signed it, under a key read
+// from DNS and not one handed in.
+func senderChecked(ev *dealEvidence) bool {
+	return ev.Verified && ev.Email.KeySource == "dns"
+}
+
+// filePaper is a shop's paper with no errand named. An errand holds no
+// identifier a shop knows until it has an offer, so it is filed under none; a
+// checked sender is said and files nothing.
+func filePaper(errands []dealListing, ev *dealEvidence) *errandFiled {
+	out := &errandFiled{In: unattachedID, Ground: "no errand was named"}
+	if ev == nil || !senderChecked(ev) {
 		return out
 	}
 	for _, l := range errands {

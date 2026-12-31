@@ -3,10 +3,14 @@
 package deal
 
 import (
+	"encoding/base64"
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
@@ -81,7 +85,7 @@ func TestNoteFromRefusesWhatIsNotAnErrand(t *testing.T) {
 	}{
 		"another speaker": {[]string{"--from", "observed", "--words", "x"}, "--from must be person or shop"},
 		"mail from them":  {[]string{"--from", "person", "--email", "x.eml"}, "--email goes with --from shop"},
-		"both":            {[]string{"--from", "shop", "--words", "x", "--email", "x.eml"}, "one thing per call"},
+		"both":            {[]string{"--from", "shop", "--words", "x", "--email", "x.eml"}, "a call records one"},
 		"no words":        {[]string{"--from", "person"}, "needs what was said"},
 		"another option":  {[]string{"--from", "person", "--words", "x", "--kind", "message"}, "not --kind"},
 		"a deal id":       {[]string{"--from", "person", "--words", "x", "--deal", "deal-0123456789abcdef"}, "errand- id"},
@@ -99,22 +103,17 @@ func TestNoteFromRefusesWhatIsNotAnErrand(t *testing.T) {
 func TestAShopsPaperGoesWhereItIsNamedAndNowhereElse(t *testing.T) {
 	newV1Side(t)
 	one := dealRun(t, "note", "--from", "person", "--words", "a road bike")["deal_id"].(string)
-	two := dealRun(t, "note", "--from", "person", "--words", "a road bike")["deal_id"].(string)
 	filed := func(args ...string) map[string]any {
 		return dealRun(t, append([]string{"note", "--from", "shop"}, args...)...)["filed"].(map[string]any)
 	}
 	assert.Equal(t, one, filed("--words", "here is your quote", "--deal", one)["in"])
-	assert.Equal(t, two, filed("--words", "about your request "+two)["in"])
-	// Likeness is no ground, and two ids are asked about.
+	// Neither likeness nor an errand's id in the paper files it.
 	assert.Equal(t, unattachedID, filed("--words", "your road bike is ready")["in"])
-	both := filed("--words", one+" and "+two)
-	assert.Equal(t, unattachedID, both["in"])
-	assert.Contains(t, both["ground"], "ask the person which")
-	assert.Equal(t, unattachedID, filed("--words", "ref errand-0123456789abcdef")["in"])
+	assert.Equal(t, unattachedID, filed("--words", "about your request "+one)["in"])
 
 	deals, _ := v1List(t)
 	assert.Equal(t, unattachedState, deals[unattachedID]["state"])
-	assert.Len(t, deals[unattachedID]["noted"].([]any), 3)
+	assert.Len(t, deals[unattachedID]["noted"].([]any), 2)
 	require.ErrorContains(t, dealRunErr(t, "note", "--from", "person", "--words", "x", "--deal", unattachedID), "errand- id")
 }
 
@@ -138,4 +137,37 @@ func TestAShopsEmailIsFiledWithItsSenderCheckedAndTheSenderIsOnlyAHint(t *testin
 	assert.NotContains(t, third["filed"], "hint")
 	last := third["noted"].([]any)[1].(map[string]any)
 	assert.Equal(t, map[string]any{"sender_checked": false}, last["email"])
+}
+
+// A mail that is not UTF-8 is committed to as it came; a sender checked under
+// a key that was handed in is not a checked sender.
+func TestAShopsEmailIsBoundByItsBytesAndASuppliedKeyChecksNoSender(t *testing.T) {
+	newV1Side(t)
+	raw := []byte("From: a@shop.example\r\nSubject: caf\xe9\r\n\r\nbody \xff\r\n")
+	path := filepath.Join(t.TempDir(), "latin1.eml")
+	require.NoError(t, os.WriteFile(path, raw, 0o600))
+	blockDNS(t)
+	id := dealRun(t, "note", "--from", "person", "--words", "a bike")["deal_id"].(string)
+	dealRun(t, "note", "--from", "shop", "--email", path, "--deal", id)
+	withSession(t, func(s *dealSession) {
+		st, err := s.dealStore(t.Context())
+		require.NoError(t, err)
+		steps, err := st.Steps(t.Context(), id)
+		require.NoError(t, err)
+		var ev dealEvent
+		require.NoError(t, json.Unmarshal(steps[1].Local, &ev))
+		require.Equal(t, raw, ev.Evidence.Email.Raw)
+		want, err := dealprofile.CommitText(ev.Nonces["content"], base64.RawURLEncoding.EncodeToString(raw))
+		require.NoError(t, err)
+		records, err := st.DealJournal(t.Context(), id)
+		require.NoError(t, err)
+		payload, _, err := xdealv1.Encode(records[1])
+		require.NoError(t, err)
+		assert.Contains(t, string(payload), want)
+	})
+
+	supplied := dealRun(t, "note", "--from", "shop", "--email", filepath.Join(merchantFixture, "confirmation.eml"),
+		"--key-record", filepath.Join(merchantFixture, "key-record.txt"), "--deal", id)
+	noted := supplied["noted"].([]any)
+	assert.Equal(t, false, noted[len(noted)-1].(map[string]any)["email"].(map[string]any)["sender_checked"])
 }
