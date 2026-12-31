@@ -120,7 +120,10 @@ func otherAnswer(events []sealedEvent, a dealApproval) (*dealApproval, error) {
 		if other = tellingHalf(events, i); other < 0 {
 			return nil, cli.InputError("the telling on this card was not recorded, so nothing on it can be answered")
 		}
-	} else if other = payHalf(events, i); other < 0 {
+	} else if payHalf(events, i) >= 0 {
+		// The payment's checks of a yes run on the payment's check.
+		return nil, cli.InputError("this card is answered with the payment's check id")
+	} else {
 		return nil, nil
 	}
 	// Half an answer is never completed later: a second yes would record one
@@ -129,11 +132,7 @@ func otherAnswer(events []sealedEvent, a dealApproval) (*dealApproval, error) {
 		return nil, cli.InputError("this card was already answered; nothing more on it can be")
 	}
 	// A card refused after its checks were sealed takes no yes.
-	pay, tell := i, other
-	if !tellingPayCheck(events, i) {
-		pay, tell = other, i
-	}
-	if a.Choice == "proceed" && !combinable(events[pay].Event.Check.Options, *events[tell].Event.Check) {
+	if a.Choice == "proceed" && !combinable(events[i].Event.Check.Options, *events[other].Event.Check) {
 		return nil, cli.InputError("this card was refused, so it takes no yes")
 	}
 	twin := a

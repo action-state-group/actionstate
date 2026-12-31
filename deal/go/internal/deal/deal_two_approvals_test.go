@@ -28,7 +28,23 @@ func TestOneQuestionForTheAddressAndTheOrder(t *testing.T) {
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":12000,"disclosing_to":"counterparty","disclosing":["phone"],"terms":{"item":"bike","price_minor":12000,"currency":"USD"}}`))
 	require.Equal(t, "pause", check["verdict"], "%v", check)
 	assert.Contains(t, check["card"], "Pay $120 to "+sellerName+" and give them your phone: bike?")
+	// Answered with the payment's check only: its checks of a yes run there.
+	events, _ := dealEvents(t, dealID)
+	telling := events[slices.IndexFunc(events, func(se sealedEvent) bool {
+		return se.Event.Check != nil && se.Event.Check.Action == "share_contact"
+	})].CapsuleID
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", telling, "--choice", "proceed", "--said", "yes")
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "the payment's check id")
 	approval := dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes")
+	events, _ = dealEvents(t, dealID)
+	var answers []string
+	for _, se := range events {
+		if se.Event.Kind == "approval" {
+			answers = append(answers, se.Event.Approval.Check)
+		}
+	}
+	assert.Equal(t, []string{telling, check["check_id"].(string)}, answers, "the telling's record is written first")
 	tell := func() map[string]any {
 		return dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t,
 			`{"channel":"marketplace","fields":[{"class":"phone","value":"`+userPhone+`"}]}`))
@@ -46,9 +62,8 @@ func TestOneQuestionForTheAddressAndTheOrder(t *testing.T) {
 	assert.Equal(t, "that approval already covered an earlier step", pay(12000)["reason"])
 }
 
-// A card for both on a payment that nothing is agreed for still asks, and
-// neither the check nor the yes says to proceed.
-func TestACardForBothKeepsThePaymentsHold(t *testing.T) {
+// Nothing is agreed, so nothing can be paid: no card for both.
+func TestNoCardForBothOnAHeldPayment(t *testing.T) {
 	h := namesParties(t)
 	offerFile := filepath.Join(t.TempDir(), "offer.json")
 	h.offerer.act(t)
@@ -57,11 +72,42 @@ func TestACardForBothKeepsThePaymentsHold(t *testing.T) {
 	h.acceptor.act(t)
 	dealRun(t, "receive", offerFile)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, strings.Replace(v1BuyerIntent, "5000", "7000", 1)), "--opening", writeJSON(t, v1Opening))
-	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput,
+	before := storedDealEvents(t, h.dealID)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput,
 		`,"payment_ref":"`+strings.Repeat("ab", 32)+`","disclosing_to":"counterparty","disclosing":["phone"]`)))
-	require.Contains(t, check["card"], "and give them your", "%v", check["card"])
-	assert.Equal(t, false, check["proceed"], "%v", check)
-	assert.Contains(t, check["next"], "Nothing is agreed yet", "%v", check)
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "nothing can be paid on this yet")
+	assert.Len(t, storedDealEvents(t, h.dealID), len(before), "nothing was sealed or asked")
+}
+
+// Another payment went out after the card was shown: its yes is not sealed,
+// for the payment or for the address.
+func TestNoYesOnACardThePaymentNoLongerStandsOn(t *testing.T) {
+	usePluginVerify(t)
+	h := agreedBoth(t, func(key string) string {
+		return strings.Replace(offerTo(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 6000`, 1)
+	})
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp","max_total_minor":10000}`), "--opening", writeJSON(t, v1Opening))
+	pay := func(ref, more string) map[string]any {
+		return dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"payment_ref":"%s"%s}`, ref, more)))
+	}
+	yes := func(check map[string]any) []string {
+		return []string{"note", "--deal", h.dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string))}
+	}
+	both := pay("r1", `,"disclosing_to":"counterparty","disclosing":["phone"]`)
+	require.Contains(t, both["card"], "and give them your", "%v", both)
+	// Another payment of the whole agreed total goes out after the card.
+	other := pay("r2", "")
+	if other["proceed"] != true {
+		dealRun(t, yes(other)...)
+	}
+	dealRun(t, "settle", "--deal", h.dealID, "--check", other["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
+	before := storedDealEvents(t, h.dealID)
+	out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, yes(both)...)...)
+	require.Error(t, err, out)
+	assert.Contains(t, err.Error(), "run the checks again")
+	assert.Len(t, storedDealEvents(t, h.dealID), len(before))
 }
 
 // Only the order's seller is told by a pay check: anyone else is checked on
@@ -297,15 +343,13 @@ func TestARefusedCardTakesNoYes(t *testing.T) {
 		{CapsuleID: "ss", Event: dealEvent{Kind: "snapshot", Snapshot: &dealSnapshot{Action: "share_contact", Disclosing: []string{"phone"}}}},
 		{CapsuleID: "tell", Event: dealEvent{Kind: "check", Check: &dealCheckResult{Action: "share_contact", Verdict: "pause", Snapshot: "ss", Card: "both?", Options: []dealOption{yes, hold}}}},
 	}
-	for _, check := range []string{"pay", "tell"} {
-		twin, err := otherAnswer(events, dealApproval{Check: check, Choice: "proceed", Approver: "user"})
-		assert.Nil(t, twin, check)
-		require.ErrorContains(t, err, "takes no yes", check)
-	}
+	twin, err := otherAnswer(events, dealApproval{Check: "pay", Choice: "proceed", Approver: "user"})
+	assert.Nil(t, twin)
+	require.ErrorContains(t, err, "takes no yes")
 	// The same for a telling that had something of its own to say.
 	events[3].Event.Check.Options = []dealOption{yes, hold, verify}
 	events[3].Event.Check.Differences = []dealDifference{{Rule: "rules_not_checked"}}
-	_, err := otherAnswer(events, dealApproval{Check: "pay", Choice: "proceed", Approver: "user"})
+	_, err = otherAnswer(events, dealApproval{Check: "pay", Choice: "proceed", Approver: "user"})
 	require.ErrorContains(t, err, "takes no yes")
 }
 

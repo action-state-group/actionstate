@@ -2262,14 +2262,27 @@ func dealNoteCommand() *cobra.Command {
 					return err
 				}
 			}
-			se, err := s.seal(ctx, dealID, events, ev)
-			if err != nil {
-				return err
+			// A yes to a card for both that the payment would not take now is not
+			// sealed at all: the address is not given on it.
+			if twin != nil && ev.Approval.Proceed && (hold != nil || ev.Approval.Reason != "") {
+				return cli.InputError("this card can no longer be answered with a yes: run the checks again")
 			}
+			// The telling's record first: should the second not be written, no yes to
+			// the payment is on record.
+			before := events
 			if twin != nil {
-				if _, err := s.seal(ctx, dealID, append(slices.Clone(events), se), dealEvent{Kind: "approval", Approval: twin}); err != nil {
+				told, err := s.seal(ctx, dealID, events, dealEvent{Kind: "approval", Approval: twin})
+				if err != nil {
+					return err
+				}
+				before = append(slices.Clone(events), told)
+			}
+			se, err := s.seal(ctx, dealID, before, ev)
+			if err != nil {
+				if twin != nil {
 					return fmt.Errorf("only half of this answer was recorded, so neither act on the card can be done: %w", err)
 				}
+				return err
 			}
 			// An agent claim's verdict is its own step, sealed right after it
 			// (a crash between the two is finished by the next command that
@@ -2701,14 +2714,9 @@ func dealCheckCommand() *cobra.Command {
 					if err := v1CheckInput(&snap); err != nil {
 						return err
 					}
-					// The telling on a card for both is checked here too, and holds
-					// nothing: it must not clear the payment's hold.
-					held, err := s.v1PayHold(ctx, dealID, snap.Action, "")
-					if err != nil {
+					var err error
+					if hold, err = s.v1PayHold(ctx, dealID, snap.Action, ""); err != nil {
 						return err
-					}
-					if held != nil {
-						hold = held
 					}
 				} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
 					return cli.InputError(paymentRefOnV0)
@@ -2831,6 +2839,10 @@ func dealCheckCommand() *cobra.Command {
 					if err := oneQuestionAllowed(events, snap, givenWho(raw), legState, memory, legWho(events), open.Channel); err != nil {
 						return err
 					}
+				}
+				// A card for both is only for a payment nothing holds.
+				if paysAndTells(snap, "share_contact") && hold != nil {
+					return cli.InputError("nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own")
 				}
 				snap.Telling = nil
 				if strings.HasPrefix(snap.Action, "share_") {
