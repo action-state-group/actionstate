@@ -162,8 +162,9 @@ func TestTheShopsNamePassesThoughThePersonSaidIt(t *testing.T) {
 }
 
 // The shop's own copy is made with the shop's values in the agreed refund
-// sentences, under the payment check's limits; the audit copy stays refused
-// (actionstate#4323).
+// sentences, under the payment check's limits (actionstate#4323), and the audit
+// copy once the person was told that it names the shop (actionstate#4369).
+// "another number" is the known limit: whose it is, nobody can tell.
 func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 	share := func(t *testing.T, id, audience string) (string, error) {
 		t.Helper()
@@ -188,8 +189,7 @@ func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 			dealRun(t, "tick", "--now")
 			out, err := share(t, id, "counterparty")
 			require.NoError(t, err, out)
-			out, err = share(t, id, "audit")
-			assert.ErrorContains(t, err, "refusing to write the audit copy", out)
+			auditCopyOnceTold(t, id, kettlePolicy, terms)
 		})
 	}
 	for name, c := range map[string]struct{ terms, policy, told string }{
@@ -224,6 +224,12 @@ func TestTheShopsCopyTakesItsOwnValuesInRefundTerms(t *testing.T) {
 			dealRun(t, "tick", "--now")
 			out, err := share(t, id, "counterparty")
 			assert.ErrorContains(t, err, "would carry a private value", out)
+			for _, told := range [][]string{nil, {"--shop-address-told", kettlePolicy}} {
+				path := filepath.Join(t.TempDir(), "audit.json")
+				out, err = invoke(t, "", append(shareArgs(id, "audit", path), told...)...)
+				assert.ErrorContains(t, err, "refusing to write the audit copy", out)
+				assert.NoFileExists(t, path)
+			}
 		})
 	}
 }
@@ -234,4 +240,6 @@ func TestTheShopsDomainElsewhereStillRefusesItsCopy(t *testing.T) {
 	dealRun(t, "tick", "--now")
 	out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", id, "--share", "counterparty", "--to", "x", "--bundle", filepath.Join(t.TempDir(), "c.json"))
 	assert.ErrorContains(t, err, "terms.conditions.pickup_note", out)
+	out, err = invoke(t, "", append(shareArgs(id, "audit", filepath.Join(t.TempDir(), "a.json")), "--shop-address-told", kettlePolicy)...)
+	assert.ErrorContains(t, err, "refusing to write the audit copy", out)
 }

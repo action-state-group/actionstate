@@ -143,6 +143,8 @@ func TestSelfVerifyReport(t *testing.T) {
 	assert.ErrorContains(t, err, "gave no report: boom")
 	_, err = run(script("other", `echo '{"spec_version":"something-else/v1"}'`))
 	assert.ErrorContains(t, err, "gave no report")
+	_, err = run(script("killed", `kill -9 $$`))
+	assert.ErrorContains(t, err, "signal: killed")
 	_, err = run(filepath.Join(dir, "missing"))
 	assert.ErrorContains(t, err, "verify --bundle for the page")
 }

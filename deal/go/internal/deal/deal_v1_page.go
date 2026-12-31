@@ -342,7 +342,7 @@ func selfVerifyReport(ctx context.Context, bundle []byte, proof *entryProof, dir
 	if json.Unmarshal(stdout.Bytes(), &probe) != nil || probe.SpecVersion != "capsule-cli-result/v1" ||
 		probe.Verdict == "" || probe.BundleDigest == "" || probe.Error != nil {
 		var exitErr *exec.ExitError
-		if runErr != nil && !errors.As(runErr, &exitErr) {
+		if runErr != nil && (!errors.As(runErr, &exitErr) || !exitErr.Exited()) { // not run, or ended by a signal, which the error names
 			return nil, fmt.Errorf("verify --bundle for the page: %w", runErr)
 		}
 		return nil, fmt.Errorf("verify --bundle for the page gave no report: %s", bytes.TrimSpace(stderr.Bytes()))

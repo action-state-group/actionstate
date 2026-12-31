@@ -395,7 +395,8 @@ func withPlaceBlank(payload []byte) ([]byte, error) {
 var itemSlots = []string{"terms", "delivered", "asked"}
 
 // scanPastOwnLinks is scanLocalValues, except that a check repeating a link
-// the deal was opened on has the shop's own origin in it read past
+// the deal was opened on, or the refund link of the counter-offer the holder
+// accepted, has the shop's own origin in it read past
 // (withoutOwnLinkOrigins). Every other check, the schema's included,
 // reads the record as it is sealed.
 func scanPastOwnLinks(payload []byte, events []sealedEvent, ev dealEvent) error {
@@ -443,8 +444,9 @@ func ownOrigin(link, domain string) string {
 }
 
 // withoutOwnLinkOrigins is a check's record as its local values are read: a
-// condition that is one link, the very one the deal's opening terms state in
-// the same member and on the shop's own origin (ownOrigin), is the shop's
+// condition that is one link, the very one the deal's opening terms or the
+// accepted counter-offer (withCounterLink) state in the same member and on the
+// shop's own origin (ownOrigin), is the shop's
 // published page, so that origin, and nothing else, is cut from that one member
 // (actionstate#4369, #4560). The rest of the address is still read, and a link
 // that holds a private value reaching past the origin isn't cut at all. The
@@ -466,7 +468,7 @@ func withoutOwnLinkOrigins(payload []byte, events []sealedEvent, ev dealEvent) (
 	var private []string
 	for name, value := range conditions {
 		link, _ := value.(string)
-		if name == refundTermsCondition || link == "" || events[0].Event.Open.Terms.Conditions[name] != link || strings.ContainsFunc(link, unicode.IsSpace) {
+		if name == refundTermsCondition || link == "" || !events[0].Event.Open.statesLink(name, link) || strings.ContainsFunc(link, unicode.IsSpace) {
 			continue
 		}
 		origin := ownOrigin(link, domain)
@@ -1832,7 +1834,7 @@ func checkSealable(payload []byte, events []sealedEvent, ev dealEvent) error {
 		}
 		if name := refusedOwnLink(se, events, ev); name != "" {
 			cause := "holds something kept only on this device"
-			if o := events[0].Event.Open; o == nil || o.Terms.Conditions[name] != ev.Snapshot.Terms.Conditions[name] {
+			if o := events[0].Event.Open; o == nil || !o.statesLink(name, ev.Snapshot.Terms.Conditions[name]) {
 				cause = "is not the one in the offer"
 			}
 			return cli.InputError("refusing to seal: the link in terms.conditions." + printableTerm(name) + " " + cause + ". Leave that condition out of this check: the deal keeps the offer as it is")
