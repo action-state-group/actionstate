@@ -236,14 +236,39 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 	deals, _ = v1List(t)
 	assert.Equal(t, errandState, deals[id]["state"])
 	other := writeJSON(t, `{"item": "desk lamp", "price_minor": 6000, "currency": "USD", "quantity": 10, "paid_by": "card"}`)
+	var offeredAt string
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), dealID)
+		require.NoError(t, err)
+		rec, err := s.offerByDigest(t.Context(), d.OfferDigest)
+		require.NoError(t, err)
+		offeredAt = rec.Record.Block.At
+		// A failure while the library holds the offer keeps the reserved row.
+		_, err = s.db.ExecContext(t.Context(), `CREATE TRIGGER stop BEFORE INSERT ON deal_versions BEGIN SELECT RAISE(ABORT, 'stopped'); END`)
+		require.NoError(t, err)
+	})
+	require.ErrorContains(t, dealRunErr(t, "note", "--from", "shop", "--input", other, "--deal", id), "stopped")
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `DROP TRIGGER stop`)
+		require.NoError(t, err)
+	})
+	clock := cli.Clock
+	cli.Clock = func() time.Time { return clock().Add(time.Hour) }
+	t.Cleanup(func() { cli.Clock = clock })
 	resumed := dealRun(t, "note", "--from", "shop", "--input", other, "--deal", id)
 	assert.Equal(t, dealID, resumed["offer_deal_id"])
 	assert.Contains(t, resumed["held"], "earlier statement")
 	withSession(t, func(s *dealSession) {
 		var madeAt string
 		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT made_at FROM deal_errand_deals`).Scan(&madeAt))
-		assert.NotContains(t, madeAt, "2000-", "the offer's own time")
+		assert.Equal(t, offeredAt, madeAt, "the offer's own time")
 	})
+	at, err := time.Parse(time.RFC3339, offeredAt)
+	require.NoError(t, err)
+	past, _ := v1List(t, "--until", at.Format(time.RFC3339))
+	for _, d := range past {
+		assert.NotEqual(t, errandOffered, d["state"], "a past list names no offer made later")
+	}
 }
 
 func TestAStatedOfferIsHeldWithoutApprovedRules(t *testing.T) {
