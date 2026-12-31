@@ -18,19 +18,20 @@ import (
 func TestTheStatementSaysWithinOfThePaymentsTogether(t *testing.T) {
 	for name, c := range map[string]struct {
 		second int
+		asks   bool
 		says   string
 	}{
-		"together at the limit":   {2000, xdealv1.SaysApprovedWithinLimit},
-		"together over the limit": {3000, xdealv1.SaysApprovedOrAllowed},
+		// Nobody is asked: the person had allowed the agent to buy.
+		"together at the limit":   {2000, false, xdealv1.SaysAllowedWithinLimit},
+		"together over the limit": {3000, true, xdealv1.SaysApprovedOrAllowed},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := limitedBuyer(t, "intent")
 			payOn(t, h.dealID, orderPayCheck(t, h.dealID, 4000, "a4"))
 			next := orderPayCheck(t, h.dealID, c.second, "a5")
 			id := next["check_id"].(string)
-			if next["proceed"] != true {
-				sayYes(t, h.dealID, next)
-			}
+			require.Equal(t, c.asks, next["verdict"] == "pause", "%v", next)
+			sayYes(t, h.dealID, next)
 			notice := filepath.Join(t.TempDir(), "notice.json")
 			settledWith(t, "settle", "--deal", h.dealID, "--check", id, "--sent", "--payment-ref-type", "ln.payment_hash", "--out", notice)
 			read, err := xdealv1.VerifySent([]byte(mustRead(t, notice)), nil)
