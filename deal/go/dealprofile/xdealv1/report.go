@@ -425,6 +425,15 @@ func buildReport(b ReportBooks, c ReportCopy) (Report, []ReportRow, error) {
 	}
 	rows := []ReportRow{}
 	for i, in := range ins {
+		if b.Books.Payments[of.TermsRows.Rows[i].ID].Reason == ReasonPendingWindow && in.Check == "" {
+			res, err := rowstatus.Compute(in)
+			if err != nil {
+				return Report{}, nil, err
+			}
+			if pendingWindowClosed(res.WindowEnd, in.Named[in.Row.WindowEnd.After].Latest, c.AsOf) {
+				in.Check = PaymentFail
+			}
+		}
 		src := srcs[i]
 		row, err := reportRow(rb, of.TermsRows.Rows[i], in, src, legs[of.TermsRows.Rows[i].ID], c.AsOf)
 		if err != nil {

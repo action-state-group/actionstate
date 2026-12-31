@@ -980,6 +980,17 @@ def _disputes_of(books: dict[str, list[TimedRecord]], book_of_role: dict[str, st
     return out
 
 
+def _pending_window_closed(rin: Mapping[str, Any], end: str, at: str) -> bool:
+    """Whether a payee record still pending fails the payment check at ``at``
+    (actionstate#713): at is after window_end, ``end``. Unset, the check waits
+    until the latest date of the named record window_end hangs on, after which
+    the window can no longer be set."""
+    after = (rin["row"].get("window_end") or {}).get("after")
+    if not end and after:
+        end = rin["named"][after]["latest"]
+    return bool(end) and at > end
+
+
 def resolve_row(row: dict, at: str, stamps: dict[int, str]) -> dict:
     """A status row's input as a reader computes it at ``at``, once each
     ``{"stamp": n}`` it can resolve has a time (Go ``ResolveRow``): every
@@ -1016,15 +1027,7 @@ def resolve_row(row: dict, at: str, stamps: dict[int, str]) -> dict:
         return out
     plain = {k: v for k, v in out.items() if k not in ("withdrawals", "rulings", "remedies")}
     end = _compute(plain).window_end
-    # A payee record still pending when the window closed fails the payment
-    # check (actionstate#713): at is after window_end. Unset, it waits until the
-    # latest date of the named record window_end hangs on, after which the
-    # window can no longer be set.
-    deadline = end
-    after = (rin["row"].get("window_end") or {}).get("after")
-    if not deadline and after:
-        deadline = rin["named"][after]["latest"]
-    if waits and deadline and at > deadline:
+    if waits and _pending_window_closed(rin, end, at):
         out["check"] = PAYMENT_FAIL
     if not rin.get("disputes"):
         return out

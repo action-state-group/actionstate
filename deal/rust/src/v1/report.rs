@@ -13,13 +13,14 @@ use serde_json::{Map, Value};
 use super::check::record_digest;
 use super::dispute_copy::ReportReadiness;
 use super::names::*;
+use super::payment::{PAYMENT_FAIL, REASON_PENDING_WINDOW};
 use super::record::Body;
 use super::sent::{owed_amount, payment_rows};
 use super::start::{start, FirstAct, StartInput, StartResult, STATE_STARTED};
 use super::status_rows::{row_inputs_with, BookKind, RecRef, RowBooks, RowSources, TimedRecord};
 use super::status_value::{
-    build_status, first_remedy, payment_checks, resolve_time, StatusBooks, StatusDispute,
-    StatusRecord, StatusValue,
+    build_status, first_remedy, payment_checks, pending_window_closed, resolve_time, StatusBooks,
+    StatusDispute, StatusRecord, StatusValue,
 };
 use super::types::*;
 use crate::row_status::{self, Input};
@@ -416,8 +417,24 @@ pub(crate) fn build_report_rows(
     for (i, input) in ins.iter().enumerate() {
         let agreed = &of.terms_rows.rows[i];
         let row_legs = legs.get(&agreed.id).map(Vec::as_slice).unwrap_or(&[]);
+        let mut input = input.clone();
+        let waits = b
+            .books
+            .payments
+            .get(&agreed.id)
+            .is_some_and(|p| p.reason == REASON_PENDING_WINDOW);
+        if waits && input.check.is_empty() {
+            let res = row_status::compute(&input).map_err(|e| report_err(e.to_string()))?;
+            let latest = input
+                .named
+                .get(&input.row.window_end.after)
+                .map(|n| n.latest.as_str());
+            if pending_window_closed(&res.window_end, latest, &c.as_of) {
+                input.check = PAYMENT_FAIL.into();
+            }
+        }
         rows.push(report_row(
-            &rb, agreed, input, &srcs[i], row_legs, &c.as_of,
+            &rb, agreed, &input, &srcs[i], row_legs, &c.as_of,
         )?);
     }
     let mut r = Report {
