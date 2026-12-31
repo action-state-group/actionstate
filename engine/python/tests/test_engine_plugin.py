@@ -79,7 +79,7 @@ def test_vendored_schemas_are_the_pinned_bytes():
     # schemas/vendor/README.md: the input is the deal profile's copy, the result capsule-cli v0.1.0-rc22,
     # both byte for byte. deal/go/dealprofile/external_check_input_test.go compares the input with its source.
     pins = {
-        "external-check-input-v0.json": "ea53aaa70d34a2e5ba16cbc3629facec1c59cc187aa569a82098d31972602efe",
+        "external-check-input-v0.json": "b8af5576ba86c43dd71b26ebc0b5bbef41be58bf60d5bc57d664c3fedcb8287d",
         "external-check-result-v0.json": "61e5ffe59b2abc8390e69228c7d7e5ba86562c6550a59008c15fb3990a24dd4d",
     }
     for name, digest in pins.items():
