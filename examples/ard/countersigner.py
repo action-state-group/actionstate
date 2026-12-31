@@ -99,15 +99,13 @@ def _state(d: Path) -> dict | None:
         return None
 
 
-def _argv(pid: int) -> str:
-    run = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    return run.stdout.strip() if run.returncode == 0 else ""
-
-
 def is_ours(d: Path, pid: int) -> bool:
     """Whether ``pid`` is this folder's countersigner: a stale pid a later process reuses is never signalled."""
-    argv = _argv(pid)
-    return APP in argv and any(str(x / "tls.crt") in argv for x in {Path(d), Path(d).resolve()})
+    argv = _argv_list(pid)
+    if APP not in argv or "--ssl-certfile" not in argv[:-1]:
+        return False
+    # The whole argument: a folder whose path ends the same way is another countersigner (actionstate#4570).
+    return argv[argv.index("--ssl-certfile") + 1] in {str(x / "tls.crt") for x in (Path(d), Path(d).resolve())}
 
 
 def _argv_list(pid: int) -> list[str]:
@@ -343,8 +341,7 @@ _started: dict[int, tuple[Path, subprocess.Popen]] = {}
 
 
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
-    # :func:`is_ours` looks for the folder inside the command: a relative one would match the command of another
-    # folder's countersigner that ends the same way.
+    # The command names the folder in full (:func:`start` resolves it), so a relative one is resolved to match.
     d = d.resolve()
     for sig in (signal.SIGTERM, signal.SIGKILL):
         if not is_ours(d, pid):

@@ -333,3 +333,13 @@ def test_a_running_service_is_kept_only_when_it_takes_requests(tmp_path, monkeyp
     cs.start(d, [maya])
     assert (cs.running(d)["pid"] == first) is takes
     assert cs.stop(d) is True
+
+
+def test_a_countersigner_whose_folder_path_ends_the_same_way_is_not_ours(tmp_path, decoy):
+    d = tmp_path / "demo" / "countersigner"
+    d.mkdir(parents=True)
+    longer = f"{tmp_path}/backup{d}/tls.crt"
+    for argv in ((cs.APP, "--ssl-certfile", longer), (cs.APP, "--ssl-certfile", f"{d}/tls.crt.old"),
+                 (cs.APP, "--ssl-certfile", "elsewhere", f"{d}/tls.crt"), (cs.APP, f"--note={d}/tls.crt")):
+        assert not cs.is_ours(d, decoy(*argv)), argv
+    assert cs.is_ours(d, decoy(cs.APP, "--ssl-certfile", str(d / "tls.crt")))
