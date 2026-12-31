@@ -522,11 +522,13 @@ func paymentDiffers(p *sealedPayment, ev *dealEvent, row *storedSend, events map
 	if ev.At != p.at.Format(time.RFC3339) || a.Action != p.action || a.Currency != p.currency || a.Reference != p.ref || a.Reverses != "" {
 		return true
 	}
-	// A failed payment's act counts no amount and has no direction.
+	// A failed payment's act counts no amount and has no direction; the caller
+	// holds that to the sealed result, which a stopped run may have sealed
+	// without closing its send.
 	if a.AmountMinor != nil && (*a.AmountMinor != p.amount || (p.action == "pay") != (a.Direction == "out")) {
 		return true
 	}
-	if a.AmountMinor == nil && (a.Direction != "" || row == nil || row.leg == "") {
+	if a.AmountMinor == nil && (a.Direction != "" || row == nil) {
 		return true
 	}
 	if row == nil || row.check != p.check || row.amount != p.amount || row.currency != p.currency || row.refType != p.refType || row.ref != p.ref {

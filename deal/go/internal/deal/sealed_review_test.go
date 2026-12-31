@@ -55,21 +55,27 @@ func TestAnEmptiedEarlierPaymentStops(t *testing.T) {
 	}
 }
 
-// A settled payment made to look failed is counted, and never said to have
-// failed.
+// A payment made to look failed, settled or still in flight, is counted, and
+// never said to have failed.
 func TestASettledPaymentIsNotReadAsFailed(t *testing.T) {
-	h, second, checker, check := sentOnce(t)
-	dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--payment-ref-type", "x-deal-v1.merchant_order",
-		"--payment-ref", "A-1", "--payment-ref-origin", "https://kettle.example", "--out", filepath.Join(t.TempDir(), "s.json"))
-	execStore(t, `UPDATE deal_v1_events SET local=json_remove(local,'$.act.amount_minor','$.act.direction') WHERE deal_id=? AND kind='act'`, h.dealID)
-	out := dealRun(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))
-	raw, err := json.Marshal(out)
-	require.NoError(t, err)
-	assert.NotContains(t, string(raw), "failed")
-	paid := paymentsGiven(t, checker)
-	require.Len(t, paid, 1)
-	assert.Contains(t, mustJSONString(t, paid[0]), `"amount_minor":3000`)
-	dealErr(t, "check", "--deal", h.dealID, "--input", writeJSON(t, cardPay))
+	for name, settled := range map[string]bool{"settled": true, "in flight": false} {
+		t.Run(name, func(t *testing.T) {
+			h, second, checker, check := sentOnce(t)
+			if settled {
+				dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--payment-ref-type", "x-deal-v1.merchant_order",
+					"--payment-ref", "A-1", "--payment-ref-origin", "https://kettle.example", "--out", filepath.Join(t.TempDir(), "s.json"))
+			}
+			execStore(t, `UPDATE deal_v1_events SET local=json_remove(local,'$.act.amount_minor','$.act.direction') WHERE deal_id=? AND kind='act'`, h.dealID)
+			out := dealRun(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))
+			raw, err := json.Marshal(out)
+			require.NoError(t, err)
+			assert.NotContains(t, string(raw), "failed")
+			paid := paymentsGiven(t, checker)
+			require.Len(t, paid, 1)
+			assert.Contains(t, mustJSONString(t, paid[0]), `"amount_minor":3000`)
+			dealErr(t, "check", "--deal", h.dealID, "--input", writeJSON(t, cardPay))
+		})
+	}
 }
 
 // Run again after --sent, a payment whose step lost its opening may already
