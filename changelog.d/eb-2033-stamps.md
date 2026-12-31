@@ -1,0 +1,1 @@
+- The buy-and-sell demo: the buyer's window keeps time-stamping on the schedule for as long as it is open, as the sellers' windows do.

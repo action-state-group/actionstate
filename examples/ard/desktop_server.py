@@ -623,7 +623,6 @@ class Session:
         _restore_b_products(self.maya, self.deals)  # and the product each scenario B deal was for (evidencebook#2146)
         _b_restore(self.maya)  # and the negotiations still open when the window was closed (evidencebook#3967)
         self.pay_lock = threading.Lock()
-        self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
         self.log: list[str] = []
         self.failing: set[str] = set()  # the trying-again lines said since the last other line
@@ -668,11 +667,11 @@ class Session:
 
     def tick(self) -> None:
         """The cadence's poll for Maya's book (evidencebook-skills#1207: only a seller's loop ticked, so her book kept records
-        after its last checkpoint and ``deal report`` was refused until a manual ``deal tick``). Every :data:`TICK_POLL_S`
-        while a deal step is less than :data:`flow.ROUTINE_TICKS_S` old, so an idle window stops stamping the witness; a
-        write to her book (:data:`party.WRITING`, whoever took it) starts it again. Bounded by :data:`TICK_WAIT_S`: it never holds her book's lock past that."""
+        after its last checkpoint and ``deal report`` was refused until a manual ``deal tick``). Every :data:`TICK_POLL_S`,
+        however long since her last deal step, so her stamps follow the schedule as a seller's do (evidencebook#2033). Bounded
+        by :data:`TICK_WAIT_S`: it never holds her book's lock past that."""
         now = time.monotonic()
-        if now - max(self.active, getattr(self.maya, "wrote_at", float("-inf"))) >= flow.ROUTINE_TICKS_S or now - self.ticked_at < TICK_POLL_S:
+        if now - self.ticked_at < TICK_POLL_S:
             return
         self.ticked_at = now
         self.maya.tick(now + TICK_WAIT_S)

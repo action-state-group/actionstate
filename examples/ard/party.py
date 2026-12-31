@@ -295,29 +295,11 @@ def takes_picker_unknown(binary: str) -> bool:
     return out.returncode == 0 and b"--picker-unknown" in out.stdout
 
 
-#: The deal verbs that write to a party's book (capsulectl-deal's Record and Ask groups): one of these is a deal step, whoever
-#: took it (a payment, a late delivery, a seller's statement, a dispute), and starts the cadence's routine ticks again
-#: (:attr:`Party.wrote_at`, desktop_server.Session.tick).
-WRITING = frozenset({"admit", "agree", "check", "close", "decline", "dispute", "emit", "init", "note", "offer", "perform", "receive",
-                     "request", "respond", "ruling", "seal", "settle", "statement", "terms-leg", "terms-result", "rules-result"})
-
-
-def writes(args) -> bool:
-    """Whether a deal verb call writes to the book: a :data:`WRITING` verb, except ``ruling entries`` (a read) and with
-    ``report --share`` (it logs the disclosure)."""
-    if not args:
-        return False
-    if args[0] == "report":
-        return "--share" in args
-    return args[0] in WRITING and not (args[0] == "ruling" and len(args) > 1 and args[1] == "entries")
-
-
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
     deadline: float | None = None  # a request's own end (hosted/server.py): no wait for a checkpoint passes it
 
-    wrote_at = float("-inf")  # never (not 0.0: time.monotonic can be small just after a boot); ``time.monotonic`` of the last deal verb that wrote to this party's book (:data:`WRITING`)
 
     def __init__(self, home: Path, name: str) -> None:
         self.name = name
@@ -395,12 +377,7 @@ class Party:
     def run(self, *args: str) -> Any:
         with self._lock:
             out = self.ctl.run(*args)
-        self._wrote(args)  # only a verb that ran and was accepted: a refused record stays a refusal, not a deal step
         return out
-
-    def _wrote(self, args: tuple[str, ...]) -> None:
-        if writes(args):
-            self.wrote_at = time.monotonic()
 
     def run_by(self, deadline: float, *args: str) -> Any:
         """:meth:`run` that is over by ``deadline`` (``time.monotonic``): it waits for this party's lock only until then,
@@ -424,7 +401,6 @@ class Party:
         finally:
             self._lock.release()
         out = _printed(done, f"capsulectl-deal {args[0]}")  # raises Refused on a refusal: no write then
-        self._wrote(args)
         return out
 
     def core(self, *args: str, env: dict[str, str] | None = None) -> Any:

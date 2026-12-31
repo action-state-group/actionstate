@@ -358,7 +358,7 @@ Show your receipt.
 
 ### Shut down and reset (after Run 16)
 
-Do this when you are finished, even if you stop for now: each open seller window keeps sending Action State's witness a routine time-stamp about once a minute, however long it sits idle.
+Do this when you are finished, even if you stop for now: each open window, yours and the sellers', keeps sending Action State's witness a routine time-stamp about once a minute, however long it sits idle. The witness is sent a fingerprint of the records and never sees what is in a deal.
 
 ```
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
