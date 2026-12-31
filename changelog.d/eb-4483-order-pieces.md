@@ -1,0 +1,1 @@
+- A hyphenated order number in a shop's confirmation email no longer makes the shared copy impossible: pieces of the email's own order number, inside the whole number, are no longer private values (actionstate#4483).

@@ -988,7 +988,7 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			add(v)
 		}
 		for _, t := range list {
-			t = gateWithoutTimestamps(foldText(t))
+			t = withoutWholeIDs(gateWithoutTimestamps(foldText(t)), src.orderIDs)
 			// Every number of four digits or more, as written and digits only,
 			// and every letter-and-digit run holding four digits.
 			numbers := func(t string) {
@@ -1061,6 +1061,23 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 		}
 	}
 	return out, words, placeWords
+}
+
+// withoutWholeIDs blanks each whole id where t repeats it, so a piece of an
+// order number ("10-6580" of "10-6580beba") is no value of its own. The same
+// characters anywhere else in t are read as before (actionstate#4483).
+func withoutWholeIDs(t string, ids []string) string {
+	for _, id := range ids {
+		if id = strings.TrimSpace(foldText(id)); id == "" {
+			continue
+		}
+		whole := regexp.MustCompile(`(?i)(^|[^\pL\pN])` + regexp.QuoteMeta(id) + `($|[^\pL\pN])`)
+		// Twice: two ids side by side share the character between them.
+		for range 2 {
+			t = whole.ReplaceAllString(t, "${1} ; ${2}")
+		}
+	}
+	return t
 }
 
 // gateWordDigits are the number words the gate reads as digits.

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -488,4 +489,28 @@ func TestAPaymentRefsOriginAndShortNameAreReadByTheGate(t *testing.T) {
 		assert.Error(t, v1GateScrubbed(leg("K-12", "https://4111111111111111.example"), events, audience), "%s: card number in origin", audience)
 	}
 	assert.ErrorContains(t, v1GateScrubbed(leg("Amy", "https://shop.example"), events, dealprofile.AudienceAudit), "private value")
+}
+
+// An order number with a hyphen: pieces of it, read only inside the whole
+// number, refuse neither the reference nor the copy; the same characters
+// elsewhere in the email still do (actionstate#4483).
+func TestPiecesOfTheOrderNumberDoNotRefuseIt(t *testing.T) {
+	const order = "10-6580beba"
+	leg := []byte(`{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"` + order + `"}}`)
+	events := func(body string) []sealedEvent {
+		raw := "From: orders@kettle.example\r\nTo: Pat <pat@home.test>\r\nSubject: Your order " + order + "\r\n\r\n" + body + "\r\n"
+		return []sealedEvent{
+			{Event: dealEvent{Kind: "open", Open: &dealOpen{Who: dealWho{Name: "Kettle Shop", Domain: "kettle.example"}}}},
+			{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: &merchantEmail{Raw: []byte(raw), Parsed: merchantEmailParsed{OrderID: order}}}}},
+		}
+	}
+	for _, body := range []string{"Order " + order + " at Kettle Shop.", "Order " + order + " " + order + ".", "(ORDER " + strings.ToUpper(order) + ")"} {
+		assert.NoError(t, v1GateScrubbed(leg, events(body), dealprofile.AudienceAdjudicator), body)
+	}
+	for _, code := range []string{"6580beba", "10-6580"} {
+		body := "Order " + order + " at Kettle Shop. Your locker code is " + code + "."
+		held := []byte(`{"payment_ref":{"type":"x-deal-v1.merchant_order","value":"` + code + `"}}`)
+		assert.ErrorContains(t, v1GateScrubbed(held, events(body), dealprofile.AudienceAdjudicator), "private value", code)
+		assert.ErrorContains(t, v1GateScrubbed(leg, events(body), dealprofile.AudienceAdjudicator), "private value", code+" elsewhere")
+	}
 }
