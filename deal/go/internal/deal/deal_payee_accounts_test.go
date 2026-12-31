@@ -20,6 +20,9 @@ func TestAnAccountAPaperWritesAfterACueIsReadAndOtherNumbersAreNot(t *testing.T)
 		"account 912345678":                               "912345678",
 		"Account: 12345678 or 87654321":                   "87654321",
 		"Acct no. 7654321":                                "7654321",
+		"Account - 87654321":                              "87654321",
+		"BE68 account-44443333 ref":                       "",
+		"IBAN BE68 5390 0754 7034 19":                     "BE68539007547034",
 		"iban: be68 5390 0754 7034 BIC: KREDBEBB":         "BE68539007547034",
 		"IBAN BE68 5390 0754 7034 99 more":                "BE68539007547034",
 	} {
@@ -75,4 +78,15 @@ func TestEveryPartOfAMailAndItsSubjectAreRead(t *testing.T) {
 	}
 	assert.Contains(t, named, "87654321")
 	assert.Contains(t, named, "55554444")
+}
+
+func TestAForwardedMailsRecipientIsNoAccount(t *testing.T) {
+	raw := "From: a@shop.example\r\nSubject: fwd\r\nContent-Type: message/rfc822\r\n\r\n" +
+		"From: b@shop.example\r\nTo: Account 44443333 <buyer@example.com>\r\nSubject: Invoice\r\n\r\nPay to account 87654321\r\n"
+	var named []string
+	for _, text := range mailSays([]byte(raw)) {
+		named = append(named, accountsNamed(text)...)
+	}
+	assert.Contains(t, named, "87654321")
+	assert.NotContains(t, named, "44443333")
 }

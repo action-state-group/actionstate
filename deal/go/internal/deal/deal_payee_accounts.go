@@ -22,7 +22,7 @@ import (
 // nothing but the words of a label between: any other number is an order, a
 // phone or a tracking number far more often than an account.
 var (
-	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*[:#=]?\s*`)
+	accountCue = regexp.MustCompile(`(?i)\b(?:account|acct|a/c|iban)\b(?:\s*(?:number|num|no|is|to|iban)\b\.?)*\s*(?:[:#=]|-\s)?\s*`)
 	// Digits with the gaps a number is written with.
 	accountDigits = regexp.MustCompile(`^\d(?:[ \-./]?\d){3,33}`)
 	// What may be an IBAN, with whatever follows it: its checksum says where it ends.
@@ -40,11 +40,22 @@ type paperAccount struct {
 func writtenAccount(text string) string {
 	for found := ibanWritten.FindString(text); len(found) >= 15; found = found[:len(found)-1] {
 		whole := len(found) == len(text) || !isAlnum(text[len(found)])
-		if whole && ibanChecks(strings.ToUpper(strings.ReplaceAll(found, " ", ""))) {
+		n := strings.ToUpper(strings.ReplaceAll(found, " ", ""))
+		// A country not listed here has its checksum alone to say where it ends.
+		if want, known := ibanLengths[n[:2]]; whole && (!known || len(n) == want) && ibanChecks(n) {
 			return found
 		}
 	}
 	return accountDigits.FindString(text)
+}
+
+// ibanLengths are the IBAN lengths of the countries of the SEPA area and the
+// larger ones beside it (the SWIFT IBAN registry).
+var ibanLengths = map[string]int{
+	"AD": 24, "AE": 23, "AT": 20, "BE": 16, "BG": 22, "BR": 29, "CH": 21, "CY": 28, "CZ": 24, "DE": 22,
+	"DK": 18, "EE": 20, "ES": 24, "FI": 18, "FR": 27, "GB": 22, "GI": 23, "GR": 27, "HR": 21, "HU": 28,
+	"IE": 22, "IL": 23, "IS": 26, "IT": 27, "LI": 21, "LT": 20, "LU": 20, "LV": 21, "MC": 27, "MT": 31,
+	"NL": 18, "NO": 15, "PL": 28, "PT": 25, "RO": 24, "SA": 24, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "TR": 26,
 }
 
 func isAlnum(b byte) bool {
@@ -121,7 +132,15 @@ func mailDomain(m *merchantEmail) string {
 // mailSays is every part of a mail's text and its subject: what it says, not
 // whom it was sent to.
 func mailSays(raw []byte) []string {
-	texts, _ := emailShareTexts(raw)
+	texts, forwarded := emailShareTexts(raw)
+	// A forwarded message's headers name people, not where to pay.
+	for _, h := range forwarded {
+		of := headerTexts(h)
+		texts = slices.DeleteFunc(texts, func(t string) bool { return slices.Contains(of, t) })
+		if subject := h.Get("Subject"); subject != "" {
+			texts = append(texts, subject)
+		}
+	}
 	if msg, _ := emailText(raw); msg != nil {
 		subject := msg.Header.Get("Subject")
 		if decoded, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
