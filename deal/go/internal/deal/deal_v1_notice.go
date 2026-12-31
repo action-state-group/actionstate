@@ -23,7 +23,8 @@ import (
 
 // noticeSays is what a notice says of a payment authorized by an approval of
 // approver: "within the limit" only when the person's most-to-pay, in the
-// payment's currency, covers what the check held against it and the amount.
+// payment's currency, covers what the check held against it and the amount,
+// which is what the deal's payments together come to.
 func noticeSays(approver string, limit *int64, limitCur string, bound *int64, amount int64, currency string) string {
 	if limit == nil || bound == nil || !strings.EqualFold(limitCur, currency) || *bound > *limit || amount > *limit {
 		return xdealv1.SaysApprovedOrAllowed
@@ -85,10 +86,19 @@ func (s *dealSession) approvalNotice(ctx context.Context, st *dealapi.Store, eve
 		}
 	}
 	limits := state.limits()
+	// The limit is for the deal's payments together (actionstate#4386).
+	together := amount
+	if limits.MaxTotalMinor != nil {
+		sent, err := s.sentSoFar(ctx, in.dealID, currency, in.check, events)
+		if err != nil {
+			return nil, err
+		}
+		together = addCapped(sent.total(), amount)
+	}
 	return &xdealv1.ApprovalNoticeBody{
 		Agreement: xdealv1.RefTo(agreement), Check: xdealv1.RefTo(in.check), Approval: xdealv1.RefTo(digest),
 		AmountMinor: amount, Currency: currency,
-		Says: noticeSays(approval.Approver, limits.MaxTotalMinor, cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency), bound, amount, currency),
+		Says: noticeSays(approval.Approver, limits.MaxTotalMinor, cli.FirstNonEmpty(limits.Currency, state.open.Terms.Currency), bound, together, currency),
 	}, nil
 }
 
