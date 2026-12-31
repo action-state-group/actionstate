@@ -21,7 +21,7 @@ type v1Confirmation struct {
 	Compared     []comparedValue `json:"compared,omitempty"`
 	// KeySupplied says the sender was checked with a key the caller gave,
 	// not one looked up (actionstate#4564).
-	KeySupplied bool `json:"key_supplied,omitempty"`
+	KeySupplied bool `json:"-"`
 }
 
 // v1Confirmations is every confirmation email recorded on the deal, each set
