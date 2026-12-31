@@ -46,7 +46,9 @@ func TestOnlyAReportThatWritesNoFileIsMarkedForARerun(t *testing.T) {
 		assert.ErrorContains(t, err, "after its last checkpoint", args)
 	}
 	dir := t.TempDir()
-	for _, flag := range []string{"--out", "--bundle", "--html"} {
+	// A written page makes its own checkpoint (actionstate#4515), so it is
+	// not among these.
+	for _, flag := range []string{"--out", "--bundle"} {
 		got, err := report(flag, filepath.Join(dir, flag[2:]))
 		assert.Equal(t, 2, cli.ExitCode(err), flag)
 		assert.Equal(t, false, got["retryable"], flag)
