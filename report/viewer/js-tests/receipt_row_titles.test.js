@@ -173,3 +173,37 @@ describe("what the list of steps says beside the steps", () => {
     expect(said(panel, "[data-no-receipt]")).toEqual(expected);
   });
 });
+
+// actionstate#4526: a countersigned mark on the face names the signer and what the directory says of their independence.
+describe("the countersigned mark on the face", () => {
+  const { bundle } = COPIES.shared;
+  const mark = async (change) => {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", {
+      audience: null,
+      verification: () => ({ verifier: "test", outcome: "verified", checks: [] }),
+      assurance: () => ({ witnesses: "withheld", countersignatures: [], report_checked: "pass", checks: checks(PASS) }),
+    });
+    const context = { bundle: structuredClone(bundle), records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
+    await module.canRender(context);
+    const model = await module.buildModel(context);
+    change(model);
+    const host = renderInto(lib, module, model, "L2");
+    return host.L0.querySelector('li[data-badge="countersigned"] .cv-rcpt-circle__label').textContent;
+  };
+  const copy = (independent) => (model) => {
+    model.countersigned_copy = { name: "Example Countersigner", at: "2026-10-01T12:00:00Z", k: 3, n: 3, independent };
+  };
+  it.each([
+    ["listed as independent", copy(true), "Countersigned by Example Countersigner"],
+    ["not listed", copy(false), "Countersigned by Example Countersigner · not listed as independent"],
+    ["no finding", (model) => { model.countersigned = [{ kind: "resolved", name: "Example Countersigner", at: "2026-10-01T12:00:00Z" }]; },
+      "Countersigned by Example Countersigner · independence not checked"],
+    // Checked over part of the records and not listed: the label says the second; the mark says the first (#4040).
+    ["part, not listed", (model) => { copy(false)(model); model.countersigned_copy.k = 1; },
+      "Countersigned by Example Countersigner · not listed as independent"],
+    ["no countersignature", () => {}, "Countersignature"],
+  ])("%s", async (_, change, said) => {
+    expect(await mark(change)).toBe(said);
+  });
+});

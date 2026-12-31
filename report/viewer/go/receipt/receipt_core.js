@@ -7468,7 +7468,7 @@
     var copyAt = copy ? stepTime(null, copy.at) : null;
     if (copy && copyAt !== null && validUtcTime(copyAt)) {
       var through = copy.k < copy.n ? "partial_copy" : "filled_copy";
-      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
+      return { state: copy.k < copy.n ? "partial" : "filled", words: copy.independent ? through : through + "_not_listed", independent: copy.independent === true, signer: this.val(copy.name, at(S.countersigned_copy, "/name")),
         at: copyAt, at_src: at(S.countersigned_copy, "/at"), k: this.val(copy.k, at(S.countersigned_copy, "/k")), n: this.val(copy.n, at(S.countersigned_copy, "/n")) };
     }
     var list = model.countersigned;
@@ -7480,7 +7480,7 @@
     var resolved = given.find(function (c) { return c.kind === "resolved" && c.name !== null && secondOf(c.at) !== null; });
     if (resolved) {
       var i = list.indexOf(resolved);
-      return { state: "filled", signer: this.val(resolved.name, at(S.countersigned, "/" + i + "/name")), at: secondOf(resolved.at), at_src: at(S.countersigned, "/" + i + "/at") };
+      return { state: "filled", independent: null, signer: this.val(resolved.name, at(S.countersigned, "/" + i + "/name")), at: secondOf(resolved.at), at_src: at(S.countersigned, "/" + i + "/at") };
     }
     if (given.some(function (c) { return c.kind === "invalid"; })) return { state: "failed" };
     if (given.some(function (c) { return c.kind === "not_independent"; })) return { state: "self" };
@@ -7940,7 +7940,7 @@
     if (this.offerShown(model, model.item)) rows.push([w("deal.drawer.item"), this.val(model.item.value, model.item.src, "trim")]);
     if (this.offerShown(model, model.price)) rows.push([w("deal.drawer.price"), this.val({ price_minor: model.price.value.minor, currency: model.price.value.currency }, model.price.src, "price")]);
     // The other agreed terms (actionstate#4506): the holder's own page only, until what a shared copy shows is ruled.
-    if (this.ownPage(model) && !drawShared && this.offerShown(model, model.item)) model.offer_terms.forEach(function (t) {
+    if (this.ownPage(model) && !drawShared) model.offer_terms.forEach(function (t) {
       var label = t.key === "condition" ? derivedNode(self.d, "key_title", keyTitle(t.name), [t.src]) : w("deal.drawer.terms." + t.key);
       var value = t.deposit ? self.val({ price_minor: t.value.minor, currency: t.value.currency }, t.src, "price")
         : t.fmt === "time" && validUtcTime(t.value) ? self.timeEl(t.value, t.src)
@@ -8539,6 +8539,15 @@
       // with the row's explanation in the circle's tip; Checks draws neither a line nor a row for it (hand re-check of 42f1b478).
       fact: counter.state === "open" && !model.countersigned_copy && this.ownPage(model) && !drawShared,
       quiet: counter.state === "open" && !model.countersigned_copy && !(this.ownPage(model) && !drawShared) });
+    // Beside a countersigned mark the face says who signed, and whether the directory lists them as independent
+    // (actionstate#4526); the directory's full sentence stays in the detail. A countersignature on this file itself
+    // carries no independence finding here, so the face says it was not checked.
+    if (counter.state === "filled" || counter.state === "partial") {
+      var mark = out[out.length - 1];
+      mark.badgeWords = "deal.badge.countersigned.by" + (counter.independent === true ? "" : counter.independent === false ? "_not_listed" : "_not_checked");
+      // Its own value node: a node drawn in the detail cannot be drawn a second time here.
+      mark.badgeValues = { name: this.countersigned(model).signer };
+    }
     // The three checks this page runs itself in the browser (its verifier's graph closure, interval coverage and per-record
     // membership) are the same tests capsulectl reports: where both passed, the row is "passed" (checked here), not only reported.
     var PAGE_RAN = { graph_closure: "graph closure", interval_coverage: "interval coverage", per_record_membership: "per record membership" };
@@ -8705,7 +8714,7 @@
         d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w(markKey(c, state))]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
-          d.el("span", { class: "cv-rcpt-circle__label" }, [w(c.badgeWords || "deal.badge." + c.badge)]),
+          d.el("span", { class: "cv-rcpt-circle__label" }, [w(c.badgeWords || "deal.badge." + c.badge, c.badgeValues)]),
         ]),
         // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
         isFact ? self.factWord(c, "cv-rcpt-sr") : c.checkedWithheld ? srWord("deal.trust.state.witness_withheld") : srNode(self.forReader(model, self.stampStateKey(c, state))),

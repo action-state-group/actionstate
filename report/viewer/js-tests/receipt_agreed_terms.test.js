@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadScript } from "./receiptScripts.js";
+import { loadScript, renderInto } from "./receiptScripts.js";
 
 const api = loadScript("deal").api;
 
@@ -26,8 +26,8 @@ describe("a bank account on the page", () => {
 
 // The rows are read from the sealed offer by the script's model, then drawn on the holder's own page only.
 describe("the agreement's box lists what the offer agreed", () => {
-  const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "ts", "test", "testdata", "receipt");
-  const { bundle } = { bundle: JSON.parse(readFileSync(join(DATA, "keep-copy.bundle.json"), "utf8")) };
+  const DATA = join(dirname(fileURLToPath(import.meta.url)), "..", "tests", "testdata", "deal-v1");
+  const bundle = JSON.parse(readFileSync(join(DATA, "keep-copy.bundle.json"), "utf8"));
   const terms = [
     { key: "delivery_by", value: "2027-01-05T00:00:00Z", fmt: "time" },
     { key: "place", value: "Unit 4, Dock Road", fmt: "trim" },
@@ -42,9 +42,8 @@ describe("the agreement's box lists what the offer agreed", () => {
     await module.canRender(context);
     const model = await module.buildModel(context);
     model.offer_terms = terms;
-    const root = lib.document.createElement("div");
-    module.render(model, "L2", root);
-    return root.textContent;
+    const host = renderInto(lib, module, model, "L2");
+    return [host.L0, host.L1, host.L2].map((region) => region.textContent).join(" ");
   };
 
   it("on the holder's own page, the account numbers by their last four only", async () => {
