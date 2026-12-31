@@ -489,7 +489,7 @@ class Node:
             return None, check_id
         done = self._run("check", "--deal", deal_id,
                             "--input", self._file("check.json", {"action": action, **check}))
-        if done.get("proceed"):
+        if done.get("verdict") == "pass":  # nothing to ask; "proceed" says whether to pay
             return None, done["check_id"]
         cards = self.home / "cards"
         cards.mkdir(exist_ok=True, mode=0o700)

@@ -26,7 +26,9 @@ from .names import (
     TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE, ROLE_SELLER, TYPE_APPROVAL_NOTICE,
 )
 from .rawjson import GoJSONError, string_member, string_value, unmarshal_map
+from .naming import choose_counterparty_log
 from .sent import SENT_LOG_PREFIX, STAGE_BOOK, BookRead, Sent, book_pair, verify_book, verify_sent
+from .sent import _signed, _verify_capsule
 from ..check import StageError
 
 __all__ = ["CASE_LOG_PREFIX", "GATE_NO_PROOF", "GATE_NO_LAYER", "ActGate", "ActGateInput", "CanActInput",
@@ -108,6 +110,8 @@ class _Ours:
     #: The rulings opening each of our case books, when the holder is an
     #: adjudicator, by their log id.
     cases: dict[str, Record] = field(default_factory=dict)
+    #: Each journal record's seq, in the order of ``journal``.
+    journal_seq: list[int] = field(default_factory=list)
 
     def case_party(self, deal_id: str, offer_digest: str, adjudicator_key: str, sender: str) -> bool:
         """Whether ``sender`` is a party of a deal whose agreement cites
@@ -122,9 +126,14 @@ class _Ours:
         return keys["buyer"] == sender or keys["seller"] == sender
 
     def offer_by_digest(self, d: str) -> tuple[dict, Record] | None:
-        for r in self.journal:
+        found = self.offer_at(d)
+        return None if found is None else found[:2]
+
+    def offer_at(self, d: str) -> tuple[dict, Record, int] | None:
+        """``offer_by_digest`` with the offer's index in ``journal``."""
+        for i, r in enumerate(self.journal):
             if r.record_type == TYPE_PROPOSE and digest(r) == d:
-                return r.body, r
+                return r.body, r, i
         return None
 
     def agreement_record(self, deal_id: str) -> Record | None:
@@ -482,25 +491,55 @@ class ReceiveProfile:
         sender = h.received.sender_key
         o = self._ours()
         a = o.agreement(inp.deal_id)
+        # mine is the key theirs has to name: the one that sealed our agreement, or, while we hold only our
+        # offer, the offer.
         if a is not None:
             if _counterparty_key(a) != sender or ag["offer"]["digest"] != a["offer"]["digest"]:
                 return False
-            # And theirs names us: one that names someone else, or no one, is not the other side of our deal.
             mine = self._holder_key(inp.deal_id)
-            if ag.get("counterparty_layer") is not True or mine is None or ag.get("counterparty_key") != mine:
-                return False
-            # Nor does a later one that names us replace the first received.
-            if self._refused(inp.deal_id, sender, mine):
-                return False
         else:
-            found = o.offer_by_digest(ag["offer"]["digest"])
+            found = o.offer_at(ag["offer"]["digest"])
             if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender:
                 return False
+            mine = self._offer_key(o.journal_seq[found[2]])
+            if mine is None:
+                return False
+        # Theirs has to be the agreement that counts (naming_holder), as every reader reads it: the one of the
+        # other side's book that is read, naming us and matching the offer. A later one does not replace it.
+        from .status_provider import agreement_fault, naming_holder, shelf_offers
+
+        if mine is None:
+            return False
+        offer_of, seen = shelf_offers(self.shelf), self._deal_seen(inp.deal_id)
+        # An offer that is not held, or withheld, leaves nothing to match theirs with.
+        if offer_of(ag["offer"]["digest"]) is None:
+            return False
+        counted, why = naming_holder(self.shelf.held_by_deal(inp.deal_id), sender, mine, seen, offer_of)
+        if why or agreement_fault(b.record, mine, offer_of):
+            return False
+        if choose_counterparty_log(counted, sender, seen)[0] != h.received.log_id:
+            return False
         if inp.commitment_shelf_log and inp.commitment_shelf_log != ag["shelf_log_id"]:
             return False
         if self.shelf.counted_prefix(sender, h.received.log_id).size < 1:
             return False
         return proof_covers(self.shelf, sender, h.received.log_id, inp.counterpart_agreement, ag)
+
+    def _offer_key(self, seq: int) -> str | None:
+        """The key that sealed the holder's journal offer at ``seq`` (Go ``offerKey``)."""
+        journal = self.shelf.journal()
+        r = journal.get(journal._order[seq - 1])
+        rec, kind = _v1_payload(journal, r)
+        if kind != _V1:
+            return None
+        # An offer the profile's check refuses names no key: can_act says no.
+        try:
+            payload = encode(rec)[0]
+        except StageError:
+            return None
+        stored = journal._stored[r.record_id]
+        # A journal record is a book record, not a sent one: only its Capsule's signature is read.
+        return _verify_capsule(STAGE_BOOK, _signed(jcs(stored.capsule), stored.envelope), None)[2]
 
     def _holder_key(self, deal_id: str) -> str | None:
         """The key that signed the holder's own agreement of a deal, the first record of its deal book (Go
@@ -535,9 +574,10 @@ class ReceiveProfile:
     def _refused(self, deal_id: str, sender: str, holder: str) -> str:
         """Why the agreement held for the deal from ``sender`` does not name ``holder``, or "" (Go
         ``CounterpartyRefusal``)."""
-        from .status_provider import naming_holder
+        from .status_provider import naming_holder, shelf_offers
 
-        return naming_holder(self.shelf.held_by_deal(deal_id), sender, holder, self._deal_seen(deal_id))[1]
+        return naming_holder(self.shelf.held_by_deal(deal_id), sender, holder, self._deal_seen(deal_id),
+                             shelf_offers(self.shelf))[1]
 
     def _gate_refusal(self, ag: dict, deal_id: str) -> str:
         """The gate's reason when the other side of the holder's agreement ``ag`` signed one that does not name
@@ -615,7 +655,7 @@ class ReceiveProfile:
                     c.journal_seq.insert(at, n)
                     c.journal.insert(at, rec)
                 c.journal_seen, c.retry = size, retry
-            out = _Ours(list(c.journal), [])
+            out = _Ours(list(c.journal), [], journal_seq=list(c.journal_seq))
             for log_id in self.shelf.books():
                 if log_id in c.firsts:
                     first = c.firsts[log_id]

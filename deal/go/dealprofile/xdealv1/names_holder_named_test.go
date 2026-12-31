@@ -113,9 +113,9 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	next.Block.Prev, next.Block.AgreementRef, next.Block.Seen = &prev, &agreed, NullOf[string]()
 	nextID, pair := h.seller.seal(wrongLog, next)
 	fork := []evidencebook.HeldRecord{right, heldAs(h.sellerLog, 1, rootID, 1, root), heldAs(h.sellerLog, 2, nextID, 2, pair)}
-	_, why := namingHolder(fork, h.seller.key(), h.buyer.key(), nil)
+	_, why := namingHolder(fork, h.seller.key(), h.buyer.key(), nil, nil)
 	assert.Empty(t, why, "a later fork no record names")
-	_, why = namingHolder(fork, h.seller.key(), h.buyer.key(), []string{nextID})
+	_, why = namingHolder(fork, h.seller.key(), h.buyer.key(), []string{nextID}, nil)
 	assert.Equal(t, RefusedNamesAnother, why, "the records name the fork's second record")
 
 	// A named record that does not follow the one it cites is set aside, and
@@ -127,7 +127,7 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	bad.Block.Prev = &wrongPrev
 	looseID, loosePair := h.seller.seal(looseLog, bad)
 	unlinked := []evidencebook.HeldRecord{right, heldAs(looseLog, 1, looseRoot, 1, loose), heldAs(looseLog, 2, looseID, 2, loosePair)}
-	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID})
+	_, why = namingHolder(unlinked, h.seller.key(), h.buyer.key(), []string{looseID}, nil)
 	assert.Equal(t, RefusedNamesAnother, why, "an unlinked record still cites its agreement")
 
 	// The named record is not followed back: the agreement it cites settles it
@@ -156,13 +156,13 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 		h.seller.seal(log+"00", next) // the record between, not held here
 		afterID, afterPair := h.seller.seal(log+"00", after)
 		held := []evidencebook.HeldRecord{right, heldAs(log, 1, idUs, 3, pairUs), heldAs(log, 1, idThem, 4, pairThem), heldAs(log, 3, afterID, 5, afterPair)}
-		_, why = namingHolder(held, h.seller.key(), h.buyer.key(), []string{afterID})
+		_, why = namingHolder(held, h.seller.key(), h.buyer.key(), []string{afterID}, nil)
 		assert.Equal(t, tc.want, why, name)
 		if tc.cites == "" {
 			// The same with one beginning held: the named record may be of the
 			// lost one, so it is not read by the one here.
 			one := []evidencebook.HeldRecord{right, heldAs(log, 1, idUs, 3, pairUs), heldAs(log, 3, afterID, 5, afterPair)}
-			_, why = namingHolder(one, h.seller.key(), h.buyer.key(), []string{afterID})
+			_, why = namingHolder(one, h.seller.key(), h.buyer.key(), []string{afterID}, nil)
 			assert.Equal(t, RefusedNotTraced, why, "one beginning held")
 		}
 	}
@@ -175,6 +175,6 @@ func TestTheNamedRecordIsTracedToItsBranch(t *testing.T) {
 	otherLog := "deal/" + hex.EncodeToString(seed("third seller log")[:16])
 	goodID, good := h.seller.seal(otherLog, h.agreement)
 	second := []evidencebook.HeldRecord{right, heldAs(secondLog, 1, badID, 1, badPair), heldAs(secondLog, 1, goodID, 2, good)}
-	_, why = namingHolder(second, h.seller.key(), h.buyer.key(), []string{goodID})
+	_, why = namingHolder(second, h.seller.key(), h.buyer.key(), []string{goodID}, nil)
 	assert.Empty(t, why)
 }

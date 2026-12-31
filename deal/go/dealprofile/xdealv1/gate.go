@@ -54,7 +54,7 @@ type ActGate struct {
 
 // Refusal says why the gate refused an act of the deal.
 func (g ActGate) Refusal(dealID string) string {
-	if g.Reason == RefusedNamesAnother || g.Reason == RefusedNamesNoOne || g.Reason == RefusedNotTraced {
+	if g.Reason == RefusedNamesAnother || g.Reason == RefusedNamesNoOne || g.Reason == RefusedNotTraced || g.Reason == RefusedDiffersFromOffer {
 		return RefusedSentence(g.role, g.Reason)
 	}
 	return "your first act on deal " + dealID + " waits on the other side's stamp proof: " + g.Reason

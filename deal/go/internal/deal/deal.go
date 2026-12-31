@@ -1922,6 +1922,11 @@ func dealNoteCommand() *cobra.Command {
 		case ev.Change != nil && (ev.Change.Source == "" || (ev.Change.Who == nil && ev.Change.Terms == nil && ev.Change.Recourse == nil)):
 			return cli.InputError("change needs its source and at least one of who, terms or recourse")
 		}
+		// A yes to a pay check asks the same gate (v1PayRefusal).
+		var hold *payHold
+		if ev.Approval != nil {
+			v1ReceiveContext(c)
+		}
 		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			if act.Posting != nil {
 				return cli.InputError(saleStepsRetired)
@@ -2051,6 +2056,23 @@ func dealNoteCommand() *cobra.Command {
 			case "approval":
 				if err := judgeApproval(events, ev.Approval); err != nil {
 					return err
+				}
+				if s.v1 && ev.Approval.Proceed && ev.Approval.Reason == "" {
+					agreed, err := foldDeal(s.withAgreedTotal(ctx, dealID, events))
+					if err != nil {
+						return err
+					}
+					if movedPastCheck(agreed, events, ev.Approval.Check) {
+						ev.Approval.Reason = approvalChanged
+					}
+				}
+				// x-deal-v1: a yes to an older pay check says to go ahead
+				// only while the payment would be taken.
+				if checked, _, ok := checkedCard(events, ev.Approval.Check); s.v1 && ok && ev.Approval.Proceed && ev.Approval.Reason == "" {
+					var err error
+					if hold, err = s.v1PayHold(ctx, dealID, checked.Event.Check.Action, checkRecordDigest(events, checked)); err != nil {
+						return err
+					}
 				}
 				// x-deal-v1: a proposal noted before the list was fixed changes
 				// its limits on a yes, never the list.
@@ -2284,8 +2306,19 @@ func dealNoteCommand() *cobra.Command {
 				out["reason"] = ev.Approval.Reason
 				if state, err := foldDeal(append(events, se)); err == nil {
 					cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
+						if hold != nil && hold.say != "" {
+							return line(hold.say)
+						}
+						if hold != nil {
+							_, amount := checkedAmount(append(events, se), ev.Approval.Check, state)
+							return line(w.Line("say.approval.proceed.pay.unagreed", cli.V{"amount": amount}))
+						}
 						return approvalNarration(w, *ev.Approval, append(events, se), state)
 					})
+				}
+				// The yes is sealed; it does not say to proceed yet.
+				if hold != nil {
+					out["proceed"], out["next"] = false, hold.next
 				}
 				if ev.Approval.Limits != nil {
 					out["limits"] = ev.Approval.Limits
@@ -2616,11 +2649,14 @@ func dealCheckCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		// A pay check asks the first-act gate what settle will.
+		v1ReceiveContext(c)
+		var hold *payHold
 		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
-			state, err := foldDeal(events)
+			state, err := foldDeal(s.withAgreedTotal(ctx, dealID, events))
 			if err != nil {
 				return err
 			}
@@ -2637,7 +2673,8 @@ func dealCheckCommand() *cobra.Command {
 				if err := v1CheckInput(&snap); err != nil {
 					return err
 				}
-				if err := s.v1PayRefusal(ctx, dealID, snap.Action); err != nil {
+				var err error
+				if hold, err = s.v1PayHold(ctx, dealID, snap.Action, ""); err != nil {
 					return err
 				}
 			} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
@@ -2811,10 +2848,11 @@ func dealCheckCommand() *cobra.Command {
 				events = append(events, sealed)
 			}
 			// -> diff
-			state, err = foldDeal(events)
+			state, err = foldDeal(s.withAgreedTotal(ctx, dealID, events))
 			if err != nil {
 				return err
 			}
+			state.countSent(events)
 			state.memory = memory
 			state.materiality = predicate
 			state.pickerUnknown = pickerUnknown
@@ -2957,6 +2995,10 @@ func dealCheckCommand() *cobra.Command {
 			if result.Verdict != "pass" {
 				result.Card = approvalText
 			}
+			if snap.Action == "pay" {
+				result.SendBy = cli.Clock().UTC().Truncate(time.Second).Add(staleAfter).Format(time.RFC3339)
+				result.StaysSeconds = int64(staleAfter / time.Second)
+			}
 			// -> seal the result before it is shown
 			if dealRecordSet(dealEvent{}, events) == recordsTyped {
 				// The check contract's fields, fixed when the evaluation is sealed.
@@ -2996,6 +3038,9 @@ func dealCheckCommand() *cobra.Command {
 			out["card"] = result.Card
 			out["options"] = result.Options
 			out["differences"] = result.Differences
+			if overAgreedLine(result) != "" && snap.TaxMinor == nil && snap.ShippingMinor == nil {
+				out["listed_lines_note"] = "If the checkout lists tax or shipping, a check may give them as tax_minor and shipping_minor: they only word the question and never let a payment pass."
+			}
 			out["unverified"] = result.Unverified
 			out["asked_attributes"] = result.Asked
 			if commitRefusedCause != "" {
@@ -3078,6 +3123,11 @@ func dealCheckCommand() *cobra.Command {
 				}
 				return cli.Narration{Voice: cli.VoiceAsk, Say: shown, Ask: &card}
 			})
+			// Nothing to pay on yet: the card still asks, and the answer
+			// does not say to proceed.
+			if hold != nil {
+				out["proceed"], out["next"] = false, hold.next
+			}
 			// --summary prints what the agent needs to ask and go on, so the
 			// question is not buried in the long rule blocks (evidencebook#1701);
 			// the sealed check record is the same either way.
@@ -3091,7 +3141,7 @@ func dealCheckCommand() *cobra.Command {
 	}}
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
-	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce")
+	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce. On a pay, give the tax and shipping the checkout lists, part of amount_minor, as tax_minor and shipping_minor: they only word the question and never let a payment pass")
 	cmd.Flags().Bool("picker-unknown", false, "Say it when you do not know whether the user or you picked what the user's recorded request does not name: the card and the report then say only that there is no record of the user naming it. The check pauses as it would without it")
 	cmd.Flags().Duration("stale-after", 15*time.Minute, "How long the check stays current; the approval text says when it goes stale")
 	cmd.Flags().String("received", "", "A JSON array of cards received about the counterparty, handed to the rules checker in a second run read for its notice only: never stored, sealed or shared")

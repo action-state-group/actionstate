@@ -543,6 +543,7 @@
     "say.approval.proceed.commit.seller": "Got it, you OK'd accepting the order. I'll accept it next.",
     "say.approval.proceed.other": "Got it, you OK'd that. I'll do it next.",
     "say.approval.proceed.pay": "Got it, you OK'd paying {amount}. I'll make the payment next.",
+    "say.approval.proceed.pay.unagreed": "Got it, you OK'd paying {amount}. The deal isn't agreed yet, so I haven't paid.",
     "say.approval.proceed.pay.unchecked": "Got it, you OK'd paying {amount}. I'll check it once more before paying.",
     "say.approval.proceed.represent": "Got it, you OK'd telling them that. I'll send it next.",
     "say.approval.proceed.share_contact": "Got it, you OK'd sharing your contact details. I'll share them next.",

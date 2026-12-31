@@ -312,6 +312,12 @@ func missingFromCheck(snap dealSnapshot, state dealState, v1 bool) (out []missin
 	if v1 && strings.TrimSpace(snap.PaymentRef) == "" && !snap.PaymentRefAfterPayment {
 		add(needsPaymentRef, `"payment_ref", the reference fixed before paying, such as the invoice's order number, or "payment_ref_after_payment": true when none is shown yet`)
 	}
+	// What an agreement states is compared with the amount, so it is stated.
+	// A check that states a maximum is of a payment to be sent, and nothing
+	// is sent on a check with no amount.
+	if snap.AmountMinor == nil && (state.open.agreedTotal != nil || v1 && snap.AuthorizedMaxMinor != nil) {
+		add("a pay check needs \"amount_minor\", the amount this payment charges", `"amount_minor", the amount this payment charges`)
+	}
 	if snap.AuthorizedMaxMinor == nil && !railsWithoutRecourse[normRail(rail)] {
 		add(needsAuthorizedMax(rail), `"authorized_max_minor", the most the payment may take, the same as amount_minor when no larger maximum is shown`)
 	}

@@ -1288,6 +1288,10 @@ func TestAPaidDealInAHistory(t *testing.T) {
 		h, check := buyerCheckedFor(t, oneForum, 6000, v1LnHash)
 		clockAt(t, cli.Clock().Add(72*time.Hour))
 		require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+		// The check went stale in those days: the payment is checked again.
+		out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"lamp","price_minor":6000,"currency":"USD"},"payment_ref":"`+v1LnHash+`"}`))
+		require.Equal(t, "pass", out["verdict"], "%v", out)
+		check = out["check_id"].(string)
 		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
 		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "payer.json"))
 		path, summary, err := history(t, "--deal", h.dealID)

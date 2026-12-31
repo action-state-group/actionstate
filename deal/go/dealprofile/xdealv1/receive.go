@@ -306,7 +306,9 @@ func (p *ReceiveProfile) Read(_ context.Context, record []byte) (evidencebook.Re
 // ours is the holder's own x-deal-v1 records: its journal's, in order, and
 // the agreement opening each of its deal books.
 type ours struct {
-	journal    []Record
+	journal []Record
+	// journalSeq is each journal record's seq, in the same order.
+	journalSeq []uint64
 	agreements []Record
 	// cases are the rulings opening each of our case books, when the
 	// holder is an adjudicator, by their log id.
@@ -330,14 +332,20 @@ func (o ours) caseParty(dealID, offerDigest, adjudicatorKey, sender string) bool
 // offerByDigest is our journal's propose whose record digest is d: an offer
 // or a counter-offer, whichever a reply cites.
 func (o ours) offerByDigest(d string) (ProposeBody, Record, bool) {
-	for _, r := range o.journal {
+	b, r, _, ok := o.offerAt(d)
+	return b, r, ok
+}
+
+// offerAt is offerByDigest with the offer's index in the journal records.
+func (o ours) offerAt(d string) (ProposeBody, Record, int, bool) {
+	for i, r := range o.journal {
 		if b, ok := asPropose(r.Body); ok {
 			if rd, err := Digest(r); err == nil && rd == d {
-				return b, r, true
+				return b, r, i, true
 			}
 		}
 	}
-	return ProposeBody{}, Record{}, false
+	return ProposeBody{}, Record{}, 0, false
 }
 
 // agreementRecord is the holder's own agreement of a deal, as sealed.
@@ -493,7 +501,7 @@ func (p *ReceiveProfile) oursLeaving(ctx context.Context, leaveOut func(digest s
 	}
 	// The caller reads its own copy after the lock is released; a later call
 	// may insert into the cache's slice in place.
-	o := ours{journal: slices.Clone(c.journal)}
+	o := ours{journal: slices.Clone(c.journal), journalSeq: slices.Clone(c.journalSeq)}
 	for _, logID := range logs {
 		first, read := c.firsts[logID]
 		if !read {
@@ -851,25 +859,50 @@ func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut fu
 	if err != nil {
 		return false, err
 	}
+	// mine is the key theirs has to name: the one that sealed our agreement,
+	// or, while we hold only our offer, the offer.
+	var mine string
 	if a, held := o.agreement(in.DealID); held {
 		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || ag.Offer.Digest != a.Offer.Digest {
 			return false, nil
 		}
-		// And theirs names us: one that names someone else, or no one, is
-		// not the other side of our deal.
-		mine, err := p.holderKey(ctx, in.DealID)
-		if err != nil {
+		if mine, err = p.holderKey(ctx, in.DealID); err != nil {
 			return false, err
 		}
-		if ag.CounterpartyLayer == nil || !*ag.CounterpartyLayer || ag.CounterpartyKey.V == nil || *ag.CounterpartyKey.V != mine {
+	} else {
+		of, offer, at, ok := o.offerAt(ag.Offer.Digest)
+		if !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey {
 			return false, nil
 		}
-		// Nor does a later one that names us replace the first received.
-		why, err := CounterpartyRefusal(ctx, p.Shelf, in.DealID, h.SenderKey, mine)
-		if err != nil || why != "" {
+		if mine, err = p.offerKey(ctx, o.journalSeq[at]); err != nil || mine == "" {
 			return false, err
 		}
-	} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey {
+	}
+	// Theirs has to be the agreement that counts (namingHolder), as every
+	// reader reads it: the one of the other side's book that is read, naming
+	// us and matching the offer. A later one does not replace it.
+	held, err := p.Shelf.HeldByDeal(ctx, in.DealID)
+	if err != nil {
+		return false, err
+	}
+	seen, err := dealSeen(ctx, p.Shelf, in.DealID)
+	if err != nil {
+		return false, err
+	}
+	offers := shelfOffers(ctx, p.Shelf, nil)
+	// An offer that is not held, or withheld, leaves nothing to match theirs
+	// with.
+	if _, held := offers.of(ag.Offer.Digest); !held {
+		return false, offers.err
+	}
+	counted, why := namingHolder(held, h.SenderKey, mine, seen, offers)
+	if why == "" {
+		why = agreementFault(b.Record, mine, offers)
+	}
+	if offers.err != nil || why != "" {
+		return false, offers.err
+	}
+	if ChooseCounterpartyLog(counted, h.SenderKey, seen).Log != h.LogID {
 		return false, nil
 	}
 	if in.CommitmentShelfLog != "" && in.CommitmentShelfLog != ag.ShelfLogID {
@@ -883,6 +916,56 @@ func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut fu
 		return false, nil
 	}
 	return proofCovers(ctx, p.Shelf, h.SenderKey, h.LogID, counterpartAgreement, ag)
+}
+
+// offerKey is the key that sealed the holder's journal offer at seq, or ""
+// when the journal holds no record there.
+func (p *ReceiveProfile) offerKey(ctx context.Context, seq uint64) (string, error) {
+	journal, err := p.Shelf.JournalView(ctx)
+	if err != nil {
+		return "", err
+	}
+	records, err := journal.Query(ctx, evidencebook.Filter{FromSeq: seq, ToSeq: seq})
+	if err != nil {
+		return "", err
+	}
+	for _, r := range records {
+		// An offer the profile's check refuses names no key: CanAct says no.
+		rec, kind, err := v1Payload(ctx, journal, r)
+		if err != nil || kind != payloadV1 {
+			return "", err
+		}
+		if _, _, err := Encode(rec); err != nil {
+			return "", nil
+		}
+		// The journal's window that holds the record.
+		var window *evidencebook.Book
+		if label, windowed := strings.CutPrefix(r.Header.BookID, evidencebook.JournalLogID+"/"); windowed {
+			window, _, err = p.Shelf.WindowBook(ctx, label)
+		} else {
+			window, err = p.Shelf.Journal(ctx)
+		}
+		if err != nil {
+			return "", err
+		}
+		sealed, err := window.Sealed(ctx, r.RecordID)
+		if err != nil {
+			return "", err
+		}
+		// A journal record is a book record, not a sent one: only its
+		// Capsule's signature is read.
+		signed, publicKey, err := signedCapsule(sealed.Capsule, sealed.Envelope, SignerKeys(p.Shelf)...)
+		if err != nil {
+			return "", err
+		}
+		var members map[string]json.RawMessage
+		if err := json.Unmarshal(signed, &members); err != nil {
+			return "", err
+		}
+		_, _, key, err := verifyCapsule(StageBook, members, publicKey)
+		return key, err
+	}
+	return "", nil
 }
 
 // holderKey is the key that signed the holder's own agreement of a deal, the

@@ -825,8 +825,7 @@ func retailAgreed(t *testing.T, price, limit int64) string {
 // retailPay is a pay check's input: the checkout's total, currency, payment
 // and payee (who, as JSON; "" for none).
 func retailPay(total int64, currency, rail string, refundable bool, who string) string {
-	// The item's price stays the agreed 4000: the total carries tax and
-	// shipping.
+	// The item's price stays the agreed 4000.
 	in := fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%d,"terms":{"item":"lamp","price_minor":4000,"currency":%q},"recourse":{"rail":%q,"refundable":%t},"payment_ref_after_payment":true`,
 		total, total, currency, rail, refundable)
 	if who != "" {
@@ -842,7 +841,7 @@ const kettleWho = `{"name":"Kettle Shop","domain":"kettle.example"}`
 // the point 6 sentence (design section 8). The admit's own output said it.
 func TestARetailPayCheckWithinTheAdmissionPassesAndSaysWhatItCovered(t *testing.T) {
 	dealID := retailAgreed(t, 4000, 5000)
-	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4100, "USD", "card", true, kettleWho)))
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, kettleWho)))
 	require.Equal(t, "pass", out["verdict"], "%v", out)
 	assert.Equal(t, evidencecli.VoiceLine, out["voice"])
 	say := out["say"].(string)

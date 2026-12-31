@@ -225,7 +225,7 @@ func TestPackApproveWithNoApproverKeySaysSo(t *testing.T) {
 // reason still reaches the result.
 func TestASendTheRulesStopSaysWhy(t *testing.T) {
 	dealID := retailAgreed(t, 4000, 5000)
-	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4100, "USD", "card", true, kettleWho)))
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, retailPay(4000, "USD", "card", true, kettleWho)))
 	dealRun(t, "pack", "deny", "--domain", "kettle.example")
 	out, code := runWhole(t, "settle", "--deal", dealID, "--sent", "--check", check["check_id"].(string), "--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
 	assert.Equal(t, 8, code, "%v", out)

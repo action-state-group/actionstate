@@ -8,6 +8,7 @@
 //! status a stamp asks for each book ([`DealStatus`]), and the report of a
 //! deal book from the shelf ([`DealStatus::report`]).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
@@ -15,7 +16,7 @@ use serde_json::{json, Value};
 
 use super::book::{book_pair, verify_book, BookRead};
 use super::book_links::{drop_unlinked, follows, not_counted_records};
-use super::check::{check, encode, record_digest, ref_to};
+use super::check::{check, check_agreement, encode, record_digest, ref_to};
 use super::holder::{v1_payload, Payload, SENT_LOG_PREFIX};
 use super::names::*;
 use super::payment::{member_of, payment_check, PaymentInput};
@@ -199,6 +200,12 @@ fn branch_to<'a>(held: &'a BTreeMap<String, BookRead>, id: &str) -> Option<Vec<&
     Some(out)
 }
 
+/// When `h` was received, to the microsecond: the receipt times every
+/// implementation reads alike (Go `receivedAt`).
+fn received_at(h: &HeldRecord) -> Time {
+    h.received_at.truncate(std::time::Duration::from_micros(1))
+}
+
 /// The record ids the records name in `seen`.
 fn seen_of<'a>(recs: impl Iterator<Item = &'a StatusRecord>) -> Vec<String> {
     recs.filter_map(|r| r.record.block.seen.value().cloned())
@@ -219,9 +226,136 @@ pub struct CounterpartyChoice {
     pub basis: &'static str,
 }
 
-/// `held`, or `held` without any agreement log of `sender`, and why: every
-/// agreement of `sender`'s that decides must name `holder` as a party with
-/// records of its own. Those are the first one received (the first of the log
+/// The agreement's rows, witnesses, adjudicator or forums are not those of
+/// the offer it cites (Go `RefusedDiffersFromOffer`).
+pub(crate) const REFUSED_DIFFERS_FROM_OFFER: &str = "differs_from_offer";
+
+/// The offers on the holder's shelf that agreements cite (Go `offerLookup`):
+/// one received sent whole, or the holder's own in its journal, newest first.
+/// A status, which a stamp asks for while the shelf is busy, hands its
+/// journal; elsewhere the shelf's is read.
+pub(crate) struct Offers<'a> {
+    shelf: &'a Shelf,
+    journal: Option<&'a ShelfBook>,
+    found: RefCell<HashMap<String, Option<Record>>>,
+    /// Set when an offer was not found and a journal record could not be
+    /// read.
+    err: RefCell<Option<ShelfError>>,
+}
+
+impl<'a> Offers<'a> {
+    pub(crate) fn new(shelf: &'a Shelf, journal: Option<&'a ShelfBook>) -> Self {
+        Offers {
+            shelf,
+            journal,
+            found: RefCell::default(),
+            err: RefCell::default(),
+        }
+    }
+
+    /// The first failure to read, if any.
+    pub(crate) fn finish(self) -> Result<(), ShelfError> {
+        match self.err.into_inner() {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+
+    /// Whether the offer with this digest is held and can be read.
+    pub(crate) fn holds(&self, digest: &str) -> bool {
+        self.of(digest).is_some()
+    }
+
+    fn of(&self, digest: &str) -> Option<Record> {
+        if let Some(r) = self.found.borrow().get(digest) {
+            return r.clone();
+        }
+        match self.read(digest) {
+            Ok(r) => {
+                self.found.borrow_mut().insert(digest.into(), r.clone());
+                r
+            }
+            Err(e) => {
+                self.err.borrow_mut().get_or_insert(e);
+                None
+            }
+        }
+    }
+
+    fn read(&self, digest: &str) -> Result<Option<Record>, ShelfError> {
+        for h in self
+            .shelf
+            .held_first(&format!("{SENT_LOG_PREFIX}{digest}"))?
+        {
+            if let Ok(s) = verify_sent(&h.record, None) {
+                if s.digest == digest {
+                    return Ok(Some(s.record));
+                }
+            }
+        }
+        let own;
+        let journal = match self.journal {
+            Some(journal) => journal,
+            None => {
+                own = self.shelf.journal()?;
+                &own
+            }
+        };
+        let mut unread = None;
+        for r in journal.records().into_iter().rev() {
+            match v1_payload(journal, &r) {
+                Ok(Payload::V1(rec)) => {
+                    if rec.propose().is_some() && record_digest(&rec).is_ok_and(|d| d == digest) {
+                        return Ok(Some(*rec));
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => unread = Some(e),
+            }
+        }
+        match unread {
+            Some(e) => Err(e),
+            None => Ok(None),
+        }
+    }
+}
+
+/// Why an agreement of the other side does not count for `holder`: it does
+/// not name it, or its rows, witnesses, adjudicator or forums are not those
+/// of the offer it cites; or "". An agreement citing an offer that is not
+/// held is left to the checks that need that offer (Go `agreementFault`).
+pub(crate) fn agreement_fault(
+    rec: &Record,
+    holder: &str,
+    offers: Option<&Offers<'_>>,
+) -> &'static str {
+    let Some(a) = rec.agree() else {
+        return "";
+    };
+    let named = a.counterparty_key.value();
+    if !(a.counterparty_layer == Some(true) && named.is_some_and(|k| k == holder)) {
+        return if named.is_some() {
+            "names_another"
+        } else {
+            "names_no_one"
+        };
+    }
+    let Some(offer) = offers.and_then(|o| o.of(&a.offer.digest)) else {
+        return "";
+    };
+    // What the agreement saw is its own here: whether it joins the holder's
+    // agreement is the start rule's to say.
+    let seen = rec.block.seen.value().map_or("", String::as_str);
+    match check_agreement(rec, &offer, seen) {
+        Ok(()) => "",
+        Err(_) => REFUSED_DIFFERS_FROM_OFFER,
+    }
+}
+
+/// The agreement of `sender`'s that counts, or why none does: `held`, or
+/// `held` without any agreement log of `sender`, and why. Every agreement of
+/// `sender`'s that decides must name `holder` as a party with records of its
+/// own and match the offer it cites ([`agreement_fault`]). Those are the first one received (the first of the log
 /// received first) and the one the holder's own records name in seen
 /// (`own_seen`): the first record of each branch they name. A later agreement
 /// that does name `holder` does not replace one that does not (Go
@@ -231,26 +365,26 @@ pub(crate) fn naming_holder(
     sender: &str,
     holder: &str,
     own_seen: &[String],
+    offers: Option<&Offers<'_>>,
 ) -> (Vec<HeldRecord>, &'static str) {
     let first_log = choose_counterparty_log(&held, sender, &[]).log;
-    // Each names (whether it names the holder, whether it names anyone).
-    let names = |a: &AgreeBody| {
-        (
-            a.counterparty_layer == Some(true)
-                && a.counterparty_key.value().is_some_and(|k| k == holder),
-            a.counterparty_key.value().is_some(),
-        )
-    };
     let mut reads: BTreeMap<String, BTreeMap<String, BookRead>> = BTreeMap::new();
     // By log and record digest.
-    let mut opening: BTreeMap<String, BTreeMap<String, (bool, bool)>> = BTreeMap::new();
+    let mut opening: BTreeMap<String, BTreeMap<String, &'static str>> = BTreeMap::new();
     // What the records name, by log, taken before any record is set aside: a
     // named record that reads no further still names its log.
     let mut named: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut first: Option<(_, (bool, bool))> = None;
+    // When each log was first received, and its first records.
+    let mut received: BTreeMap<&str, Time> = BTreeMap::new();
+    let mut firsts: Vec<(&str, Time, &'static str)> = Vec::new();
     for h in &held {
         if h.received.sender_key != sender {
             continue;
+        }
+        let at = received_at(h);
+        let log_first = received.entry(h.received.log_id.as_str()).or_insert(at);
+        if at < *log_first {
+            *log_first = at;
         }
         if own_seen.contains(&h.received.digest) {
             named
@@ -261,20 +395,13 @@ pub(crate) fn naming_holder(
         let Ok(b) = verify_book(&h.record) else {
             continue;
         };
-        if h.received.position == 1 {
-            if let Some(a) = b.record.agree().filter(|a| a.kind == KIND_AGREEMENT) {
-                opening
-                    .entry(h.received.log_id.clone())
-                    .or_default()
-                    .insert(b.digest.clone(), names(a));
-                // A fork's later first record changes nothing here, unless
-                // the holder's records name its branch.
-                if Some(&h.received.log_id) == first_log.as_ref()
-                    && first.as_ref().is_none_or(|(at, _)| h.received_at < *at)
-                {
-                    first = Some((h.received_at, names(a)));
-                }
-            }
+        if h.received.position == 1 && b.record.agree().is_some_and(|a| a.kind == KIND_AGREEMENT) {
+            let fault = agreement_fault(&b.record, holder, offers);
+            opening
+                .entry(h.received.log_id.clone())
+                .or_default()
+                .insert(b.digest.clone(), fault);
+            firsts.push((h.received.log_id.as_str(), at, fault));
         }
         if b.record_id == h.received.digest {
             reads
@@ -283,9 +410,26 @@ pub(crate) fn naming_holder(
                 .insert(b.record_id.clone(), b);
         }
     }
-    // The first received gives the reason shown when it does not name the
-    // holder.
-    let mut decides: Vec<(bool, bool)> = first.map(|(_, n)| n).into_iter().collect();
+    // The first received decides: of each log received when the first log was
+    // (receipts that read as equal all decide), its first received first
+    // records. A fork's later one changes nothing, unless the holder's records
+    // name its branch.
+    let first_at = first_log.as_deref().and_then(|l| received.get(l)).copied();
+    firsts.retain(|(log, _, _)| first_at.is_some() && received.get(log).copied() == first_at);
+    firsts.sort_by_key(|(log, _, _)| (Some(*log) != first_log.as_deref(), *log));
+    let mut earliest: BTreeMap<&str, Time> = BTreeMap::new();
+    for (log, at, _) in &firsts {
+        let t = earliest.entry(*log).or_insert(*at);
+        if *at < *t {
+            *t = *at;
+        }
+    }
+    // The first of these gives the reason shown when it does not count.
+    let mut decides: Vec<&'static str> = firsts
+        .iter()
+        .filter(|(log, at, _)| earliest.get(log) == Some(at))
+        .map(|(_, _, fault)| *fault)
+        .collect();
     let mut unknown = false;
     for (log_id, seen) in named {
         let mut of = reads.remove(&log_id).unwrap_or_default();
@@ -302,11 +446,9 @@ pub(crate) fn naming_holder(
         for seen in &seen {
             match branch_to(&of, seen) {
                 Some(branch) => decides.extend(
-                    branch[0]
-                        .record
-                        .agree()
-                        .filter(|a| a.kind == KIND_AGREEMENT)
-                        .map(names),
+                    Some(&branch[0].record)
+                        .filter(|r| r.agree().is_some_and(|a| a.kind == KIND_AGREEMENT))
+                        .map(|r| agreement_fault(r, holder, offers)),
                 ),
                 // A record between is not held. The named record still cites
                 // its book's agreement: a first record held with that digest
@@ -321,10 +463,15 @@ pub(crate) fn naming_holder(
             }
         }
     }
-    let why = match decides.into_iter().find(|(holds, _)| !holds) {
-        Some((_, true)) => "names_another",
-        Some((_, false)) => "names_no_one",
-        // What is known to name another is said before what is not known.
+    // A naming reason is said before differs_from_offer, and of two alike the
+    // earlier.
+    let fault = decides
+        .iter()
+        .find(|f| !f.is_empty() && **f != REFUSED_DIFFERS_FROM_OFFER)
+        .or_else(|| decides.iter().find(|f| !f.is_empty()));
+    let why = match fault {
+        Some(fault) => *fault,
+        // What is known against one is said before what is not known.
         None if unknown => "not_traced",
         None => "",
     };
@@ -359,9 +506,9 @@ pub fn choose_counterparty_log(
         if r.sender_key != sender || !logs.contains(&r.log_id) {
             continue;
         }
-        let at = first.entry(r.log_id.as_str()).or_insert(h.received_at);
-        if h.received_at < *at {
-            *at = h.received_at;
+        let at = first.entry(r.log_id.as_str()).or_insert(received_at(h));
+        if received_at(h) < *at {
+            *at = received_at(h);
         }
         if own_seen.contains(&r.digest) && !named.contains(&r.log_id.as_str()) {
             named.push(r.log_id.as_str());
@@ -1155,13 +1302,16 @@ impl DealStatus {
         // both (Go `namingHolder`).
         if let Some(key) = ag.counterparty_key.value() {
             let mine = verify_book(&own[0].pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
+            let offers = Offers::new(shelf, Some(journal));
             held = naming_holder(
                 held,
                 key,
                 &mine.key_id,
                 &seen_of(own.iter().map(|o| &o.rec)),
+                Some(&offers),
             )
             .0;
+            offers.finish()?;
         }
         let mut b = StatusBooks {
             offer: offer.clone(),
@@ -1472,9 +1622,17 @@ impl DealStatus {
                     invalid("xdealv1: report: the book's first record has no pair".to_string())
                 })?;
                 let mine = verify_book(pair).map_err(|e| ShelfError::Invalid(e.to_string()))?;
-                refused = naming_holder(held, key, &mine.key_id, &seen_of(b.own.iter()))
-                    .1
-                    .to_string();
+                let offers = Offers::new(shelf, Some(journal));
+                refused = naming_holder(
+                    held,
+                    key,
+                    &mine.key_id,
+                    &seen_of(b.own.iter()),
+                    Some(&offers),
+                )
+                .1
+                .to_string();
+                offers.finish()?;
             }
         }
         Ok(Some((
@@ -2034,7 +2192,12 @@ mod tests {
             let mut held_records = Vec::new();
             for r in [&us, &them] {
                 let (id, pair) = seal(&key, log, 1, r, "");
-                held_records.push(held(pair, &key_id, log, 1, "", &id));
+                let mut h = held(pair, &key_id, log, 1, "", &id);
+                // Received one after the other, as in Go's test.
+                h.received_at = h
+                    .received_at
+                    .add_nanos(held_records.len() as i128 * 1_000_000_000);
+                held_records.push(h);
             }
             let mut after = fixture("buyer-book/02-payment.json");
             after["x-deal-v1"]["seq"] = json!(3);
@@ -2046,11 +2209,38 @@ mod tests {
                 // The same with one beginning held.
                 let mut one = held_records.clone();
                 one.remove(1);
-                let (_, why) = naming_holder(one, &key_id, &holder, std::slice::from_ref(&id));
+                let (_, why) =
+                    naming_holder(one, &key_id, &holder, std::slice::from_ref(&id), None);
                 assert_eq!(why, want);
             }
-            let (_, why) = naming_holder(held_records, &key_id, &holder, &[id]);
+            let (_, why) = naming_holder(held_records, &key_id, &holder, &[id], None);
             assert_eq!(why, want);
+        }
+    }
+
+    /// Receipt times are compared to the microsecond: of two that read as
+    /// equal, one that does not count refuses, whatever its log id (Go
+    /// `TestReceiptsThatReadAsEqualBothMatchTheOffer`).
+    #[test]
+    fn receipts_that_read_as_equal_refuse() {
+        let key = signer();
+        let key_id = hex::encode(key.verifying_key().to_bytes());
+        let (holder, other) = ("ab".repeat(32), "cd".repeat(32));
+        let at = Time::parse("2026-11-13T10:00:00Z").unwrap();
+        for (apart, want) in [(0, "names_another"), (1, "names_another"), (1000, "")] {
+            let mut held_records = Vec::new();
+            for (log, named, after) in [("a", &holder, 0), ("b", &other, apart)] {
+                let mut r = fixture("buyer-book/01-agreement.json");
+                r["body"]["counterparty_layer"] = json!(true);
+                r["body"]["counterparty_key"] = json!(named);
+                let log = format!("deal/{}", log.repeat(32));
+                let (id, pair) = seal(&key, &log, 1, &r, "");
+                let mut h = held(pair, &key_id, &log, 1, "", &id);
+                h.received_at = at.add_nanos(after);
+                held_records.push(h);
+            }
+            let (_, why) = naming_holder(held_records, &key_id, &holder, &[], None);
+            assert_eq!(why, want, "{apart} ns apart");
         }
     }
 

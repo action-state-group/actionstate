@@ -368,8 +368,9 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if err != nil {
 		return nil, err
 	}
-	if _, why := namingHolder(held, key, holder.KeyID, append(seen, ownSeen...)); why != "" {
-		return nil, nil
+	offers := shelfOffers(ctx, shelf, nil)
+	if _, why := namingHolder(held, key, holder.KeyID, append(seen, ownSeen...), offers); why != "" || offers.err != nil {
+		return nil, offers.err
 	}
 	logID := choose(held, key)
 	if logID == "" {
@@ -379,13 +380,12 @@ func heldCounterpartyHalf(ctx context.Context, shelf *evidencebook.Shelf, holder
 	if err != nil || len(theirs) == 0 {
 		return nil, err
 	}
-	// Their agreement must be of this offer, of the other role and name the
-	// holder before
-	// anything is built: one that is not is theirs to answer for, and the
+	// Their agreement must be of this offer, of the other role, name the
+	// holder and match the offer before anything is built: one that is not is theirs to answer for, and the
 	// holder's copy then carries no half rather than failing to be written.
 	tAg, _ := asAgree(theirs[0].rec.Record.Body)
-	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role || !namesCounterparty(tAg, holder.KeyID) {
-		return nil, nil
+	if tAg.Offer.Digest != hAg.Offer.Digest || tAg.Role == hAg.Role || agreementFault(theirs[0].rec.Record, holder.KeyID, offers) != "" {
+		return nil, offers.err
 	}
 	proofs, err := shelf.HeldProofs(ctx, key, logID)
 	if err != nil {

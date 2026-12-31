@@ -1765,15 +1765,30 @@ func (s *dealSession) withAgreedTotal(ctx context.Context, dealID string, events
 	if len(events) == 0 || events[0].Event.Open == nil {
 		return events
 	}
+	// Another kind of deal has no agreement, and asking the deal store would
+	// write to it.
+	if v1, err := s.isV1Deal(ctx, dealID); err == nil && !v1 {
+		return events
+	}
 	ag, at, _, offer := s.offerAgreedTo(ctx, dealID)
 	if ag == nil || ag.Role == xdealv1.RoleSeller {
 		return events
 	}
 	rows, currency, mixed := buyerRows(offer)
-	if rows == nil || mixed {
+	if mixed {
 		return events
 	}
+	// Rows that owe no amount leave the price times the quantity; an offer
+	// that states neither leaves a total of nothing, never compared.
+	unstated := false
+	if rows == nil {
+		if rows, _ = orderTotal(offer.Terms.PriceMinor, statedQuantity(offer.Terms.Quantity)); rows == nil {
+			rows, unstated = new(int64), true
+		}
+		currency = offer.Terms.Currency
+	}
 	open := *events[0].Event.Open
+	open.agreedUnstated = unstated
 	open.agreedTotal = &agreedRows{total: *rows, terms: dealTermsOf(offer.Terms), at: at}
 	open.agreedTotal.terms.Currency = currency
 	events = slices.Clone(events)

@@ -1,0 +1,1 @@
+- `CanAct` (`can_act` in Python and Rust) now says no when the other side's agreement does not name you, also when you hold only your offer.

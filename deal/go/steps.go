@@ -238,6 +238,9 @@ func (s *Store) SealJournal(ctx context.Context, dealID string, steps ...Journal
 		prev = p.step.Digest
 		prepared = append(prepared, p)
 	}
+	if err := s.noteCheckOffers(ctx, dealID, prepared); err != nil {
+		return nil, err
+	}
 	if err := s.storeSteps(ctx, dealID, prepared); err != nil {
 		return nil, err
 	}

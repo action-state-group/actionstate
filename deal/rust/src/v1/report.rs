@@ -209,7 +209,8 @@ pub struct ReportRestsOn {
     pub counterparty_kind: Option<String>,
     pub counterparty_proof: String,
     /// Why the other side's agreement the holder holds is not taken
-    /// (`names_another`, `names_no_one`, `not_traced`); absent otherwise.
+    /// (`names_another`, `names_no_one`, `differs_from_offer`, `not_traced`);
+    /// absent otherwise.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub counterparty_refused: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

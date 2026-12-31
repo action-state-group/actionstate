@@ -283,6 +283,7 @@ def test_a_case_reads_the_silent_sellers_own_record_from_the_buyers_held_copy(tm
 
 def _pay_world(monkeypatch, check):
     """open_and_pay with every party and rail step recorded in ``calls``; the check returns ``check``."""
+    check = {"verdict": "pass" if check.get("proceed") else "ask", **check}  # capsulectl always gives a verdict
     calls, sealed = [], []
     monkeypatch.setattr(buyer.limits, "unpin", lambda maya: calls.append("unpin"))
     monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: calls.append("draft") or buyer.Deal("deal-01", "alder", "k", 1000, "o", Rail.SEALED))

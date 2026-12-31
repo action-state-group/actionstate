@@ -114,7 +114,7 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     seller.receive(buyer.agree(o["offer"], intent)["file"])
     ref = hashlib.sha256(f"sample payment, no money moved: {deal_id}".encode()).hexdigest()
     check = buyer.check(deal_id, "pay", item, price_msat, to, {"amount_minor": price_msat, "payment_ref": ref})
-    if not check.get("proceed"):
+    if check.get("verdict") != "pass":
         # A payment pauses for a person whatever the materiality predicate says. The sample buyer is the demo
         # operator's own stand-in, so its answer is the operator's, in words that say so.
         buyer.approve(deal_id, check, "proceed", SAMPLE_APPROVAL)

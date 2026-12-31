@@ -179,6 +179,30 @@ func businessOrderByInvoice(t *testing.T, recourse, says string) {
 	assert.Equal(t, strings.Contains(recourse, "refundable"), v1Steps(t, dealID)[0].Event.Open.Recourse.Refundable != nil, "nothing is recorded in its place")
 	assert.Contains(t, same["say"], "Your business rules allowed this order, within the $13,000 limit you set.")
 
+	// A total above the order's asks every time on an invoice, a yes on
+	// record included; the yes to a card lets that check's payment go on.
+	more := func() map[string]any {
+		in := `{"action":"pay","amount_minor":1250000,"authorized_max_minor":1250000,` + terms +
+			`,"recourse":` + recourse + `,"payment_ref_after_payment":true,"who":` + kettleWho + `}`
+		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, in))
+	}
+	yes := func(out map[string]any) {
+		require.Equal(t, "pause", out["verdict"], "%v", out)
+		assert.Contains(t, out["card"], "More than was agreed: agreed $12,000, this payment $12,500, $500 over")
+		assert.NotEmpty(t, out["listed_lines_note"])
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", out["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, out["card"].(string)))
+	}
+	yes(more())
+	second := more()
+	yes(second)
+	// The send passes every guard and reaches the profile's check plugin,
+	// which runs last (this profile's stub answers nothing it accepts).
+	err = dealRunErr(t, "settle", "--deal", dealID, "--check", second["check_id"].(string), "--sent",
+		"--payment-ref-type", "x-deal-v1.merchant_order", "--payment-ref-origin", "https://kettle.example")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the check did not allow this payment")
+	assert.NotContains(t, err.Error(), "no longer passes")
+
 	moved := pay(changed)
 	require.Equal(t, "pause", moved["verdict"], "%v", moved)
 	card := moved["card"].(string)

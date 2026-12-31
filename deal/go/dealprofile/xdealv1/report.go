@@ -193,7 +193,8 @@ type ReportRestsOn struct {
 	CounterpartyKind  *string               `json:"counterparty_kind"`
 	CounterpartyProof string                `json:"counterparty_proof"`
 	// CounterpartyRefused says why the other side's agreement the holder
-	// holds is not taken (RefusedNamesAnother, RefusedNamesNoOne or
+	// holds is not taken (RefusedNamesAnother, RefusedNamesNoOne,
+	// RefusedDiffersFromOffer or
 	// RefusedNotTraced); absent
 	// otherwise, so every other report is byte for byte what it was.
 	CounterpartyRefused string    `json:"counterparty_refused,omitempty"`
@@ -987,7 +988,11 @@ func (p *StatusProvider) ReportSnapshot(ctx context.Context, logID string, c Rep
 				if err != nil {
 					return ReportSnapshot{}, err
 				}
-				in.held, _ = namingHolder(in.held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(rb.Books.Own))
+				offers := shelfOffers(ctx, p.Shelf, journal)
+				in.held, _ = namingHolder(in.held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(rb.Books.Own), offers)
+				if offers.err != nil {
+					return ReportSnapshot{}, offers.err
+				}
 				// The counterparty's log, even when nothing of it is counted
 				// (a fork at its first record): the full copy carries what is held.
 				choice := ChooseCounterpartyLog(in.held, *ag.CounterpartyKey.V, seenOfRecords(rb.Books.Own))
@@ -1112,7 +1117,11 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 			if err != nil {
 				return ReportBooks{}, nil, false, err
 			}
-			_, rb.Refused = namingHolder(held, *k, mine.KeyID, seenOfRecords(b.Own))
+			offers := shelfOffers(ctx, p.Shelf, journal)
+			_, rb.Refused = namingHolder(held, *k, mine.KeyID, seenOfRecords(b.Own), offers)
+			if offers.err != nil {
+				return ReportBooks{}, nil, false, offers.err
+			}
 		}
 	}
 	return rb, pairs, true, nil

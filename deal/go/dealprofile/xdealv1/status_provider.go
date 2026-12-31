@@ -138,7 +138,11 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 		}
 		// A book whose agreement does not name us is not the other side's
 		// book of this deal: nothing of it starts, counts or is stamped by both.
-		held, _ = namingHolder(held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(b.Own))
+		offers := shelfOffers(ctx, p.Shelf, journalOf(in))
+		held, _ = namingHolder(held, *ag.CounterpartyKey.V, mine.KeyID, seenOfRecords(b.Own), offers)
+		if offers.err != nil {
+			return fail(offers.err)
+		}
 		choice = ChooseCounterpartyLog(held, *ag.CounterpartyKey.V, seenOfRecords(b.Own))
 		if lg := choice.Log; lg != "" {
 			theirLog = lg
@@ -389,11 +393,14 @@ const (
 	// followed to the first record of its branch, and the records held do not
 	// settle whether that first record names the holder.
 	RefusedNotTraced = "not_traced"
+	// RefusedDiffersFromOffer: the agreement's rows, witnesses, adjudicator
+	// or forums are not those of the offer it cites.
+	RefusedDiffersFromOffer = "differs_from_offer"
 )
 
 // RefusedSentence says why the holder, in role, takes no agreement of the
-// other side that does not name it (why as in the report's
-// counterparty_refused), and what to do: a second agreement for the same offer
+// other side that does not name it or does not match the offer (why as in
+// agreementFault), and what to do: a second agreement for the same offer
 // does not count, so it takes a new offer.
 func RefusedSentence(role, why string) string {
 	them, me := "shop", RoleBuyer
@@ -407,28 +414,50 @@ func RefusedSentence(role, why string) string {
 	if why == RefusedNotTraced {
 		wrong = "A record needed to tell which of the " + them + "'s agreements yours names is missing here"
 	}
+	if why == RefusedDiffersFromOffer {
+		wrong = "The " + them + "'s agreement doesn't match the offer"
+	}
 	return wrong + ", so it doesn't count. Ask the " + them + " for a new offer and start again."
 }
 
-// namingHolder is held, or held without any agreement log of sender, and why:
-// every agreement of sender's that decides must name holder as a party with
-// records of its own. Those are the first one received (the first of the log
+// firstReason is the one of two faults that is said: a naming one before
+// RefusedDiffersFromOffer, and of two alike the earlier.
+func firstReason(had, next string) string {
+	if had == "" || had == RefusedDiffersFromOffer && next != "" {
+		return next
+	}
+	return had
+}
+
+// namingHolder is the agreement of sender's that counts, or why none does: it
+// returns held, or held without any agreement log of sender, and why. Every
+// agreement of sender's that decides must name holder as a party with
+// records of its own and match the offer it cites (agreementFault). Those are the first one received (the first of the log
 // received first) and the one the holder's own records name in seen (ownSeen):
 // the first record of each branch they name. A later agreement that does name
 // holder does not replace one that does not: the first received still stands,
 // as it does for every second agreement.
-func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen []string) ([]evidencebook.HeldRecord, string) {
+func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen []string, offers *offerLookup) ([]evidencebook.HeldRecord, string) {
 	firstLog := ChooseCounterpartyLog(held, sender, nil).Log
 	reads := map[string]map[string]BookRead{}
-	opening := map[string]map[string]*AgreeBody{} // log, record digest
+	opening := map[string]map[string]*Record{} // log, record digest
 	// What the records name, by log, taken before any record is set aside: a
 	// named record that reads no further still names its log.
 	named := map[string][]string{}
-	var first *AgreeBody
-	var at time.Time
+	// When each log was first received, and its first records.
+	type opened struct {
+		log string
+		at  time.Time
+		rec *Record
+	}
+	received := map[string]time.Time{}
+	var firsts []opened
 	for _, h := range held {
 		if h.SenderKey != sender {
 			continue
+		}
+		if t, ok := received[h.LogID]; !ok || receivedAt(h).Before(t) {
+			received[h.LogID] = receivedAt(h)
 		}
 		if slices.Contains(ownSeen, h.Digest) {
 			named[h.LogID] = append(named[h.LogID], h.Digest)
@@ -448,17 +477,40 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 			continue
 		}
 		if opening[h.LogID] == nil {
-			opening[h.LogID] = map[string]*AgreeBody{}
+			opening[h.LogID] = map[string]*Record{}
 		}
-		opening[h.LogID][b.Digest] = &a
-		// A fork's later first record changes nothing here, unless the
-		// holder's records name its branch.
-		if h.LogID == firstLog && (first == nil || h.ReceivedAt.Before(at)) {
-			first, at = &a, h.ReceivedAt
+		opening[h.LogID][b.Digest] = &b.Record
+		firsts = append(firsts, opened{h.LogID, receivedAt(h), &b.Record})
+	}
+	// The first received decides: of each log received when the first log was
+	// (receipts that read as equal all decide), its first received first
+	// records. A fork's later one changes nothing, unless the holder's records
+	// name its branch.
+	firsts = slices.DeleteFunc(firsts, func(o opened) bool { return firstLog == "" || !received[o.log].Equal(received[firstLog]) })
+	slices.SortStableFunc(firsts, func(a, b opened) int {
+		switch {
+		case a.log == b.log:
+			return 0
+		case a.log == firstLog:
+			return -1
+		case b.log == firstLog:
+			return 1
+		}
+		return strings.Compare(a.log, b.log)
+	})
+	earliest := map[string]time.Time{}
+	for _, o := range firsts {
+		if t, ok := earliest[o.log]; !ok || o.at.Before(t) {
+			earliest[o.log] = o.at
 		}
 	}
-	// The first received gives the reason shown when it does not name holder.
-	agreements := []*AgreeBody{first}
+	// The first of these gives the reason shown when it does not count.
+	var agreements []*Record
+	for _, o := range firsts {
+		if o.at.Equal(earliest[o.log]) {
+			agreements = append(agreements, o.rec)
+		}
+	}
 	unknown := false
 	for _, logID := range slices.Sorted(maps.Keys(named)) {
 		of := reads[logID]
@@ -475,7 +527,7 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 				// A record between is not held. The named record still cites
 				// its book's agreement: a first record held with that digest
 				// is the one. Otherwise which it is is not known.
-				var cited *AgreeBody
+				var cited *Record
 				if ref := cites[seen]; ref != nil {
 					cited = opening[logID][ref.Digest]
 				}
@@ -486,23 +538,16 @@ func namingHolder(held []evidencebook.HeldRecord, sender, holder string, ownSeen
 				}
 				continue
 			}
-			if a, ok := asAgree(branch[0].Record.Body); ok {
-				agreements = append(agreements, &a)
+			if _, ok := asAgree(branch[0].Record.Body); ok {
+				agreements = append(agreements, &branch[0].Record)
 			}
 		}
 	}
 	why := ""
 	for _, a := range agreements {
-		if a == nil || namesCounterparty(*a, holder) {
-			continue
-		}
-		why = RefusedNamesAnother
-		if a.CounterpartyKey.V == nil {
-			why = RefusedNamesNoOne
-		}
-		break
+		why = firstReason(why, agreementFault(*a, holder, offers))
 	}
-	// What is known to name another is said before what is not known.
+	// What is known against one is said before what is not known.
 	if why == "" && unknown {
 		why = RefusedNotTraced
 	}
@@ -594,9 +639,10 @@ func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logI
 	return why != "", err
 }
 
-// CounterpartyRefusal is why an agreement held for the deal from sender does
-// not name holder (RefusedNamesAnother or RefusedNamesNoOne), why that cannot
-// be told (RefusedNotTraced), or "".
+// CounterpartyRefusal is why the agreement held for the deal from sender does
+// not count: it does not name holder (RefusedNamesAnother or
+// RefusedNamesNoOne) or match the offer (RefusedDiffersFromOffer), why that
+// cannot be told (RefusedNotTraced), or "".
 func CounterpartyRefusal(ctx context.Context, shelf *evidencebook.Shelf, dealID, sender, holder string) (string, error) {
 	held, err := shelf.HeldByDeal(ctx, dealID)
 	if err != nil {
@@ -606,8 +652,15 @@ func CounterpartyRefusal(ctx context.Context, shelf *evidencebook.Shelf, dealID,
 	if err != nil {
 		return "", err
 	}
-	_, why := namingHolder(held, sender, holder, seen)
-	return why, nil
+	offers := shelfOffers(ctx, shelf, nil)
+	_, why := namingHolder(held, sender, holder, seen, offers)
+	return why, offers.err
+}
+
+// receivedAt is when h was received, to the microsecond: the receipt times
+// every implementation reads alike.
+func receivedAt(h evidencebook.HeldRecord) time.Time {
+	return h.ReceivedAt.Truncate(time.Microsecond)
 }
 
 // ChooseCounterpartyLog is the one selection every reader of the other
@@ -633,8 +686,8 @@ func ChooseCounterpartyLog(held []evidencebook.HeldRecord, sender string, ownSee
 		if h.SenderKey != sender || !slices.Contains(logs, h.LogID) {
 			continue
 		}
-		if t, ok := first[h.LogID]; !ok || h.ReceivedAt.Before(t) {
-			first[h.LogID] = h.ReceivedAt
+		if t, ok := first[h.LogID]; !ok || receivedAt(h).Before(t) {
+			first[h.LogID] = receivedAt(h)
 		}
 		if slices.Contains(ownSeen, h.Digest) {
 			named[h.LogID] = true

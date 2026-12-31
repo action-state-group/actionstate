@@ -59,6 +59,12 @@ counterpart cases:
    - `v1_page_html_main.json` (`pinned_v1_page_html_main_test.go`, `v1ReportPage`, `v1ReportPageJudged`, and `optionJSON` in `deal_v1_page.go`).
    - `history_page_main.json` (`pinned_history_page_main_test.go`, `historyPageHTML` in `deal_history_page.go`).
 
+## Store tables added since v0.51.0
+
+`node_bundle.json` and `v1_report_confirmation.json` count the rows of every
+table. `deal_v1_check_offers` was added after v0.51.0, and its row was added to
+both files by hand: a file regenerated from v0.51.0 has it to be added again.
+
 ## Regeneration commands
 
 Normal `go test` runs only read and compare expected files; they never write,
