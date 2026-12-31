@@ -589,9 +589,12 @@ func (s *dealSession) v1MemorySteps(ctx context.Context, kinds []string) ([]inde
 	var out []indexedStep
 	for rows.Next() {
 		var st indexedStep
-		if err := rows.Scan(&st.DealID, &st.N, &st.Kind, &st.Local, &st.Digest); err != nil {
+		var n any
+		if err := rows.Scan(&st.DealID, &n, &st.Kind, &st.Local, &st.Digest); err != nil {
 			return nil, err
 		}
+		// A step number that is no number is its own deal's fault.
+		st.N = storedInt(n)
 		if slices.Contains(kinds, st.Kind) {
 			out = append(out, st)
 		}

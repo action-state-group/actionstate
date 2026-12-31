@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -75,4 +74,30 @@ func TestABrokenCopyOfACounteredOfferIsSaidAsItsDeals(t *testing.T) {
 	msg := dealErr(t, "check", "--deal", dealID, "--input", writeJSON(t, cardPay))
 	assert.Contains(t, msg, original)
 	assert.Contains(t, msg, "in deal "+dealID)
+}
+
+// Restoring is advised only for the record that was changed: a refusal naming
+// another one, while a changed record holds payments, does not promise that
+// restoring it lets them go on.
+func TestOnlyTheChangedRecordIsSaidToBeRestored(t *testing.T) {
+	h, _ := checkedStore(t)
+	other := secondDeal(t, h, 4000)
+	execStore(t, `UPDATE capsule_store_artifacts SET content_bytes=CAST(replace(CAST(content_bytes AS TEXT),'"max_total_minor":5000','"max_total_minor":9000') AS BLOB)`+sealedLimit)
+	execStore(t, `UPDATE deal_v1_events SET local=json_set(local,'$.prev','x') WHERE deal_id=? AND n=(SELECT MAX(n) FROM deal_v1_events WHERE deal_id=?)`, other, other)
+	msg := dealErr(t, "check", "--deal", other, "--input", writeJSON(t, cardPay))
+	assert.Contains(t, msg, "in deal "+other)
+	assert.NotContains(t, msg, "restore the deal folder")
+}
+
+// A step number that is no number does not break another deal's read: where a
+// running total needs that payment, the refusal names it, and where nothing is
+// totalled the other deal pays.
+func TestAnUnreadableStepNumberIsSaidAsItsDeals(t *testing.T) {
+	h, second, _, _ := sentOnce(t)
+	execStore(t, `UPDATE deal_v1_events SET n='unreadable' WHERE deal_id=? AND kind='act'`, h.dealID)
+	msg := dealErr(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))
+	assert.Contains(t, msg, "in deal "+h.dealID)
+	assert.Contains(t, msg, "your running total includes that deal")
+	unpinChecker(t)
+	dealRun(t, "check", "--deal", second, "--input", writeJSON(t, cardPay))
 }

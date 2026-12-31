@@ -104,9 +104,11 @@ func (s *dealSession) allSteps(ctx context.Context) (_ map[string][]storedStep, 
 	for rows.Next() {
 		var id string
 		var st storedStep
-		if err := rows.Scan(&id, &st.n, &st.kind, &st.local, &st.digest, &st.pending); err != nil {
+		var n any
+		if err := rows.Scan(&id, &n, &st.kind, &st.local, &st.digest, &st.pending); err != nil {
 			return nil, err
 		}
+		st.n = storedInt(n)
 		out[id] = append(out[id], st)
 	}
 	return out, rows.Err()
@@ -874,7 +876,7 @@ func (s *dealSession) totalsReadable(ctx context.Context) error {
 				if !u.at.IsZero() && u.at.Before(since) {
 					continue
 				}
-				fact := &dealapi.AlteredError{RecordID: u.recordID, Kind: dealapi.AlteredKind("act"), DealID: id, Missing: u.missing, Total: true}
+				fact := &dealapi.AlteredError{RecordID: u.recordID, Kind: dealapi.AlteredKind("act"), DealID: id, Missing: u.missing, Total: true, RecordChanged: u.sealedChanged}
 				// The stop ends by itself once the payment leaves the window
 				// the history covers; a plugin's own period is not known.
 				if !u.at.IsZero() && s.contract == nil && !u.sealedChanged {

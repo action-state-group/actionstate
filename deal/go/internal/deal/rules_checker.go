@@ -2158,10 +2158,11 @@ func (s *dealSession) v1RulesActs(ctx context.Context) ([]v1RulesAct, bool, erro
 	var out []v1RulesAct
 	for rows.Next() {
 		var deal, local string
-		var n int64
-		if err := rows.Scan(&deal, &n, &local); err != nil {
+		var stored any
+		if err := rows.Scan(&deal, &stored, &local); err != nil {
 			return nil, false, err
 		}
+		n := storedInt(stored)
 		var ev dealEvent
 		if failed[deal] || sealed[deal] != nil && !sealed[deal].confirmed || json.Unmarshal([]byte(local), &ev) != nil || ev.Act == nil || ev.Act.AuthorizedBy == "" {
 			continue

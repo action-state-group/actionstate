@@ -40,6 +40,9 @@ type AlteredError struct {
 	// SealedChanged, on a deal's own altered record, is that a sealed record on
 	// this computer was itself changed, which stops payments on every deal.
 	SealedChanged bool
+	// RecordChanged is that the record named here is itself a changed sealed
+	// record: only then is restoring it said to let payments go on.
+	RecordChanged bool
 	// Elsewhere is that the changed sealed record is none of this deal's steps':
 	// DealID is then the other deal that names it, "" when no deal does (whose
 	// it is cannot be told), and Kind is not set.
@@ -85,9 +88,9 @@ func (e *AlteredError) sentence() string {
 		others := ""
 		if e.SealedChanged {
 			others = " Until this is fixed, your agent can't pay on your other deals either."
-			if !e.Missing {
-				others += restoreSealed
-			}
+		}
+		if e.RecordChanged && !e.Missing {
+			others += restoreSealed
 		}
 		return fmt.Sprintf(first+" %s%s", e.RecordID, e.Kind, e.DealID, outcome, others)
 	}
@@ -105,10 +108,10 @@ func (e *AlteredError) sentence() string {
 		stopped := "payments that count toward this total" + until
 		if e.SealedChanged {
 			stopped = "payments while that is so"
-			if !e.Missing {
-				return fmt.Sprintf(first+"This payment was not made: your running total includes that deal, and its amount can't be read. "+
-					"Your agent can't make payments while that is so.%s You can still pay yourself, but this check won't cover it.", e.RecordID, e.Kind, e.DealID, restoreSealed)
-			}
+		}
+		if e.RecordChanged && !e.Missing {
+			return fmt.Sprintf(first+"This payment was not made: your running total includes that deal, and its amount can't be read. "+
+				"Your agent can't make payments while that is so.%s You can still pay yourself, but this check won't cover it.", e.RecordID, e.Kind, e.DealID, restoreSealed)
 		}
 		return fmt.Sprintf(first+"This payment was not made: your running total includes that deal, and its amount can't be read. "+
 			"Nothing can repair this record yet, so your agent can't make %s. "+
@@ -125,7 +128,10 @@ func (e *AlteredError) sentence() string {
 	}
 	others := "Your other deals are not blocked by this."
 	if e.SealedChanged {
-		others = "Until this is fixed, your agent can't pay on your other deals either." + restoreSealed
+		others = "Until this is fixed, your agent can't pay on your other deals either."
+	}
+	if e.RecordChanged {
+		others += restoreSealed
 	}
 	return fmt.Sprintf(changed+"Don't rely on this deal's amounts or terms here. %s", e.RecordID, e.Kind, e.DealID, others)
 }

@@ -323,6 +323,9 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 			var refusal *alteredRefusal
 			if errors.As(err, &refusal) && !refusal.fact.Elsewhere {
 				refusal.fact.SealedChanged = true
+				for _, r := range journal {
+					refusal.fact.RecordChanged = refusal.fact.RecordChanged || r.changed && r.id == refusal.fact.RecordID
+				}
 				err = sealedRefusal(refusal.fact)
 			}
 		}()
