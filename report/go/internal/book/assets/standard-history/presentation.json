@@ -35,7 +35,7 @@
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d54c7e5da9cc5e9fbaa7cf267f1801aecf0db064e644fdae771b96f1795224d0",
+      "script_sha256": "8f05967d850f4a10362aca2cb0f688adc2ea3eac6fa300cdf3a92ea2949e96e5",
       "style_sha256": [
         "8e29dfd922db44c952879fd4b66106d5263f795fc7d3fe83b260959bb6d45ff5",
         "ce541ba1f390130153afa97e55085441c809253ca2f741250a008ea74a3b8913"
@@ -47,7 +47,7 @@
     {
       "role": "script",
       "path": "standard-history-module/standard_history_card.js",
-      "sha256": "d54c7e5da9cc5e9fbaa7cf267f1801aecf0db064e644fdae771b96f1795224d0"
+      "sha256": "8f05967d850f4a10362aca2cb0f688adc2ea3eac6fa300cdf3a92ea2949e96e5"
     },
     {
       "role": "style",
