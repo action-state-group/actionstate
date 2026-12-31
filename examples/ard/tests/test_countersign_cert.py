@@ -192,3 +192,49 @@ def test_kill_returns_only_when_its_child_has_exited(tmp_path, monkeypatch):
     finally:
         child.kill()
         child.wait()
+
+
+class _Child:
+    """A started service whose first ``stuck`` waits run out."""
+
+    def __init__(self, stuck: int, ended: int | None = None):
+        self.stuck, self.ended, self.killed, self.waits = stuck, ended, False, 0
+
+    def poll(self):
+        return self.ended
+
+    def wait(self, timeout=None):
+        self.waits += 1
+        if self.waits <= self.stuck:
+            raise subprocess.TimeoutExpired("countersigner", timeout)
+        return 0
+
+    def kill(self):
+        self.killed = True
+
+
+def _stop_child(tmp_path, monkeypatch, child, ours: bool):
+    seen = iter([ours])
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
+    monkeypatch.setattr(cs.os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(cs, "_started", {4242: child})
+    cs._kill(tmp_path, 4242, 0.01)
+
+
+def test_a_child_that_does_not_end_is_killed(tmp_path, monkeypatch):
+    child = _Child(stuck=1)
+    _stop_child(tmp_path, monkeypatch, child, ours=True)
+    assert child.killed and child.waits == 2 and cs._started == {}
+
+
+def test_a_child_that_outlives_the_kill_is_an_error_and_stays_registered(tmp_path, monkeypatch):
+    child = _Child(stuck=2)
+    with pytest.raises(cs.CountersignerError, match="did not stop"):
+        _stop_child(tmp_path, monkeypatch, child, ours=True)
+    assert cs._started == {4242: child}
+
+
+def test_a_child_that_had_already_ended_is_waited_for(tmp_path, monkeypatch):
+    child = _Child(stuck=0, ended=0)
+    _stop_child(tmp_path, monkeypatch, child, ours=False)
+    assert child.waits == 1 and not child.killed and cs._started == {}

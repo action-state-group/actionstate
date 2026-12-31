@@ -356,7 +356,8 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
         while time.monotonic() < stop and is_ours(d, pid):
             time.sleep(0.2)
     proc = _started.get(pid)
-    if signalled and proc is not None:
+    # A child that had already ended is waited for too, or it stays a zombie.
+    if proc is not None and (signalled or proc.poll() is not None):
         # ``ps`` can stop showing its command a moment before it can be waited for (actionstate#4568).
         try:
             proc.wait(wait_s)
@@ -411,6 +412,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
     except BaseException:  # nothing half started is left: no service `down` cannot find, no state naming a dead one
         proc.kill()
         proc.wait()
+        _started.pop(proc.pid, None)
         (d / STATE).unlink(missing_ok=True)
         raise
     return env(d)
@@ -457,8 +459,7 @@ def stop(d: str | Path) -> bool:
     if st is None:
         return False
     was = is_ours(d, int(st["pid"]))
-    if was:
-        _kill(d, int(st["pid"]))
+    _kill(d, int(st["pid"]))  # signals only a process that is ours
     (d / STATE).unlink(missing_ok=True)
     return was
 
