@@ -366,6 +366,7 @@ func dealLocalData(events []sealedEvent) dealLocal {
 				// A merchant's email, sealed raw: its order id, its headers'
 				// addresses and its text are all private.
 				l.ids = append(l.ids, m.Parsed.OrderID, m.Parsed.Tracking)
+				l.ids = append(l.ids, everyPartNumbers(m.Raw)...)
 				l.names = append(l.names, recipientNames(m)...)
 				text(merchantEmailTexts(m)...)
 			}

@@ -635,21 +635,31 @@ func emailTextParts(raw []byte) (*mail.Message, []emailTextPart) {
 			}
 			return ""
 		}
-		if d, _, err := mime.ParseMediaType(get("Content-Disposition")); err == nil && d == "attachment" {
+		// A part sent as an attachment, or inside one, or carrying a file name
+		// (not the message itself), is a file and not the body.
+		disposition, file, _ := mime.ParseMediaType(get("Content-Disposition"))
+		ctype, params, err := mime.ParseMediaType(get("Content-Type"))
+		if disposition == "attachment" || depth > 0 && cmp.Or(file["filename"], params["name"]) != "" {
 			attached = true
 		}
-		ctype, params, err := mime.ParseMediaType(get("Content-Type"))
 		if err != nil {
 			ctype = "text/plain"
 		}
 		if strings.HasPrefix(ctype, "multipart/") && depth < 8 {
 			mr := multipart.NewReader(body, params["boundary"])
-			for {
+			for n := 0; ; n++ {
 				part, err := mr.NextRawPart()
 				if err != nil {
 					return
 				}
-				walk(part.Header, part, depth+1, attached)
+				// A digest's parts are other messages, and a related set's
+				// parts besides its root are what the root draws on.
+				root := n == 0
+				if start := params["start"]; start != "" {
+					root = part.Header.Get("Content-Id") == start
+				}
+				other := ctype == "multipart/digest" || ctype == "multipart/related" && !root
+				walk(part.Header, part, depth+1, attached || other)
 			}
 		}
 		if !strings.HasPrefix(ctype, "text/") {
@@ -685,6 +695,62 @@ func emailText(raw []byte) (*mail.Message, string) {
 	msg, parts := emailTextParts(raw)
 	html := !slices.ContainsFunc(parts, func(p emailTextPart) bool { return !p.html })
 	return msg, joinParts(parts, html)
+}
+
+// bodyText is emailText without the files the message carries: what the order
+// number, the total and the dates are read from. A file never supplies them.
+func bodyText(raw []byte) (*mail.Message, string) {
+	msg, parts := emailTextParts(raw)
+	parts = slices.DeleteFunc(parts, func(p emailTextPart) bool { return p.attached })
+	html := !slices.ContainsFunc(parts, func(p emailTextPart) bool { return !p.html })
+	return msg, joinParts(parts, html)
+}
+
+// decodedSubject is the message's subject with its encoded words decoded.
+func decodedSubject(msg *mail.Message) string {
+	subject, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if err != nil {
+		subject = msg.Header.Get("Subject")
+	}
+	return strings.TrimSpace(subject)
+}
+
+// orderNumber is the first order number the texts name, and the word it
+// stands under, or "".
+func orderNumber(texts ...string) (id, label string) {
+	for _, src := range texts {
+		for _, m := range orderIDLine.FindAllStringSubmatch(src, -1) {
+			upper := strings.ToUpper(m[2])
+			if !orderIDBad[upper] && strings.ContainsAny(upper, "0123456789") && !startsATime(m[2]) {
+				return m[2], strings.ToLower(m[1])
+			}
+		}
+	}
+	return "", ""
+}
+
+// trackingNumber is the first tracking number the texts name, or "".
+func trackingNumber(texts ...string) string {
+	for _, src := range texts {
+		for _, m := range trackingLine.FindAllStringSubmatch(src, -1) {
+			if len(nonDigit.ReplaceAllString(m[1], "")) >= 8 {
+				return m[1]
+			}
+		}
+	}
+	return ""
+}
+
+// everyPartNumbers are the order and tracking numbers read with the attached
+// files counted in: a shared copy withholds these too, whatever the body says.
+func everyPartNumbers(raw []byte) []string {
+	msg, text := emailText(raw)
+	if msg == nil {
+		return nil
+	}
+	subject := decodedSubject(msg)
+	id, _ := orderNumber(subject, text)
+	return []string{id, trackingNumber(subject, text)}
 }
 
 // maxItemLines is how many lines of each item form are read from one part.
@@ -787,8 +853,8 @@ const maxShareDepth = 32
 // text/* part on its own (plain and HTML side by side, HTML stripped,
 // attachments included), and each forwarded message's parts and its headers
 // that carry names, addresses and the subject. Those headers are returned
-// too, for the names in them. Reading the order id, total or charge date
-// through this would change old deals: they are read through emailText.
+// too, for the names in them. The order id, total and charge date are not read
+// through this: bodyText reads them.
 func emailShareTexts(raw []byte) (texts []string, forwarded []mail.Header) {
 	msg, body := emailText(raw)
 	if msg == nil {
@@ -1058,7 +1124,7 @@ func (m *merchantEmail) total(dealCurrency string) (*int64, string) {
 // charge: a free trial's confirmation lists a total and takes nothing. It is
 // read from the sealed bytes each time.
 func statedChargeDate(raw []byte) string {
-	msg, text := emailText(raw)
+	msg, text := bodyText(raw)
 	if msg == nil {
 		return ""
 	}
@@ -1078,6 +1144,17 @@ func statedChargeDate(raw []byte) string {
 	return ""
 }
 
+// chargesAfterCancelBy is the record's "nothing is charged before" term,
+// where the email as read now still states it: it is set against the charge
+// date, so a term a file once supplied does not meet the body's date.
+func (m *merchantEmail) chargesAfterCancelBy() bool {
+	if !m.Parsed.ChargeAfterCancelBy || len(m.Raw) == 0 {
+		return m.Parsed.ChargeAfterCancelBy
+	}
+	now := parseMerchantEmail(m.Raw)
+	return now.ChargeAfterCancelBy && now.CancelBy == m.Parsed.CancelBy
+}
+
 // parseMerchantEmail reads the order id, total, cancel-by date, items and
 // sent time. It guesses; everything it returns is shown as "parsed".
 func parseMerchantEmail(raw []byte) merchantEmailParsed {
@@ -1088,42 +1165,16 @@ func parseMerchantEmail(raw []byte) merchantEmailParsed {
 // names none is read in ("": two decimals).
 func parseMerchantEmailIn(raw []byte, unnamed string) merchantEmailParsed {
 	var p merchantEmailParsed
-	msg, text := emailText(raw)
+	msg, text := bodyText(raw)
 	if msg == nil {
 		return p
 	}
 	if t, err := msg.Header.Date(); err == nil {
 		p.SentAt = t.UTC().Format("2006-01-02T15:04:05Z")
 	}
-	dec := new(mime.WordDecoder)
-	subject, err := dec.DecodeHeader(msg.Header.Get("Subject"))
-	if err != nil {
-		subject = msg.Header.Get("Subject")
-	}
-	p.Subject = strings.TrimSpace(subject)
-	for _, src := range []string{p.Subject, text} {
-		for _, m := range orderIDLine.FindAllStringSubmatch(src, -1) {
-			id := strings.ToUpper(m[2])
-			if !orderIDBad[id] && strings.ContainsAny(id, "0123456789") && !startsATime(m[2]) {
-				p.OrderID, p.OrderIDLabel = m[2], strings.ToLower(m[1])
-				break
-			}
-		}
-		if p.OrderID != "" {
-			break
-		}
-	}
-	for _, src := range []string{p.Subject, text} {
-		for _, m := range trackingLine.FindAllStringSubmatch(src, -1) {
-			if digits := nonDigit.ReplaceAllString(m[1], ""); len(digits) >= 8 {
-				p.Tracking = m[1]
-				break
-			}
-		}
-		if p.Tracking != "" {
-			break
-		}
-	}
+	p.Subject = decodedSubject(msg)
+	p.OrderID, p.OrderIDLabel = orderNumber(p.Subject, text)
+	p.Tracking = trackingNumber(p.Subject, text)
 	// The strongest total label wins; among equals, the last one (the final
 	// line of a receipt). "Subtotal" and "total tax" are never the total.
 	rank := map[string]int{"grand total": 3, "order total": 3, "total charged": 3, "amount charged": 3, "total paid": 3, "amount paid": 3, "you paid": 3, "total": 1}
@@ -1856,7 +1907,7 @@ func confirmationComparedAt(before []sealedEvent, e dealEvidence, at string) []c
 		// Both dates are the email's own, so a charge that is not early is
 		// nothing found, never something recorded. With no stated charge
 		// date there is nothing to compare.
-		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", p.ChargeAfterCancelBy && statedChargeDate(e.Email.Raw) != ""),
+		value("charged_before_cancel_by", "charged_before_cancel_by", "none_found", e.Email.chargesAfterCancelBy() && statedChargeDate(e.Email.Raw) != ""),
 		duplicate,
 	)
 }
@@ -2189,7 +2240,7 @@ func merchantReport(events []sealedEvent, state dealState) ([]dealMerchantRow, [
 				flag("charged_differs", sentenceStart(named)+" gives "+row.Charged+". "+said+spokenMoney(*price, state.agreed.Currency)+".", from...)
 			}
 		}
-		if !cancels && p.ChargeAfterCancelBy && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
+		if !cancels && m.chargesAfterCancelBy() && row.ChargedOn != "" && row.ChargedOn < p.CancelBy {
 			flag("charged_before_cancel_by", fmt.Sprintf("Charged on %s, but %s says nothing is charged before %s", row.ChargedOn, named, p.CancelBy), se.CapsuleID)
 		}
 		items, qty := m.items()

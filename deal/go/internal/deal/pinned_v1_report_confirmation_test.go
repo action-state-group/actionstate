@@ -204,7 +204,7 @@ func TestPinnedV1ReportConfirmation(t *testing.T) {
 	// Also place a quote email (valid RFC 822 with the same $45.00 total) before them to verify
 	// withoutOtherEmails leaves it out (otherwise dup1 would flag duplicate_charge against it) and does not mutate.
 	dupRaw := func(ord string) []byte {
-		return []byte("From: Shop Example <orders@shop.example>\r\nSubject: Order " + ord + " confirmed\r\n\r\nOrder number: " + ord + "\r\nOrder total: $45.00\r\n")
+		return []byte("From: Shop Example <orders@shop.example>\r\nSubject: Order " + ord + " confirmed\r\n\r\nOrder number: " + ord + "\r\nOrder total: $45.00\r\nLamp qty 1\r\n")
 	}
 	quoteBefore := pg6BuildConfirmationEvent("ev-quote-pre", 2, "shop.example", true, true, merchantEmailParsed{
 		Kind: "quote", OrderID: "Q-1", TotalMinor: pg3Int64Ptr(4500), Currency: "USD",

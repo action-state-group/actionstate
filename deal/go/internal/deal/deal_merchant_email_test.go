@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -1769,21 +1770,69 @@ func TestMoreLinesThanAreReadAreNotAddedUp(t *testing.T) {
 	}
 }
 
-// The total, order id and charge date are still read from every part of the
-// kind read, attached ones too: an attached text file is read instead of an
-// HTML body (the share gate and duplicate charges rest on the stored order id).
-// The items are the body's.
-func TestAnAttachedTextFileIsStillReadForTheTotal(t *testing.T) {
-	raw := attachedMessage(textPart("html", laptopHTML+"<p>Order number PO-1111</p><p>Date paid: 2026-10-01</p>"),
-		attachedPart("plain", "Order number PO-2222\r\nOrder total: $5.00\r\nDate paid: 2026-10-02"))
-	p := parseMerchantEmail(raw)
-	require.NotNil(t, p.TotalMinor)
-	assert.EqualValues(t, 500, *p.TotalMinor)
-	assert.Equal(t, "PO-1182", p.OrderID, "the subject's, read first")
-	assert.Equal(t, "2026-10-02", statedChargeDate(raw))
-	noSubjectID := bytes.Replace(raw, []byte("order PO-1182"), []byte("order"), 1)
-	assert.Equal(t, "PO-2222", parseMerchantEmail(noSubjectID).OrderID)
-	assert.EqualValues(t, 50, quantityRead(raw))
+// The total, order number and charge date are the body's: a file the message
+// carries neither replaces nor adds to them (actionstate#4466).
+func TestAnAttachedFileNeverSuppliesTheTotalOrderNumberOrDate(t *testing.T) {
+	const (
+		stated = "Order number PO-1111\r\nOrder total: $40,000.00\r\nDate paid: 2026-10-01\r\nTracking number: 1Z999AA10123456784"
+		filed  = "Order number PO-2222\r\nOrder total: $5.00\r\nDate paid: 2026-10-02\r\nTracking number: 9400111899223817000000"
+	)
+	html := textPart("html", "<p>"+strings.ReplaceAll(stated, "\r\n", "</p><p>")+"</p>")
+	// No order number in the subject, so the body's is read.
+	noSubjectID := func(parts ...string) []byte {
+		return bytes.Replace(attachedMessage(parts...), []byte("order PO-1182"), []byte("order"), 1)
+	}
+	for name, raw := range map[string][]byte{
+		"formatted body and an attached text file": noSubjectID(html, attachedPart("plain", filed)),
+		"plain body and an attached text file":     noSubjectID(textPart("plain", stated), attachedPart("plain", filed)),
+		"a file named by its type":                 noSubjectID(html, "Content-Type: text/plain; name=terms.txt\r\n\r\n"+filed),
+		"an inline file":                           noSubjectID(html, "Content-Disposition: inline; filename=terms.txt\r\n"+textPart("plain", filed)),
+		"the file first":                           noSubjectID(attachedPart("plain", filed), html),
+		"the body alone":                           noSubjectID(html),
+		"a related part the body draws on": bytes.Replace(noSubjectID(html, textPart("plain", filed)),
+			[]byte("multipart/mixed"), []byte("multipart/related"), 1),
+		"another message of a digest": noSubjectID(html,
+			"Content-Type: multipart/digest; boundary=d\r\n\r\n--d\r\n\r\n"+filed+"\r\n--d--"),
+	} {
+		p := parseMerchantEmail(raw)
+		require.NotNil(t, p.TotalMinor, name)
+		assert.EqualValues(t, 4000000, *p.TotalMinor, name)
+		assert.Equal(t, "PO-1111", p.OrderID, name)
+		assert.Equal(t, "1Z999AA10123456784", p.Tracking, name)
+		assert.Equal(t, "2026-10-01", statedChargeDate(raw), name)
+	}
+	only := noSubjectID(attachedPart("plain", filed))
+	p := parseMerchantEmail(only)
+	assert.Nil(t, p.TotalMinor)
+	assert.Empty(t, p.OrderID)
+	assert.Empty(t, p.Tracking)
+	assert.Empty(t, statedChargeDate(only))
+}
+
+// A number only an attached file names is still one a shared copy withholds.
+func TestANumberOnlyAnAttachedFileNamesIsStillWithheld(t *testing.T) {
+	raw := bytes.Replace(attachedMessage(textPart("html", laptopHTML),
+		attachedPart("plain", "Order number PO-2222")), []byte("order PO-1182"), []byte("order"), 1)
+	require.Empty(t, parseMerchantEmail(raw).OrderID)
+	assert.Contains(t, everyPartNumbers(raw), "PO-2222")
+}
+
+// A record sealed with a file's trial terms is not set against the date the
+// message states.
+func TestSealedTermsFromAFileDoNotMeetTheBodysChargeDate(t *testing.T) {
+	const terms = "Free trial: cancel by 2026-10-10. You will not be charged before then."
+	for name, c := range map[string]struct {
+		raw  []byte
+		want bool
+	}{
+		"the file's": {attachedMessage(textPart("html", "<p>Date paid: 2026-10-01</p>"), attachedPart("plain", terms)), false},
+		"the body's": {attachedMessage(textPart("plain", "Date paid: 2026-10-01\r\n"+terms)), true},
+	} {
+		m := &merchantEmail{Raw: c.raw, Parsed: merchantEmailParsed{CancelBy: "2026-10-10", ChargeAfterCancelBy: true}}
+		events := []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}, CapsuleID: "x"}}
+		_, anomalies := merchantReport(events, dealState{agreed: dealTerms{Currency: "USD"}})
+		assert.Equal(t, c.want, slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "charged_before_cancel_by" }), name)
+	}
 }
 
 func TestALineThatReadsBothWaysIsOneItem(t *testing.T) {
