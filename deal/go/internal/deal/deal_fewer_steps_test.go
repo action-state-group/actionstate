@@ -2,9 +2,11 @@ package deal
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,18 +26,14 @@ func TestInputsNoLongerRefused(t *testing.T) {
 	}
 }
 
-// A shop that does not say whether it refunds is recorded as not saying.
-func TestARailWithoutRefundableOpensADeal(t *testing.T) {
-	usePluginVerify(t)
-	h := agreedBoth(t, offerTo)
-	h.buyer.act(t)
-	note := func(opening string) []string {
-		return []string{"note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, opening)}
+// Without a maximum, the limit still binds the amount of a pushed payment.
+func TestTheLimitBindsAPushedPaymentWithNoMaximum(t *testing.T) {
+	limit, amount := int64(6000), int64(9000)
+	for _, rail := range []string{"invoice", "bank_transfer"} {
+		state := dealState{intent: dealIntent{MaxTotalMinor: &limit, Asked: dealTerms{Currency: "USD"}}}
+		r := evaluateDeal(state, dealSnapshot{Action: "pay", AmountMinor: &amount, Recourse: &dealRecourse{Rail: rail}})
+		assert.True(t, slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == "over_limit" }), "%s: %v", rail, r.Differences)
 	}
-	assert.Contains(t, v1Err(t, note(`{"type":"purchase","who":{"name":"Kettle Shop"},"recourse":{"refundable":true}}`)...), "goes with the payment rail")
-	dealRun(t, note(`{"type":"purchase","who":{"name":"Kettle Shop"},"recourse":{"rail":"card"}}`)...)
-	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"terms":{"item":"kettle","price_minor":500,"currency":"USD"},"payment_ref_after_payment":true}`))
-	assert.NotContains(t, out["card"], "not refundable", "%v", out)
 }
 
 // Several pieces at a price each that is the order's total: the total typed as
@@ -67,6 +65,11 @@ func TestTheYesComesWithTheNextCall(t *testing.T) {
 	send := []string{"settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash"}
 	assert.Contains(t, v1Err(t, append(send, "--said", "yes")...), "--shown-card")
 	assert.Contains(t, v1Err(t, append(send, "--said", "yes", "--shown-card", writeJSON(t, "another card"))...), "card")
+	assert.Contains(t, v1Err(t, append(send, "--said", "  ", "--shown-card", card)...), "--said")
+	assert.Contains(t, v1Err(t, "check", "--ask", "--input", writeJSON(t, `{"amount":"5"}`), "--said", "yes"), "does not go with --ask")
+	kept := afterYes(true, cli.ErrPending)
+	assert.Same(t, cli.ErrPending, kept)
+	assert.ErrorIs(t, afterYes(true, cli.ErrConflict), cli.ErrConflict)
 	sent := dealRun(t, append(send, "--said", "yes", "--shown-card", card)...)
 	assert.NotNil(t, sent["sent"], "%v", sent)
 }

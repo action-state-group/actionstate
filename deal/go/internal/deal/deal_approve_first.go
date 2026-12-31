@@ -3,6 +3,9 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -29,7 +32,8 @@ func approveFirst(c *cobra.Command, check string) (given, goOn bool, err error) 
 	if said == "" && card == "" && check == "" {
 		return false, true, nil
 	}
-	if said == "" || card == "" || check == "" {
+	// Blank words are no yes: a note would record them as the agent's card.
+	if strings.TrimSpace(said) == "" || card == "" || check == "" {
 		return false, false, cli.InputError("the person's yes comes with its words and its card: give --said with what they said and --shown-card with a file of the card they answered, for the check it was given on")
 	}
 	var note *cobra.Command
@@ -66,10 +70,11 @@ func approveFirst(c *cobra.Command, check string) (given, goOn bool, err error) 
 }
 
 // afterYes says that the yes was recorded though the call it came with was
-// refused.
+// refused. The error keeps its kind, and a send that committed with its check
+// record still to seal is left exactly as it is, to be recovered.
 func afterYes(given bool, err error) error {
-	if !given || err == nil {
+	if !given || err == nil || errors.Is(err, cli.ErrPending) {
 		return err
 	}
-	return cli.InputError(err.Error() + " The person's yes is recorded and stays usable for that check: fix this and run the command again without --said and --shown-card. Nothing may be paid yet.")
+	return fmt.Errorf("%w The person's yes is recorded and stays usable for that check: fix this and run the command again without --approve, --said and --shown-card. Nothing may be paid yet.", err)
 }

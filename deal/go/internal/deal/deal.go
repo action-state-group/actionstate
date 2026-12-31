@@ -2628,6 +2628,11 @@ var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unver
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if ask, _ := c.Flags().GetBool("ask"); ask {
+			for _, name := range []string{approveFlag, saidFlag, shownCardFlag} {
+				if c.Flags().Changed(name) {
+					return cli.InputError("--" + name + " does not go with --ask: a question records no answer")
+				}
+			}
 			return runDealAsk(c)
 		}
 		path, _ := c.Flags().GetString("input")
