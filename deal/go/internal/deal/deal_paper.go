@@ -44,8 +44,11 @@ const (
 	aboutToFlag = "about-to"
 	readingFlag = "reading"
 
-	paperNothing      = "nothing_found_that_differs"
-	paperNoFigures    = "states_no_account_or_amount"
+	paperNothing   = "nothing_found_that_differs"
+	paperNoFigures = "states_no_account_or_amount"
+	// paperArrived is sealed before a paper is read: if the reading ends the
+	// program, the payment still asks.
+	paperArrived      = "arrived_not_read"
 	paperDiffers      = "differs"
 	paperNotCompared  = "couldnt_compare"
 	fieldSame         = "same_as_agreed"
@@ -55,6 +58,7 @@ const (
 	paperSource       = "paper"
 	rulePaperDiffers  = "paper_differs"
 	maxPaperOctets    = 4 << 20
+	maxPaperAccounts  = 50
 	paperAccountField = "conditions." + bankAccountCondition
 )
 
@@ -183,6 +187,27 @@ func runDealPaper(c *cobra.Command) error {
 		}
 		sum := sha256.Sum256(raw)
 		answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
+		// Written down before it is read, unless this paper was already read
+		// for this step.
+		if !slices.ContainsFunc(events, func(se sealedEvent) bool {
+			e := se.Event.Evidence
+			return e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.AboutTo == aboutTo && e.Paper.Answer != paperArrived
+		}) {
+			arrived := &dealPaper{Digest: answer.Paper, Name: filepath.Base(path), AboutTo: aboutTo, Answer: paperArrived, Open: []string{"bank_account", "amount"}, Bytes: raw}
+			if slices.ContainsFunc(events, func(se sealedEvent) bool {
+				return se.Event.Evidence != nil && se.Event.Evidence.Paper != nil && se.Event.Evidence.Paper.Digest == answer.Paper
+			}) {
+				arrived.Bytes = nil // the deal holds them
+			}
+			note := &dealEvidence{About: "paper " + answer.Paper, Source: paperSource, Detail: paperArrived, Paper: arrived}
+			if _, err := s.seal(ctx, dealID, events, dealEvent{Kind: "evidence", Evidence: note}); err != nil {
+				return err
+			}
+			var err error
+			if events, err = s.v1Events(ctx, dealID); err != nil {
+				return err
+			}
+		}
 		open, err := s.comparePaper(ctx, c, events, aboutTo, raw, paper, &answer)
 		if err != nil {
 			return err
@@ -200,7 +225,7 @@ func runDealPaper(c *cobra.Command) error {
 			if err != nil {
 				return err
 			}
-			known = known || e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && bytes.Equal(stored, record.Reading)
+			known = known || e.Paper.AboutTo == aboutTo && e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && bytes.Equal(stored, record.Reading)
 		}
 		if answer.FollowsDiffers {
 			answer.Why = append(answer.Why, "an earlier reading of this paper differed")
@@ -561,7 +586,7 @@ func readPaperText(name string, raw []byte) paperText {
 	}
 	// Every version and every attached text is searched: one call.
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
-	out.readable = body != "" || htmlText != ""
+	out.readable = body != "" || htmlText != "" || parts.layers > 0
 	out.attached = parts.unread
 	out.layer = parts.layers > 0
 	return out
@@ -572,11 +597,12 @@ func readPaperText(name string, raw []byte) paperText {
 type mailText struct {
 	plain, marked, files []string
 	unread               int
-	// layers counts the attached PDFs whose text layer is among files.
-	layers int
+	// layers counts the attached PDFs whose text layer is among files, of the
+	// pdfs tried.
+	layers, pdfs int
 }
 
-// maxMailPDFs is the most attached PDFs of one mail that are read.
+// maxMailPDFs is the most attached PDFs of one mail that are tried.
 const maxMailPDFs = 3
 
 func (t *mailText) read(contentType, encoding, disposition string, body io.Reader, depth int) bool {
@@ -620,7 +646,12 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 		return false
 	}
 	if isPDF {
-		if text, ok := pdfText(octets); ok && t.layers < maxMailPDFs && bytes.HasPrefix(octets, []byte("%PDF")) {
+		text, ok := "", false
+		if t.pdfs < maxMailPDFs && bytes.HasPrefix(octets, []byte("%PDF")) {
+			t.pdfs++
+			text, ok = pdfText(octets)
+		}
+		if ok {
 			t.files = append(t.files, text)
 			t.layers++
 		} else {
@@ -665,7 +696,7 @@ var (
 	// paperIBAN and paperNumber are an account: an IBAN, or digits after a
 	// word that says account.
 	paperIBAN   = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b`)
-	paperNumber = regexp.MustCompile(`(?i)(?:account|acct|a/c|iban)(?: number| no\.?)?[ :#]{0,3}(\d(?:[ -]?\d){5,23})\b`)
+	paperNumber = regexp.MustCompile(`(?i)(?:account|acct|a/c|iban)(?: number| no\.?)?[ :#|]{0,3}(\d(?:[ -]?\d){5,23})\b`)
 	// paperDate is a date, which is no amount and no account.
 	paperDate = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
 	// anyDigits is every run of digits, however it is broken up.
@@ -806,7 +837,13 @@ func paperAccounts(text string) (accounts []string, others bool) {
 	text = paperDate.ReplaceAllString(plainForm(text), " ")
 	seen := map[string]bool{}
 	var spans [][]int
+	capped := false
 	add := func(from, to int) {
+		// Each account is searched for in the whole text afterwards: past the
+		// cap a number only counts as another.
+		if capped = capped || len(accounts) >= maxPaperAccounts; capped {
+			return
+		}
 		if slices.ContainsFunc(spans, func(s []int) bool { return from < s[1] && s[0] < to }) {
 			return
 		}
@@ -853,7 +890,7 @@ func paperAccounts(text string) (accounts []string, others bool) {
 		}
 		others = others || digits >= 6
 	}
-	return accounts, others
+	return accounts, others || capped
 }
 
 // moneyFigure is a number as an amount is written, thousands apart or not.

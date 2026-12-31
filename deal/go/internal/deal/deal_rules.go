@@ -1399,8 +1399,17 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			// An answer on the account or the amount stays open until the
 			// person says yes on a card that named it: no later paper or
 			// reading closes it (actionstate#4515).
-			if p := e.Evidence.Paper; p != nil && len(p.Open) > 0 {
-				s.paperOpen = append(s.paperOpen, *p)
+			if p := e.Evidence.Paper; p != nil {
+				// What was written when the paper arrived stands only until it
+				// is read.
+				if p.Answer != paperArrived {
+					s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool {
+						return o.Answer == paperArrived && o.Digest == p.Digest && o.AboutTo == p.AboutTo
+					})
+				}
+				if len(p.Open) > 0 {
+					s.paperOpen = append(s.paperOpen, *p)
+				}
 			}
 			if evidenceIndependent(e.Evidence) {
 				for i := range s.claims {

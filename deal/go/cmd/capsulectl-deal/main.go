@@ -15,6 +15,7 @@ import (
 )
 
 func main() {
+	deal.RunPDFChild()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	deal.InstallDealHooks()
