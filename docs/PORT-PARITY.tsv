@@ -301,6 +301,7 @@ dealprofile/xdealv1	type	HalfRead	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	HeldChallenge	x-deal-v1	frozen #3651	frozen #3652
 dealprofile/xdealv1	type	IntentBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
+dealprofile/xdealv1	type	LocalReading	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	ManifestEntry	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Messages	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	Named	x-deal-v1	ported	ported
