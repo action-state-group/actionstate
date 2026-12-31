@@ -263,7 +263,7 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	// A written report the person asked for makes the checkpoint it rests
 	// on, here and on this device only: nothing is queued or sent
 	// (actionstate#4515).
-	if err != nil && notCheckpointed(err) && out != "" {
+	if err != nil && notCheckpointed(err) && asPage && !shared {
 		// The store is opened again to write: the report's own open holds it
 		// for reading, and one process waits on itself with two.
 		if cerr := s.close(); cerr != nil {

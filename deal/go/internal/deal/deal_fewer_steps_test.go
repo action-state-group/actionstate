@@ -103,6 +103,8 @@ func TestAWrittenReportCutsItsOwnCheckpoint(t *testing.T) {
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
 	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
 	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID), "after its last checkpoint")
+	// A shared copy waits as before.
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", filepath.Join(t.TempDir(), "shared.json")), "after its last checkpoint")
 	page := filepath.Join(t.TempDir(), "receipt.html")
 	dealRun(t, "report", "--deal", h.dealID, "--html", page)
 	assert.FileExists(t, page)
