@@ -4064,12 +4064,18 @@ func compareAccounts(a, b string) (change accountChange, endingA, endingB string
 func shownAccounts(a, b string) (string, string) {
 	a, b = spacedAccount(a), spacedAccount(b)
 	short := func(v string) string {
+		if unreadAccount(v) {
+			return unreadAccountShown
+		}
 		if accountFingerprint.MatchString(v) {
 			return v[:len("ending 0000")]
 		}
 		return v
 	}
 	x, y := short(a), short(b)
+	if unreadAccount(a) || unreadAccount(b) {
+		return x, y
+	}
 	change, endingA, endingB := compareAccounts(a, b)
 	switch {
 	case change == accountSameEnding:

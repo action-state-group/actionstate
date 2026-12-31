@@ -269,17 +269,55 @@ func TestAnAccountWrittenWithTheBanksNameAndLeftOpen(t *testing.T) {
 		moved := dealCheckOf(t, open(t, "Fenwick Mutual, DE89 3704 0044 0532 0130 00"), invoicePay(withOther+express))
 		assert.Contains(t, moved["card"], "On this order: ending 3000. Now: ending 2051.")
 	})
-	t.Run("two numbers", func(t *testing.T) {
-		dealID := open(t, "12345678 or 87654321")
-		check := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":"12345678"`+express))
-		require.Equal(t, "pause", check["verdict"])
-		assert.Contains(t, check["account_still_open"], "nothing was compared")
-		for _, said := range []any{check["card"], check["account_still_open"]} {
-			assert.NotContains(t, said, "a different one")
-			assert.NotContains(t, said, "not the same account")
-			assert.NotContains(t, said, "4321")
+	const two = "12345678 or 87654321"
+	t.Run("an order that can't be read as one number", func(t *testing.T) {
+		dealID := orderOf(t, false, termOnly+`,"bank_account":"`+two+`"`, orderIntent, byInvoice)
+		order := orderCheck(t, dealID, termOnly+express, 6000)
+		assert.NotContains(t, fmt.Sprint(order), "ending 4321", "no ending is made up")
+		assert.NotContains(t, order, "account_left_open", "the card names no account to leave open")
+		approved(t, dealID, order)
+		pay := dealCheckOf(t, dealID, invoicePay(termOnly+`,"bank_account":"12345678"`+express))
+		assert.Equal(t, "pause", pay["verdict"])
+		assert.NotContains(t, fmt.Sprint(pay["card"]), "4321")
+	})
+	t.Run("the payment's card where the order's is open", func(t *testing.T) {
+		price := int64(6000)
+		key := make([]byte, 32)
+		unread := accountForm(key, two) + unreadAccountMark
+		at := func(account string) dealTerms {
+			return dealTerms{Item: "lamp", PriceMinor: &price, Currency: "USD", Conditions: map[string]string{bankAccountCondition: account}}
 		}
-		yesNeedsConfirming(t, dealID, check)
+		state := dealState{open: dealOpen{Type: "purchase"}, agreed: at(unread), terms: at(unread), accountOpen: true}
+		for named, says := range map[string]string{accountForm(key, "12345678"): "A yes confirms the account this payment's card names.", "": "A yes lets this payment go and confirms no account."} {
+			terms := at(named)
+			snap := dealSnapshot{Action: "pay", Terms: &terms, Recourse: &dealRecourse{Rail: "invoice"}}
+			result := evaluateDeal(state, snap)
+			require.Equal(t, "pause", result.Verdict)
+			require.True(t, pickPausedOn(result, agreedAccountField), "%v", result.Differences)
+			result.Options = []dealOption{{ID: "hold"}, {ID: "proceed"}}
+			asks := state.openAccountAsked(snap, result)
+			assert.Contains(t, asks, says)
+			ask := cli.Ask{}
+			sayAccount(cli.BuiltinWording(), state, snap, result, "Kettle Shop", "lamp", "$60", &ask)
+			if named != "" {
+				assert.Contains(t, ask.Question, "The bank account on this order is still open. It isn't written as one account number, so I could not compare this one (ending 5678).")
+				assert.Contains(t, ask.Question, "Pay $60 to")
+			}
+			assert.NotContains(t, fmt.Sprint(result.Differences, ask, asks), "4321")
+
+			after := state
+			after.accountsAsked = map[string]string{"check": state.checkTerms(snap).Conditions[bankAccountCondition]}
+			after.noteAccountYes(dealApproval{Check: "check", Choice: "proceed", Proceed: true})
+			assert.Equal(t, named == "", after.accountOpen, "only a readable account is confirmed")
+		}
+	})
+	t.Run("asked for one, offered two", func(t *testing.T) {
+		state := dealState{open: dealOpen{Type: "purchase"}, intent: dealIntent{Asked: withAccount("ending 1111")}}
+		terms := withAccount(accountForm(make([]byte, 32), two) + unreadAccountMark)
+		result := evaluateDeal(state, dealSnapshot{Action: "commit", Terms: &terms})
+		assert.Contains(t, fmt.Sprint(result.Differences), accountUnreadText)
+		assert.NotContains(t, fmt.Sprint(result.Differences), "Not what you asked: bank account")
+		assert.NotContains(t, fmt.Sprint(result.Differences), "4321")
 	})
 }
 

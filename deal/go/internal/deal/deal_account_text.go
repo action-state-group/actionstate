@@ -138,4 +138,8 @@ var refuseNamedOfferAccounts = true
 // elsewhere knows it too.
 const unreadAccountMark = " unread"
 
+// unreadAccountShown stands where such an account is named: it has no ending
+// to say.
+const unreadAccountShown = "not written as one account number"
+
 func unreadAccount(v string) bool { return strings.HasSuffix(v, unreadAccountMark) }

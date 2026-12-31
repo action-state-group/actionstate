@@ -1957,7 +1957,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	for _, picks := range [][]dealcheck.MaterialityAttribute{r.Picked, r.Unattributed} {
 		for i, p := range picks {
 			if p.Field == "conditions."+bankAccountCondition && accountFingerprint.MatchString(p.Value) {
-				picks[i].Value = p.Value[:len("ending 0000")]
+				picks[i].Value, _ = shownAccounts(p.Value, p.Value)
 			}
 		}
 	}
@@ -2035,6 +2035,11 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	askedFields := map[string]bool{}
 	for _, d := range termFieldDiffs(intent.Asked, proposed) {
 		askedFields[d.key] = true
+		// An account that can't be read is not called another one.
+		if d.key == agreedAccountField && (unreadAccount(intent.Asked.Conditions[bankAccountCondition]) || unreadAccount(goesTo)) {
+			add("terms", ruleTermsNotCompared, d.key, accountUnreadText)
+			continue
+		}
 		add("asked", "not_asked", d.key, fmt.Sprintf("Not what you asked: %s %s → %s", strings.ToLower(d.label), d.a, d.b))
 	}
 	if !comparable && !askedFields["currency"] {

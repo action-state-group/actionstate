@@ -531,7 +531,10 @@ type cardAccount struct {
 	// endingOnly: the order's account, left open, is a full number and the
 	// payment gives only the same ending.
 	endingOnly bool
-	was, now   string
+	// orderUnread: the order's account, left open, is not written as one
+	// account number, so this payment's is compared with nothing.
+	orderUnread bool
+	was, now    string
 }
 
 func (s dealState) cardAccount(snap dealSnapshot, r dealCheckResult) (cardAccount, bool) {
@@ -550,7 +553,12 @@ func (s dealState) cardAccountOf(snap dealSnapshot, r dealCheckResult) (cardAcco
 	agreed := s.agreed.Conditions[bankAccountCondition]
 	// No ending of a text no account is read from is shown to check against.
 	if unreadAccount(agreed) {
-		return cardAccount{}, false
+		named := s.checkTerms(snap).Conditions[bankAccountCondition]
+		_, now, _ := compareAccounts(named, named)
+		if !s.accountOpen || unreadAccount(named) || now == "" {
+			return cardAccount{}, false
+		}
+		return cardAccount{orderUnread: true, now: now}, true
 	}
 	if accountNotCompared(s, snap) {
 		_, was, _ := compareAccounts(agreed, agreed)
@@ -602,7 +610,7 @@ func (a cardAccount) lines(w cli.Wording) []string {
 // withLeftOpen adds, where the payment names another account or none, that the
 // order's own was left open by the person.
 func (a cardAccount) withLeftOpen(w cli.Wording, lines []string) []string {
-	if a.leftOpen && a.open && !a.unconfirmed {
+	if a.leftOpen && a.open && !a.unconfirmed && !a.orderUnread {
 		lines = append(lines, a.line(w, "left_open"))
 	}
 	return lines
@@ -617,6 +625,8 @@ func (a cardAccount) accountLines(w cli.Wording) []string {
 			return []string{a.line(w, "unconfirmed.left_open")}
 		}
 		return []string{a.line(w, "unconfirmed")}
+	case a.orderUnread:
+		return []string{w.Line("card.account.open.unread", cli.V{"ending": a.now})}
 	case a.none:
 		return []string{a.line(w, "none")}
 	case a.endingOnly:

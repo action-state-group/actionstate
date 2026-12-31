@@ -52,6 +52,11 @@ func cardNamesAccount(ck *dealCheckResult, account string) bool {
 	if ck.Verdict == "pass" {
 		return false
 	}
+	if unreadAccount(account) {
+		// No card can name it, so an order's yes covers none; a payment that
+		// asks about it still needs an answer that includes the account.
+		return ck.Action == "pay" && pickPausedOn(*ck, agreedAccountField)
+	}
 	if slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Field == agreedAccountField }) {
 		return true
 	}
@@ -79,6 +84,7 @@ func (s *dealState) noteAccountYes(a dealApproval) {
 	case !named || !a.Proceed || a.Reason != "":
 	case slices.Contains(a.LeftOpen, bankAccountCondition):
 		s.accountYes, s.accountOpen, s.orderAccount = "", true, account
+	case unreadAccount(account): // a yes to the payment, and to no account
 	default:
 		s.accountYes, s.accountOpen = account, false
 	}
@@ -141,7 +147,8 @@ func (s dealState) openAccountAsked(snap dealSnapshot, r dealCheckResult) string
 func (s dealState) openAccountWords(goesTo string) string {
 	if agreed := s.agreed.Conditions[bankAccountCondition]; unreadAccount(agreed) || unreadAccount(goesTo) {
 		// No ending of a text no account is read from is said (actionstate#4513).
-		return "The person left the order's bank account open. An account here isn't written as one account number, so nothing was compared: a yes confirms the account this payment's card names."
+		return "The person left the order's bank account open. An account here isn't written as one account number, so nothing was compared. " +
+			map[bool]string{true: "A yes lets this payment go and confirms no account.", false: "A yes confirms the account this payment's card names."}[unreadAccount(goesTo)]
 	}
 	was, now := shownAccounts(s.agreed.Conditions[bankAccountCondition], goesTo)
 	if sameAccountText(s.agreed.Conditions[bankAccountCondition], goesTo) {
