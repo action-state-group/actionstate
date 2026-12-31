@@ -2,7 +2,6 @@ package presentationplugin
 
 import (
 	"embed"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -327,8 +326,6 @@ type presentationBuildResult struct {
 	Page   string `json:"page"`
 	Out    string `json:"out,omitempty"`
 	Format string `json:"format"`
-	// ReaderNotice says which earlier releases call the written file invalid.
-	ReaderNotice string `json:"reader_notice,omitempty"`
 	// FragmentLength and FragmentLimit are the token's length and the token
 	// budget it was packaged within (--format fragment); with --viewer-url
 	// the whole URL is also checked against 1 MiB. Unavailable is why the
@@ -681,9 +678,6 @@ func presentationCommands() *cobra.Command {
 			return err
 		}
 		result.Page, result.Out = "written", out
-		if result.ReaderNotice = olderReaderNotice(value); result.ReaderNotice != "" {
-			fmt.Fprintln(c.ErrOrStderr(), result.ReaderNotice)
-		}
 		return cli.Output(c, result)
 	}}
 	build.Flags().String("bundle", "", "A held, disclosed Evidence Bundle (the page is written only when `verify --bundle` calls it VALID)")
@@ -694,37 +688,4 @@ func presentationCommands() *cobra.Command {
 	addPresentationSettingsFlags(build)
 	group.AddCommand(build, presentationListCommand())
 	return group
-}
-
-// olderReaderNotice is the core's notice for value: earlier releases call a
-// bundle of a log in the newer format invalid. value is a bundle or holds some.
-// A history of the older format can carry newer bundles, as JSON or as a record's
-// base64 payload, so every bundle inside is asked about.
-func olderReaderNotice(value any) string {
-	var inside []any
-	switch v := value.(type) {
-	case map[string]any:
-		if notice := cli.OlderReaderNotice(v); notice != "" {
-			return notice
-		}
-		for _, member := range v {
-			inside = append(inside, member)
-		}
-	case []any:
-		inside = v
-	case string:
-		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
-		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
-			var decoded any
-			if json.Unmarshal(raw, &decoded) == nil {
-				inside = []any{decoded}
-			}
-		}
-	}
-	for _, member := range inside {
-		if notice := olderReaderNotice(member); notice != "" {
-			return notice
-		}
-	}
-	return ""
 }

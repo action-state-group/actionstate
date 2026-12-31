@@ -354,8 +354,5 @@ func caseBundleExtension(c *cobra.Command, use string) (bool, error) {
 	} else {
 		_, err = c.OutOrStdout().Write(append(bundle, '\n'))
 	}
-	if err == nil {
-		sayOlderReaders(c, bundle)
-	}
 	return true, err
 }

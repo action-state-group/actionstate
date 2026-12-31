@@ -111,7 +111,7 @@
     },
     "buyer_shared_counterparty_no_confirmation": {
       "has_confirmation": false,
-      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "stderr": "",
       "exit_code": 0
     },
     "buyer_with_confirmation_email": {
@@ -123,7 +123,7 @@
     },
     "buyer_withheld_no_confirmation": {
       "has_confirmation": false,
-      "stderr": "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid. It is not: they need to update.\n",
+      "stderr": "",
       "exit_code": 0
     },
     "refuse_unknown_deal": {

@@ -137,7 +137,6 @@ func dealHistoryCommand() *cobra.Command {
 		if recipient != "" {
 			result["recipient"] = recipient
 		}
-		addReaderNotice(c, result, encoded)
 		return cli.Output(c, speakFor(c, result, func(w cli.Wording) cli.Narration {
 			if len(ids) == 1 {
 				return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.history.one", nil)}

@@ -2,9 +2,7 @@ package deal
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"strings"
 
@@ -108,9 +106,6 @@ func dealBundleRun(c *cobra.Command, use string) error {
 			} else {
 				_, err = c.OutOrStdout().Write(append(encoded, '\n'))
 			}
-			if err == nil {
-				sayOlderReaders(c, encoded)
-			}
 			return err
 		}
 		// The gate reads the shared bundle's JSON, with the audience's
@@ -130,65 +125,6 @@ func dealBundleRun(c *cobra.Command, use string) error {
 		if openingsNote != "" {
 			result["field_openings"] = openingsNote
 		}
-		addReaderNotice(c, result, encoded)
 		return cli.Output(c, result)
 	})
-}
-
-// olderReaderNotice is the core's notice for value: earlier releases call a
-// bundle of a log in the newer format invalid. value is a bundle or holds some.
-// A history of the older format can carry newer bundles, as JSON or as a record's
-// base64 payload, so every bundle inside is asked about.
-func olderReaderNotice(value any) string {
-	var inside []any
-	switch v := value.(type) {
-	case map[string]any:
-		if notice := cli.OlderReaderNotice(v); notice != "" {
-			return notice
-		}
-		for _, member := range v {
-			inside = append(inside, member)
-		}
-	case []any:
-		inside = v
-	case string:
-		// The store's encoding of a payload; "eyJ" is how a JSON object starts in it.
-		if raw, err := base64.RawURLEncoding.DecodeString(v); strings.HasPrefix(v, "eyJ") && err == nil {
-			var decoded any
-			if json.Unmarshal(raw, &decoded) == nil {
-				inside = []any{decoded}
-			}
-		}
-	}
-	for _, member := range inside {
-		if notice := olderReaderNotice(member); notice != "" {
-			return notice
-		}
-	}
-	return ""
-}
-
-// sayOlderReaders prints that notice, once a file with bundle is written, and
-// returns it for the command's result.
-func sayOlderReaders(c *cobra.Command, bundle []byte) string {
-	var value any
-	if json.Unmarshal(bundle, &value) != nil {
-		return ""
-	}
-	notice := olderReaderNotice(value)
-	if notice != "" {
-		fmt.Fprintln(c.ErrOrStderr(), notice)
-	}
-	return notice
-}
-
-// addReaderNotice says the notice and puts it in the command's result, once
-// however many files of the bundle the command writes.
-func addReaderNotice(c *cobra.Command, result map[string]any, bundle []byte) {
-	if result["reader_notice"] != nil {
-		return
-	}
-	if notice := sayOlderReaders(c, bundle); notice != "" {
-		result["reader_notice"] = notice
-	}
 }

@@ -3539,11 +3539,6 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				shared := map[string]any{"deal_id": dealID, "scope": dealScopeLine, "html": htmlPath, "assurance": assurance, "countersign": countersign, "share": share}
-				raw, err := json.Marshal(b)
-				if err != nil {
-					return err
-				}
-				addReaderNotice(c, shared, raw)
 				// A copy for someone else is sent by the user, not narrated.
 				return cli.Output(c, cli.Narrate(shared, cli.Narration{Voice: cli.VoiceSilent}))
 			}
@@ -3562,14 +3557,12 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				out["html"] = htmlPath
-				addReaderNotice(c, out, bundle)
 			}
 			if bundlePath != "" {
 				if err = cli.AtomicFile(bundlePath, bundle, false); err != nil {
 					return err
 				}
 				out["bundle"] = bundlePath
-				addReaderNotice(c, out, bundle)
 			}
 			if emailPath != "" {
 				// A report off the deal's log is as of its checkpoint; the email
@@ -3611,7 +3604,6 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				out["email"] = map[string]any{"eml": emailPath, "subject": subject, "text": text, "html": htmlBody, "attachments": []string{"receipt.html", "bundle.json"}}
-				addReaderNotice(c, out, bundle)
 			}
 			return cli.Output(c, reportSay(out, s.p, events, htmlPath))
 		})

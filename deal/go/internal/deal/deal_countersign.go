@@ -260,7 +260,6 @@ func (s *dealSession) countersignBundle(c *cobra.Command, dealID string, b map[s
 			return err
 		}
 		out["attached"] = true
-		addReaderNotice(c, out, data)
 	}
 	cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return countersignLine(w, view) })
 	return cli.Output(c, out)
