@@ -332,6 +332,10 @@ func TestAYesCoversOnlyTheServicesItWasAskedAbout(t *testing.T) {
 	_, paused = filing(t, id)
 	assert.True(t, paused, "a service turned on later")
 
+	t.Setenv(dohEnv, "https://a.example/dns-query, https://b.example/dns-query")
+	both := dealRun(t, "email-lookup")
+	assert.Contains(t, both["say"], "or a.example's or b.example's when that one can't answer", "every service is named")
+	assert.Contains(t, both["next"], "--services 'a.example,b.example'")
 	t.Setenv(dohEnv, "https://a$(id).example/dns-query")
 	assert.Error(t, dealRunErr(t, "email-lookup"), "a host that can't be printed in a command")
 	neverAsked(t)
