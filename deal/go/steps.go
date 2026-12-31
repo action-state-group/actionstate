@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -83,6 +84,11 @@ type JournalStep struct {
 
 // nonceTypes are the journal records whose digest can leave the holder and
 // so carry a fresh nonce of their own (PROFILE §5).
+// ErrandPrefix starts the id of an errand: what a person asked for before any
+// offer. SealJournal takes it where it takes a deal id; its records carry no
+// deal_id (PROFILE §3).
+const ErrandPrefix = "errand-"
+
 var nonceTypes = map[string]bool{xdealv1.TypeCheck: true, xdealv1.TypeVerdict: true, xdealv1.TypeApproval: true}
 
 // preparedStep is one built step: its row and, unless it is local only, its
@@ -268,8 +274,12 @@ func (s *Store) buildJournalRecord(dealID string, f StepFacts, in *JournalRecord
 	// deal_id where PROFILE §3 puts it: never on an intent, a disclosure, a
 	// counterparty profile or a confirm_limits approval, which span deals;
 	// on every other journal record of an x-deal-v1 deal, whose offer
-	// exists.
+	// exists. An errand has no offer yet, so none of its records carries one.
 	switch {
+	case strings.HasPrefix(dealID, ErrandPrefix):
+		if in.RecordType != xdealv1.TypeMessage {
+			return xdealv1.Record{}, nil, "", fieldError("record_type", " before an offer only a message is sealed for an errand")
+		}
 	case in.RecordType == xdealv1.TypeIntent, in.RecordType == "disclosure", in.RecordType == "counterparty_profile":
 	case in.RecordType == xdealv1.TypeApproval && in.Body["choice"] == xdealv1.ChoiceConfirm:
 	default:
@@ -295,7 +305,7 @@ func (s *Store) buildJournalRecord(dealID string, f StepFacts, in *JournalRecord
 	if err != nil {
 		return xdealv1.Record{}, nil, "", err
 	}
-	if err := xdealv1.CheckSealed(raw, xdealv1.SealContext{OfferExists: true}); err != nil {
+	if err := xdealv1.CheckSealed(raw, xdealv1.SealContext{OfferExists: !strings.HasPrefix(dealID, ErrandPrefix)}); err != nil {
 		return xdealv1.Record{}, nil, "", inputError("the x-deal-v1 " + in.RecordType + " record does not pass the profile's checks: " + err.Error())
 	}
 	{

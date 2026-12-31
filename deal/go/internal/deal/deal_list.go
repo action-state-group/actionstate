@@ -32,6 +32,8 @@ type dealListing struct {
 	// Result is a deal's result (dealResult): bought, sold, called_off,
 	// not_chosen or open. A sale has none: its threads carry theirs.
 	Result string `json:"result,omitempty"`
+	// Noted is what was said for an errand, which has no offer yet.
+	Noted []errandNote `json:"noted,omitempty"`
 	// Summary is the deal in plain words, read from the steps the list
 	// reads. It is the user's own view: what they asked, the counterparty's
 	// name and the amount are private, and no shared copy carries them.
@@ -191,6 +193,11 @@ func dealListCommand() *cobra.Command {
 					sayListings(w, r.Deals)
 					return cli.Narration{Voice: cli.VoiceReport, Say: w.Line(key, vals)}
 				})
+				errands, err := s.errandListings(c.Context(), in)
+				if err != nil {
+					return err
+				}
+				r.Deals = append(r.Deals, errands...)
 				return json.NewEncoder(c.OutOrStdout()).Encode(r)
 			}
 			list = r.Deals
@@ -208,9 +215,19 @@ func dealListCommand() *cobra.Command {
 				}
 				w, _ := cli.ActiveWording(p)
 				sayListings(w, list)
+				errands, err := s.errandListings(c.Context(), in)
+				if err != nil {
+					return err
+				}
+				list = append(list, errands...)
 				return json.NewEncoder(c.OutOrStdout()).Encode(list)
 			}
 		}
+		errands, err := s.errandListings(c.Context(), in)
+		if err != nil {
+			return err
+		}
+		list = append(list, errands...)
 		// A payment already sent is said before the rows.
 		for _, l := range list {
 			for _, said := range l.PaymentsSent {
