@@ -1903,3 +1903,62 @@ def test_a_commit_that_names_no_fix_of_main_is_refused(release_branch):
     assert "names 0 commits" in rp.fix_problems(repo, plain, "main")[0]
     elsewhere = write("b.py", "x\n", f"fix\n\n(cherry picked from commit {plain})")
     assert "is not a commit of main" in rp.fix_problems(repo, elsewhere, "main")[0]
+
+
+# ---------------------------------------------------------------- the release's own commits on that branch
+
+
+def prepare_like(tree: Path) -> None:
+    """Stands for the release tooling: the version file raised, the fragment folded."""
+    (tree / "VERSION").write_text("1.1.0\n")
+    (tree / "CHANGELOG.md").write_text("log\nentry\n")
+    (tree / "changelog.d" / "a.md").unlink(missing_ok=True)
+
+
+@pytest.fixture
+def prepared(release_branch):
+    repo, git, write, _ = release_branch
+    (repo / "changelog.d").mkdir()
+    write("changelog.d/a.md", "entry\n", "fragment")
+    write("CHANGELOG.md", "log\n", "log")
+    write("VERSION", "1.0.0\n", "version")
+    write("go.mod", "require example.com/x v1.0.0\n", "module")
+
+    def commit() -> str:
+        git("add", "-A")
+        git("commit", "-qm", "chore(release): company release 1.1.0")
+        return git("rev-parse", "HEAD")
+
+    return repo, git, commit
+
+
+def test_the_preparation_as_the_tooling_writes_it_is_accepted(prepared):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    page = repo / "report" / "viewer" / "go" / "pageruntime"
+    page.mkdir(parents=True)
+    (page / "bundle.js").write_text("built\n")
+    assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []
+
+
+@pytest.mark.parametrize("edit,says", [
+    (lambda r: (r / "a.py").write_text("slipped in\n"), "a.py"),
+    (lambda r: (r / "CHANGELOG.md").write_text("log\nentry, reworded\n"), "CHANGELOG.md"),
+    (lambda r: (r / "go.mod").write_text("require example.com/x v1.2.0\n"), "not one of this repository's modules"),
+    (lambda r: (r / "go.mod").write_text("require example.com/x v1.0.0\n\tgithub.com/action-state-group/actionstate/deal/go v9.9.9\n"),
+     "neither v1.1.0 nor"),
+    (lambda r: (r / "VERSION").write_text("1.0.0\n"), "leaves it out"),
+])
+def test_anything_else_in_a_release_commit_is_refused(prepared, edit, says):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    edit(repo)
+    problems = rp.release_change_problems(repo, commit(), "1.1.0", prepare_like)
+    assert problems and any(says in p for p in problems), problems
+
+
+def test_a_changelog_may_take_lines_by_hand(prepared):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    (repo / "CHANGELOG.md").write_text("log\n## 1.1.0\nentry\na note\n")
+    assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []

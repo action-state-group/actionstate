@@ -45,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import changelog_fragments
 try:
     import release
 except ModuleNotFoundError as err:  # release.py needs tomllib (3.11) or the tomli package (actionstate#3315)
@@ -629,6 +630,96 @@ def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
     if not change or change != patch_id(repo, source):
         return [f"{short}: its change differs from that of {source[:12]}, which it names"]
     return []
+
+
+# The other commit a release branch holds: the release's own preparation and pins. It is checked against what the
+# tooling writes from the commit's parent; what a build writes (goldens, report pages, the page runtime, which the
+# viewer's tag check rebuilds) is taken by path, and a go.mod or go.sum may move only this repository's modules.
+GENERATED = re.compile(r"^(report/viewer/go/pageruntime/.*|report/viewer/go/emitter/runtime-style-hashes\.txt"
+                       r"|report/viewer/ts/test/goldens/.*|.*/testdata/presentation/.*/(page\.html|snapshot\.json))$")
+OWN_MODULE = "github.com/action-state-group/actionstate/"
+
+
+def blob(repo: Path, commit: str, path: str) -> bytes | None:
+    got = subprocess.run(["git", "cat-file", "blob", f"{commit}:{path}"], cwd=repo, check=False, capture_output=True)
+    return got.stdout if got.returncode == 0 else None
+
+
+def changed_paths(repo: Path, before: str, after: str | None = None) -> set[str]:
+    """The paths that differ; with no ``after``, between ``before`` and the working tree."""
+    if after is None:
+        release.git(repo, "add", "-A")
+        out = release.git(repo, "diff", "--cached", "--name-only", "--no-renames", "-z", before).stdout
+    else:
+        out = release.git(repo, "diff", "--name-only", "--no-renames", "-z", before, after).stdout
+    return {p for p in out.split("\0") if p}
+
+
+def pin_problems(repo: Path, commit: str, path: str, version: str) -> list[str]:
+    before = set((blob(repo, f"{commit}^", path) or b"").decode().splitlines())
+    after = set((blob(repo, commit, path) or b"").decode().splitlines())
+    problems = []
+    for line in sorted(before ^ after):
+        words = line.replace("require ", "").split()
+        if not words or not words[0].startswith(OWN_MODULE):
+            problems.append(f"{path}: changes a line that is not one of this repository's modules: {line.strip()!r}")
+        elif line in after and path.endswith("go.mod"):
+            module, at = words[0].removeprefix(OWN_MODULE), words[1]
+            tagged = release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{module}/{at}").returncode == 0
+            if at != f"v{version}" and not (module == "engine/go" and tagged):
+                problems.append(f"{path}: takes {module} {at}, neither v{version} nor a tagged engine/go")
+    return problems
+
+
+def release_rebuild(version: str) -> Callable[[Path], None]:
+    """What the release tooling writes: prepare, unless the tree is at ``version`` already, then the fragment fold."""
+    def rebuild(tree: Path) -> None:
+        packages = load_packages(tree)
+        if not check_candidate(tree, packages, version):
+            prepare(tree, packages, version)
+        if changelog_fragments.fold(tree):
+            raise PlanError("the changelog fragments of the tree do not fold")
+    return rebuild
+
+
+def only_added(expected: bytes | None, actual: bytes | None) -> bool:
+    """``actual`` is ``expected`` with lines added: a changelog takes a version heading or a note by hand, which
+    can change no program; what the fragments say may not be dropped or reworded."""
+    if expected is None or actual is None:
+        return False
+    rest = iter(actual.splitlines())
+    return all(line in rest for line in expected.splitlines())
+
+
+def release_change_problems(repo: Path, commit: str, version: str,
+                            rebuild: Callable[[Path], None]) -> list[str]:
+    """Why ``commit`` is not the preparation or a pin change of release ``version``; empty when it is.
+    ``rebuild`` writes into a checkout of the commit's parent what the release tooling writes there."""
+    short = commit[:12]
+    changed = changed_paths(repo, f"{commit}^", commit)
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "tree"
+        for args in (["clone", "-q", "--shared", "--no-checkout", str(repo.resolve()), str(tree)],):
+            subprocess.run(["git", *args], check=True, capture_output=True)
+        subprocess.run(["git", "checkout", "-q", "--detach", f"{commit}^"], cwd=tree, check=True, capture_output=True)
+        rebuild(tree)
+        written = changed_paths(tree, "HEAD")
+        problems = []
+        for path in sorted(changed | written):
+            if GENERATED.match(path):
+                continue
+            if path.rsplit("/", 1)[-1] in ("go.mod", "go.sum") and path not in written:
+                problems += pin_problems(repo, commit, path, version)
+                continue
+            expected = (tree / path).read_bytes() if (tree / path).is_file() else None
+            actual = blob(repo, commit, path)
+            if path not in changed:
+                # A pin change does not prepare again: only a preparation must hold all the tooling writes.
+                if any(p in changed for p in written):
+                    problems.append(f"{path}: the preparation writes it and {short} leaves it out")
+            elif actual != expected and not (path.rsplit("/", 1)[-1] == "CHANGELOG.md" and only_added(expected, actual)):
+                problems.append(f"{path}: {short} has something other than what the release tooling writes")
+        return problems
 
 
 def crate_name_problems(packages: dict, regs: Registries, version: str, rc: int | None, today: str) -> tuple[list[str], list[str]]:
