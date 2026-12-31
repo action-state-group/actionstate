@@ -129,7 +129,7 @@ func confirmationHolds(events []sealedEvent, e dealEvidence, text paperText, a p
 	}
 	shop := dealShop(events)
 	domain := shopNamedDomain(shop)
-	if !signedByShop(m.DKIM, shop) || !text.readable || text.layer || text.attached > text.pictures || text.shownMore ||
+	if !signedByShop(m.DKIM, shop) || !text.readable || text.layer || text.attached > text.pictures || text.shownMore || text.files > 0 ||
 		text.pictures > 0 && text.words < minWordsBesidePictures ||
 		text.senderUnread || len(text.text) > maxConfirmedShown {
 		return false

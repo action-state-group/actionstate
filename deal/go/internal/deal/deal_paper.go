@@ -102,6 +102,8 @@ type dealPaper struct {
 	// Pictures is what the assistant says each picture of a noted mail shows.
 	Pictures []string `json:"pictures,omitempty"`
 	Bytes    []byte   `json:"bytes,omitempty"`
+	// step is the sealed step that holds an open record.
+	step string
 }
 
 type paperAnswer struct {
@@ -157,6 +159,8 @@ type paperText struct {
 	// pictures are the mail's inline pictures, also counted in attached, and
 	// words the words of its text beside them.
 	pictures, words int
+	// files counts the attached texts that were read.
+	files int
 }
 
 func runDealPaper(c *cobra.Command) error {
@@ -246,6 +250,10 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	if err != nil {
 		return none, nil, err
 	}
+	for _, se := range events {
+		e := se.Event.Evidence
+		answer.FollowsDiffers = answer.FollowsDiffers || se.Event.Kind == "evidence" && e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.Answer == paperDiffers
+	}
 	if noted != nil {
 		text := readPaperText(name, raw)
 		switch passes, unseen := confirmationPasses(events, *noted, text, answer, pictures); {
@@ -265,13 +273,17 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			continue
 		}
 		kept = true
-		answer.FollowsDiffers = answer.FollowsDiffers || e.Paper.Answer == paperDiffers && answer.Answer != paperDiffers
 		stored, err := canonicalJSON(e.Paper.Reading)
 		if err != nil {
 			return none, nil, err
 		}
-		known = known || e.Paper.AboutTo == aboutTo && e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && slices.Equal(e.Paper.Pictures, record.Pictures) && bytes.Equal(stored, record.Reading)
+		if e.Paper.AboutTo != aboutTo || e.Paper.Answer == paperArrived {
+			continue
+		}
+		// The latest record of this paper for this step is the one repeated.
+		known = e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && slices.Equal(e.Paper.Pictures, record.Pictures) && bytes.Equal(stored, record.Reading)
 	}
+	answer.FollowsDiffers = answer.FollowsDiffers && answer.Answer != paperDiffers
 	if answer.FollowsDiffers {
 		answer.Why = append(answer.Why, "an earlier reading of this paper differed")
 	}
@@ -644,6 +656,7 @@ func readPaperText(name string, raw []byte) paperText {
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
 	out.readable = body != "" || htmlText != "" || parts.layers > 0
 	out.pictures = max(parts.drawn, parts.images)
+	out.files = len(parts.files)
 	out.attached = parts.unread + out.pictures
 	out.words = len(strings.Fields(body))
 	if htmlText != "" { // what a person is shown

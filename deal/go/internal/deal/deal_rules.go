@@ -1275,9 +1275,9 @@ type dealState struct {
 	accepted     *dealTerms
 	acceptedFrom string
 	// paperOpen are the papers whose answer the person has not said yes
-	// past; paperAsked, per check that named them, how many it named.
+	// past; paperAsked, per check that named them, the steps it named.
 	paperOpen  []dealPaper
-	paperAsked map[string]int
+	paperAsked map[string][]string
 	who        dealWho
 	whoSource  map[string]string
 	terms      dealTerms
@@ -1408,7 +1408,9 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 					})
 				}
 				if len(p.Open) > 0 {
-					s.paperOpen = append(s.paperOpen, *p)
+					held := *p
+					held.step = se.CapsuleID
+					s.paperOpen = append(s.paperOpen, held)
 				}
 			}
 			if evidenceIndependent(e.Evidence) {
@@ -1436,9 +1438,11 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		case "check":
 			if ck := e.Check; ck != nil && slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Rule == rulePaperDiffers }) {
 				if s.paperAsked == nil {
-					s.paperAsked = map[string]int{}
+					s.paperAsked = map[string][]string{}
 				}
-				s.paperAsked[se.CapsuleID] = len(s.paperOpen)
+				for _, p := range s.paperOpen {
+					s.paperAsked[se.CapsuleID] = append(s.paperAsked[se.CapsuleID], p.step)
+				}
 			}
 			if c, ok := s.checkedOn(se, lastSnapshot, lastRuleInputs); ok {
 				if s.checked == nil {
@@ -1478,8 +1482,8 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.commitsAt = append(s.commitsAt, e.At)
 			}
 		case "approval":
-			if n := s.paperAsked[e.Approval.Check]; n > 0 && e.Approval.Proceed && e.Approval.Reason == "" {
-				s.paperOpen = s.paperOpen[min(n, len(s.paperOpen)):]
+			if asked := s.paperAsked[e.Approval.Check]; len(asked) > 0 && e.Approval.Proceed && e.Approval.Reason == "" {
+				s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool { return slices.Contains(asked, o.step) })
 				s.paperAsked = nil
 			}
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {

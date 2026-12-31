@@ -1985,11 +1985,10 @@ func dealNoteCommand() *cobra.Command {
 			// A mail that arrives is read as `deal check --paper` reads one, so
 			// that noting it is the one call (actionstate#4515).
 			var mail *paperAnswer
-			if emailPath != "" && s.v1 {
-				raw, err := cli.ReadInput(emailPath)
-				if err != nil {
-					return err
-				}
+			// The mail read is the one whose signature was checked; one not
+			// checked yet is refused below, and nothing of it is kept.
+			if emailPath != "" && s.v1 && deferred == nil && ev.Evidence != nil && ev.Evidence.Email != nil {
+				raw := ev.Evidence.Email.Raw
 				answer, after, err := s.recordPaper(ctx, c, dealID, events, "recorded", filepath.Base(emailPath), raw, nil, askPaper{}, ev.Evidence, pictures...)
 				if err != nil {
 					return err

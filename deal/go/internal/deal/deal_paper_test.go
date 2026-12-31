@@ -280,3 +280,63 @@ func TestAPictureInAMailIsDescribedByTheAssistant(t *testing.T) {
 		})
 	}
 }
+
+// A yes covers the papers its card named, even after one of them left the list.
+func TestAYesCoversOnlyThePapersItsCardNamed(t *testing.T) {
+	const words = "Thank you for your order. We are getting your parcel ready and will write again when it leaves our shop.\r\nDesk lamp, quantity 1\r\nOrder total: "
+	dealID := mailDeal(t)
+	sign := kettleSigner(t)
+	mail := func(total, extra string) string {
+		body := "<p>" + strings.ReplaceAll(words+total, "\r\n", "</p><p>") + "</p>" + extra
+		head := strings.Replace(invoiceMessage("Order confirmation", "", ""), "text/plain", "text/html", 1)
+		return sign(strings.Replace(head, "\r\n\r\n\r\n", "\r\n\r\n"+body+"\r\n", 1))
+	}
+	note := func(file string, said ...string) {
+		args := []string{"note", "--deal", dealID, "--kind", "evidence", "--email", file}
+		for _, s := range said {
+			args = append(args, "--picture", s)
+		}
+		dealRun(t, args...)
+	}
+	open := func() (n int) {
+		withSession(t, func(s *dealSession) {
+			events, err := s.v1StoredEvents(t.Context(), dealID)
+			require.NoError(t, err)
+			state, err := foldDeal(events)
+			require.NoError(t, err)
+			n = len(state.paperOpen)
+		})
+		return n
+	}
+	logo := mail("$60.00", `<img src="cid:logo">`)
+	note(logo)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD","conditions":{"bank_account":""}},"payment_ref_after_payment":true}`))
+	require.Equal(t, "pause", check["verdict"])
+	note(logo, "Company logo, no text")
+	require.Zero(t, open())
+	note(mail("$66.00", ""))
+	require.Equal(t, 1, open())
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, check["card"].(string)))
+	assert.Equal(t, 1, open(), "the yes was to a card that did not name the second mail")
+}
+
+// A mail whose sender cannot be checked yet is refused and leaves nothing to
+// ask about.
+func TestAMailRefusedForDNSIsNotFiled(t *testing.T) {
+	dealID := mailDeal(t)
+	file := kettleMail(t)("Order confirmation SO-1001", "Thank you.\nDesk lamp, quantity 1\nOrder total: $60.00", "")
+	args := []string{"note", "--deal", dealID, "--kind", "evidence", "--email", file}
+	t.Run("refused", func(t *testing.T) { // DNS is back when it ends
+		blockDNS(t)
+		assert.Contains(t, v1Err(t, args...), "could not reach DNS")
+	})
+	paper := dealRun(t, args...)["paper"].(map[string]any)
+	assert.Equal(t, paperConfirmed, paper["answer"], "%v", paper)
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1StoredEvents(t.Context(), dealID)
+		require.NoError(t, err)
+		state, err := foldDeal(events)
+		require.NoError(t, err)
+		assert.Empty(t, state.paperOpen)
+	})
+}
