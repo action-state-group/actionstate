@@ -267,7 +267,14 @@ A retail checkout is almost always the second shape.
    its output marks it (`first_act_gate`: `counterparty_no_layer`). The
    payment check cannot match legs the other side never writes, so `deal
    report` says the record is one-sided.
-7. **Final review:** Before you type any of the user's own details into the
+7. **Final review:** State all of these the first time you run the payment
+   check: `recourse` with the rail and `refundable` (leave `refundable` out when
+   neither the checkout nor the terms say), `payment_ref` or
+   `"payment_ref_after_payment": true` (not on an older x-deal-v0 deal),
+   `authorized_max_minor` on every rail that can take more than the total, an
+   invoice included, and, by invoice or bank transfer with an account agreed,
+   `terms.conditions.bank_account`: the one the invoice states, `""` when it names none.
+   Before you type any of the user's own details into the
    checkout (name, email, delivery address, phone), follow [Disclosure](disclosure.md)
    for them, on this deal. Then fill the checkout up to the last screen
    before the order is placed; do not press the final button. Then `deal

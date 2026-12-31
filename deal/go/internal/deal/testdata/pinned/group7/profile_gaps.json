@@ -398,8 +398,8 @@
       "err": {
         "kind": "ErrInput",
         "exit_code": 2,
-        "text": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device",
-        "safe": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
+        "text": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device. It is in terms.item: state it without the name, address or message it repeats",
+        "safe": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device. It is in terms.item: state it without the name, address or message it repeats"
       }
     }
   ],

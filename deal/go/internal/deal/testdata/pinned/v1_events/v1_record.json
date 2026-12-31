@@ -137,8 +137,8 @@
     {
       "name": "refuse_check_sealable_local_value_leak",
       "error_kind": "ErrInput",
-      "error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device",
-      "safe_error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
+      "error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device. It is in terms.place: state it without the name, address or message it repeats",
+      "safe_error": "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device. It is in terms.place: state it without the name, address or message it repeats"
     },
     {
       "name": "refuse_seller_missing_nonce",

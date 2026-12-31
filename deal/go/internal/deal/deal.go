@@ -2606,6 +2606,12 @@ func dealCheckCommand() *cobra.Command {
 			return err
 		}
 		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+			if state, err := foldDeal(events); err == nil {
+				// One missing member keeps its own refusal below.
+				if missing := missingFromCheck(snap, state, s.v1); len(missing) > 1 {
+					return cli.InputError("this " + snap.Action + " check does not state: " + strings.Join(missing, "; "))
+				}
+			}
 			if s.v1 {
 				if err := v1CheckInput(&snap); err != nil {
 					return err

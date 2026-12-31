@@ -60,6 +60,28 @@ func refusedCondition(detail string) string {
 	return m[1]
 }
 
+var (
+	memberPath = regexp.MustCompile(` at \$\.body\.([a-z0-9_]+(?:\.[a-z0-9_]+|\[[0-9]+\])*)$`)
+	keyPath    = regexp.MustCompile(` at \$\.body\.([a-z_]+(?:\.[a-z_]+)*)\.<key>$`)
+)
+
+// refusedMember is where in a step a refusal's path points, or "" when it
+// cannot be said plainly. A name the caller chose is shown only as
+// printableTerm shows it, and never when the name itself is what was refused.
+func refusedMember(detail string) string {
+	if m := keyPath.FindStringSubmatch(detail); m != nil {
+		return "the name of a member of " + m[1]
+	}
+	m := memberPath.FindStringSubmatch(detail)
+	if m == nil {
+		return ""
+	}
+	if name := refusedCondition(detail); name != "" {
+		return strings.TrimSuffix(m[1], name) + printableTerm(name)
+	}
+	return m[1]
+}
+
 var prohibitedWord = regexp.MustCompile(`^prohibited word "([^"]*)"`)
 
 // sealError is a record's refusal by the profile's checks (a
@@ -89,7 +111,11 @@ func sealError(err error) error {
 		case strings.HasPrefix(se.Detail, "raw email address"):
 			return cli.InputError("refusing to seal: the record would carry a raw email address")
 		default:
-			return cli.InputError("refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device")
+			msg := "refusing to seal: the record would carry a counterparty identifier, or other text kept only on this device"
+			if name := refusedMember(se.Detail); name != "" {
+				msg += ". It is in " + name + ": state it without the name, address or message it repeats"
+			}
+			return cli.InputError(msg)
 		}
 	case dealprofile.StageWording:
 		word := se.Detail
