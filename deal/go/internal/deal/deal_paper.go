@@ -99,9 +99,9 @@ type dealPaper struct {
 	Answer  string          `json:"answer"`
 	// Open are the fields the next payment asks the person about.
 	Open []string `json:"open,omitempty"`
-	// Pictures is what the assistant says each picture of a noted mail shows.
-	Pictures []string `json:"pictures,omitempty"`
-	Bytes    []byte   `json:"bytes,omitempty"`
+	// ReadAs is the agent's reading of a noted mail.
+	ReadAs *noteReading `json:"read_as,omitempty"`
+	Bytes  []byte       `json:"bytes,omitempty"`
 	// step is the sealed step that holds an open record.
 	step string
 }
@@ -120,9 +120,7 @@ type paperAnswer struct {
 	Next           []string        `json:"next"`
 	FollowsDiffers bool            `json:"follows_differs,omitempty"`
 	Recorded       bool            `json:"recorded"`
-	// Text is a confirmation's text, for the assistant to read.
-	Text   string `json:"text,omitempty"`
-	ReadBy string `json:"change_to_terms,omitempty"`
+	ReadBy         string          `json:"change_to_terms,omitempty"`
 }
 
 // paperField is one field's result. A difference shows the record's value and
@@ -154,11 +152,10 @@ type paperText struct {
 	attached int
 	// layer says the text is a PDF's text layer, not what its pages show.
 	layer bool
-	// links are the addresses the mail's markup leads to.
-	links []string
-	// pictures are the mail's inline pictures, also counted in attached, and
-	// words the words of its text beside them.
-	pictures, words int
+	// pictures are the mail's pictures that are in it, unloaded those that are
+	// elsewhere, both also counted in attached; words are the words of its
+	// visible text.
+	pictures, unloaded, words int
 	// files counts the attached texts that were read.
 	files int
 }
@@ -202,7 +199,7 @@ func runDealPaper(c *cobra.Command) error {
 		if !s.v1 {
 			return cli.InputError("--paper is for an x-deal-v1 deal; deal " + dealID + " is not one")
 		}
-		answer, _, err := s.recordPaper(ctx, c, dealID, events, aboutTo, filepath.Base(path), raw, reading, paper, nil)
+		answer, _, err := s.recordPaper(ctx, c, dealID, events, aboutTo, filepath.Base(path), raw, reading, paper, nil, nil)
 		if err != nil {
 			return err
 		}
@@ -214,7 +211,7 @@ func runDealPaper(c *cobra.Command) error {
 // returns the answer, with the deal's events as they are after it. It is the
 // one path for `deal check --paper` and a mail noted with `deal note --email`.
 func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID string, events []sealedEvent, aboutTo, name string, raw, reading []byte, paper askPaper,
-	noted *dealEvidence, pictures ...string) (paperAnswer, []sealedEvent, error) {
+	noted *dealEvidence, readAs *noteReading) (paperAnswer, []sealedEvent, error) {
 	none := paperAnswer{}
 	sum := sha256.Sum256(raw)
 	answer := paperAnswer{DealID: dealID, Paper: "sha256:" + hex.EncodeToString(sum[:]), Reading: reading, Why: []string{}}
@@ -256,16 +253,30 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	}
 	if noted != nil {
 		text := readPaperText(name, raw)
-		switch passes, unseen := confirmationPasses(events, *noted, text, answer, pictures); {
-		case passes:
+		if text.pictures+text.unloaded > 0 {
+			answer.Why = append(answer.Why, pictureLine(text))
+		}
+		if readAs != nil {
+			answer.ReadBy = paperByAssistant
+		}
+		switch holds := confirmationHolds(events, *noted, text, answer); {
+		case holds && readAs == nil:
+			// Asked about until it is read.
+			answer.Answer, answer.Next = paperAwaitingReading, readingNext
+		case holds && readAs.quiet():
 			open = nil
-			answer.Answer, answer.Next, answer.Text, answer.ReadBy = paperConfirmed, confirmedNext, text.text, paperByAssistant
-		case unseen > 0:
-			// Asked about until the pictures are described.
-			answer.Answer, answer.Next = paperPicturesUnread, picturesNext(unseen)
+			answer.Answer, answer.Next = paperConfirmed, confirmedNext
+		}
+		// What did not pass is asked about, whatever the paper states.
+		if len(open) == 0 && answer.Answer != paperConfirmed {
+			open = []string{"bank_account", "amount"}
+			// A difference found stays one.
+			if answer.Answer != paperAwaitingReading && answer.Answer != paperDiffers {
+				answer.Answer, answer.Next = paperNotCompared, askNext
+			}
 		}
 	}
-	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, Pictures: pictures}
+	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence
@@ -281,7 +292,8 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			continue
 		}
 		// The latest record of this paper for this step is the one repeated.
-		known = e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && slices.Equal(e.Paper.Pictures, record.Pictures) && bytes.Equal(stored, record.Reading)
+		known = e.Paper.Answer == record.Answer && slices.Equal(e.Paper.Open, record.Open) && bytes.Equal(stored, record.Reading) && (e.Paper.ReadAs == nil) == (record.ReadAs == nil) &&
+			(record.ReadAs == nil || *e.Paper.ReadAs == *record.ReadAs)
 	}
 	answer.FollowsDiffers = answer.FollowsDiffers && answer.Answer != paperDiffers
 	if answer.FollowsDiffers {
@@ -308,6 +320,9 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	}
 	return answer, events, nil
 }
+
+// askNext is what follows an answer the person is asked about.
+var askNext = []string{"ask the person, showing what differs or was not compared", "stop"}
 
 // paperDetail is what a paper's step says of the answer.
 func paperDetail(a paperAnswer) string {
@@ -516,7 +531,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 	if aboutTo == "ship" {
 		a.Why = append(a.Why, "the paper claims a payment; it does not show that money arrived")
 	}
-	a.Next = []string{"ask the person, showing what differs or was not compared", "stop"}
+	a.Next = askNext
 	if a.Answer == paperNothing || a.Answer == paperNoFigures {
 		a.Next = []string{"run the check before the step, as always"}
 	}
@@ -650,20 +665,21 @@ func readPaperText(name string, raw []byte) paperText {
 	if body != "" && htmlText != "" {
 		plain, shown := figures(body), figures(htmlText)
 		out.partsDiffer = !slices.Equal(plain, shown)
-		out.shownMore = slices.ContainsFunc(shown, func(f string) bool { return !slices.Contains(plain, f) })
+		stated := moneyStated(body)
+		out.shownMore = slices.ContainsFunc(moneyStated(htmlText), func(a string) bool { return !slices.Contains(stated, a) })
 	}
 	// Every version and every attached text is searched: one call.
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n")
 	out.readable = body != "" || htmlText != "" || parts.layers > 0
-	out.pictures = max(parts.drawn, parts.images)
+	out.pictures = parts.inside + max(parts.named, parts.images)
+	out.unloaded = parts.away + max(0, parts.named-parts.images)
+	out.attached = parts.unread + out.pictures + out.unloaded
+	out.words = wordCount([]byte(body))
 	out.files = len(parts.files)
-	out.attached = parts.unread + out.pictures
-	out.words = len(strings.Fields(body))
-	if htmlText != "" { // what a person is shown
+	if parts.shown { // what a person is shown
 		out.words = parts.words
 	}
 	out.layer = parts.layers > 0
-	out.links = parts.links
 	return out
 }
 
@@ -675,10 +691,12 @@ type mailText struct {
 	// layers counts the attached PDFs whose text layer is among files, of the
 	// pdfs tried.
 	layers, pdfs int
-	links        []string
-	// drawn are the pictures the markup draws, images the inline picture
-	// parts, words the words the markup shows.
-	drawn, images, words int
+	// inside counts the pictures written into the markup, named those it takes
+	// from a part, away those from elsewhere, images the inline picture parts,
+	// words the words the markup shows.
+	inside, named, away, images, words int
+	// shown says the mail has an HTML part a person is shown.
+	shown bool
 }
 
 // maxMailPDFs is the most attached PDFs of one mail that are tried.
@@ -752,7 +770,10 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 	}
 	var b strings.Builder
 	z := html.NewTokenizer(bytes.NewReader(octets))
-	hidden := false
+	// raw is inside an element whose text is not shown; veil names an element
+	// styled away, depth deep.
+	raw, veil, depth := "", "", 0
+	t.shown = t.shown || !attached
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
@@ -766,39 +787,107 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 			text := z.Text()
 			b.Write(text)
 			b.WriteByte(' ')
-			if !hidden && !attached {
-				t.words += len(bytes.Fields(text))
+			switch {
+			case raw == "style":
+				if lower := bytes.ToLower(text); bytes.Contains(lower, []byte("url(")) || bytes.Contains(lower, []byte("@import")) {
+					t.away++
+				}
+			case raw == "" && veil == "" && !attached:
+				t.words += wordCount(text)
 			}
 		case html.EndTagToken:
-			hidden = false
+			raw = ""
+			if name, _ := z.TagName(); string(name) == veil {
+				if depth--; depth == 0 {
+					veil = ""
+				}
+			}
 		case html.StartTagToken, html.SelfClosingTagToken:
-			// A picture or an embedded file may say what the text does not.
-			name, more := z.TagName()
-			switch string(name) {
-			case "img", "svg":
-				t.drawn++
-			case "object", "embed", "iframe":
+			token := z.Token()
+			attr := map[string]string{}
+			for _, a := range token.Attr {
+				attr[a.Key] = strings.ToLower(strings.TrimSpace(a.Val))
+			}
+			name := token.Data
+			switch name {
+			case "svg":
+				t.inside++
+			case "object", "embed", "iframe", "video":
 				t.unread++
 			case "style", "script", "title":
-				hidden = true
+				raw = name
+			case "link":
+				if strings.Contains(attr["rel"], "stylesheet") {
+					t.away++
+				}
 			}
-			for more {
-				var key, value []byte
-				key, value, more = z.TagAttr()
-				switch string(key) {
-				case "href", "src", "action", "formaction", "background":
-					// A picture's own bytes are no link.
-					if lower := strings.ToLower(string(value)); string(name) != "img" || !strings.HasPrefix(lower, "cid:") && !strings.HasPrefix(lower, "data:") {
-						t.links = append(t.links, string(value))
-					}
-				case "style":
-					if strings.Contains(strings.ToLower(string(value)), "url(") {
-						t.drawn++
-					}
+			if token.Type == html.StartTagToken && !voidElements[name] {
+				switch {
+				case veil == "" && veiled.MatchString(strings.Join(strings.Fields(attr["style"]), "")):
+					veil, depth = name, 1
+				case name == veil:
+					depth++
+				}
+			}
+			if _, ok := attr["background"]; ok {
+				t.away++
+			}
+			if strings.Contains(attr["style"], "url(") {
+				t.away++
+			}
+			if name == "img" || name == "input" && attr["type"] == "image" {
+				switch source := attr["src"]; {
+				case strings.HasPrefix(source, "data:"):
+					t.inside++
+				case strings.HasPrefix(source, "cid:"):
+					t.named++
+				default:
+					t.away++
 				}
 			}
 		}
 	}
+}
+
+var (
+	// veiled is an inline style that shows nothing.
+	veiled       = regexp.MustCompile(`display:none|visibility:hidden|(?:opacity|max-height):0(?:px|em|pt|%)?(?:;|!|$)`)
+	voidElements = map[string]bool{"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true, "img": true, "input": true, "link": true, "meta": true, "source": true, "track": true, "wbr": true}
+	// statedAmount is a figure written as money: after a currency sign, or
+	// with two decimals; markBefore and markAfter add one beside a code.
+	statedAmount = regexp.MustCompile(`\p{Sc}\s*\d(?:[\d.,]*\d)?|\d(?:[\d.,]*\d)?[.,]\d{2}\b`)
+)
+
+// moneyStated is the money figures a text states.
+func moneyStated(text string) []string {
+	form := plainForm(text)
+	out := statedAmount.FindAllString(form, -1)
+	// Three capitals are a currency only where they name one.
+	for group, written := range []*regexp.Regexp{markBefore, markAfter} {
+		for _, m := range written.FindAllStringSubmatch(form, -1) {
+			mark := m[1]
+			if group == 1 {
+				mark = m[len(m)-1]
+			}
+			if _, known := askMark(mark, ""); known || utf8.RuneCountInString(mark) == 1 {
+				out = append(out, m[0])
+			}
+		}
+	}
+	for i, a := range out {
+		out[i] = strings.Join(strings.Fields(a), "")
+	}
+	return out
+}
+
+// wordCount counts the runs of text that hold a letter or a digit.
+func wordCount(text []byte) (n int) {
+	for _, f := range bytes.Fields(text) {
+		if bytes.ContainsFunc(f, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }) {
+			n++
+		}
+	}
+	return n
 }
 
 // The plain formats a value is read in. Anything else is not compared.

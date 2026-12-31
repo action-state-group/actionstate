@@ -1,163 +1,97 @@
 package deal
 
 import (
+	"encoding/json"
 	"fmt"
-	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"golang.org/x/net/publicsuffix"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
-// A noted confirmation that passes without a question (actionstate#4515): the
-// program finds the sender check passed for the seller's own domain, the agreed
-// total in the agreed currency, no account and no address to pay to, no link
-// off the seller's domain and no part unread. Whether the text speaks of a
-// change to the terms is the assistant's reading: the program shows it the
-// text, and the record says the program did not check that.
+// A paper the agent files itself passes without a question (actionstate#4515)
+// unless the program knows a reason: the sender check, a part it could not
+// read, a difference from the agreement, or the agent's reading. The program
+// stops for what it can know, and the agent reads the rest; no list of words,
+// domains or endings decides anything. The paper a payment is made against is
+// never passed this way.
 const (
-	paperConfirmed    = "passed_program_checks"
-	paperByAssistant  = "read by the assistant, not checked by the program"
-	maxConfirmedShown = 16 << 10
-	// A mail with pictures and fewer words than this beside them is mostly
-	// picture: the message may be in it.
+	paperConfirmed       = "passed_program_checks"
+	paperAwaitingReading = "no_reading"
+	paperByAssistant     = "read by the assistant, not checked by the program"
+	// A mail with fewer words than this beside a picture, which the program
+	// does not read, may have its message in the picture.
 	minWordsBesidePictures = 20
-	maxPictureText         = 200
-	paperPicturesUnread    = "pictures_not_described"
 )
 
-var confirmedNext = []string{
-	"read this text: if it changes any term of the order (what is sent, when, the price, returns, how to pay), ask the person before you pay or send",
-	"otherwise run the check before the step, as always",
-}
-
-var (
-	// payWords ask for money to be sent somewhere.
-	payWords = regexp.MustCompile(`(?i)\b(?:pay\s+to|send\s+(?:the\s+)?(?:payment|money|funds)|remit|wire|transfer|iban|account\s+(?:number|no\b)|bank|routing|sort[\s-]*code|wallet|bitcoin|paypal|venmo|zelle)\b`)
-	// longToken is a run as a wallet address or a payment request is written.
-	longToken = regexp.MustCompile(`[0-9A-Za-z]{25,}`)
-	// written is every address a mail program would link: a scheme, or a name
-	// with a domain ending, with what follows it.
-	written = regexp.MustCompile(`(?i)(?:[a-z][a-z0-9+.-]*://|mailto:|www\.)[^\s"'<>]+|[\p{L}\p{N}._+-]*@?(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:[/?#][^\s"'<>]*)?`)
+const (
+	readAsAgreed      = "as agreed"
+	readDiffers       = "differs"
+	readAbsent        = "not in this paper"
+	termsUnchanged    = "nothing changes"
+	termsChanged      = "changes something"
+	termsNotSure      = "not sure"
+	readingShape      = `{"account":"…","total":"…","currency":"…","quantity":"…","delivery_date":"…","terms":"…","words":"…"}`
+	readingFieldWords = `"as agreed", "differs" or "not in this paper"`
+	readingTermsWords = `"nothing changes", "changes something" or "not sure"`
 )
 
-func picturesNext(n int) []string {
-	return []string{
-		fmt.Sprintf("this mail has %d picture(s): look at each, then note the same mail again with one --picture \"what it shows, every word and number in it\" per picture", n),
-		"if you cannot see a picture, do not describe it: the next payment asks the person",
-	}
+// noteReading is the agent's reading of a noted mail: the fields the program
+// holds, whether anything agreed changes, and its own words.
+type noteReading struct {
+	Account      string `json:"account"`
+	Total        string `json:"total"`
+	Currency     string `json:"currency"`
+	Quantity     string `json:"quantity"`
+	DeliveryDate string `json:"delivery_date"`
+	Terms        string `json:"terms"`
+	Words        string `json:"words"`
 }
 
-// pictureWords are a number, a sum or a word about money or accounts.
-var pictureWords = regexp.MustCompile(`(?i)\p{N}|\p{Sc}|%|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|percent|price[sd]?|total|cost|fees?|charges?d?|pay|pays|paid|payable|payments?|money|cash|refunds?|deposit|balance|due|owed?|amount|accounts?|invoice|bank|cards?|credit|debit|discount|dollars?|euros?|pounds?|usd|eur|gbp|crypto|qr|code|scan)\b`)
-
-// quietPicture is the quiet rule over what the assistant says a picture shows.
-func quietPicture(said, domain string) bool {
-	if said = plainForm(strings.TrimSpace(said)); said == "" || len(said) > maxPictureText ||
-		pictureWords.MatchString(said) || payWords.MatchString(said) || longToken.MatchString(said) {
-		return false
+// parseNoteReading reads the --read-as value; empty is no reading.
+func parseNoteReading(value string) (*noteReading, error) {
+	if value == "" {
+		return nil, nil
 	}
-	accounts, others := paperAccounts(said)
-	return len(accounts) == 0 && !others && !slices.ContainsFunc(slices.DeleteFunc(written.FindAllString(said, -1), namesNoHost),
-		func(link string) bool { return !onDomain(link, domain) })
+	var r noteReading
+	d := json.NewDecoder(strings.NewReader(value))
+	d.DisallowUnknownFields()
+	ok := d.Decode(&r) == nil && !d.More() &&
+		!slices.ContainsFunc([]string{r.Account, r.Total, r.Currency, r.Quantity, r.DeliveryDate}, func(v string) bool {
+			return v != readAsAgreed && v != readDiffers && v != readAbsent
+		}) && (r.Terms == termsUnchanged || r.Terms == termsChanged || r.Terms == termsNotSure) && strings.TrimSpace(r.Words) != ""
+	if !ok {
+		return nil, cli.InputError("--read-as is not a reading: it is " + readingShape + "; each field is " + readingFieldWords + ", terms is " + readingTermsWords + ", and words is your own")
+	}
+	return &r, nil
 }
 
-// namesNoHost reports a bare word such as invoice.pdf: no scheme, path or
-// name before an at, and an ending no domain has.
-func namesNoHost(word string) bool {
-	word = strings.ToLower(strings.TrimRight(word, ".,;:!?)]"))
-	if strings.ContainsAny(word, "/?#@:") || strings.HasPrefix(word, "www.") {
-		return false
-	}
-	_, real := publicsuffix.PublicSuffix("a." + word[strings.LastIndex(word, ".")+1:])
-	return !real
+// quiet reports a reading that finds nothing to ask about.
+func (r noteReading) quiet() bool {
+	return r.Terms == termsUnchanged && !slices.Contains([]string{r.Account, r.Total, r.Currency, r.Quantity, r.DeliveryDate}, readDiffers)
 }
 
-// onDomain reports that link leads to domain or a name under it. A link that
-// cannot be read leads elsewhere.
-func onDomain(link, domain string) bool {
-	link = strings.TrimRight(strings.TrimSpace(link), ".,;:!?)]")
-	if strings.HasPrefix(link, "#") {
-		return true
-	}
-	if strings.ContainsAny(link, "\\ \t\r\n") {
-		return false
-	}
-	switch lower := strings.ToLower(link); {
-	case strings.HasPrefix(lower, "mailto:"):
-		link = link[len("mailto:"):]
-		fallthrough
-	case !strings.Contains(link, "://"):
-		if at := strings.LastIndex(link, "@"); at >= 0 && !strings.ContainsAny(link[:at], "/?#") {
-			link = link[at+1:]
-		}
-		link = "https://" + link
-	}
-	u, err := url.Parse(link)
-	if err != nil || u.User != nil || u.Scheme != "https" && u.Scheme != "http" {
-		return false
-	}
-	host, err := dealprofile.Normalize("domain", u.Hostname())
-	return err == nil && orgDomain(host) == orgDomain(domain)
+var confirmedNext = []string{"run the check before the step, as always"}
+
+var readingNext = []string{
+	"read the mail and its pictures, then note the same mail again with --read-as " + readingShape,
+	"each field is " + readingFieldWords + "; terms is " + readingTermsWords + "; until then the next payment asks the person",
 }
 
-// confirmationPasses reports that a noted mail meets every condition the
-// program can check. unseen is the number of its pictures, when only their
-// description is missing.
-func confirmationPasses(events []sealedEvent, e dealEvidence, text paperText, a paperAnswer, pictures []string) (passes bool, unseen int) {
-	if !confirmationHolds(events, e, text, a) {
-		return false, 0
-	}
-	if len(pictures) != text.pictures {
-		return false, text.pictures
-	}
-	domain := shopNamedDomain(dealShop(events))
-	return !slices.ContainsFunc(pictures, func(said string) bool { return !quietPicture(said, domain) }), 0
+// pictureLine names what was and was not loaded.
+func pictureLine(text paperText) string {
+	return fmt.Sprintf("pictures: %d inside the mail, %d elsewhere and not loaded", text.pictures, text.unloaded)
 }
 
-// confirmationHolds reports the conditions on the mail itself.
+// confirmationHolds reports that the program itself knows no reason to ask
+// about a noted mail.
 func confirmationHolds(events []sealedEvent, e dealEvidence, text paperText, a paperAnswer) bool {
 	m := e.Email
-	if m == nil || m.KeySource != "dns" || a.Answer == paperDiffers || a.FollowsDiffers {
+	if m == nil || m.KeySource != "dns" || a.Answer == paperDiffers || a.FollowsDiffers || !signedByShop(m.DKIM, dealShop(events)) {
 		return false
 	}
-	state, err := foldDeal(events)
-	if err != nil {
+	if !text.readable || text.layer || text.attached > text.pictures+text.unloaded || text.senderUnread || text.shownMore || text.files > 0 || text.pictures+text.unloaded > 0 && text.words < minWordsBesidePictures {
 		return false
 	}
-	shop := dealShop(events)
-	domain := shopNamedDomain(shop)
-	if !signedByShop(m.DKIM, shop) || !text.readable || text.layer || text.attached > text.pictures || text.shownMore || text.files > 0 ||
-		text.pictures > 0 && text.words < minWordsBesidePictures ||
-		text.senderUnread || len(text.text) > maxConfirmedShown {
-		return false
-	}
-	// The agreed total in the agreed currency, and nothing in the mail's own
-	// comparisons differing.
-	compared := confirmationCompared(events, e)
-	total, currency := m.total(state.terms.Currency)
-	if total == nil || !strings.EqualFold(currency, state.terms.Currency) ||
-		!slices.ContainsFunc(compared, func(v comparedValue) bool {
-			return (v.What == "total" || v.What == comparedCheckedTotal) && v.Result == "match"
-		}) || slices.ContainsFunc(compared, func(v comparedValue) bool { return v.Result == "differs" }) {
-		return false
-	}
-	// No account and no address to pay to. The order's own numbers are not one.
-	plain := text.text
-	for _, known := range []string{m.Parsed.OrderID, m.Parsed.Tracking, state.agreed.Conditions["order_number"]} {
-		if known != "" {
-			plain = strings.ReplaceAll(plain, known, " ")
-		}
-	}
-	links := append(slices.DeleteFunc(written.FindAllString(plain, -1), namesNoHost), text.links...)
-	for _, link := range links {
-		if !onDomain(link, domain) {
-			return false
-		}
-	}
-	rest := written.ReplaceAllString(plain, " ")
-	accounts, others := paperAccounts(rest)
-	return len(accounts) == 0 && !others && !payWords.MatchString(rest) && !longToken.MatchString(rest)
+	return !slices.ContainsFunc(confirmationCompared(events, e), func(v comparedValue) bool { return v.Result == "differs" })
 }

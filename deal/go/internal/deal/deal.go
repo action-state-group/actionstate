@@ -1677,9 +1677,13 @@ func dealNoteCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "note", Short: "Seal a message, claim, evidence, detail change, the user's answer to a check, an action taken, or something the agent told someone (disclosure)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		kind, _ := c.Flags().GetString("kind")
 		emailPath, _ := c.Flags().GetString("email")
-		pictures, _ := c.Flags().GetStringArray("picture")
-		if len(pictures) > 0 && emailPath == "" {
-			return cli.InputError("--picture goes with --email")
+		value, _ := c.Flags().GetString("read-as")
+		readAs, err := parseNoteReading(value)
+		if err != nil {
+			return err
+		}
+		if readAs != nil && emailPath == "" {
+			return cli.InputError("--read-as goes with --email")
 		}
 		htmlPath, _ := c.Flags().GetString("html")
 		if htmlPath != "" && kind != "act" && !(kind == "evidence" && emailPath != "") {
@@ -1989,7 +1993,7 @@ func dealNoteCommand() *cobra.Command {
 			// checked yet is refused below, and nothing of it is kept.
 			if emailPath != "" && s.v1 && deferred == nil && ev.Evidence != nil && ev.Evidence.Email != nil {
 				raw := ev.Evidence.Email.Raw
-				answer, after, err := s.recordPaper(ctx, c, dealID, events, "recorded", filepath.Base(emailPath), raw, nil, askPaper{}, ev.Evidence, pictures...)
+				answer, after, err := s.recordPaper(ctx, c, dealID, events, "recorded", filepath.Base(emailPath), raw, nil, askPaper{}, ev.Evidence, readAs)
 				if err != nil {
 					return err
 				}
@@ -2454,7 +2458,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("channel", "", "acceptance: the channel the counterparty accepted on (x-deal-v0's channel set)")
 	cmd.Flags().String("input", "", "JSON body for message, claim, evidence, change, intent or act (optional for evidence with --email)")
 	cmd.Flags().String("opening", "", "On an x-deal-v1 deal's first intent note: JSON of the deal's type, optional channel, who and recourse (the terms are the offer's)")
-	cmd.Flags().StringArray("picture", nil, "With --email: what you see in one picture of the mail, every word and number in it; one per picture")
+	cmd.Flags().String("read-as", "", "With --email: your reading of the mail and its pictures, as "+readingShape)
 	cmd.Flags().String("email", "", "evidence: an email as a raw RFC 822 file (.eml), headers intact; sealed with its DKIM key records")
 	cmd.Flags().String("key-record", "", "evidence: the DKIM key record to check --email against instead of DNS (marked supplied)")
 	cmd.Flags().String("dmarc-record", "", "evidence: the sender's DMARC record, with --key-record (marked supplied)")
