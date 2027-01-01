@@ -194,6 +194,7 @@ func TestTheDealSkillKeepsItsPaymentAddressAndConsentSentences(t *testing.T) {
 		"references/reports.md":      {"Never publish or host a copy yourself.", "advisory, not enforced"},
 		"references/dispute.md":      {"Never use tracking consent to make an audit copy containing tracking numbers.", "Never predict the bank's decision or promise an outcome."},
 		"references/cancellation.md": {"Never promise a refund."},
+		"LEGACY-X-DEAL-V0.md":       {"Use `chose` only when the person handed you the choice", "`shop_preauth`", "`resolves_step`", "Never offer to loosen or unpin rules", "Never claim authenticity yourself.", "Don't upload or host copies."},
 		"references/setup.md":        {"Never infer it from the file.", "Never do these for them."},
 	} {
 		assertSays(t, rel, sentences...)

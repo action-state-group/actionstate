@@ -6,7 +6,7 @@ Use the main skill's record questions, exact cards, private disclosure, approval
 
 ## Existing errand
 
-Continue from the recorded opening. Preserve the person's words, their choices and any subsequent changes as intent. Keep the search, suggestions and delegated choices distinguishable from their request. Never label your choice as theirs. The program labels their move.
+Continue from the recorded opening. Preserve the person's words, their choices and any subsequent changes as intent. Keep the search, suggestions and delegated choices distinguishable from their request. Never label your choice as theirs. The program labels their move. Your own moves are notes too: `deal note --kind searched|options|recommended|chose|couldnt --input FILE`. Use `chose` only when the person handed you the choice, never for your own pick otherwise.
 
 On a switch before commitment, record the person's intent and new merchant on this same deal. Never record a switch as a counterparty change or start another legacy deal for it. A change made by the counterparty is a `change` note and does not establish acceptance.
 
@@ -14,7 +14,7 @@ A new action or higher limit is a proposal until the person's own answer applies
 
 Use item price in `price_minor` and the total in `amount_minor`. Keep tax, totals and commentary out of `conditions`. Record the actual largest authorization, never a lower estimate. Give refundability as shown.
 
-On a supported first pay check use `counterparty_class` only when the circumstances establish it. Never infer preauthorization from the payment method or payee. Omit the class when uncertain and on subsequent checks. Keep `handover` out of buyer checks.
+On a supported first pay check use `counterparty_class` only when the circumstances establish it. Never infer preauthorization from the payment method or payee. The classes are `shop_preauth` (a shop's up-front card authorization), `person_agent` and `business_agent` (something still to do after the agreement). Omit the class when uncertain and on subsequent checks. Keep `handover` out of buyer checks.
 
 Check `pay`, `commit`, `cancel`, `share_contact`, `share_credentials` or, for the old signature flow, `sign` as applicable. A typed legacy check can expire. When refused as stale, check again.
 
@@ -45,7 +45,7 @@ For payment received or delivery, use the buyer's original terms file. Never res
 
 Follow [Evidence](references/evidence.md). The legacy `deferred` email result means the device kept the original for a later tick. Don't describe it as sealed or confirmed until that succeeds. Never assign a carrier's signature to a merchant, erase an unsuccessful verification or combine possession with authorship.
 
-Track actual deadlines through the host. Never add a calendar entry yourself, promise a reminder or run your own background process. Preserve unresolved dates when closing with `--carry-open-obligations`.
+Track actual deadlines through the host. Never add a calendar entry yourself, promise a reminder or run your own background process. Preserve unresolved dates when closing with `--carry-open-obligations`. On a deal closed with a date carried, keep the merchant's cancellation email and name the step it resolves: `deal note --kind evidence --email FILE --input FILE`, the input giving `about`, `source` and `resolves_step`.
 
 ## Close and read
 
