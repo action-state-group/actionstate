@@ -319,6 +319,19 @@ func TestReportStatesTheLimitsWhenTheyAreChecked(t *testing.T) {
 	}), "the adapter's own file changed: the inner check still runs")
 }
 
+func TestReportStatesTheLimitsPastALimitsFileThatSetsNone(t *testing.T) {
+	r := newRulesSetup(t)
+	file := filepath.Join(r.home, "limits.json")
+	require.NoError(t, os.WriteFile(file, []byte(`{"format":"policy-profile/v0","packs":[]}`), 0o600))
+	assert.Equal(t, r.limits, r.pin(withFlags("--limits", file)))
+	name := r.packs.Buyer.ID[:strings.LastIndex(r.packs.Buyer.ID, "/")]
+	require.NoError(t, os.WriteFile(file, []byte(`{"format":"policy-profile/v0","packs":[{"pack":"`+name+`","parameters":{"caps":{"per_action_minor":{"money.transfer":100}}}}]}`), 0o600))
+	assert.Equal(t, r.limits, r.pin(withFlags("--limits", file)), "a cap on another action leaves purchases as stated")
+	link := filepath.Join(r.home, "checker-link")
+	require.NoError(t, os.Symlink(r.exe, link))
+	assert.Equal(t, r.limits, r.pin(func(p *cli.Profile) { p.RulesChecker.Command[0] = link }), "a link to this checker")
+}
+
 func TestReportSaysTheRulesCheckIsNotSetUp(t *testing.T) {
 	r := newRulesSetup(t)
 	const words = "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check."
@@ -338,7 +351,8 @@ func TestReportSaysTheRulesCheckUsesItsOwnLimits(t *testing.T) {
 	r := newRulesSetup(t)
 	const words = "Your rules check uses limits of its own, not the ones in these rules."
 	file := filepath.Join(r.home, "limits.json")
-	require.NoError(t, os.WriteFile(file, []byte(`{"format":"policy-profile/v0","packs":[]}`), 0o600))
+	name := r.packs.Buyer.ID[:strings.LastIndex(r.packs.Buyer.ID, "/")]
+	require.NoError(t, os.WriteFile(file, []byte(`{"format":"policy-profile/v0","packs":[{"pack":"`+name+`","parameters":{"caps":{"per_action_minor":{"money.purchase":100}}}}]}`), 0o600))
 	assert.Equal(t, words, r.pin(withFlags("--limits", file)))
 	other := filepath.Join(r.home, "other-check")
 	require.NoError(t, os.WriteFile(other, []byte("another checker"), 0o700))

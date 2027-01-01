@@ -169,13 +169,18 @@ func rulesState(exe string, packs Packs) string {
 	if len(rc.Command) == 0 || rc.SHA256 == "" {
 		return rulesWouldNotRun
 	}
-	if checked, err := cli.CheckedTrustedPath(rc.Command[0]); err != nil || rc.SHA256 != fileSHA(checked) {
+	checked, err := cli.CheckedTrustedPath(rc.Command[0])
+	if err != nil || rc.SHA256 != fileSHA(checked) {
 		return rulesWouldNotRun
 	}
 	if _, err := cli.RulesTimeout(rc.Timeout); err != nil {
 		return rulesWouldNotRun
 	}
-	if rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" {
+	// The deal check runs what the command resolves to, so that is compared.
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	if checked != exe || filepath.Base(exe) != "capsulectl-actionstate" {
 		return rulesOwnLimits
 	}
 	var args []string
@@ -218,7 +223,7 @@ func rulesState(exe string, packs Packs) string {
 	if *unchecked != "" {
 		return rulesLeaveLimitsOut
 	}
-	if *limitsFile != "" {
+	if *limitsFile != "" && setsCaps(chosen, *limitsFile) {
 		return rulesOwnLimits
 	}
 	theirs, terr := guard.PurchaseLimits(chosen)
@@ -320,6 +325,28 @@ func engineTakes(chosen pack.Pack, limitsFile, unchecked string) bool {
 	}
 	_, err = e.WithUncheckedCaps(keys...)
 	return err == nil
+}
+
+// setsCaps says whether the limits file, which engineTakes accepted, sets a
+// spending cap on purchases for the chosen pack. One that sets none leaves the
+// pack's own, which the closing message states.
+func setsCaps(chosen pack.Pack, limitsFile string) bool {
+	raw, err := os.ReadFile(limitsFile)
+	if err != nil {
+		return true
+	}
+	prof, err := guard.DecodeProfile(raw)
+	if err != nil {
+		return true
+	}
+	// A profile names a pack without its version.
+	name := chosen.ID[:max(strings.LastIndex(chosen.ID, "/"), 0)]
+	for _, byClass := range prof.Packs[name].Caps {
+		if _, set := byClass["money.purchase"]; set {
+			return true
+		}
+	}
+	return false
 }
 
 // checkersPack is the pack the check would choose for a buyer, as the engine
