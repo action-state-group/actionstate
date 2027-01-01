@@ -293,9 +293,9 @@ func (s *dealSession) paidAccount(ctx context.Context, dealID string, events []s
 
 // pairAnswered says the person already said yes to a check that asked about
 // these two accounts.
-func (s *dealSession) pairAnswered(ctx context.Context, paid, other string) (bool, error) {
+func (s *dealSession) pairAnswered(ctx context.Context, paid, inDeal, other string) (bool, error) {
 	var n int
-	err := s.root().db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_account_asked WHERE paid=? AND other=? AND answered=1`, paid, other).Scan(&n)
+	err := s.root().db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deal_account_asked WHERE paid IN (?, ?) AND other=? AND answered=1`, paid, inDeal, other).Scan(&n)
 	return n > 0, err
 }
 
@@ -393,7 +393,7 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 		if err != nil {
 			return "", nil, err
 		}
-		answered, err := s.pairAnswered(ctx, paidPair, other)
+		answered, err := s.pairAnswered(ctx, paidPair, dealID+" "+paid, other)
 		if err != nil {
 			return "", nil, err
 		}

@@ -236,4 +236,7 @@ func TestAnAnswerToAnAgreedAccountsPairIsKept(t *testing.T) {
 	require.Contains(t, check["card"], "account ending 4321")
 	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", shownCard(t, check["card"].(string)))
 	assert.NotContains(t, fmt.Sprint(dealRun(t, "check", "--deal", dealID, "--input", in)["card"]), "account ending 4321")
+	// The same account said in full later in this deal is the same pair.
+	said := writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"GB29NWBK60161331926819"}}`, 1))
+	assert.NotContains(t, fmt.Sprint(dealRun(t, "check", "--deal", dealID, "--input", said)["card"]), "account ending 4321")
 }
