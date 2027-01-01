@@ -1002,8 +1002,8 @@ func readPaperText(name string, raw []byte) paperText {
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n\n")
 	out.readable = body != "" || htmlText != ""
 	out.pdf = parts.pdf
-	out.pictures = parts.inside + max(parts.named, parts.images)
-	out.unloaded = parts.away + max(0, parts.named-parts.images)
+	out.pictures = parts.inside + max(len(parts.named), parts.images)
+	out.unloaded = parts.away + max(0, len(parts.named)-parts.images)
 	out.attached = parts.unread + out.pictures + out.unloaded
 	out.words = wordCount([]byte(body))
 	out.files = len(parts.files)
@@ -1020,10 +1020,11 @@ type mailText struct {
 	unread               int
 	// pdf says one of those is a PDF.
 	pdf bool
-	// inside counts the pictures written into the markup, named those it takes
-	// from a part, away those from elsewhere, images the inline picture parts,
+	// inside counts the pictures written into the markup, named holds the parts
+	// it takes pictures from, each once, away counts those from elsewhere, images the inline picture parts,
 	// words the words the markup shows.
-	inside, named, away, images, words int
+	inside, away, images, words int
+	named                       map[string]bool
 	// shown says the mail has an HTML part a person is shown.
 	shown bool
 }
@@ -1160,7 +1161,10 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 				case strings.HasPrefix(source, "data:"):
 					t.inside++
 				case strings.HasPrefix(source, "cid:"):
-					t.named++
+					if t.named == nil {
+						t.named = map[string]bool{}
+					}
+					t.named[source] = true
 				default:
 					t.away++
 				}

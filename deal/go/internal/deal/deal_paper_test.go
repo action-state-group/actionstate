@@ -440,3 +440,12 @@ func TestAPDFInAPartWithNoTypeIsNotRead(t *testing.T) {
 	accounts, _ := paperAccounts(got.text)
 	assert.Empty(t, accounts)
 }
+
+// A part shown twice is one picture, and none is left unloaded.
+func TestAPictureUsedTwiceIsOnePicture(t *testing.T) {
+	got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: multipart/related; boundary=b\r\n\r\n"+
+		"--b\r\nContent-Type: text/html\r\n\r\n<p>Your order</p><img src=\"cid:logo\"><img src=\"cid:logo\">\r\n"+
+		"--b\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\nContent-Disposition: inline\r\n\r\nx\r\n--b--\r\n"))
+	assert.Equal(t, 1, got.pictures)
+	assert.Zero(t, got.unloaded)
+}
