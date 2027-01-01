@@ -64,7 +64,7 @@ Record their subsequent choices or changed instructions as intent. Keep your own
 
 ### 3. Admit and agree
 
-Under the person's approved retail or business rules run `deal admit --deal ID --pack PACK`. Include `--card FILE --card-anchor FILE` whenever the shop supplied a History card. Never omit an inconvenient card. For other admission rules follow [Commands](references/commands.md). When the answer says `"retryable": true`, run the same command again only when the person says so.
+Under the person's approved retail or business rules run `deal admit --deal ID --pack PACK`. Include `--card FILE --card-anchor FILE` whenever the shop supplied a History card. Never omit an inconvenient card. For other admission rules follow [Commands](references/commands.md).
 
 Continue only on admission. Give the actual reason for a refusal and wait for the person's decision. Never change a limit yourself, substitute a decision or start over to escape a refusal.
 

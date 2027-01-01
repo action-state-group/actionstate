@@ -41,6 +41,8 @@ capsulectl --profile deal deal shop order --hold HOLD --check CHECK_ID --input o
 
 For a shop offering its own checkout tools, use `shop browser` with one tab and leave its recorder running. Read with `shop page`. Submit with `shop submit` only after the send. A review requires its returned number and the person's new words with `--review N --yes "WORDS"`.
 
+When `deal admit` answers about the shop's History card with `"retryable": true`, run the same command again only when the person says so.
+
 ## Read the result
 
 A structured `result` is an answer even on a nonzero exit. Follow its `next`. An already-sent test payment allows only the indicated recovery.

@@ -18,7 +18,7 @@ With the person's approved selling pack, use the buyer's agreement where the off
 
 The standalone `deal admission check-card` accepts the pack, amount, currency, card, anchor and buyer agreement. Its answer doesn't seal admission. Selling thresholds on `deal pack approve` belong to the person.
 
-## A buyer who keeps no records
+### A buyer who keeps no records
 
 Record such a sale from the person's side alone. The opening's type is what is sold, such as `"purchase"`. The offer says `"role": "seller"` with `"to": null`. The opening names the buyer in `who`, with an identifier, and how the money comes in `recourse`.
 
