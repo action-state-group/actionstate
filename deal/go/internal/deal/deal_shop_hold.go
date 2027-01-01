@@ -24,6 +24,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"golang.org/x/net/http/httpproxy"
 )
 
 // The holding folder of one ordinary web shop (actionstate#4340): what the
@@ -590,6 +591,24 @@ func shopDial(ctx context.Context, origin, network, addr string) (net.Conn, erro
 	return (&net.Dialer{Timeout: 5 * time.Second, Control: publicAddressOnly}).DialContext(ctx, network, addr)
 }
 
+// shopProxySaid is what the person is told where a proxy may be in the way.
+const shopProxySaid = "This computer's settings send web traffic through a proxy, and this command can't use one. " +
+	"If this computer has no direct way to the web, use one that has, or ask whoever runs this network to let this command reach the shop directly"
+
+// unreachedBesideProxy is whether a shop was never connected to on a computer
+// whose settings name a proxy for its address. Shops are read without the
+// proxy: what it would connect to can't be held to public addresses from here,
+// nor can it be told whether it opened the encrypted connection
+// (actionstate#4593). An address refused here is no matter of a proxy.
+func unreachedBesideProxy(shop *url.URL, err error) bool {
+	var failed *net.OpError
+	if !errors.As(err, &failed) || failed.Op != "dial" || errors.Is(err, errNotPublicAddress) {
+		return false
+	}
+	proxy, err := httpproxy.FromEnvironment().ProxyFunc()(shop)
+	return err == nil && proxy != nil
+}
+
 // readAddress is an address of this shop in the form it is asked for and
 // compared in: its query is sent as it was given.
 func (h *shopHold) readAddress(path string) (string, error) {
@@ -635,9 +654,10 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 // read asks for one page, found where found says. It carries no cookie and no
 // nonce of the held cart and takes none, so whatever the address does, it does
 // not do it to that cart (actionstate#4565). An empty answer that sends the
-// reader on in this shop is returned and not kept: its number is 0.
-func (h *shopHold) read(ctx context.Context, address, found string) (*shopAnswer, error) {
-	c := &ucpCall{method: http.MethodGet, address: address, found: found, follows: true}
+// reader on in this shop is returned and not kept: its number is 0. first is
+// whether the run asked the shop nothing before it.
+func (h *shopHold) read(ctx context.Context, address, found string, first bool) (*shopAnswer, error) {
+	c := &ucpCall{method: http.MethodGet, address: address, found: found, follows: true, first: first}
 	c.shown, _, _ = strings.Cut(address, "?")
 	return h.send(ctx, shopTypePage, c, 0)
 }
@@ -715,6 +735,9 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 			}}}
 	resp, err := client.Do(req)
 	if err != nil {
+		if c.first && n == 1 && !h.test() && unreachedBesideProxy(req.URL, err) {
+			return nil, failed("no answer came from the shop. " + shopProxySaid)
+		}
 		return nil, failed("no answer came from the shop")
 	}
 	defer func() { _ = resp.Body.Close() }()

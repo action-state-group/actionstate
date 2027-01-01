@@ -149,6 +149,8 @@ type ucpCall struct {
 	// follows is whether the reader wants to be told where in this shop it is
 	// sent on to, with an empty answer too.
 	follows bool
+	// first is whether nothing was asked of the shop before it in this run.
+	first bool
 	// signs is whether the answer is one a shop may sign.
 	signs bool
 }
