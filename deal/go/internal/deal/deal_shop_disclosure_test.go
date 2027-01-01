@@ -139,6 +139,18 @@ func TestShopOrderNeedsAYesToTheDetails(t *testing.T) {
 		assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"], "the same check's order goes out")
 		assert.Len(t, disclosuresOf(t, dealID), 1)
 	})
+	t.Run("one card for the payment and the details", func(t *testing.T) {
+		newTestShop(t)
+		hold, dealID := shopAgreed(t)
+		dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+		c := dealCheckOf(t, dealID, strings.Replace(shopPay, `{"action":"pay",`, `{"action":"pay","disclosing_to":"counterparty","disclosing":["name","address","email"],`, 1))
+		require.Equal(t, "pause", c["verdict"], "%v", c)
+		approveCheck(t, dealID, c)
+		check := c["check_id"].(string)
+		dealRun(t, shopSentArgs(dealID, check)...)
+		assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+		assert.Len(t, disclosuresOf(t, dealID), 1)
+	})
 	t.Run("the check names fewer details", func(t *testing.T) {
 		w, hold, dealID, check := shopSentWithout(t)
 		approveCheck(t, dealID, dealCheckOf(t, dealID, strings.Replace(shopDetails, `"name","address","email"`, `"name","email"`, 1)))
