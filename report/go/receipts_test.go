@@ -214,7 +214,7 @@ func TestAReceiptTheModuleDoesNotTakeIsRefused(t *testing.T) {
 	require.NoError(t, checkReceiptBundle("d1", carried(t), append(real, takesAny(receiptModuleIDs[0]))))
 }
 
-// A keep copy carries the buyer's opening, with the buyer's own limits in the
+// A keep copy carries the holder's opening, with their own limits in the
 // clear, for its holder alone: a settlement report refuses a receipt that
 // carries book.opening, before any other check (evidencebook#1174, ops u565
 // and u553). A receipt with no opening is not refused by it; a null opening is, as is one anywhere under an x-deal-v1 member.
@@ -239,7 +239,7 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 	modules := []presentation.Manifest{takesAny(receiptModuleIDs[0])}
 	err := checkReceiptBundle("d1", with(map[string]any{"intent": map[string]any{}, "seller": map[string]any{}}), modules)
 	require.Error(t, err)
-	assert.ErrorContains(t, err, "carries the buyer's opening")
+	assert.ErrorContains(t, err, "carries the holder's opening")
 	assert.ErrorContains(t, err, "not carried in a settlement report")
 	// Nor its holder's own words (actionstate#3405).
 	worded := Receipt{Exchange: exchange(t), Bundle: strings.Replace(string(mustRead(t, settlementReceipt)), `"extensions":{`, `"extensions":{"x-deal-v1":{"book":{"words":{}}},`, 1)}

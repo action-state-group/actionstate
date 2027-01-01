@@ -608,7 +608,7 @@ def _check_body(r: Record) -> None:
         if why:
             raise _err(STAGE_RECORD, why)
     elif t == TYPE_INTENT:
-        _check_v0_body(r, ("seller",), "body_intent")
+        _check_v0_body(r, ("seller", "opened_with"), "body_intent")
     elif t == TYPE_CHECK:
         _check_v0_body(r, ("payment_ref", "nonce"), "body_check")
     elif t == TYPE_VERDICT:

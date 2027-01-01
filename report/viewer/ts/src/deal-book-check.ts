@@ -137,22 +137,71 @@ async function opens(
   await same({ nonce: o["nonce"], text: o["text"] ?? "" }, commitment, what);
 }
 
-/** The holder's opening intent, the one the agreement cites, and the seller's name and domain it commits to. */
-async function openingMember(value: unknown, cited: unknown): Promise<void> {
-  const op = object(value, "the opening");
-  const intent = object(op["intent"], "the opening's intent");
-  await same(intent, cited, "the opening's intent");
-  const seller = object(
-    object(intent["body"], "the intent's body")["seller"],
-    "the intent's seller",
+/** Whether a carried seller opens nothing, as Go reads it: each part left out or null, or a name whose nonce and text are. */
+function statesNothing(carried: unknown): boolean {
+  if (carried == null) return true;
+  return Object.entries(object(carried, "the opening's seller")).every(
+    ([part, value]) => {
+      if (part === "domain") return value === null;
+      if (part !== "name") return false;
+      if (value === null) return true;
+      return Object.entries(object(value, "the seller's name")).every(
+        ([member, v]) =>
+          (member === "nonce" || member === "text") && (v === null || v === ""),
+      );
+    },
   );
-  const texts = object(op["seller"], "the opening's seller");
+}
+
+/** The seller's name and domain the intent commits to, and their openings: none where it names no seller. */
+async function openedSeller(sealed: unknown, carried: unknown): Promise<void> {
+  if (sealed === undefined) {
+    if (!statesNothing(carried))
+      throw new Broken(
+        "a seller opening is carried, and the intent names no seller",
+      );
+    return;
+  }
+  const seller = object(sealed, "the intent's seller");
+  const texts = object(carried, "the opening's seller");
   await opens(texts["name"], seller["name_commitment"], "the seller's name");
   const domain = seller["domain_commitment"];
   if ((domain === undefined || domain === "") !== (texts["domain"] == null))
     throw new Broken("the seller's domain opening does not fit the intent");
   if (texts["domain"] != null)
     await opens(texts["domain"], domain, "the seller's domain");
+}
+
+/** What the deal was opened with (actionstate#4320): any of the four openings, each of its own commitment. */
+async function openedWith(sealed: unknown, carried: unknown): Promise<void> {
+  if (carried == null) return;
+  const values = object(sealed, "the intent's opened_with");
+  for (const [part, opening] of Object.entries(
+    object(carried, "the opening's opened_with"),
+  )) {
+    if (!["deal_type", "channel", "rail", "refundable"].includes(part))
+      throw new Broken(
+        `the opening's opened_with carries ${part}, which cannot be read`,
+      );
+    if (opening === null) continue;
+    await opens(
+      opening,
+      object(values[part], `the intent's ${part}`)["commitment"],
+      `the deal's ${part}`,
+    );
+  }
+}
+
+/** The holder's opening intent, the one the agreement cites, and what it commits to: the seller, what the deal was opened with. */
+async function openingMember(value: unknown, cited: unknown): Promise<void> {
+  const op = object(value, "the opening");
+  const intent = object(op["intent"], "the opening's intent");
+  await same(intent, cited, "the opening's intent");
+  const body = object(intent["body"], "the intent's body");
+  if (body["seller"] === undefined && body["opened_with"] === undefined)
+    throw new Broken("the opening's intent commits to nothing it opens");
+  await openedSeller(body["seller"], op["seller"]);
+  await openedWith(body["opened_with"], op["opened_with"]);
 }
 
 /** The holder's own words: each line's record, header, Capsule and opening. */

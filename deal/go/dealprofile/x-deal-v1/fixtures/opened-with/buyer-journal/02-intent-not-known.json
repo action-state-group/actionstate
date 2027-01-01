@@ -1,0 +1,45 @@
+{
+  "fixture": "opened-with/buyer-journal/02-intent-not-known.json",
+  "expect": "valid",
+  "appendix_a_line": "none (actionstate#4320)",
+  "story": "The same when none of the four was given: each is the committed text \"not known\", and looks like any other.",
+  "placement": "journal",
+  "record": {
+    "x-deal-v1": {
+      "profile": "x-deal-v1",
+      "canonicalization": "jcs",
+      "record_type": "intent",
+      "at": "2026-11-01T09:02:00Z"
+    },
+    "body": {
+      "verbatim_commitment": "2e9903748947b1782b196151f4cde4bfe21a3813a9fa7d3e7a70eaf8a86e5a71",
+      "party_role": "buyer",
+      "allowed": [
+        "pay"
+      ],
+      "opened_with": {
+        "deal_type": {
+          "commitment": "0f16287aa51e4d0720319e144165f8f8587f131b7eb158427c155239241963e0",
+          "said_by": "buyer_agent"
+        },
+        "channel": {
+          "commitment": "b0c2eaa7bcbf8729b276ebe984d49cc73ca6a3b951eef2c8af20f3e8bdc80989",
+          "said_by": "buyer_agent"
+        },
+        "rail": {
+          "commitment": "50b18d9dc64bd85852676d990bce26ddebfd8f4aa6702c5de11e853c550baad9",
+          "said_by": "buyer_agent"
+        },
+        "refundable": {
+          "commitment": "19ed1eed636d61cf55503bc51823fb01c67cb3e1753564dfe933c19a38250c9f",
+          "said_by": "buyer_agent"
+        }
+      }
+    }
+  },
+  "expected_digest": "7138cd769d8f6f117b09951eb99bd4874aa4937428fc788298686db79bc4915f",
+  "readers": [
+    "go",
+    "python"
+  ]
+}

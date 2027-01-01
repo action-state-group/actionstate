@@ -659,7 +659,7 @@ func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.M
 		return checked, refusef("receipts: the receipt bundle of %s repeats a member (%q) or is not one JSON value, so what the page carries could differ from what was checked", deal, scan.Repeated)
 	}
 	if scan.Opening {
-		return checked, refusef("receipts: the receipt bundle of %s carries the buyer's opening (the seller's name and the buyer's own limits), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
+		return checked, refusef("receipts: the receipt bundle of %s carries the holder's opening (their own intent, with their limits and what it seals), which only the holder's own keep copy may carry, so it is not carried in a settlement report", deal)
 	}
 	if scan.Words {
 		return checked, refusef("receipts: the receipt bundle of %s carries the holder's own words, which only their own stand-alone keep copy may carry, so it is not carried in a settlement report", deal)
@@ -734,7 +734,7 @@ type receiptScan struct {
 // scanReceipt reads a receipt's JSON text as the page carries it, token by
 // token, for what a check of the decoded value could miss (evidencebook#1174;
 // Steven's u561 item 3, ops u565 and u553): a repeated member, and the
-// opening of a keep copy, which holds the buyer's own limits in the clear and
+// opening of a keep copy, which holds the holder's own limits in the clear and
 // is the holder's stand-alone copy's alone, so a settlement report, a page
 // for another reader, never carries it. Names are compared as decoded
 // (escapes folded) and without case, as Go's decoder would read them.

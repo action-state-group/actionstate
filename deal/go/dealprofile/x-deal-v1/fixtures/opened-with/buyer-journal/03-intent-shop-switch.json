@@ -1,0 +1,51 @@
+{
+  "fixture": "opened-with/buyer-journal/03-intent-shop-switch.json",
+  "expect": "valid",
+  "appendix_a_line": "none (actionstate#4320)",
+  "story": "The record that starts a leg with another shop holds the same four for that leg.",
+  "placement": "journal",
+  "record": {
+    "x-deal-v1": {
+      "profile": "x-deal-v1",
+      "canonicalization": "jcs",
+      "record_type": "intent",
+      "at": "2026-11-01T09:02:00Z",
+      "counterparty": {
+        "fp_alg": "hmac-sha256-deal-key",
+        "ids": {
+          "payee": "b9f7f4fdbea6f19aefc170e44f574b67b50c063e5baa695d0c06e4e1d3313592"
+        }
+      }
+    },
+    "body": {
+      "verbatim_commitment": "fbe3037e1a16fdd176c9d1136b8b95db10221d7aa6cc8b6413e408aa19545d3e",
+      "party_role": "buyer",
+      "allowed": [
+        "pay"
+      ],
+      "opened_with": {
+        "deal_type": {
+          "commitment": "d92c615f10ef79134394854a01b70ed2fa49f3bdf7b75593e3824d6e4fca6233",
+          "said_by": "buyer_agent"
+        },
+        "channel": {
+          "commitment": "c2405e3f64ec470ebc1c5a9729d3f6ba16815bca5a0fec79b1488defb6538ad3",
+          "said_by": "buyer_agent"
+        },
+        "rail": {
+          "commitment": "3f2afa84ef183d831dbe697e813d0dc8476ef1eb195384c3119dad4a739de609",
+          "said_by": "buyer_agent"
+        },
+        "refundable": {
+          "commitment": "eb7e9b31ab7cfc298ff21ed66c0ffdafc62b6bfbc2e8d5e0fe22e5654e71ebd5",
+          "said_by": "buyer_agent"
+        }
+      }
+    }
+  },
+  "expected_digest": "ed9553a92f15a8d03110f215ce3f94c069094eeebaadeb485f5d65c4a598f761",
+  "readers": [
+    "go",
+    "python"
+  ]
+}

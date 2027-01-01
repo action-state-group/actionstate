@@ -285,12 +285,12 @@ def check_body(rec):
                 raise bad("record", "the acceptor's agreement comes first: its seen is null")
     elif t in ("intent", "check", "verdict", "approval"):
         # v0's overlay bodies are closed, so the body without v1's own members
-        # (an intent's seller, a check's payment_ref and nonce, a verdict's
+        # (an intent's seller and opened_with, a check's payment_ref and nonce, a verdict's
         # received_history and nonce, an approval's nonce) is checked against
         # v0's, as Go's checkV0Body.
         v = _validators().get("body_" + t)
         if v is not None:
-            own = {"intent": ("seller",), "check": ("payment_ref", "nonce"),
+            own = {"intent": ("seller", "opened_with"), "check": ("payment_ref", "nonce"),
                    "verdict": ("received_history", "rules_input", "nonce")}.get(t, ("nonce",))
             errs = list(v.iter_errors({k: x for k, x in body.items() if k not in own}))
             if errs:

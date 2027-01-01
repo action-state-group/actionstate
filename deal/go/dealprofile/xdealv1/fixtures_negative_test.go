@@ -38,6 +38,8 @@ const (
 	nOffer      = "appendix-a/buyer-journal/05-offer.json"
 	nIntent     = "appendix-a/buyer-journal/01-intent.json"
 	nSeller     = "seller-name/buyer-journal/01-intent-seller.json"
+	nOpened     = "opened-with/buyer-journal/01-intent-all-known.json"
+	nOpenedSale = "opened-with/seller-journal/01-intent.json"
 	nAsk        = "appendix-a/buyer-journal/03-ask.json"
 	nCheck      = "appendix-a/buyer-journal/06-check-pay.json"
 	nAdmit      = "appendix-a/buyer-journal/04-admit-go.json"
@@ -62,7 +64,33 @@ const (
 func negatives() []negative {
 	set := func(m map[string]any, k string, v any) { m[k] = v }
 	del := func(m map[string]any, k string) { delete(m, k) }
+	sealed := func(b map[string]any, k string) map[string]any {
+		return b["opened_with"].(map[string]any)[k].(map[string]any)
+	}
+	opened := func(name, description, base string, edit func(blk, body map[string]any)) negative {
+		return negative{name: name, description: description, base: base, check: "record", stage: StageSchema, edit: edit}
+	}
 	return []negative{
+		// The intent's opened_with (actionstate#4320).
+		opened("neg-opened-with-value-left-out", "all four values are always sealed, a value nobody gave too", nOpened,
+			func(_, b map[string]any) { del(b["opened_with"].(map[string]any), "refundable") }),
+		opened("neg-opened-with-plain-value", "a value is committed, never stated", nOpened,
+			func(_, b map[string]any) { set(b["opened_with"].(map[string]any), "refundable", false) }),
+		opened("neg-opened-with-text-beside", "a value's text stays with the holder", nOpened,
+			func(_, b map[string]any) { set(sealed(b, "rail"), "text", "card") }),
+		opened("neg-opened-with-without-whose-word", "each value says whose word it is", nOpened,
+			func(_, b map[string]any) { del(sealed(b, "channel"), "said_by") }),
+		opened("neg-opened-with-shop-word", "a value is never the shop's word", nOpened,
+			func(_, b map[string]any) { set(sealed(b, "deal_type"), "said_by", "shop") }),
+		opened("neg-opened-with-buyer-said-by-seller", "a buyer's intent holds what the buyer's agent read", nOpened,
+			func(_, b map[string]any) { set(sealed(b, "rail"), "said_by", "seller_agent") }),
+		opened("neg-opened-with-seller-said-by-buyer", "a seller's intent holds what the seller's agent read", nOpenedSale,
+			func(_, b map[string]any) { set(sealed(b, "refundable"), "said_by", "buyer_agent") }),
+		opened("neg-opened-with-without-party-role", "whose word it is rests on the intent's side", nOpened,
+			func(_, b map[string]any) { del(b, "party_role") }),
+		opened("neg-opened-with-other-member", "the member holds the four values and no other", nOpened,
+			func(_, b map[string]any) { set(b["opened_with"].(map[string]any), "payee", sealed(b, "rail")) }),
+
 		// Canonicalization (§3.1, "Digest").
 		{name: "neg-canonicalization-not-jcs", description: "canonicalization other than jcs fails closed", base: nPayment, check: "record",
 			stage: StageCanonicalization, contains: `canonicalization must be exactly "jcs"`,

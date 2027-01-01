@@ -2334,8 +2334,60 @@
               "$ref": "#/$defs/hex64"
             }
           }
+        },
+        "opened_with": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deal_type",
+            "channel",
+            "rail",
+            "refundable"
+          ],
+          "properties": {
+            "deal_type": { "$ref": "#/$defs/sealed_value" },
+            "channel": { "$ref": "#/$defs/sealed_value" },
+            "rail": { "$ref": "#/$defs/sealed_value" },
+            "refundable": { "$ref": "#/$defs/sealed_value" }
+          }
         }
       },
+      "allOf": [
+        {
+          "if": { "required": ["opened_with"] },
+          "then": { "required": ["party_role"] }
+        },
+        {
+          "if": { "required": ["party_role"], "properties": { "party_role": { "const": "buyer" } } },
+          "then": {
+            "properties": {
+              "opened_with": {
+                "properties": {
+                  "deal_type": { "properties": { "said_by": { "const": "buyer_agent" } } },
+                  "channel": { "properties": { "said_by": { "const": "buyer_agent" } } },
+                  "rail": { "properties": { "said_by": { "const": "buyer_agent" } } },
+                  "refundable": { "properties": { "said_by": { "const": "buyer_agent" } } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["party_role"], "properties": { "party_role": { "const": "seller" } } },
+          "then": {
+            "properties": {
+              "opened_with": {
+                "properties": {
+                  "deal_type": { "properties": { "said_by": { "const": "seller_agent" } } },
+                  "channel": { "properties": { "said_by": { "const": "seller_agent" } } },
+                  "rail": { "properties": { "said_by": { "const": "seller_agent" } } },
+                  "refundable": { "properties": { "said_by": { "const": "seller_agent" } } }
+                }
+              }
+            }
+          }
+        }
+      ],
       "if": {
         "required": [
           "seller"
@@ -2351,7 +2403,27 @@
           }
         }
       },
-      "description": "v0's body_intent and, on a buyer's intent, seller: the seller's record key as the citing agreement's counterparty_key names it (null for a seller with no layer) and sha256-jcs-nonce256 commitments of its name and, when given, its domain (evidencebook#1031). The record checks validate the body without seller against v0's body_intent, which is closed, so the two are not merged here."
+      "description": "v0's body_intent and, on a buyer's intent, seller: the seller's record key as the citing agreement's counterparty_key names it (null for a seller with no layer) and sha256-jcs-nonce256 commitments of its name and, when given, its domain (evidencebook#1031). Either side's intent may carry opened_with: the deal type, channel, way to pay (rail) and refundable it was opened with, each committed on its own with whose word it is, the agent of party_role (actionstate#4320). The record checks validate the body without seller and opened_with against v0's body_intent, which is closed, so the members are not merged here."
+    },
+    "sealed_value": {
+      "description": "One value a deal was opened with: the sha256-jcs-nonce256 commitment of its text (a value nobody gave is the text \"not known\"), and whose word it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commitment",
+        "said_by"
+      ],
+      "properties": {
+        "commitment": {
+          "$ref": "#/$defs/hex64"
+        },
+        "said_by": {
+          "enum": [
+            "buyer_agent",
+            "seller_agent"
+          ]
+        }
+      }
     },
     "body_outside_word": {
       "type": "object",

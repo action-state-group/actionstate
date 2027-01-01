@@ -44,7 +44,9 @@ __all__ = ["ReportBook", "ReportBundle", "verify_report_bundle", "verify_words"]
 
 _EXTENSION = {"sealed_report": None, "book": None}
 _OPENED = {"nonce": None, "text": None}
-_OPENING = {"intent": None, "seller": {"name": _OPENED, "domain": _OPENED}}
+_OPENED_WITH = ("deal_type", "channel", "rail", "refundable")
+_OPENING = {"intent": None, "seller": {"name": _OPENED, "domain": _OPENED},
+            "opened_with": {part: _OPENED for part in _OPENED_WITH}}
 _BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENING, "words": None, "disclosure": None}
 _NONCE_HEX = re.compile(r"[0-9a-f]{64}")
 
@@ -66,8 +68,9 @@ class ReportBook:
     offer: bytes | None = None
     # A keep copy's opening (Go ``ReportBook.Opening``; evidencebook#1174,
     # Steven's u561 item 3, ops u565): the member's JSON, ``{"intent": the
-    # buyer's opening intent record, "seller": {"name": {nonce, text},
-    # "domain": {nonce, text}}}``; None for none.
+    # holder's opening intent record, "seller": {"name": {nonce, text},
+    # "domain": {nonce, text}}, "opened_with": {"deal_type": {nonce, text},
+    # ...}}``, the last two as the intent commits; None for none.
     opening: bytes | None = None
     # A keep copy's words (Go ``ReportBook.Words``; actionstate#3405): the
     # member's JSON; None for none.
@@ -139,13 +142,10 @@ def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | Non
             opening = None
         if opening is not None:
             # Go's strictUnmarshal into ReportOpening, OpeningTexts and Opened.
-            op = rawjson.strict_struct(opening, {"intent": "raw", "seller": "raw"})
-            if op["seller"] is not None and op["seller"] != "null":
-                sl = rawjson.strict_struct(op["seller"], {"name": "raw", "domain": "raw"})
-                for part in ("name", "domain"):
-                    if sl[part] is not None and sl[part] != "null":
-                        # Go's Opened: a member of another JSON type is refused here, not later.
-                        _opened(sl[part])
+            op = rawjson.strict_struct(opening, {"intent": "raw", "seller": "raw", "opened_with": "raw"})
+            # Go's Opened: a member of another JSON type is refused here, not later.
+            _openings(op["seller"], ("name", "domain"))
+            _openings(op["opened_with"], _OPENED_WITH)
         # Go's exactObject (evidencebook#559): the reader above also takes a
         # member in another case.
         why = exact.exact_object(rawjson.unmarshal_map(text) or {}, _EXTENSION, False, "the extension")
@@ -243,7 +243,7 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
     first = verify_book(first_bytes)
     ag = first.record.body  # verify_report checked it is the agreement
     if opening is not None:
-        _verify_opening(opening, r["audience"], ag)
+        _verify_opening(opening, r["audience"], first.record.block["deal_id"], ag)
     if words is not None:
         try:
             parsed = json.loads(words)
@@ -423,20 +423,37 @@ def _opened(text: str | None) -> tuple[str, str]:
             rawjson.string_value(m["text"]) if m["text"] is not None else "")
 
 
-def _verify_opening(opening: str, audience: str, ag: dict) -> None:
+def _openings(text: str | None, parts: tuple[str, ...]) -> dict[str, tuple[str, str]] | None:
+    """The openings a member of the opening carries, by part, a part left out
+    or null not among them; None when the member is left out or null."""
+    if text is None or text == "null":
+        return None
+    m = rawjson.strict_struct(text, {part: "raw" for part in parts})
+    return {part: _opened(m[part]) for part in parts if m[part] is not None and m[part] != "null"}
+
+
+def _open_text(what: str, opened: tuple[str, str], commitment: str) -> None:
+    nonce, text = opened
+    if not _NONCE_HEX.fullmatch(nonce):
+        raise _bad(f"the {what} opening's nonce is not 64 lowercase hex")
+    if commit_text(nonce, text) != commitment:
+        raise _bad(f"the {what} opening does not open the intent's {what} commitment")
+
+
+def _verify_opening(opening: str, audience: str, deal_id: str, ag: dict) -> None:
     """The checks of a keep copy's opening member (Go ``verifyOpening``): the
-    copy is a keep copy, the agreement is the buyer's and cites the intent by
-    its digest, the intent is a buyer's that names a seller the agreement
-    binds, and each opening hashes to its commitment, the domain's present
-    exactly when the intent commits to one."""
+    copy is a keep copy; the agreement cites the intent by its digest; an
+    intent that names a seller is a buyer's, as the agreement then is, and
+    names the one the agreement binds; an intent that holds ``opened_with`` is
+    of the agreement's own side; and each opening carried hashes to its
+    commitment: the seller's exactly the ones the intent commits to, and of
+    ``opened_with`` any of them."""
     def bad(detail: str) -> StageError:
         return _bad(detail)
 
     if audience != AUDIENCE_KEEP:
         raise bad(f"the opening is carried on a keep copy only, not a {audience} copy")
-    if ag["role"] != ROLE_BUYER:
-        raise bad("the opening is the buyer's: this agreement is the seller's")
-    op = rawjson.strict_struct(opening, {"intent": "raw", "seller": "raw"})
+    op = rawjson.strict_struct(opening, {"intent": "raw", "seller": "raw", "opened_with": "raw"})
     intent_text = op["intent"] if op["intent"] is not None else "null"
     try:
         _check_record(rawjson._b(intent_text))
@@ -445,35 +462,52 @@ def _verify_opening(opening: str, audience: str, ag: dict) -> None:
         raise bad(f"the opening's intent: {exc}") from None
     except Exception as exc:  # a text the types do not read, as Go's Decode refuses
         raise bad(f"the opening's intent: {exc}") from None
-    seller = rec.body.get("seller") if rec.record_type == "intent" else None
-    if not isinstance(seller, dict):
-        raise bad("the opening's intent names no seller")
+    seller, sealed = None, None
+    if rec.record_type == "intent":
+        seller, sealed = rec.body.get("seller"), rec.body.get("opened_with")
+    if not isinstance(seller, dict) and not isinstance(sealed, dict):
+        raise bad("the opening's intent names no seller and holds no opened_with")
+    if isinstance(seller, dict) and ag["role"] != ROLE_BUYER:
+        raise bad("the opening is the buyer's: this agreement is the seller's")
+    if isinstance(sealed, dict) and rec.body.get("party_role") != ag["role"]:
+        raise bad("the opening's intent is not of the agreement's side")
     digest = _record_digest(rawjson._b(intent_text))
     cited = ag.get("intent")
     if not isinstance(cited, dict) or cited.get("digest") != digest:
         raise bad(f"the opening's intent {digest} is not the intent the agreement cites")
-    key, cpk = seller.get("key"), ag.get("counterparty_key")
-    if (key is None) != (cpk is None) or (key is not None and key != cpk):
-        raise bad("the opening's intent names a seller by another key than the agreement's counterparty")
-    texts = {"name": "null", "domain": "null"}
-    if op["seller"] is not None and op["seller"] != "null":
-        sl = rawjson.strict_struct(op["seller"], {"name": "raw", "domain": "raw"})
-        texts = {k: (sl[k] if sl[k] is not None else "null") for k in texts}
+    if rec.block.get("deal_id") not in (None, "", deal_id):
+        raise bad("the intent the agreement cites is another deal's")
+    if isinstance(seller, dict):
+        key, cpk = seller.get("key"), ag.get("counterparty_key")
+        if (key is None) != (cpk is None) or (key is not None and key != cpk):
+            raise bad("the opening's intent names a seller by another key than the agreement's counterparty")
 
-    def open_(what: str, nonce: str, text: str, commitment: str) -> None:
-        if not _NONCE_HEX.fullmatch(nonce):
-            raise bad(f"the {what} opening's nonce is not 64 lowercase hex")
-        if commit_text(nonce, text) != commitment:
-            raise bad(f"the {what} opening does not open the intent's {what} commitment")
+    texts = _openings(op["seller"], ("name", "domain"))
+    if not isinstance(seller, dict):
+        if texts is not None and ("domain" in texts or texts.get("name", ("", "")) != ("", "")):
+            raise bad("a seller opening is carried, and the intent names no seller")
+    else:
+        texts = texts or {}
+        _open_text("name", texts.get("name", ("", "")), seller["name_commitment"])
+        commitment = seller.get("domain_commitment") or ""
+        if commitment == "" and "domain" in texts:
+            raise bad("a domain opening is carried, and the intent commits to no domain")
+        if commitment != "" and "domain" not in texts:
+            raise bad("the intent commits to a domain and its opening is not carried")
+        if "domain" in texts:
+            _open_text("domain", texts["domain"], commitment)
 
-    open_("name", *_opened(texts["name"]), seller["name_commitment"])
-    commitment = seller.get("domain_commitment") or ""
-    if commitment == "" and texts["domain"] != "null":
-        raise bad("a domain opening is carried, and the intent commits to no domain")
-    if commitment != "" and texts["domain"] == "null":
-        raise bad("the intent commits to a domain and its opening is not carried")
-    if texts["domain"] != "null":
-        open_("domain", *_opened(texts["domain"]), commitment)
+    values = _openings(op["opened_with"], _OPENED_WITH)
+    if values is None:
+        return
+    if not isinstance(sealed, dict):
+        raise bad("an opened_with opening is carried, and the intent holds no opened_with")
+    for part, opened in values.items():
+        _open_text(part, opened, sealed[part]["commitment"])
+        if opened[1] == "":
+            raise bad(f'the {part} opening is empty: a value nobody gave is "not known"')
+        if part == "refundable" and opened[1] not in ("yes", "no", "not known"):
+            raise bad("the refundable opening is not yes, no or not known")
 
 
 # -- the keep copy's words (actionstate#3405) ----------------------------------------

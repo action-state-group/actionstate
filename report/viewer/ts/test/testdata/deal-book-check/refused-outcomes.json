@@ -32,7 +32,14 @@
       "a counterparty copy carrying an opening",
       "a adjudicator copy carrying an opening",
       "an unknown member of the opening",
-      "an intent naming another seller than the agreement's counterparty"
+      "an intent naming another seller than the agreement's counterparty",
+      "opened-with-an-intent-of-another-deal",
+      "opened-with-refundable-true",
+      "opened-with-rail-empty",
+      "opened-with-of-the-other-side",
+      "opened-with-on-a-counterparty-copy",
+      "opened-with-on-a-adjudicator-copy",
+      "opened-with-on-a-audit-copy"
     ],
     "failed": [
       "a key that is not its pair's id",
@@ -55,7 +62,16 @@
       "an opening whose nonce is a number",
       "an opening whose text is a number",
       "an opening whose nonce is spelled in another case",
-      "an opening that is a string"
+      "an opening that is a string",
+      "opened-with-a-named-seller-and-no-seller-opening",
+      "opened-with-wrong-value",
+      "opened-with-wrong-nonce",
+      "opened-with-another-value's-opening",
+      "opened-with-nonce-not-hex",
+      "opened-with-a-not-known-value-opened-as-no",
+      "opened-with-and-no-seller-an-empty-domain",
+      "opened-with-a-seller-opening-the-intent-does-not-name",
+      "opened-with-opening-over-an-intent-without-it"
     ]
   },
   "deal-go-report-bundle": {

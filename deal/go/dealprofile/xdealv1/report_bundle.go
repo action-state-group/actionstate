@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/openedwith"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -180,16 +181,22 @@ const (
 
 // ReportOpening is the member only a holder's stand-alone keep copy may carry
 // (evidencebook#1174; Steven's u561 item 3, door confirmed by Sherlock2, ops
-// u565): the buyer's opening intent record, as the journal holds it, and the
-// openings of the seller's name (and domain, when the intent commits to one)
-// that the intent's commitments name. The intent is a journal record, so it
+// u565): the holder's opening intent record, as the journal holds it, and the
+// openings of what it commits to: the seller's name (and domain, when the
+// intent commits to one), and any of the values the deal was opened with
+// (actionstate#4320). The intent is a journal record, so it
 // is bound to the agreement by its digest only: the agreement's intent ref
-// cites it. It holds the buyer's own limits in the clear, which is why no
+// cites it. It holds the holder's own limits in the clear, which is why no
 // copy for another reader, and no keep copy a settlement report carries,
 // has it (u499, evidencebook#1058).
 type ReportOpening struct {
 	Intent json.RawMessage `json:"intent"`
-	Seller OpeningTexts    `json:"seller"`
+	// Seller is carried exactly when the intent names a seller; its zero
+	// value is left out.
+	Seller OpeningTexts `json:"seller,omitzero"`
+	// OpenedWith opens the intent's opened_with; a value it leaves out is
+	// not in this copy.
+	OpenedWith *openedwith.Texts[Opened] `json:"opened_with,omitempty"`
 }
 
 // OpeningTexts are the openings of an intent's seller commitments.
@@ -409,7 +416,7 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 		other = RoleSeller
 	}
 	if x.Book.Opening != nil {
-		if err := verifyOpening(*x.Book.Opening, r.Audience, ag); err != nil {
+		if err := verifyOpening(*x.Book.Opening, r.Audience, first.Record.Block.DealID, ag); err != nil {
 			return bad("%v", err)
 		}
 	}
@@ -579,16 +586,15 @@ func SellerMatches(s Seller, counterpartyKey Null[string]) bool {
 var nonceHex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // verifyOpening is the checks of a keep copy's opening member: the copy is
-// a keep copy, the agreement is the buyer's and cites the intent by its
-// digest, the intent is a buyer's that names a seller the agreement
-// binds (SellerMatches), and each opening hashes to its commitment, the
-// domain's present exactly when the intent commits to one.
-func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
+// a keep copy; the agreement cites the intent by its digest; an intent that
+// names a seller is a buyer's, as the agreement then is, and names the one
+// the agreement binds (SellerMatches); an intent that holds opened_with is of
+// the agreement's own side; and each opening carried hashes to its
+// commitment: the seller's exactly the ones the intent commits to, and of
+// opened_with any of them.
+func verifyOpening(op ReportOpening, audience, dealID string, ag AgreeBody) error {
 	if audience != dealprofile.AudienceKeep {
 		return fmt.Errorf("the opening is carried on a keep copy only, not a %s copy", audience)
-	}
-	if ag.Role != RoleBuyer {
-		return fmt.Errorf("the opening is the buyer's: this agreement is the seller's")
 	}
 	if err := Check(op.Intent); err != nil {
 		return fmt.Errorf("the opening's intent: %w", err)
@@ -598,8 +604,14 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 		return fmt.Errorf("the opening's intent: %w", err)
 	}
 	body, ok := rec.Body.(*IntentBody)
-	if !ok || body.Seller == nil {
-		return fmt.Errorf("the opening's intent names no seller")
+	if !ok || body.Seller == nil && body.OpenedWith == nil {
+		return fmt.Errorf("the opening's intent names no seller and holds no opened_with")
+	}
+	if body.Seller != nil && ag.Role != RoleBuyer {
+		return fmt.Errorf("the opening is the buyer's: this agreement is the seller's")
+	}
+	if body.OpenedWith != nil && body.PartyRole != ag.Role {
+		return fmt.Errorf("the opening's intent is not of the agreement's side")
 	}
 	digest, err := Digest(op.Intent)
 	if err != nil {
@@ -608,32 +620,89 @@ func verifyOpening(op ReportOpening, audience string, ag AgreeBody) error {
 	if ag.Intent == nil || ag.Intent.Digest != digest {
 		return fmt.Errorf("the opening's intent %s is not the intent the agreement cites", digest)
 	}
-	if !SellerMatches(*body.Seller, ag.CounterpartyKey) {
+	if rec.Block.DealID != "" && rec.Block.DealID != dealID {
+		return fmt.Errorf("the intent the agreement cites is another deal's")
+	}
+	if body.Seller != nil && !SellerMatches(*body.Seller, ag.CounterpartyKey) {
 		return fmt.Errorf("the opening's intent names a seller by another key than the agreement's counterparty")
 	}
-	open := func(what string, o Opened, commitment string) error {
-		if !nonceHex.MatchString(o.Nonce) {
-			return fmt.Errorf("the %s opening's nonce is not 64 lowercase hex", what)
-		}
-		got, err := dealprofile.CommitText(o.Nonce, o.Text)
-		if err != nil {
-			return err
-		}
-		if got != commitment {
-			return fmt.Errorf("the %s opening does not open the intent's %s commitment", what, what)
+	if err := openSeller(body.Seller, op.Seller); err != nil {
+		return err
+	}
+	return openOpenedWith(body.OpenedWith, op.OpenedWith)
+}
+
+// openText checks that o opens commitment.
+func openText(what string, o Opened, commitment string) error {
+	if !nonceHex.MatchString(o.Nonce) {
+		return fmt.Errorf("the %s opening's nonce is not 64 lowercase hex", what)
+	}
+	got, err := dealprofile.CommitText(o.Nonce, o.Text)
+	if err != nil {
+		return err
+	}
+	if got != commitment {
+		return fmt.Errorf("the %s opening does not open the intent's %s commitment", what, what)
+	}
+	return nil
+}
+
+// openSeller checks the openings of an intent's seller: none when it names
+// none, else the name and, exactly when it commits to one, the domain.
+func openSeller(sealed *Seller, texts OpeningTexts) error {
+	if sealed == nil {
+		if texts != (OpeningTexts{}) {
+			return fmt.Errorf("a seller opening is carried, and the intent names no seller")
 		}
 		return nil
 	}
-	if err := open("name", op.Seller.Name, body.Seller.NameCommitment); err != nil {
+	if err := openText("name", texts.Name, sealed.NameCommitment); err != nil {
 		return err
 	}
-	switch c, d := body.Seller.DomainCommitment, op.Seller.Domain; {
+	switch c, d := sealed.DomainCommitment, texts.Domain; {
 	case c == "" && d != nil:
 		return fmt.Errorf("a domain opening is carried, and the intent commits to no domain")
 	case c != "" && d == nil:
 		return fmt.Errorf("the intent commits to a domain and its opening is not carried")
 	case d != nil:
-		return open("domain", *d, c)
+		return openText("domain", *d, c)
+	}
+	return nil
+}
+
+// openOpenedWith checks each opening of an intent's opened_with that is
+// carried. A value's text is never empty: one nobody gave is "not known"; and
+// refundable's is yes, no or "not known".
+func openOpenedWith(sealed *openedwith.With, texts *openedwith.Texts[Opened]) error {
+	if texts == nil {
+		return nil
+	}
+	if sealed == nil {
+		return fmt.Errorf("an opened_with opening is carried, and the intent holds no opened_with")
+	}
+	for _, v := range []struct {
+		what       string
+		opened     *Opened
+		commitment string
+	}{
+		{"deal_type", texts.DealType, sealed.DealType.Commitment},
+		{"channel", texts.Channel, sealed.Channel.Commitment},
+		{"rail", texts.Rail, sealed.Rail.Commitment},
+		{"refundable", texts.Refundable, sealed.Refundable.Commitment},
+	} {
+		if v.opened == nil {
+			continue
+		}
+		if err := openText(v.what, *v.opened, v.commitment); err != nil {
+			return err
+		}
+		t := v.opened.Text
+		if t == "" {
+			return fmt.Errorf("the %s opening is empty: a value nobody gave is %q", v.what, openedwith.NotKnown)
+		}
+		if v.what == "refundable" && t != openedwith.RefundableYes && t != openedwith.RefundableNo && t != openedwith.NotKnown {
+			return fmt.Errorf("the refundable opening is not yes, no or not known")
+		}
 	}
 	return nil
 }

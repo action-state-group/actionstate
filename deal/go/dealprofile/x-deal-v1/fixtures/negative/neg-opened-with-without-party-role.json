@@ -1,0 +1,41 @@
+{
+  "fixture": "neg-opened-with-without-party-role",
+  "expect": "invalid",
+  "description": "whose word it is rests on the intent's side",
+  "base": "opened-with/buyer-journal/01-intent-all-known.json",
+  "check": "record",
+  "expected_stage": "schema",
+  "expected_error_contains": "",
+  "record": {
+    "body": {
+      "allowed": [
+        "pay"
+      ],
+      "opened_with": {
+        "channel": {
+          "commitment": "e0b4283e1a4b43186eb03b045c3b3c00773ac5e7886a308a9694af83ad416177",
+          "said_by": "buyer_agent"
+        },
+        "deal_type": {
+          "commitment": "7564839d422c35813e3298602cb9ff0846ff0116a1af2a01239a69bc18d4bac7",
+          "said_by": "buyer_agent"
+        },
+        "rail": {
+          "commitment": "a58aa099b93340cdcdc2d706c80c99f0f19b6e268eb45834fb4c9d81699d1cef",
+          "said_by": "buyer_agent"
+        },
+        "refundable": {
+          "commitment": "8178150b91e42801b7eb08b549c21e6897024a0d4d1cf13202137850a79e80c4",
+          "said_by": "buyer_agent"
+        }
+      },
+      "verbatim_commitment": "69253da2a1c27952f9a87a4fd2b58c9ab45cd1c788230e24e068f4e3ba9e773e"
+    },
+    "x-deal-v1": {
+      "at": "2026-11-01T09:02:00Z",
+      "canonicalization": "jcs",
+      "profile": "x-deal-v1",
+      "record_type": "intent"
+    }
+  }
+}

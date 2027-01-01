@@ -1,0 +1,45 @@
+{
+  "fixture": "opened-with/buyer-journal/01-intent-all-known.json",
+  "expect": "valid",
+  "appendix_a_line": "none (actionstate#4320)",
+  "story": "The buyer's opening intent holds the deal type, channel, way to pay and refundable, each committed on its own, as the buyer's agent read them.",
+  "placement": "journal",
+  "record": {
+    "x-deal-v1": {
+      "profile": "x-deal-v1",
+      "canonicalization": "jcs",
+      "record_type": "intent",
+      "at": "2026-11-01T09:02:00Z"
+    },
+    "body": {
+      "verbatim_commitment": "69253da2a1c27952f9a87a4fd2b58c9ab45cd1c788230e24e068f4e3ba9e773e",
+      "party_role": "buyer",
+      "allowed": [
+        "pay"
+      ],
+      "opened_with": {
+        "deal_type": {
+          "commitment": "7564839d422c35813e3298602cb9ff0846ff0116a1af2a01239a69bc18d4bac7",
+          "said_by": "buyer_agent"
+        },
+        "channel": {
+          "commitment": "e0b4283e1a4b43186eb03b045c3b3c00773ac5e7886a308a9694af83ad416177",
+          "said_by": "buyer_agent"
+        },
+        "rail": {
+          "commitment": "a58aa099b93340cdcdc2d706c80c99f0f19b6e268eb45834fb4c9d81699d1cef",
+          "said_by": "buyer_agent"
+        },
+        "refundable": {
+          "commitment": "8178150b91e42801b7eb08b549c21e6897024a0d4d1cf13202137850a79e80c4",
+          "said_by": "buyer_agent"
+        }
+      }
+    }
+  },
+  "expected_digest": "36ddb22e53b9431177cf869f04d048ec3be4123888025ae39eb1270291f4550a",
+  "readers": [
+    "go",
+    "python"
+  ]
+}

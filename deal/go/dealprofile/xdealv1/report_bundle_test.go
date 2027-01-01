@@ -151,7 +151,10 @@ type bundleCase struct {
 	Name      string          `json:"name"`
 	Report    string          `json:"report"`
 	Extension json.RawMessage `json:"extension"`
-	Want      struct {
+	// Readers is set on a case one reader does not have
+	// (docs/PORT-PARITY.md, "A case one reader does not have").
+	Readers []string `json:"readers,omitempty"`
+	Want    struct {
 		KeyID string `json:"key_id,omitempty"`
 		Stage string `json:"stage,omitempty"`
 		Error string `json:"error,omitempty"`
@@ -511,6 +514,11 @@ func TestReportBundleVectors(t *testing.T) {
 	// agreement cites an intent that names the seller carries the intent and
 	// the openings of its commitments, and no other copy does.
 	cases = append(cases, openingBundleCases(t)...)
+	// The Rust crate does not read opened_with.
+	for _, c := range openedWithBundleCases(t) {
+		c.Readers = []string{"go", "python"}
+		cases = append(cases, c)
+	}
 
 	writeOrCompare(t, reportBundleVectors, map[string]any{
 		"description": "x-deal-v1 bundle extension (evidencebook#588, docs/design/461-deal-profile.md §9, PROFILE §10): VerifyReportBundle(report, extension) gives want: the report's signing key, or a refusal at stage with error in its text. report is the report pair's hex; extension is the x-deal-v1 extension as a bundle carries it. Written by dealprofile/xdealv1's TestReportBundleVectors (EB_WRITE_DEAL_V1_VECTORS=1).",
