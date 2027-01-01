@@ -13,7 +13,9 @@ WORKFLOWS = pathlib.Path(__file__).resolve().parents[1] / "workflows"
 NEEDED = "always() && (failure() || contains(needs.*.result, 'cancelled'))"
 # Not yet changed. Remove a name when its report job takes the condition: the test fails if it is still listed then.
 WAITING = set()
-# Reports through its result job, which is red for a stopped job; ci-scripts_test.sh holds that.
+# Reports through its result job, which is red for a stopped job; ci-scripts_test.sh holds that. Its !cancelled()
+# is false only for a cancelled run: after a job's time limit, cancelled() and failure() are both false and the
+# job's result is "cancelled" (run 53078239469), so the red result job is what makes failure() true there.
 THROUGH_RESULT = {"skills.yml"}
 
 
