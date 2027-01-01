@@ -1919,3 +1919,26 @@ def test_the_viewers_words_command_is_installed_at_the_sets_npm_version_and_only
     again = mac.run()
     assert again.returncode == 0 and "the viewer's words command: already installed" in again.stdout
     assert not installs()  # the second run's calls: nothing is installed again
+
+
+@pytest.mark.parametrize(("pgrep", "ps", "code"), [
+    ("echo {pid}", "echo /Applications/Goose.app/Contents/MacOS/Goose", 0),
+    ("echo {pid}", "echo /bin/zsh", 1),
+    ("exit 1", "exit 0", 1),
+    ("echo {pid}", "exit 1", 9),
+    ("echo 1", "exit 1", 9),  # another user's live process: kill -0 is refused, not "no such process"
+    ("echo 999999", "exit 1", 1),  # gone between pgrep and ps
+    ("exit 3", "exit 0", 9),
+])
+def test_only_goose_itself_counts_as_a_running_goose(tmp_path, pgrep, ps, code):
+    """actionstate#4527: a shell whose command line names Goose's program read as "Goose did not quit". A check that
+    cannot be made stops the set-up, as reset.py's does."""
+    _exe(tmp_path / "pgrep", pgrep.format(pid=os.getpid()))
+    _exe(tmp_path / "ps", ps)
+    text = (HERE / "setup.sh").read_text()
+    start = text.index("goose_running() {")
+    function = text[start:text.index("\n}\n", start) + 3]
+    run = subprocess.run(["bash", "-c", f"set -euo pipefail\nstop() {{ echo \"$*\" >&2; exit 9; }}\n{function}goose_running"],
+                         env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, capture_output=True, text=True)
+    assert run.returncode == code, run.stderr
+    assert ("Could not check whether Goose runs" in run.stderr) == (code == 9)

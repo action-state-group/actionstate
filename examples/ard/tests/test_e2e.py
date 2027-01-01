@@ -378,7 +378,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert (r["value"], r["against"], r["decided_by"]) == ("not_met", "seller", k["record_id"])
     lines = flow.case_lines(flow.case_view(fresh, names), names)
     assert ("Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met (its "
-            "record says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side may challenge it within 7 days. A "
+            "record says 150 of 200 badges shipped). Against Kestrelwick Badge Works. Either side has 7 days to challenge it. The deal's receipt page shows the command; these windows have no step for that. A "
             "challenge is recorded beside the ruling and never replaces it.") in [x.strip() for x in lines], lines
 
     # each side enters it in its own records and sends its book back; the entry check reads both

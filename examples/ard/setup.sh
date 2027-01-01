@@ -525,7 +525,26 @@ engine_and_venv_step() {
 }
 
 # ---- Step 5: Goose Desktop -----------------------------------------------------------------------------------------
-goose_running() { pgrep -f "Goose.app/Contents/MacOS/Goose" >/dev/null 2>&1; }
+# pgrep -f also lists a process that only names that path in its arguments, a person's own shell included: each
+# one's own executable is what counts, as in reset.py (actionstate#4527).
+goose_running() {
+  local pid pids name rc=0
+  pids=$(pgrep -f "Goose.app/Contents/MacOS/Goose" 2>/dev/null) || rc=$?
+  [ "$rc" -le 1 ] || stop "Could not check whether Goose runs (pgrep: $rc)."
+  for pid in $pids; do
+    name=$(ps -ww -o comm= -p "$pid" 2>/dev/null) || name=""
+    case "$name" in *Goose.app/Contents/MacOS/Goose) return 0 ;; esac
+    # a live process that cannot be named is neither Goose nor something else: nothing is done on a guess
+    # (kill -0 fails for another user's live process too: only "No such process" means it is gone)
+    if [ -z "$name" ]; then
+      case "$(LC_ALL=C kill -0 "$pid" 2>&1)" in
+        *"No such process"*) ;;
+        *) stop "Could not check whether Goose runs (ps could not name pid $pid)." ;;
+      esac
+    fi
+  done
+  return 1
+}
 quit_goose() {
   goose_running || return 0
   say "  Quitting Goose ..."

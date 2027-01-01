@@ -517,3 +517,12 @@ def test_a_relative_demo_folder_reaches_the_windows_as_a_full_path(monkeypatch, 
     monkeypatch.chdir(tmp_path)
     environ = {"CAPSULE_ENGINE": "/e", "ARD_EVIDENCEBOOK": "/b", "CAPSULECTL_DEAL": "/d", "ARD_DEMO_DIR": "./demo"}
     assert f"ARD_DEMO_DIR={tmp_path.resolve() / 'demo'}" in json.dumps(ow.recipe("maya", "fake", environ=environ))
+
+
+def test_every_seller_window_says_it_is_working_before_its_first_tool_call():
+    """actionstate#4527: a seller's first reply took minutes with nothing said."""
+    sellers = [p for p in ow.ALL_PARTIES.values() if "ard_seller_activity" in p["prompt"]]
+    line = ('Before your first tool call write exactly this line, once: "Reading your shop\'s records to make your History '
+            'card, which can take a few minutes."')
+    assert sellers and all(p["prompt"].startswith(line) for p in sellers)
+    assert all(p["prompt"].index(line) < p["prompt"].index("Call ard_seller_activity") for p in sellers)
