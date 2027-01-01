@@ -141,8 +141,8 @@ actionstate-deal` and `python -m build` on `deal/python`.
 
 ## 6. Findings from the first run of the rename script
 
-The script is on branch `claude/eb-1294-script` of this repository (`scripts/rename-module-paths.py`,
-`check-module-paths.sh`, `test-rename-module-paths.sh`), run on a throwaway copy of main 1126b46a3. It
+The rename script (removed once the rename had landed; `scripts/check-module-paths.sh` stays) was
+run from branch `claude/eb-1294-script` on a throwaway copy of main 1126b46a3. It
 renames and checks the six modules of the table that carry code (root, `engine/go`, `internal/plugin`,
 `deal/go`, `report/go`, `plugin/go`); `capsule-cli/go.mod` was eb-1917's (removed by #3767) and `judge/tests/aacverify/go.mod`
 is a test module the same script renames. Builds and `go vet` pass in the six through a temporary

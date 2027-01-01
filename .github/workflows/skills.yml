@@ -52,6 +52,7 @@ jobs:
       contracts: ${{ steps.changes.outputs.contracts }}
       deal_page: ${{ steps.changes.outputs.deal_page }}
       pinned_witness: ${{ steps.changes.outputs.pinned_witness }}
+      bash3: ${{ steps.changes.outputs.bash3 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +68,7 @@ jobs:
             echo "contracts=false" >> "$GITHUB_OUTPUT"
             echo "deal_page=true" >> "$GITHUB_OUTPUT"
             echo "pinned_witness=true" >> "$GITHUB_OUTPUT"
+            echo "bash3=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # -z: git would otherwise quote a non-ASCII path, and no pattern would match it.
@@ -84,6 +86,31 @@ jobs:
           # installs with it (actionstate#4334)
           pinned_witness=$deal_page
           if grep -qE '^(examples/ard/(testbed|countersigner|seed|party|tests/test_pinned_witness)\.py$|python/countersign/(src/|pyproject\.toml$))' "$RUNNER_TEMP/changed.txt"; then pinned_witness=true; fi
+          # macos-bash3 runs on a pull request only when it changes what that job's tests read or start: a shell script
+          # (by name or by its first line), the tests, examples/ard and quickstart, or what the job installs from.
+          # judge/tests/test_macos_bash3_paths.py holds the pattern to the tests. An unreadable diff runs the job.
+          bash3=true
+          bash3_re='(\.(sh|bash)$|^examples/(ard|quickstart)/|^examples/(release-set\.pin|tau2-live/README\.md|terms-pack-report/README\.md)$|^judge/tests/(test_report_sh|test_report_sh_judge_model_id|test_report_receipts|test_latest_release|test_quickstart_setup|run_no_skip)\.py$|^compiler/tests/test_report_wording\.py$|^scripts/skills-requirements\.txt$|(^|/)go\.(mod|sum)$|^\.github/workflows/skills\.yml$)'
+          shell_re='^#!.*[/ ](ba|da)?sh( |$)'
+          if git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/names.z"; then
+            bash3=false
+            while IFS= read -r -d '' f; do
+              # the file as the pull request leaves it, or as the base had it when the pull request removes it
+              if [[ "$f" =~ $bash3_re ]]; then bash3=true; break; fi
+              # the first line as the pull request leaves the file and as the base had it
+              read_one=false
+              for rev in HEAD HEAD^1; do
+                git cat-file -e "$rev:$f" 2>/dev/null || continue
+                read_one=true
+                if ! git show "$rev:$f" > "$RUNNER_TEMP/first" 2>/dev/null; then bash3=true; continue; fi
+                first=$(head -n 1 "$RUNNER_TEMP/first" | tr -d '\0')
+                if [[ "$first" =~ $shell_re ]]; then bash3=true; fi
+              done
+              if [[ "$read_one" == false ]]; then bash3=true; fi
+              if [[ "$bash3" == true ]]; then break; fi
+            done < "$RUNNER_TEMP/names.z"
+          fi
+          echo "bash3=$bash3" >> "$GITHUB_OUTPUT"
           echo "pinned_witness=$pinned_witness" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "contracts=$contracts" >> "$GITHUB_OUTPUT"
@@ -878,7 +905,9 @@ jobs:
 
   macos-bash3:
     needs: [changes, capsule-anchor]
-    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' }}
+    # On a pull request only when a shell script or what these tests read changed (the changes job's `bash3`); every
+    # push to main and every nightly run it. The nightly adds what no push brings: a new macos-latest image.
+    if: ${{ !cancelled() && needs.changes.outputs.run == 'true' && needs.changes.outputs.bash3 == 'true' }}
     # The tests that start the repository's shell scripts with /bin/bash, on the one runner where that is bash 3.2, as on
     # a person's Mac (evidencebook-skills#1032: the light local check runs them only when their own file changes). The
     # two Bash 3 classes must run: a skip fails the job.

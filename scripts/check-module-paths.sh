@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Fails on any company module path or launcher folder reference that
-# scripts/rename-module-paths.py renames (evidencebook#1294), listing each file:line.
+# Fails on any company module path or launcher folder reference from before the module
+# rename (evidencebook#1294, docs/design/module-paths.md), listing each file:line.
 # Not checked, on purpose: the viewer's sources and the pages built from them (comments that ship in pinned page
 # bytes), history files (changelogs, changelog.d, the design note),
 # tag prefixes (capsulectl/v*, report/v*), capsule-viewer/go (#1629) and the root
@@ -16,7 +16,7 @@ dir='(?<!skills/)(?<!main/)(?<!capsule-evidence/)(?<!capsule-evidence.s )(?<![A-
 # elsewhere is the tool's name, not a folder.
 bare='(?<![A-Za-z0-9_])(pkgs_of +|MODULES=\(|CAPSULE_TEST_MODULE(:-|=)|module_dir=|working-directory: +|cd +|git ls-files +|(go|git) +-C +)capsulectl(?=[ :;)}&|]|$)|for [a-z_]+ in capsulectl +deal/go'
 excl=(':!changelog.d' ':!release-set' ':!CHANGELOG*.md' ':!**/CHANGELOG*.md' ':!docs/design/module-paths.md'
-  ':!judge/tests/test_install_capsulectl_shared_module.py' ':!scripts/release_set_drift.py' ':!scripts/test_release_set_drift.py' ':!.github/test_release_plan.py' ':!report/viewer' ':!examples/tau2-live/sample' ':!examples/tau2-live/range/fixture' ':!examples/tau2-live/README.md' ':!plugin/go/testdata/presentation' ':!scripts/rename-module-paths.py' ':!scripts/check-module-paths.sh' ':!scripts/test-rename-module-paths.sh')
+  ':!judge/tests/test_install_capsulectl_shared_module.py' ':!scripts/release_set_drift.py' ':!scripts/test_release_set_drift.py' ':!.github/test_release_plan.py' ':!report/viewer' ':!examples/tau2-live/sample' ':!examples/tau2-live/range/fixture' ':!examples/tau2-live/README.md' ':!plugin/go/testdata/presentation' ':!scripts/check-module-paths.sh' ':!scripts/test-check-module-paths.sh')
 status=0
 # git grep exits 0 on a match, 1 on none; any other status is an error, never "clean".
 grepcheck() {
@@ -36,6 +36,6 @@ if [ -e capsulectl/go.mod ]; then
   status=1
 fi
 if [ "$status" -ne 0 ]; then
-  echo "check-module-paths: old module paths remain; run scripts/rename-module-paths.py" >&2
+  echo "check-module-paths: old module paths remain; use the new ones (docs/design/module-paths.md)" >&2
 fi
 exit "$status"

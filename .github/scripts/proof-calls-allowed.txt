@@ -3,7 +3,7 @@
 deal/go/dealprofile/xdealv1/report_words.go mmr.VerifyHexInclusionWithLeafFormat # checks one record's inclusion proof carried in a keep copy
 deal/go/internal/deal/deal_verify_cadence.go mmr.VerifyConsistency,mmr.VerifyInclusionWithLeafFormat # checks the consistency and inclusion proofs carried in a cadence file
 deal/python/actionstate_deal/v1/report_bundle.py cll:InclusionProof,cll:verify_inclusion # checks the keep copy's inclusion proof
-deal/rust/src/v1/report_bundle.rs cll::mmr::verify_inclusion # checks the keep copy's inclusion proof
+deal/rust/src/v1/report_bundle.rs cll::mmr::verify_inclusion_with_format # checks the keep copy's inclusion proof
 # Not checks of a carried proof:
 report/go/internal/book/booklog.go clljsonl.Open,clljsonl.Init,mmr.NewWithLeafFormat # creates the profile's JSONL book, and the migration of the retired cll.jsonl reads it and rebuilds its tree to check the signed root
 internal/plugin/resultplugin/result.go .GetEntry # asks whether the profile's log holds a cited record; no position or proof is used
