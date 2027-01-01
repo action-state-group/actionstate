@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -1333,7 +1334,7 @@ func TestShopOpenSaysHowAnOrderIsPaid(t *testing.T) {
 // A disclosure noted before the checkout is the checkout's own note: nobody is
 // asked twice, and the deal holds one (actionstate#4653).
 func TestCheckoutUsesTheNoteWrittenFirst(t *testing.T) {
-	const told = `{"channel":"web_form","fields":[{"class":"name","value":"NAME"},{"class":"email","value":"EMAIL"},{"class":"address","value":"WHERE"}]}`
+	const told = `{"channel":"website","fields":[{"class":"name","value":"NAME"},{"class":"email","value":"EMAIL"},{"class":"address","value":"WHERE"}]}`
 	name, where := "", ""
 	in, err := readUCPInput(writeJSON(t, ucpPeople))
 	require.NoError(t, err)
@@ -1465,6 +1466,28 @@ func TestCheckoutUsesTheNoteWrittenFirst(t *testing.T) {
 			}
 		})
 	})
+	for _, channel := range []string{"", "web"} {
+		t.Run("given on the web, channel "+strconv.Quote(channel), func(t *testing.T) {
+			b := buy(t)
+			note(b, "website", channel)
+			_, err := b.open(ucpPeople)
+			require.NoError(t, err)
+			assert.Equal(t, 1, notes(b))
+		})
+	}
+	// Given another way, they went out already: the yes is used, and the report
+	// keeps that telling as it was.
+	for channel, how := range map[string]string{"email": ", email", "sms": ", sms", "fax": ", other"} {
+		t.Run("given by "+channel, func(t *testing.T) {
+			b := buy(t)
+			note(b, "website", channel)
+			before := papersOf(t, b.dealID, "disclosure")
+			require.Len(t, before, 1)
+			assert.Contains(t, before[0], "gave the seller"+how+": ")
+			asked(t, b)
+			assert.Equal(t, before, papersOf(t, b.dealID, "disclosure"))
+		})
+	}
 	t.Run("a step in between", func(t *testing.T) {
 		b := buy(t)
 		note(b)

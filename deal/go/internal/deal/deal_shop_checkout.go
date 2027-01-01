@@ -517,7 +517,7 @@ func (u *ucpTalk) disclose(ctx context.Context, in *ucpInput) (told *sealedEvent
 func (u *ucpTalk) noted(ctx context.Context, d dealDisclosure) (*sealedEvent, error) {
 	last := u.events[len(u.events)-1]
 	note, n := last.Event.Disclosure, last.Event.N
-	if last.Event.Kind != "disclosure" || note == nil || note.AuthorizedBy == "" || note.To != d.To || note.Order != "" && note.Order != toldCheckout || n <= u.h.TiedAt || note.Who != nil || !sameTold(note.Fields, d.Fields) {
+	if last.Event.Kind != "disclosure" || note == nil || note.AuthorizedBy == "" || note.To != d.To || note.Order != "" && note.Order != toldCheckout || !note.onTheWeb() || n <= u.h.TiedAt || note.Who != nil || !sameTold(note.Fields, d.Fields) {
 		return nil, nil
 	}
 	if now, err := u.h.newest(); err != nil || now.Step == n {

@@ -196,14 +196,24 @@ func TestShopOrderNeedsAYesToTheDetails(t *testing.T) {
 // A note the agent made before the payment check, as the older guide had it, is
 // the order's own record: no second one, and no second question.
 func TestShopOrderUsesTheAgentsNote(t *testing.T) {
-	noted := func(t *testing.T) (w *testShop, hold, dealID, check string) {
+	given := func(t *testing.T, note string) (w *testShop, hold, dealID, check string) {
 		w = newTestShop(t)
 		hold, dealID = shopAgreed(t)
 		dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
 		detailsAllowed(t, dealID)
-		dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, detailsNoted))
+		dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, note))
 		return w, hold, dealID, shopPayAgain(t, dealID)
 	}
+	noted := func(t *testing.T) (w *testShop, hold, dealID, check string) { return given(t, detailsNoted) }
+	t.Run("not one of details sent by email", func(t *testing.T) {
+		w, hold, dealID, check := given(t, strings.Replace(detailsNoted, `"channel":"web"`, `"channel":"email"`, 1))
+		before, asked := papersOf(t, dealID, "disclosure"), len(w.requests)
+		require.Len(t, before, 1)
+		assert.Contains(t, before[0], "your agent noted that it gave the seller, email: ")
+		assert.Equal(t, shopAskDetails, ordered(t, hold, check)["result"])
+		assert.Equal(t, []string{askCart}, w.since(asked), "the cart is read and nothing is sent")
+		assert.Equal(t, before, papersOf(t, dealID, "disclosure"))
+	})
 	t.Run("used once", func(t *testing.T) {
 		_, hold, dealID, check := noted(t)
 		require.Len(t, papersOf(t, dealID, "disclosure"), 1)
