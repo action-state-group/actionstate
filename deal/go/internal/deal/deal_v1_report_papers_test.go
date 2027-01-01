@@ -444,13 +444,13 @@ func TestAnAdjudicatorsCopyCarriesNoFiledPaper(t *testing.T) {
 func TestAFiledPapersOutcomeSaysOnlyWhatWasCompared(t *testing.T) {
 	w := cli.BuiltinWording()
 	for want, p := range map[string]dealPaper{
-		"it names another account than the agreed one":                                                    {Answer: paperDiffers, Found: []string{"it names another account than the agreed one"}},
-		"its account is not the one of an earlier deal with this seller; part of it couldn't be compared": {Answer: paperDiffers, Found: []string{"its account is not the one of an earlier deal with this seller"}, Left: true},
-		"not compared: this tool can't read a PDF, so nothing written in it was checked":                  {Answer: paperDiffers, Found: []string{"x"}, PDF: "file"},
-		"it couldn't be compared with what you agreed":                                                    {Answer: paperNotCompared},
-		"its amount is the same as you agreed; nothing else in it was compared":                           {Answer: paperNothing, Same: []string{"amount"}},
-		"its account and amount are the same as you agreed; nothing else in it was compared":              {Answer: paperNothing, Same: []string{"account", "amount"}},
-		"not all of it could be read, so something in it may not have been compared":                      {Answer: paperNotChecked},
+		"it names another account than the agreed one":                                                               {Answer: paperDiffers, Found: []string{"it names another account than the agreed one"}},
+		"the account it names is not the one in your earlier deal with this seller; part of it couldn't be compared": {Answer: paperDiffers, Found: []string{"the account it names is not the one in your earlier deal with this seller"}, Left: true},
+		"not compared: this tool can't read a PDF, so nothing written in it was checked":                             {Answer: paperDiffers, Found: []string{"x"}, PDF: "file"},
+		"it couldn't be compared with what you agreed":                                                               {Answer: paperNotCompared},
+		"its amount is the same as you agreed; nothing else in it was compared":                                      {Answer: paperNothing, Same: []string{"amount"}},
+		"its account and amount are the same as you agreed; nothing else in it was compared":                         {Answer: paperNothing, Same: []string{"account", "amount"}},
+		"not all of it could be read, so something in it may not have been compared":                                 {Answer: paperNotChecked},
 	} {
 		assert.Equal(t, want, paperOutcome(w, p))
 	}
@@ -465,9 +465,61 @@ func TestADifferenceIsSaidAsItWasFound(t *testing.T) {
 		values     paperField
 	}{
 		"it states $1,100.00 where you agreed $1,000.00":                        {"amount", "the paper itself states another total", paperField{Mail: "$1100.00", Record: "$1000.00"}},
-		"what your agent read in it differs from what was agreed on the amount": {"amount", "what you read differs from what was agreed on the amount", paperField{Read: "$6.00"}},
+		"your agent read $880.00 in it where you agreed $800.00":                {"amount", "what you read differs", paperField{Read: "$880.00", Record: "$800.00"}},
+		"what your agent read in it differs from what you agreed on the amount": {"amount", "what you read differs", paperField{Read: "$6.00"}},
 		"a reply would go to b.example, another domain than the sender's":       {"sender", "a reply would go to b.example, another domain than the sender's", paperField{Mail: "b.example"}},
 	} {
 		assert.Equal(t, want, foundDifference(c.field, c.why, c.values))
 	}
+}
+
+// A unit price and a total that both differ are both said, and an account that
+// is not the earlier deal's is said with that deal's date, in the person's own
+// report only.
+func TestAPaperRowSaysEveryDifferenceItFound(t *testing.T) {
+	first := noLayerAgreedWith(t, func(o string) string {
+		named := strings.Replace(o, `"terms": {`, `"terms": {"conditions": {"bank_account": "11112222"},`, 1)
+		require.NotEqual(t, o, named)
+		return named
+	})
+	// A second deal with the same seller, agreed with no account.
+	offer := strings.Replace(v1OfferInput, `"owed_by": "buyer",`, `"owed_by": "buyer", "recomputed": true,`, 1)
+	offered := dealRun(t, "offer", "--input", writeJSON(t, offer), "--out", filepath.Join(t.TempDir(), "second.json"))
+	second := offered["deal_id"].(string)
+	intent := dealRun(t, "note", "--deal", second, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, v1Opening))
+	dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+	dealRun(t, "note", "--deal", second, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent))
+	dir := t.TempDir()
+	invoice := filepath.Join(dir, "invoice.txt")
+	require.NoError(t, os.WriteFile(invoice, []byte("Pay to account 99998888\n"), 0o600))
+	dealRun(t, "check", "--paper", invoice, "--about-to", "pay", "--deal", second)
+	rows := func(dealID string) (said []string) {
+		for _, p := range dealRun(t, "report", "--deal", dealID)["papers"].([]any) {
+			if m := p.(map[string]any); m["kind"] == "paper" {
+				said = append(said, m["say"].(string))
+			}
+		}
+		return said
+	}
+	got := rows(second)
+	require.Len(t, got, 1)
+	assert.Contains(t, got[0], "the account it names is not the one in your earlier deal with this seller (")
+	made := 0
+	for _, audience := range []string{"counterparty", "audit"} {
+		file := filepath.Join(dir, audience+".json")
+		out, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", second, "--share", audience, "--out", file, "--to", "a reader")
+		if err != nil {
+			continue // no copy of this deal can be made for them at all
+		}
+		made++
+		assert.NotContains(t, out, "earlier deal")
+		for _, text := range everyText(t, mustRead(t, file), 3) {
+			for _, word := range []string{"earlier deal", "invoice.txt", "2222", "8888"} {
+				assert.NotContains(t, text, word, audience)
+			}
+		}
+	}
+	require.Positive(t, made, "at least one copy was made and read")
+
+	assert.Empty(t, rows(first), "the earlier deal holds no paper")
 }

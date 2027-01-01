@@ -125,6 +125,17 @@ func TestThePaymentNamesTheFiledPapersPrice(t *testing.T) {
 			for _, n := range named {
 				assert.Contains(t, paid["card"], n, "%s %q", way, body)
 			}
+			// The report's row says each amount that differs.
+			if strings.Contains(body, "Total: $44,000.00") {
+				var row string
+				for _, p := range dealRun(t, "report", "--deal", h.dealID)["papers"].([]any) {
+					if m := p.(map[string]any); m["kind"] == "paper" || m["kind"] == "email" {
+						row += m["say"].(string)
+					}
+				}
+				assert.Contains(t, row, "it states $880.00 where you agreed $800.00", "%s %q", way, body)
+				assert.Contains(t, row, "it states $44,000.00 where you agreed $40,000.00", "%s %q", way, body)
+			}
 		}
 	}
 }

@@ -93,8 +93,18 @@ func foundDifference(field, why string, values paperField) string {
 	if field == "amount" && values.Mail != "" {
 		return "it states " + grouped(values.Mail) + " where you agreed " + grouped(values.Record)
 	}
-	return strings.NewReplacer("what you read", "what your agent read in it",
-		"the paper itself names", "it names", "the account is not", "its account is not").Replace(why)
+	if values.Read != "" && values.Mail == "" {
+		// The values tell a wrong price from a wrong account.
+		if values.Record == "" {
+			return "what your agent read in it differs from what you agreed on the " + strings.ReplaceAll(field, "_", " ")
+		}
+		label := ""
+		if field != "amount" {
+			label = strings.ReplaceAll(field, "_", " ") + " "
+		}
+		return "your agent read " + label + grouped(values.Read) + " in it where you agreed " + grouped(values.Record)
+	}
+	return strings.Replace(why, "the paper itself names", "it names", 1)
 }
 
 // unreadPDF says a check asks about a paper whose PDF of that kind was not
@@ -704,13 +714,19 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 			}
 		}
 		if another {
-			seen, err := s.accountPaidBefore(ctx, c, a.DealID, state, askPaper{Account: accounts[0]})
+			seen, on, err := s.accountPaidBefore(ctx, c, a.DealID, state, askPaper{Account: accounts[0]})
 			if err != nil {
 				return nil, err
 			}
 			switch seen {
 			case askDiffers:
 				differ("bank_account", "the account is not the one of an earlier deal with this seller", paperField{Record: "an earlier deal's account", Mail: paperLastFour(accounts[0])})
+				// The report names the deal it was compared with, by its date.
+				said := "the account it names is not the one in your earlier deal with this seller"
+				if on != "" {
+					said += " (" + paperTime(on) + ")"
+				}
+				a.found[len(a.found)-1] = said
 			case askMatches:
 				a.Why = append(a.Why, "no account was agreed here; it is the account of an earlier deal with this seller")
 			case earlierUnread:
@@ -749,6 +765,11 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				a.Why = append(a.Why, "the paper states the agreed total and another amount beside it")
 			case whole && read.equal && len(read.unsure) == 0 && !read.loose:
 				same("amount")
+			}
+			// A total that differs too is said beside the unit price that
+			// decided the answer.
+			if len(read.wrongUnit) > 0 && !read.unitSeen && len(read.wrongTotal) > 0 && !read.equal {
+				a.found = append(a.found, foundDifference("amount", "", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(read.wrongTotal, ", ")}))
 			}
 			// Every amount of the paper that is not the agreed one is named,
 			// whichever of them decided the answer.
@@ -826,15 +847,15 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 
 // accountPaidBefore compares the reading's account with the accounts agreed in
 // the other deals with this deal's seller: askDiffers, askMatches, or "".
-func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, dealID string, state dealState, paper askPaper) (string, error) {
+func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, dealID string, state dealState, paper askPaper) (string, string, error) {
 	p, err := cli.Selected(c)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	deals, unread, err := s.askDeals(ctx, p)
 	s.askOnly = false
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	names := askDeal{state: state}.sellerNames()
 	result := ""
@@ -845,15 +866,16 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 		if d.DealID == dealID || !same {
 			continue
 		}
-		agreed := d.state.agreed
+		agreed, on := d.state.agreed, ""
 		if v1, err := d.store.isV1Deal(ctx, d.DealID); err != nil {
-			return "", err
+			return "", "", err
 		} else if v1 {
 			_, at, _, offer := d.store.offerAgreedTo(ctx, d.DealID)
 			d.store.askOnly = false
 			if at == "" {
 				continue
 			}
+			on = at
 			if offer != nil && offer.CounterTo != nil {
 				agreed = overlayTerms(agreed, *offerDealTerms(offer))
 			}
@@ -864,12 +886,12 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 		values, err := d.store.askCompare(ctx, d, agreed, askPaper{Account: paper.Account})
 		d.store.askOnly = false
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 		for _, v := range values {
 			switch {
 			case v.Field == paperAccountField && v.Result == askDiffers:
-				return askDiffers, nil
+				return askDiffers, on, nil
 			case v.Field == paperAccountField && v.Result == askMatches:
 				result = askMatches
 			case v.Field == paperAccountField && v.Result == askNotCompared:
@@ -880,7 +902,7 @@ func (s *dealSession) accountPaidBefore(ctx context.Context, c *cobra.Command, d
 	if result == "" && len(unread) > 0 {
 		result = earlierUnread
 	}
-	return result, nil
+	return result, "", nil
 }
 
 // earlierUnread is that no earlier account was found, with records unread.
