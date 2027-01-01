@@ -1,28 +1,41 @@
-# Cancellation and refund
+# Cancellation, returns and refunds
 
-Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break-these) and [Points of no return](../SKILL.md#points-of-no-return) bind every step here, and `ID`, `OFFER` and `--profile deal` are as its [Procedures](../SKILL.md#procedures) say.
+## Change or end an order
 
-- **Before the deal starts:** `deal offer cancel OFFER --out FILE` (your own
-  offer) or `deal offer decline OFFER --out FILE` (one sent to you), and send
-  the file.
-- **After agreeing:** a cancel is checked like any act: `deal check` with
-  `"action": "cancel"`, the user's answer, then cancel with the merchant.
-  When the cancel button is the user's to press after a check that passed,
-  ask them with the check's `approval_text`, exactly as returned; after a
-  pause they said yes to, its card was already shown, so just name the button.
-- **A refund the user pays** (the user is the seller) rests on that cancel
-  check and names the leg of the user's own book it refunds:
-  `deal settle --deal ID --sent --check CANCEL_CHECK_ID --reverses LEG
-  --payment-ref-type TYPE --payment-ref REF` (the refund's own reference:
-  a cancel check records none), then `--status` as in [Purchase](purchase.md#purchase) step 9, with
-  `--reverses LEG` repeated on it (without it the command looks for what you received). When the
-  money goes back to the card, give `--rail card` with `--status settled`: the
-  dispute check counts no other refund.
-- **A refund the user receives** is a payee leg that reverses the user's own
-  payment: `deal settle --deal ID --reverses LEG --received N --receive-fee N
-  --status settled --payment-ref-type TYPE --payment-ref REF --out
-  refund-leg.json`.
-- `LEG` is the `digest` `deal settle` printed for that leg of your own
-  book.
-- A refund leg is shown as not checked: refunds have no terms of their own
-  yet, and the payment check covers the payment's own legs.
+Before agreement, withdraw your offer with `deal offer cancel OFFER --out FILE` or decline theirs with `deal offer decline OFFER --out FILE`. Use `--unsent` only when you know your offer really never left the device.
+
+A different seller means a different offer on v1. Withdraw the open offer first. Carry forward the person's actual instructions, not an assumption that a refusal disappeared.
+
+After agreement, check the proposed cancellation with `action:cancel`, show its terms and obtain any required answer. Only then cancel with the merchant. Keep the resulting evidence.
+
+A buyer's request can also be recorded with `deal statement --deal ID --cancel-request --out FILE`. Show the preview, then add `--confirm` after agreement. A seller's answer uses `--answer-cancel DIGEST=accepted` or `DIGEST=refused`. Neither step cancels or refunds anything by itself.
+
+## Return
+
+Show the proposed return first. Ask “Is it used or unused?” Record their plain answer with `deal note --deal ID --kind message --input FILE`, using `{"from":"user","text":"THEIR WORDS"}`. One answer covers one return.
+
+Use `deal perform --deal ID --act return_unused --observed HOW --out FILE`, or `return_used`. An unchanged return needs no commit check. Check any changed party, destination or fee first and include `--check CHECK_ID`.
+
+For a carrier scan include `--carrier NAME --tracking NUMBER --confirm` after explaining that the tracking number stays with the record and can travel in copies. Get their agreement first. It cannot be added later. For an in-person handover omit these fields.
+
+When the other side recorded the same return first, receive its file and name its `record_id` with `--answers RECORD_ID`.
+
+## Refund
+
+A refund paid by the person uses a passing cancellation check and the original leg's digest.
+
+```sh
+capsulectl --profile deal deal settle --deal ID --sent --check CHECK_ID --reverses LEG --payment-ref-type TYPE --payment-ref REF
+```
+
+Follow the payment procedure. Repeat `--reverses LEG` on the result and give the actual rail, including `--rail card` for a card refund.
+
+A refund received uses
+
+```sh
+capsulectl --profile deal deal settle --deal ID --reverses LEG --received N --receive-fee N --status settled --payment-ref-type TYPE --payment-ref REF --out FILE
+```
+
+Use the actual status. A repeat refund requires confirmation that it is another refund before using `--second-refund-after` with the returned value. Never decide this yourself.
+
+The payment comparison doesn't settle refund terms. State what was recorded and what remains unresolved. Never promise a refund.
