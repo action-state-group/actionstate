@@ -1367,6 +1367,8 @@ var (
 	// Words that say an amount is for one of the things ordered.
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
+	// An "each" right after an amount is that amount's, not the next one's.
+	eachOfAmount = regexp.MustCompile(`(?i)((?:(?-i:[$€£¥]|\b[A-Z]{3})\s?[0-9][0-9.,]*|[0-9][0-9.,]*\s?(?-i:[$€£¥]|[A-Z]{3}\b))\s*)each\b`)
 	// Words that say an amount is what the order comes to.
 	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
 	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
@@ -1419,6 +1421,7 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			if end := strings.LastIndex(before, ". "); end >= 0 {
 				before = before[end+2:]
 			}
+			before = eachOfAmount.ReplaceAllString(before, "${1};")
 			written := strings.TrimSpace(mark + " " + text[figure[0]:figure[1]])
 			if same && n > total && !partTotal.MatchString(before) {
 				read.over = true
