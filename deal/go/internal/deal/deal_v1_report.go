@@ -705,9 +705,13 @@ func v1YouSaidNo(events []sealedEvent) bool {
 // is not the person's choice and has no line.
 func v1YouChose(events []sealedEvent, youSaidNo bool) []string {
 	var lines []string
-	for _, se := range events {
+	for i, se := range events {
 		a := se.Event.Approval
 		if se.Event.Kind != "approval" || a == nil || a.Reason != "" || a.Approver == "standing_intent" || a.Approver == "agent_card" {
+			continue
+		}
+		// One card answered once is one line, though two checks record it.
+		if secondHalfRecord(events[:i], a.Check) {
 			continue
 		}
 		if youSaidNo && personsNo(a) {

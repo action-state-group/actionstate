@@ -2027,7 +2027,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// not by whether the user named the action: giving a merchant you have
 	// given your address before needs no new nod, and giving a stranger it
 	// always does.
-	byRecipient := len(snap.Disclosing) > 0 && s.memory != nil
+	byRecipient := len(snap.Disclosing) > 0 && s.memory != nil && snap.Action != "pay"
 	if intent.Allowed != nil && !slices.Contains(intent.Allowed, snap.Action) && !byRecipient {
 		add("asked", "not_asked", "action", "You didn't ask for this: "+actionNames[snap.Action])
 	}
@@ -2627,13 +2627,19 @@ func authorizeAct(events []sealedEvent, act dealAct, now time.Time) (approval, r
 		if checkRefused(events, i) {
 			return "", yesTakenBackSaid, "answer_was_not_proceed"
 		}
+		if waits := otherHalfUnanswered(events, i); waits != "" {
+			return "", waits, "no_sealed_approval"
+		}
 		if sellerCommit && !sameMaterialTerms(events, acceptedOffer, verdict.Event.Check.Snapshot) {
 			return "", "the commit's terms differ from the offer the other party accepted: make that offer, and record its acceptance, before committing to it", "changed_after_acceptance"
 		}
-		if typed && verdict.Event.Check.ValidUntil != "" {
-			if until, err := time.Parse(time.RFC3339, verdict.Event.Check.ValidUntil); err == nil && now.After(until) {
-				return "", "the check went stale at " + verdict.Event.Check.ValidUntil + ": check again before acting", "stale_check"
+		if until := cardValidUntil(events, i); typed && until != "" {
+			if at, err := time.Parse(time.RFC3339, until); err == nil && now.After(at) {
+				return "", "the check went stale at " + until + ": check again before acting", "stale_check"
 			}
+		}
+		if mismatch := cardAmountMismatch(events, i, act); mismatch != "" {
+			return "", mismatch, "differs_from_check"
 		}
 		if mismatch := actMismatch(events, verdict.Event.Check.Snapshot, act); mismatch != "" {
 			return "", mismatch, "differs_from_check"
@@ -3428,7 +3434,7 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 				r.Did[i].Steps = append(r.Did[i].Steps, se.CapsuleID)
 				if e.Approval.Approver == "standing_intent" {
 					r.Did[i].Text += "; went ahead on what you already allowed"
-				} else if e.Approval.Approver == "agent_card" {
+				} else if e.Approval.Approver == "agent_card" && !secondHalfRecord(events, e.Approval.Check) {
 					answered := e.Approval.ShownOptions[e.Approval.Choice]
 					if answered == "" {
 						answered = e.Approval.Choice
@@ -3437,7 +3443,7 @@ func buildDealReport(events []sealedEvent, pin cli.ProfileRulesChecker) dealRepo
 				} else {
 					// Said only for a label the host showed (ShownOptions): a label read from the check's own
 					// options may never have been on the person's screen.
-					if label := e.Approval.ShownOptions[e.Approval.Choice]; label != "" {
+					if label := e.Approval.ShownOptions[e.Approval.Choice]; label != "" && !secondHalfRecord(events, e.Approval.Check) {
 						r.Did[i].Text += "; you chose " + label
 					}
 				}

@@ -2167,9 +2167,55 @@ func dealNoteCommand() *cobra.Command {
 				s.htmlDeferred = htmlPath != ""
 				return s.deferEmail(ctx, c, dealID, *ev.Evidence, deferred)
 			}
-			se, err := s.seal(ctx, dealID, events, ev)
+			// One answer to a card that asked for two acts is recorded against
+			// each of its checks; neither is sealed unless both can be
+			// (actionstate#4312).
+			var twin *dealApproval
+			if ev.Approval != nil {
+				if twin, err = otherAnswer(events, *ev.Approval); err != nil {
+					return err
+				}
+			}
+			// A card for both takes one answer for both acts: a yes the payment
+			// does not apply applies to neither, and one it holds is not sealed.
+			if twin != nil && ev.Approval.Proceed {
+				if hold != nil {
+					return cli.InputError("nothing can be paid on this yet, so this card cannot be answered with a yes")
+				}
+				// Nor one whose listed payment has since been taken.
+				if why, err := s.answeredListedMoved(ctx, dealID, events, ev.Approval.Check); err != nil {
+					return err
+				} else if why != "" {
+					return cli.InputError(why + " So this card cannot be answered with a yes")
+				}
+				if ev.Approval.Reason != "" {
+					twin.Reason = ev.Approval.Reason
+				}
+			}
+			// Should the second record not be written, no yes to the payment is left
+			// on record: a yes is written for the telling first, a no for the payment.
+			first, second := ev, (*dealEvent)(nil)
+			if twin != nil {
+				other := dealEvent{Kind: "approval", Approval: twin}
+				if ev.Approval.Proceed {
+					first, second = other, &ev
+				} else {
+					second = &other
+				}
+			}
+			se, err := s.seal(ctx, dealID, events, first)
 			if err != nil {
 				return err
+			}
+			if second != nil {
+				next, err := s.seal(ctx, dealID, append(slices.Clone(events), se), *second)
+				if err != nil {
+					return fmt.Errorf("only half of this answer was recorded, so neither act on the card can be done: %w", err)
+				}
+				// The command answers with the payment's record.
+				if ev.Approval.Proceed {
+					se = next
+				}
 			}
 			// An agent claim's verdict is its own step, sealed right after it
 			// (a crash between the two is finished by the next command that
@@ -2398,8 +2444,12 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 			return err
 		}
 		var answered, changed bool
+		// The telling's own snapshot and check follow their pay check on the
+		// same card: they change nothing that was shown.
+		sameQuestion := sameQuestionRecords(events, i)
 		for _, later := range events[i+1:] {
 			switch k := later.Event.Kind; {
+			case sameQuestion[later.CapsuleID]:
 			case k == "approval" && later.Event.Approval.Check == a.Check:
 				answered = true
 			case changesDetails(later.Event), k == "snapshot", k == "check", k == "intent":
@@ -2586,483 +2636,523 @@ func dealCheckCommand() *cobra.Command {
 			if undecoded != "" {
 				return cli.InputError(undecoded)
 			}
-			if s.v1 {
-				if err := v1CheckInput(&snap); err != nil {
-					return err
-				}
-				var err error
-				if hold, err = s.v1PayHold(ctx, dealID, snap.Action, ""); err != nil {
-					return err
-				}
-			} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
-				return cli.InputError(paymentRefOnV0)
-			}
-			if dealFinallyClosed(events) {
-				return cli.InputError(closedDealRefusal)
-			}
-			if len(received) > 0 && len(s.p.RulesChecker.Command) == 0 {
-				return cli.InputError("--received needs a pinned rules checker to hand the cards to; this profile has none")
-			}
-			if receivedHist != nil && !s.v1 {
-				return cli.InputError("--history goes with an x-deal-v1 deal's check; this deal is an x-deal-v0 deal")
-			}
-			if receivedHist != nil && len(s.p.RulesChecker.Command) == 0 {
-				return cli.InputError("--history needs a pinned rules checker to hand the counterparty's History to; this profile has none")
-			}
-			// The profile's pinned materiality predicate, read before anything
-			// is sealed: one that cannot be read, or no longer has the pinned
-			// digest, refuses the check and never falls back. The check run
-			// cannot choose another: which picks pause is the user's policy.
-			predicate, err := dealcheck.PinnedMateriality(s.p)
-			if err != nil {
-				return err
-			}
-			open := events[0].Event.Open
-			if snap.Posting != nil {
-				return cli.InputError(saleStepsRetired)
-			}
-			// represent is a check, never an act: admitted beside the points
-			// of no return, on a deal where the user sells.
-			if err := checkRepresenting(events, &snap); err != nil {
-				return err
-			}
-			if snap.Action != representAction && !slices.Contains(dealPointsOfNoReturn[open.Type], snap.Action) {
-				return cli.InputError("action is not a point of no return for a " + open.Type + " deal; use one of " + strings.Join(dealPointsOfNoReturn[open.Type], ", "))
-			}
-			if snap.Action == offerAction && dealRole(events) != dealRoleSeller {
-				return cli.InputError("an offer is made on a deal where the user sells (intent.party_role seller)")
-			}
-			// The proposal an offer answers: a buyer's message, or none.
-			if err := checkAnswering(events, &snap); err != nil {
-				return err
-			}
-			// On a sale's thread, the check is about the sale's item, under
-			// the sale's task authority as it was when the thread opened.
-			snap.ItemRef = open.ItemRef
-			if err := s.saleUnchanged(ctx, events); err != nil {
-				return err
-			}
-			// On a sale's thread, an offer or commit carries the classes
-			// every live listing of the sale states now: read from the
-			// sale's log, never from the input file.
-			snap.ListingClasses = nil
-			if open.Sale != "" && (snap.Action == offerAction || snap.Action == "commit") {
-				if snap.ListingClasses, err = s.listingClasses(ctx, open.Sale); err != nil {
-					return err
-				}
-			}
-			// One deal per errand: a check is about the leg in force, so it
-			// needs a counterparty, and a pay needs the way it is paid.
-			legState, err := foldDeal(events)
-			if err != nil {
-				return err
-			}
-			if !legState.leg && snap.Action != representAction {
-				return cli.InputError("no merchant is in play on this errand yet: seal the user's pick or switch (deal note --kind intent with who) or your choice under their delegation (deal note --kind chose with who) before checking")
-			}
-			if err := normalizeTerms(snap.Terms); err != nil {
-				return err
-			}
-			if len(snap.Disclosing) > 0 {
-				for i := range snap.Disclosing {
-					snap.Disclosing[i] = strings.ToLower(strings.TrimSpace(snap.Disclosing[i]))
-				}
-				snap.Disclosing = sortedClasses(snap.Disclosing)
-			}
-			if checkNamesPayee(snap, dealRole(events)) {
-				// The check names the payee it is about, so an action can be
-				// held to the same payee, and a rule keyed on who was paid
-				// (the profile companion below) sees the merchant on every
-				// check that moves money to it, not only on a pay.
-				state, err := foldDeal(events)
-				if err != nil {
-					return err
-				}
-				payee := ownWho(state, shopDomain(state, snap)).Payee
-				if payee == "" {
-					_, payee = siteName(state, snap.Who)
-				}
-				// With no name recorded for this website a yes still binds the first contact's.
-				payee = cli.FirstNonEmpty(payee, state.legFirst.Payee, state.legFirst.Name)
-				if snap.Who == nil {
-					snap.Who = &dealWho{}
-				}
-				// A new shop name is who the yes is for, never the stored payee, repeated or not.
-				// An x402 receiving address stays: it is where the money goes.
-				if n := renamedCheckout(state, snap.Who); n != "" && receiving(state, snap) == nil {
-					snap.Who.Payee = n
-				}
-				if snap.Who.Payee == "" {
-					snap.Who.Payee = payee
-				}
-			}
-			// A floor in force goes to the rules checker opened, or the check
-			// does not run: refused here, before anything is sealed.
-			if len(s.p.RulesChecker.Command) > 0 {
-				if _, err := dealBoundsOpening(events); err != nil {
-					return err
-				}
-			}
-			// The telling memory, read before the check is sealed: a share
-			// carries what it says about the recipient to the rules checker
-			// (capsule-engine#188). The check itself tells no one, so reading
-			// it here or after sealing gives the same memory.
-			memory, err := s.counterpartyMemory(ctx, dealID)
-			if err != nil {
-				return err
-			}
-			snap.Telling = nil
-			if strings.HasPrefix(snap.Action, "share_") {
-				who := legState.who
-				if snap.Who != nil {
-					who = overlayWho(who, *snap.Who)
-				}
-				_, keys := checkRecipient(snap, who, open.Channel)
-				snap.Telling = memory.telling(keys, snap.Disclosing)
-			}
-			if err := checkAccountInput(snap.Terms); err != nil {
-				return err
-			}
-			if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
-				return err
-			}
-			// Read before it is digested, for what is said about it against
-			// earlier payments (actionstate#4090).
-			paysTo := statedAccount(snap.Terms)
-			// The account is sealed as its fingerprint and last four
-			// (actionstate#3827), never in full.
-			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
-				return err
-			}
-			// What the account is compared with, in the same form, kept on the
-			// check for its rule inputs.
-			before, err := foldDeal(events)
-			if err != nil {
-				return err
-			}
-			if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
-				return err
-			}
-			snap.ComparedAccounts = accountsOf(before)
-			// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
-			listed, stop, err := s.listedPayment(ctx, dealID, events, snap, "")
-			if err != nil {
-				return err
-			}
-			// snapshot -> seal
-			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
-			if err != nil {
-				return err
-			}
-			events = append(events, snapped)
-			// The payee keyed per profile, sealed right after the check it
-			// is about, before any checker runs.
-			companion, err := s.counterpartyProfileStep(snap)
-			if err != nil {
-				return err
-			}
-			if companion != nil {
-				companion.Check = snapped.CapsuleID
-				sealed, err := s.seal(ctx, dealID, events, dealEvent{Kind: "counterparty_profile", CounterpartyProfile: companion})
-				if err != nil {
-					return err
-				}
-				events = append(events, sealed)
-			}
-			// -> diff
-			state, err = foldDeal(s.withAgreedTotal(ctx, dealID, events))
-			if err != nil {
-				return err
-			}
-			state.countSent(events)
-			state.memory = memory
-			state.materiality = predicate
-			state.pickerUnknown = pickerUnknown
-			if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
-				return err
-			}
-			// An earlier card promised to ask again before paying: the pay
-			// pauses for it, so the user's answer is sealed (capsule-cli#344).
-			state.promisedAsk = promisedPay(events, state, snap)
-			state.saidNo = saidNoTo(events, snap.Action)
-			// An offer whose listed total is over what its rows have the buyer
-			// pay is asked about at each payment (actionstate#3894).
-			offerOwes, err := s.offerUnderListed(ctx, dealID, snap.Action)
-			if err != nil {
-				return err
-			}
-			state.promisedAsk = state.promisedAsk || offerOwes != ""
-			result := evaluateDeal(state, snap)
-			// A record nothing accounts for may have held a limit, so it asks.
-			unplaced := s.unplacedLines()
-			for _, text := range unplaced {
-				result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleRecordUnplaced, Text: text})
-			}
-			sayOfferOwes(&result, offerOwes)
-			result.Materiality = predicate.Ref()
-			if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {
-				return err
-			}
-			result.Differences = append(result.Differences, result.Remote.Differences...)
-			// The profile's rules, by its pinned checker, on the record of
-			// what is about to happen (the capsule just sealed, with its
-			// disclosed record) and the profile's recent acts. One verdict and
-			// one prompt with the check's own differences.
-			rules := dealRules{Status: "not_configured"}
-			var notice, unavailable, earlier, commitRefusedCause string
-			if len(s.p.RulesChecker.Command) > 0 {
-				input, history, err := s.rulesInput(ctx, snapped.CapsuleID, events)
-				if err != nil {
-					return err
-				}
-				// Given --history, the run whose rules are sealed reads the
-				// counterparty's verified History (D1 (a)); the cards' notice
-				// run below reads the input without it, as before.
-				if receivedHist != nil {
-					if rules, err = runRulesGivenHistory(ctx, s.p, dealRole(events), input, history, receivedHist, s.v1, true); err != nil {
+			// check seals one snapshot and its check. sameCard is set for the
+			// telling a pay check asked about in one question: it carries that
+			// card and prints nothing (actionstate#4312).
+			var check func(events []sealedEvent, snap dealSnapshot, sameCard string) error
+			tellingRefused := false
+			var cardOptions []dealOption
+			check = func(events []sealedEvent, snap dealSnapshot, sameCard string) error {
+				if s.v1 {
+					if err := v1CheckInput(&snap); err != nil {
 						return err
 					}
-				} else {
-					rules = runPinnedChecker(ctx, s.p, dealRole(events), input, history, s.v1, true)
-				}
-				earlier = s.matchedDealLine(ctx, history, dealID, rules.Matched)
-				rules.Notice = ""
-				if len(received) > 0 {
-					// The sealed rules above come from a run given no cards.
-					// A second run with them is read for its notice only, and
-					// only when the first answered.
-					if rules.Status == "evaluated" {
-						notice, unavailable = receivedNotice(ctx, s.p, dealRole(events), input, received)
-					} else {
-						unavailable = "the rules checker did not read the cards (the check itself was not evaluated: " + rules.Cause + ")"
+					var err error
+					if hold, err = s.v1PayHold(ctx, dealID, snap.Action, ""); err != nil {
+						return err
 					}
+				} else if snap.PaymentRef != "" || snap.PaymentRefAfterPayment {
+					return cli.InputError(paymentRefOnV0)
 				}
-				// The card reads the thread's acceptance against the same
-				// cutoff the checker's history was read from.
-				state.historySince = history.Since
-				rules = sealableRules(rules, dealLocalValues(events, dealEvent{}))
-				if rules.Input != nil {
-					rules.InputID = s.sealRulesInput(ctx, dealID, *rules.Input)
-					rules.Input = nil
+				if dealFinallyClosed(events) {
+					return cli.InputError(closedDealRefusal)
 				}
-			}
-			result.Rules = &rules
-			words, _ := cli.ActiveWording(s.p)
-			ruleDiffs := rulesDifferences(pricedRules(words, &rules, state, snap, events))
-			if refusal, cause := sellerCommitRefusal(words, snap.Action, dealRole(events), &rules); refusal != nil {
-				// The refusal replaces "your rules were not checked": it says what is stopped, and no yes goes past it.
-				ruleDiffs = slices.DeleteFunc(ruleDiffs, func(d dealDifference) bool { return d.Rule == "rules_not_checked" || d.Rule == "rules_not_evaluable" })
-				ruleDiffs = append(ruleDiffs, *refusal)
-				commitRefusedCause = cause
-			}
-			result.Differences = append(result.Differences, ruleDiffs...)
-			// A deal admitted under a retail pack: the checkout is evaluated
-			// again, and one the admission does not cover is held.
-			coverage := admissionCoverage(words, events, snap, s.currentDenyList(ctx))
-			if d := coverage.notCovering(words); d != nil {
-				result.Differences = append(result.Differences, *d)
-			}
-			if result.Listed = listed; stop != "" {
-				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
-			}
-			// A payment to this seller recorded as failed may still have
-			// gone through: any new one asks (actionstate#3587).
-			failedBefore := ""
-			var failedSeen []string
-			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-				if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
-					return err
+				if len(received) > 0 && len(s.p.RulesChecker.Command) == 0 {
+					return cli.InputError("--received needs a pinned rules checker to hand the cards to; this profile has none")
 				}
-				if failedBefore != "" {
-					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
+				if receivedHist != nil && !s.v1 {
+					return cli.InputError("--history goes with an x-deal-v1 deal's check; this deal is an x-deal-v0 deal")
 				}
-			}
-			settleCheck(&result, state)
-			result.Snapshot = snapped.CapsuleID
-			// The card, in the profile's words (capsule-cli#344): one tag,
-			// one question, the facts, the reasons and the buttons.
-			// On a pause or a deny its text is the card the answer is sealed
-			// against. A passing check has no card.
-			labelOptions(words, &result, snap, state)
-			cardState := state
-			cardState.offerConditions = s.offerConditions(ctx, dealID)
-			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
-			cardState.shopReads = readsNotGiven(events)
-			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
-			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
-				return err
-			}
-			if coverage.unpaid() {
-				// The opening's rail is not what this checkout shows.
-				cardState.open.Recourse, cardState.recourse, cardState.agreedRecourse = dealRecourse{}, dealRecourse{}, dealRecourse{}
-			}
-			card := checkCard(words, cardState, snap, result, events)
-			if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
-				return err
-			}
-			if result.Verdict == "pass" {
-				// A pass asks nothing: its text is the question and the facts.
-				// Nor does it agree to any term: nothing it carries is adopted.
-				card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
-			}
-			if result.Verdict == "pause" {
-				sep := " "
-				if words := strings.Fields(card.GoodToKnow); len(words) > 0 && strings.Contains(words[len(words)-1], "://") {
-					sep = "\n" // no word follows a link on its line
+				if receivedHist != nil && len(s.p.RulesChecker.Command) == 0 {
+					return cli.InputError("--history needs a pinned rules checker to hand the counterparty's History to; this profile has none")
 				}
-				card.GoodToKnow = strings.TrimSpace(card.GoodToKnow + sep + coverage.rulesLine(words))
-			}
-			if failedBefore != "" {
-				card.Why = append([]string{failedBefore}, card.Why...)
-			}
-			// Said on the card itself, so the person sees why it asks.
-			card.Why = append(unplaced, card.Why...)
-			approvalText := cli.AskText(words, card)
-			if result.Verdict != "pass" {
-				result.Card = approvalText
-			}
-			if snap.Action == "pay" {
-				result.SendBy = cli.Clock().UTC().Truncate(time.Second).Add(staleAfter).Format(time.RFC3339)
-				result.StaysSeconds = int64(staleAfter / time.Second)
-			}
-			// -> seal the result before it is shown
-			if dealRecordSet(dealEvent{}, events) == recordsTyped {
-				// The check contract's fields, fixed when the evaluation is sealed.
-				result.ValidUntil = cli.Clock().UTC().Truncate(time.Second).Add(staleAfter).Format(time.RFC3339)
-				// The rule table and the predicate this check evaluated
-				// (result.Materiality, the one source the output, the record
-				// and the check response all state).
-				if result.RulesetDigest, err = rulesetDigest(result.Materiality.PredicateDigest()); err != nil {
-					return err
-				}
-			}
-			checked, err := s.seal(ctx, dealID, events, dealEvent{Kind: "check", Check: &result})
-			if err != nil {
-				return err
-			}
-			events = append(events, checked)
-			out := stepOutput(dealID, checked)
-			// A passing check of an action the user already allowed is
-			// approved by that standing intent, sealed as its own step: every
-			// action cites a sealed approval.
-			typed := dealRecordSet(dealEvent{}, events) == recordsTyped
-			if typed {
-				out["check_response"] = checkResponseFor(checked.Event, events, checked.Digest)
-			}
-			if result.Verdict == "pass" && !typed {
-				approval := &dealApproval{Check: checked.CapsuleID, Choice: "proceed", Approver: "standing_intent", Proceed: true}
-				approved, err := s.seal(ctx, dealID, events, dealEvent{Kind: "approval", Approval: approval})
+				// The profile's pinned materiality predicate, read before anything
+				// is sealed: one that cannot be read, or no longer has the pinned
+				// digest, refuses the check and never falls back. The check run
+				// cannot choose another: which picks pause is the user's policy.
+				predicate, err := dealcheck.PinnedMateriality(s.p)
 				if err != nil {
 					return err
 				}
-				out["approval_id"] = approved.CapsuleID
-			}
-			out["check_id"] = checked.CapsuleID
-			out["snapshot_id"] = snapped.CapsuleID
-			out["verdict"] = result.Verdict
-			out["proceed"] = result.Verdict == "pass"
-			out["card"] = result.Card
-			out["options"] = result.Options
-			out["differences"] = result.Differences
-			if overAgreedLine(result) != "" && snap.TaxMinor == nil && snap.ShippingMinor == nil {
-				out["listed_lines_note"] = "If the checkout lists tax or shipping, a check may give them as tax_minor and shipping_minor: they only word the question and never let a payment pass."
-			}
-			out["unverified"] = result.Unverified
-			out["asked_attributes"] = result.Asked
-			if commitRefusedCause != "" {
-				// For the agent, never the person's text: how the refusal is cleared. The checker is pinned
-				// again only with the person's yes (a changed checker may be tampering).
-				out["refused"] = map[string]any{"rule": ruleSellerCommitUnchecked, "cause": commitRefusedCause,
-					"re_pin": "deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)", "re_pin_needs": "the person's yes"}
-			}
-			out["picked_by_agent"] = result.Picked
-			if len(result.Unattributed) > 0 {
-				out["picked_unattributed"] = result.Unattributed
-			}
-			out["materiality"] = result.Materiality
-			out["rules"] = rulesShown(words, result.Rules, state, snap, events)
-			// Newer rules than the pinned ones are offered once, and a taken
-			// version is said once (rules_offer.go).
-			if now := saidRulesChange(words, s.offerProfile(), dealRole(events)); now != nil {
-				out["rules_now"] = now
-			}
-			if offer := offeredRules(words, s.offerProfile(), dealRole(events)); offer != nil {
-				out["rules_offer"] = offer
-			}
-			// The person's own earlier deal a repeat matched: shown, never
-			// sealed or shared.
-			if earlier != "" {
-				out["rules_matched_deal"] = earlier
-			}
-			// The checker's line about the received cards: shown, never sealed.
-			if notice != "" {
-				out["rules_notice"] = notice
-			} else if unavailable != "" {
-				out["rules_notice_unavailable"] = unavailable
-			}
-			if rc := result.Recipient; rc != nil {
-				out["recipient"] = rc
-				if len(rc.Repeat) > 0 {
-					words := make([]string, len(rc.Repeat))
-					for i, c := range rc.Repeat {
-						words[i] = classWord(c)
-					}
-					out["note"] = "Told " + rc.Name + " your " + strings.Join(words, ", ") + " before: noted, no pause for that."
+				open := events[0].Event.Open
+				if snap.Posting != nil {
+					return cli.InputError(saleStepsRetired)
 				}
-			}
-			out["remote"] = result.Remote.Status
-			out["demo"] = open.Demo
-			// A date passing is a point of no return too: every check lists
-			// the deal's open cancel-by dates.
-			out["open_deadlines"] = openDeadlines(events, cli.Clock())
-			out["checked_at"] = checked.Event.At
-			out["stale_after_minutes"] = int(staleAfter / time.Minute)
-			out["approval_text"] = approvalText
-			// An account this seller was never paid at is said after the card,
-			// in the text the agent shows, and never in the card, which the
-			// record commits to (actionstate#4090).
-			accountNotice := s.accountNotice(ctx, words, state, snap, paysTo)
-			shown := approvalText
-			if accountNotice != "" {
-				shown = approvalText + "\n\n" + accountNotice
-				out["approval_text"] = shown
-				out["account_notice"] = accountNotice
-			}
-			// A pause or a deny asks the user with the card; a pass goes
-			// ahead and says nothing, except on a retail deal, where the
-			// agent shows what the admission covered before it pays
-			// (design section 8).
-			cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
+				// represent is a check, never an act: admitted beside the points
+				// of no return, on a deal where the user sells.
+				if err := checkRepresenting(events, &snap); err != nil {
+					return err
+				}
+				if snap.Action != representAction && !slices.Contains(dealPointsOfNoReturn[open.Type], snap.Action) {
+					return cli.InputError("action is not a point of no return for a " + open.Type + " deal; use one of " + strings.Join(dealPointsOfNoReturn[open.Type], ", "))
+				}
+				if snap.Action == offerAction && dealRole(events) != dealRoleSeller {
+					return cli.InputError("an offer is made on a deal where the user sells (intent.party_role seller)")
+				}
+				// The proposal an offer answers: a buyer's message, or none.
+				if err := checkAnswering(events, &snap); err != nil {
+					return err
+				}
+				// On a sale's thread, the check is about the sale's item, under
+				// the sale's task authority as it was when the thread opened.
+				snap.ItemRef = open.ItemRef
+				if err := s.saleUnchanged(ctx, events); err != nil {
+					return err
+				}
+				// On a sale's thread, an offer or commit carries the classes
+				// every live listing of the sale states now: read from the
+				// sale's log, never from the input file.
+				snap.ListingClasses = nil
+				if open.Sale != "" && (snap.Action == offerAction || snap.Action == "commit") {
+					if snap.ListingClasses, err = s.listingClasses(ctx, open.Sale); err != nil {
+						return err
+					}
+				}
+				// One deal per errand: a check is about the leg in force, so it
+				// needs a counterparty, and a pay needs the way it is paid.
+				legState, err := foldDeal(events)
+				if err != nil {
+					return err
+				}
+				if !legState.leg && snap.Action != representAction {
+					return cli.InputError("no merchant is in play on this errand yet: seal the user's pick or switch (deal note --kind intent with who) or your choice under their delegation (deal note --kind chose with who) before checking")
+				}
+				if err := normalizeTerms(snap.Terms); err != nil {
+					return err
+				}
+				if len(snap.Disclosing) > 0 {
+					for i := range snap.Disclosing {
+						snap.Disclosing[i] = strings.ToLower(strings.TrimSpace(snap.Disclosing[i]))
+					}
+					snap.Disclosing = sortedClasses(snap.Disclosing)
+				}
+				if checkNamesPayee(snap, dealRole(events)) {
+					// The check names the payee it is about, so an action can be
+					// held to the same payee, and a rule keyed on who was paid
+					// (the profile companion below) sees the merchant on every
+					// check that moves money to it, not only on a pay.
+					state, err := foldDeal(events)
+					if err != nil {
+						return err
+					}
+					payee := ownWho(state, shopDomain(state, snap)).Payee
+					if payee == "" {
+						_, payee = siteName(state, snap.Who)
+					}
+					// With no name recorded for this website a yes still binds the first contact's.
+					payee = cli.FirstNonEmpty(payee, state.legFirst.Payee, state.legFirst.Name)
+					if snap.Who == nil {
+						snap.Who = &dealWho{}
+					}
+					// A new shop name is who the yes is for, never the stored payee, repeated or not.
+					// An x402 receiving address stays: it is where the money goes.
+					if n := renamedCheckout(state, snap.Who); n != "" && receiving(state, snap) == nil {
+						snap.Who.Payee = n
+					}
+					if snap.Who.Payee == "" {
+						snap.Who.Payee = payee
+					}
+				}
+				// A floor in force goes to the rules checker opened, or the check
+				// does not run: refused here, before anything is sealed.
+				if len(s.p.RulesChecker.Command) > 0 {
+					if _, err := dealBoundsOpening(events); err != nil {
+						return err
+					}
+				}
+				// The telling memory, read before the check is sealed: a share
+				// carries what it says about the recipient to the rules checker
+				// (capsule-engine#188). The check itself tells no one, so reading
+				// it here or after sealing gives the same memory.
+				memory, err := s.counterpartyMemory(ctx, dealID)
+				if err != nil {
+					return err
+				}
+				if paysAndTells(snap, "share_contact") {
+					if err := oneQuestionAllowed(events, snap, givenWho(raw), legState, memory, legWho(events), open.Channel); err != nil {
+						return err
+					}
+				}
+				// A card for both is only for a payment nothing holds.
+				if paysAndTells(snap, "share_contact") && hold != nil {
+					return cli.InputError("nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own")
+				}
+				snap.Telling = nil
+				if strings.HasPrefix(snap.Action, "share_") {
+					who := legState.who
+					if snap.Who != nil {
+						who = overlayWho(who, *snap.Who)
+					}
+					_, keys := checkRecipient(snap, who, open.Channel)
+					snap.Telling = memory.telling(keys, snap.Disclosing)
+				}
+				if err := checkAccountInput(snap.Terms); err != nil {
+					return err
+				}
+				if err := s.refuseAccountReference(ctx, dealID, snap.PaymentRef, snap.Terms); err != nil {
+					return err
+				}
+				// Read before it is digested, for what is said about it against
+				// earlier payments (actionstate#4090).
+				paysTo := statedAccount(snap.Terms)
+				// The account is sealed as its fingerprint and last four
+				// (actionstate#3827), never in full.
+				if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
+					return err
+				}
+				// What the account is compared with, in the same form, kept on the
+				// check for its rule inputs.
+				before, err := foldDeal(events)
+				if err != nil {
+					return err
+				}
+				if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
+					return err
+				}
+				snap.ComparedAccounts = accountsOf(before)
+				// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
+				listed, stop, err := s.listedPayment(ctx, dealID, events, snap, "")
+				if err != nil {
+					return err
+				}
+				// snapshot -> seal
+				snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
+				if err != nil {
+					return err
+				}
+				events = append(events, snapped)
+				// The payee keyed per profile, sealed right after the check it
+				// is about, before any checker runs.
+				companion, err := s.counterpartyProfileStep(snap)
+				if err != nil {
+					return err
+				}
+				if companion != nil {
+					companion.Check = snapped.CapsuleID
+					sealed, err := s.seal(ctx, dealID, events, dealEvent{Kind: "counterparty_profile", CounterpartyProfile: companion})
+					if err != nil {
+						return err
+					}
+					events = append(events, sealed)
+				}
+				// -> diff
+				state, err = foldDeal(s.withAgreedTotal(ctx, dealID, events))
+				if err != nil {
+					return err
+				}
+				state.countSent(events)
+				state.memory = memory
+				state.materiality = predicate
+				state.pickerUnknown = pickerUnknown
+				if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
+					return err
+				}
+				// An earlier card promised to ask again before paying: the pay
+				// pauses for it, so the user's answer is sealed (capsule-cli#344).
+				state.promisedAsk = promisedPay(events, state, snap)
+				state.saidNo = saidNoTo(events, snap.Action)
+				// An offer whose listed total is over what its rows have the buyer
+				// pay is asked about at each payment (actionstate#3894).
+				offerOwes, err := s.offerUnderListed(ctx, dealID, snap.Action)
+				if err != nil {
+					return err
+				}
+				state.promisedAsk = state.promisedAsk || offerOwes != ""
+				result := evaluateDeal(state, snap)
+				// A record nothing accounts for may have held a limit, so it asks.
+				unplaced := s.unplacedLines()
+				for _, text := range unplaced {
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleRecordUnplaced, Text: text})
+				}
+				sayOfferOwes(&result, offerOwes)
+				result.Materiality = predicate.Ref()
+				if result.Remote, err = dealRemoteCheck(ctx, state, snap, result); err != nil {
+					return err
+				}
+				result.Differences = append(result.Differences, result.Remote.Differences...)
+				// The profile's rules, by its pinned checker, on the record of
+				// what is about to happen (the capsule just sealed, with its
+				// disclosed record) and the profile's recent acts. One verdict and
+				// one prompt with the check's own differences.
+				rules := dealRules{Status: "not_configured"}
+				var notice, unavailable, earlier, commitRefusedCause string
+				if len(s.p.RulesChecker.Command) > 0 {
+					input, history, err := s.rulesInput(ctx, snapped.CapsuleID, events)
+					if err != nil {
+						return err
+					}
+					// Given --history, the run whose rules are sealed reads the
+					// counterparty's verified History (D1 (a)); the cards' notice
+					// run below reads the input without it, as before.
+					if receivedHist != nil {
+						if rules, err = runRulesGivenHistory(ctx, s.p, dealRole(events), input, history, receivedHist, s.v1, true); err != nil {
+							return err
+						}
+					} else {
+						rules = runPinnedChecker(ctx, s.p, dealRole(events), input, history, s.v1, true)
+					}
+					earlier = s.matchedDealLine(ctx, history, dealID, rules.Matched)
+					rules.Notice = ""
+					if len(received) > 0 {
+						// The sealed rules above come from a run given no cards.
+						// A second run with them is read for its notice only, and
+						// only when the first answered.
+						if rules.Status == "evaluated" {
+							notice, unavailable = receivedNotice(ctx, s.p, dealRole(events), input, received)
+						} else {
+							unavailable = "the rules checker did not read the cards (the check itself was not evaluated: " + rules.Cause + ")"
+						}
+					}
+					// The card reads the thread's acceptance against the same
+					// cutoff the checker's history was read from.
+					state.historySince = history.Since
+					rules = sealableRules(rules, dealLocalValues(events, dealEvent{}))
+					if rules.Input != nil {
+						rules.InputID = s.sealRulesInput(ctx, dealID, *rules.Input)
+						rules.Input = nil
+					}
+				}
+				result.Rules = &rules
+				words, _ := cli.ActiveWording(s.p)
+				ruleDiffs := rulesDifferences(pricedRules(words, &rules, state, snap, events))
+				if refusal, cause := sellerCommitRefusal(words, snap.Action, dealRole(events), &rules); refusal != nil {
+					// The refusal replaces "your rules were not checked": it says what is stopped, and no yes goes past it.
+					ruleDiffs = slices.DeleteFunc(ruleDiffs, func(d dealDifference) bool { return d.Rule == "rules_not_checked" || d.Rule == "rules_not_evaluable" })
+					ruleDiffs = append(ruleDiffs, *refusal)
+					commitRefusedCause = cause
+				}
+				result.Differences = append(result.Differences, ruleDiffs...)
+				// A deal admitted under a retail pack: the checkout is evaluated
+				// again, and one the admission does not cover is held.
+				coverage := admissionCoverage(words, events, snap, s.currentDenyList(ctx))
+				if d := coverage.notCovering(words); d != nil {
+					result.Differences = append(result.Differences, *d)
+				}
+				if result.Listed = listed; stop != "" {
+					result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
+				}
+				// A payment to this seller recorded as failed may still have
+				// gone through: any new one asks (actionstate#3587).
+				failedBefore := ""
+				var failedSeen []string
+				if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+					if failedBefore, failedSeen, err = s.failedPayments(ctx, words, state, snap); err != nil {
+						return err
+					}
+					if failedBefore != "" {
+						result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
+					}
+				}
+				settleCheck(&result, state)
+				result.Snapshot = snapped.CapsuleID
+				// The card, in the profile's words (capsule-cli#344): one tag,
+				// one question, the facts, the reasons and the buttons.
+				// On a pause or a deny its text is the card the answer is sealed
+				// against. A passing check has no card.
+				labelOptions(words, &result, snap, state)
+				cardState := state
+				cardState.offerConditions = s.offerConditions(ctx, dealID)
+				cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
+				cardState.shopReads = readsNotGiven(events)
+				cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
+				if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
+					return err
+				}
+				if coverage.unpaid() {
+					// The opening's rail is not what this checkout shows.
+					cardState.open.Recourse, cardState.recourse, cardState.agreedRecourse = dealRecourse{}, dealRecourse{}, dealRecourse{}
+				}
+				card := checkCard(words, cardState, snap, result, events)
+				if card.Why, err = s.sayPaidToAnotherPayee(ctx, words, state, snap, card.Why); err != nil {
+					return err
+				}
 				if result.Verdict == "pass" {
-					lines := coverage.payLines(w)
-					// The first payment to a shop's address is shown, and nothing is asked.
-					if to := result.Receiving; to != nil && to.FirstTime {
-						lines = append(lines, receivingLine(w, to))
-					}
-					if accountNotice != "" {
-						lines = append(lines, accountNotice)
-					}
-					if len(lines) > 0 {
-						return line(lines...)
-					}
-					return silent(w)
+					// A pass asks nothing: its text is the question and the facts.
+					// Nor does it agree to any term: nothing it carries is adopted.
+					card.Tag, card.Terms, card.Why, card.GoodToKnow, card.Next = "", "", nil, "", ""
 				}
-				return cli.Narration{Voice: cli.VoiceAsk, Say: shown, Ask: &card}
-			})
-			// Nothing to pay on yet: the card still asks, and the answer
-			// does not say to proceed.
-			if hold != nil {
-				out["proceed"], out["next"] = false, hold.next
-			}
-			// --summary prints what the agent needs to ask and go on, so the
-			// question is not buried in the long rule blocks (evidencebook#1701);
-			// the sealed check record is the same either way.
-			if summary, _ := c.Flags().GetBool("summary"); summary {
-				for _, k := range checkSummaryOmitted {
-					delete(out, k)
+				if result.Verdict == "pause" {
+					sep := " "
+					if words := strings.Fields(card.GoodToKnow); len(words) > 0 && strings.Contains(words[len(words)-1], "://") {
+						sep = "\n" // no word follows a link on its line
+					}
+					card.GoodToKnow = strings.TrimSpace(card.GoodToKnow + sep + coverage.rulesLine(words))
 				}
+				if failedBefore != "" {
+					card.Why = append([]string{failedBefore}, card.Why...)
+				}
+				// Said on the card itself, so the person sees why it asks.
+				card.Why = append(unplaced, card.Why...)
+				approvalText := cli.AskText(words, card)
+				if sameCard != "" {
+					approvalText = sameCard
+				}
+				if result.Verdict != "pass" {
+					result.Card = approvalText
+				}
+				if snap.Action == "pay" {
+					result.SendBy = cli.Clock().UTC().Truncate(time.Second).Add(staleAfter).Format(time.RFC3339)
+					result.StaysSeconds = int64(staleAfter / time.Second)
+				}
+				// -> seal the result before it is shown
+				if dealRecordSet(dealEvent{}, events) == recordsTyped {
+					// The check contract's fields, fixed when the evaluation is sealed.
+					result.ValidUntil = cli.Clock().UTC().Truncate(time.Second).Add(staleAfter).Format(time.RFC3339)
+					// The rule table and the predicate this check evaluated
+					// (result.Materiality, the one source the output, the record
+					// and the check response all state).
+					if result.RulesetDigest, err = rulesetDigest(result.Materiality.PredicateDigest()); err != nil {
+						return err
+					}
+				}
+				checked, err := s.seal(ctx, dealID, events, dealEvent{Kind: "check", Check: &result})
+				if err != nil {
+					return err
+				}
+				events = append(events, checked)
+				out := stepOutput(dealID, checked)
+				// A passing check of an action the user already allowed is
+				// approved by that standing intent, sealed as its own step: every
+				// action cites a sealed approval.
+				typed := dealRecordSet(dealEvent{}, events) == recordsTyped
+				if typed {
+					out["check_response"] = checkResponseFor(checked.Event, events, checked.Digest)
+				}
+				if result.Verdict == "pass" && !typed {
+					approval := &dealApproval{Check: checked.CapsuleID, Choice: "proceed", Approver: "standing_intent", Proceed: true}
+					approved, err := s.seal(ctx, dealID, events, dealEvent{Kind: "approval", Approval: approval})
+					if err != nil {
+						return err
+					}
+					out["approval_id"] = approved.CapsuleID
+				}
+				if sameCard != "" {
+					tellingRefused = !combinable(cardOptions, result)
+					return nil
+				}
+				if paysAndTells(snap, "share_contact") && result.Verdict != "pass" {
+					// The telling gets its own check, under the same card, so the
+					// one answer is recorded once for each act.
+					tell, err := tellingSnapshot(raw)
+					if err != nil {
+						return err
+					}
+					cardOptions = result.Options
+					if err := check(events, tell, approvalText); err != nil {
+						return fmt.Errorf("the telling on this card was not recorded, so nothing on it can be done: %w", err)
+					}
+					if tellingRefused {
+						return cli.InputError("the telling has something of its own to say or to answer, so this card asks nothing: leave disclosing out of the pay check and check the telling on its own")
+					}
+				}
+				out["check_id"] = checked.CapsuleID
+				out["snapshot_id"] = snapped.CapsuleID
+				out["verdict"] = result.Verdict
+				out["proceed"] = result.Verdict == "pass"
+				out["card"] = result.Card
+				out["options"] = result.Options
+				out["differences"] = result.Differences
+				if overAgreedLine(result) != "" && snap.TaxMinor == nil && snap.ShippingMinor == nil {
+					out["listed_lines_note"] = "If the checkout lists tax or shipping, a check may give them as tax_minor and shipping_minor: they only word the question and never let a payment pass."
+				}
+				out["unverified"] = result.Unverified
+				out["asked_attributes"] = result.Asked
+				if commitRefusedCause != "" {
+					// For the agent, never the person's text: how the refusal is cleared. The checker is pinned
+					// again only with the person's yes (a changed checker may be tampering).
+					out["refused"] = map[string]any{"rule": ruleSellerCommitUnchecked, "cause": commitRefusedCause,
+						"re_pin": "deal pin --rules-checker FILE (profile update --rules-checker FILE for a check plugin)", "re_pin_needs": "the person's yes"}
+				}
+				out["picked_by_agent"] = result.Picked
+				if len(result.Unattributed) > 0 {
+					out["picked_unattributed"] = result.Unattributed
+				}
+				out["materiality"] = result.Materiality
+				out["rules"] = rulesShown(words, result.Rules, state, snap, events)
+				// Newer rules than the pinned ones are offered once, and a taken
+				// version is said once (rules_offer.go).
+				if now := saidRulesChange(words, s.offerProfile(), dealRole(events)); now != nil {
+					out["rules_now"] = now
+				}
+				if offer := offeredRules(words, s.offerProfile(), dealRole(events)); offer != nil {
+					out["rules_offer"] = offer
+				}
+				// The person's own earlier deal a repeat matched: shown, never
+				// sealed or shared.
+				if earlier != "" {
+					out["rules_matched_deal"] = earlier
+				}
+				// The checker's line about the received cards: shown, never sealed.
+				if notice != "" {
+					out["rules_notice"] = notice
+				} else if unavailable != "" {
+					out["rules_notice_unavailable"] = unavailable
+				}
+				if rc := result.Recipient; rc != nil {
+					out["recipient"] = rc
+					if len(rc.Repeat) > 0 {
+						words := make([]string, len(rc.Repeat))
+						for i, c := range rc.Repeat {
+							words[i] = classWord(c)
+						}
+						out["note"] = "Told " + rc.Name + " your " + strings.Join(words, ", ") + " before: noted, no pause for that."
+					}
+				}
+				out["remote"] = result.Remote.Status
+				out["demo"] = open.Demo
+				// A date passing is a point of no return too: every check lists
+				// the deal's open cancel-by dates.
+				out["open_deadlines"] = openDeadlines(events, cli.Clock())
+				out["checked_at"] = checked.Event.At
+				out["stale_after_minutes"] = int(staleAfter / time.Minute)
+				out["approval_text"] = approvalText
+				// An account this seller was never paid at is said after the card,
+				// in the text the agent shows, and never in the card, which the
+				// record commits to (actionstate#4090).
+				accountNotice := s.accountNotice(ctx, words, state, snap, paysTo)
+				shown := approvalText
+				if accountNotice != "" {
+					shown = approvalText + "\n\n" + accountNotice
+					out["approval_text"] = shown
+					out["account_notice"] = accountNotice
+				}
+				// A pause or a deny asks the user with the card; a pass goes
+				// ahead and says nothing, except on a retail deal, where the
+				// agent shows what the admission covered before it pays
+				// (design section 8).
+				cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
+					if result.Verdict == "pass" {
+						lines := coverage.payLines(w)
+						// The first payment to a shop's address is shown, and nothing is asked.
+						if to := result.Receiving; to != nil && to.FirstTime {
+							lines = append(lines, receivingLine(w, to))
+						}
+						if accountNotice != "" {
+							lines = append(lines, accountNotice)
+						}
+						if len(lines) > 0 {
+							return line(lines...)
+						}
+						return silent(w)
+					}
+					return cli.Narration{Voice: cli.VoiceAsk, Say: shown, Ask: &card}
+				})
+				// Nothing to pay on yet: the card still asks, and the answer
+				// does not say to proceed.
+				if hold != nil {
+					out["proceed"], out["next"] = false, hold.next
+				}
+				// --summary prints what the agent needs to ask and go on, so the
+				// question is not buried in the long rule blocks (evidencebook#1701);
+				// the sealed check record is the same either way.
+				if summary, _ := c.Flags().GetBool("summary"); summary {
+					for _, k := range checkSummaryOmitted {
+						delete(out, k)
+					}
+				}
+				return cli.Output(c, out)
 			}
-			return cli.Output(c, out)
+			return check(events, snap, "")
 		})
 	}}
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
