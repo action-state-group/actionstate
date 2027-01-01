@@ -273,10 +273,21 @@ func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]an
 	case DealReportExtension:
 		// The deal section reads this report, so the kind says how that went
 		// (#4131). Its claim is the deal entry's; none here, or it would count
-		// twice. A report the section did not decide stays uninterpreted.
-		// What "pass" says of it is in standaloneReportHelp.
-		if status := DealReportEntry(ctx.Value, ctx.Result)["status"]; status == "pass" || status == "fail" {
-			return map[string]any{"kind": kind, "status": status, "report": "standalone"}, nil, true
+		// twice. What "pass" says of it is in standaloneReportHelp.
+		entry := DealReportEntry(ctx.Value, ctx.Result)
+		switch entry["status"] {
+		case "pass", "fail":
+			return map[string]any{"kind": kind, "status": entry["status"], "report": "standalone"}, nil, true
+		case "incomplete":
+			// Read, and not by another tool either (actionstate#4629).
+			return map[string]any{"kind": kind, "status": "incomplete", "report": "standalone", "note": entry["note"]}, nil, true
+		}
+	case xdealv1.CounterpartyHalfExtension:
+		// Verified with a report this version can't check: no part for another
+		// tool (actionstate#4629).
+		entry := DealReportEntry(ctx.Value, ctx.Result)
+		if half, _ := entry["counterparty_half"].(map[string]any); entry["status"] == "incomplete" && half["status"] == "verified" {
+			return map[string]any{"kind": kind, "status": "pass"}, nil, true
 		}
 	case DealSaleExtension:
 		entry, claim := saleBundleEntry(ctx.Value, ctx.Result, ctx.Directory, r.keys...)
@@ -490,6 +501,11 @@ func narrateCard(c *cobra.Command, result map[string]any, err error, cardSay str
 func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
 	n := cli.VerifyNarration(c, result, err)
 	entries, _ := result["extensions"].([]any)
+	if n.Say != "" {
+		for _, note := range unknownReportNotes(result) {
+			n.Say += " " + note
+		}
+	}
 	if n.Say != "" && slices.ContainsFunc(entries, func(raw any) bool {
 		e, _ := raw.(map[string]any)
 		return e["selling_rules"] == noRulesRun
@@ -506,6 +522,42 @@ func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli
 		}
 	}
 	return n
+}
+
+// unknownReportNotes is what the deal entries of a verify report say of a
+// deal's report this version can't check, each once: the file's own first, then
+// those of the members of a composed bundle, said of a member.
+func unknownReportNotes(result map[string]any) []string { //nolint:antislop // the report as cli.NarrateByOutcome hands it over
+	var notes []string
+	var walk func(report map[string]any, of string)
+	walk = func(report map[string]any, of string) {
+		entries, _ := report["extensions"].([]any)
+		for _, raw := range entries {
+			entry, _ := raw.(map[string]any)
+			findings, _ := entry["findings"].([]any)
+			if note, _ := entry["note"].(string); note != "" && slices.Contains(findings, any(DealReportFormUnknown)) {
+				if of == "" {
+					note = strings.ToUpper(note[:1]) + note[1:]
+				}
+				if note = of + note; !slices.Contains(notes, note) {
+					notes = append(notes, note)
+				}
+			}
+		}
+		for _, raw := range entries {
+			entry, _ := raw.(map[string]any)
+			composed, _ := entry["composed"].(map[string]any)
+			members, _ := composed["members"].([]any)
+			for _, m := range members {
+				member, _ := m.(map[string]any)
+				if bundle, ok := member["bundle"].(map[string]any); ok {
+					walk(bundle, "One of the copies in this file: ")
+				}
+			}
+		}
+	}
+	walk(result, "")
+	return notes
 }
 
 // otherVerifyInput says whether verify was given another input or a flag of
