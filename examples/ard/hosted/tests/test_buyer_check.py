@@ -96,9 +96,11 @@ def test_the_retail_pack_is_the_repositorys_own():
     assert json.loads((root / "packs/admission-retail/compiled/pack-definition.json").read_text())["pack_id"].startswith("asg/admission_retail/")
 
 
-def test_the_deploy_runs_it_last_in_a_step_that_takes_no_seller_off():
+def test_the_deploy_runs_it_then_a_guest_deal_in_steps_that_take_no_seller_off():
     yaml = pytest.importorskip("yaml")
     wf = Path(bc.__file__).resolve().parents[3] / ".github/workflows/hosted-sellers-deploy.yml"
-    step = yaml.safe_load(wf.read_text())["jobs"]["deploy"]["steps"][-1]
+    step, deal = yaml.safe_load(wf.read_text())["jobs"]["deploy"]["steps"][-2:]
     assert 'docker run --rm --entrypoint python "$DIGEST" hosted/buyer_check.py' in step["run"]
     assert not re.search(r"gcloud|rollback", step["run"]) and 'exit "$code"' in step["run"]
+    assert 'hosted/tests/hand_guests.py /tmp/none "$s" /tmp/hand' in deal["run"] and 'exit "$failed"' in deal["run"]
+    assert not re.search(r"gcloud|rollback", deal["run"])

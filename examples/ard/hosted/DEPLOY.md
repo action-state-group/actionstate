@@ -125,6 +125,9 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   seller by its public name, and the retail rules decide an order of $9.99 and one of $200.00, paid as the
   seller's listing says. When only that step is red, the sellers stay on. `REFUSED` names a seller such a buyer cannot buy from, and why (after a
   new key, section 12 is the usual cure). `could not check` means that a seller or a tool did not answer: run the check again.
+  The step after it, **A guest's deal with each seller reaches its end**, runs `hosted/tests/hand_guests.py` from the built image against
+  each seller's public name: offer, agreement, payment on the simulated rail, delivery and both statements. Each run is one of that
+  seller's guest deals and shows on its card. `NO GUEST DEAL` names a seller that did not finish one; the sellers stay on.
 - The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`; it runs hourly, and GitHub may start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
   release set or cannot be checked". A guest may be refused while the sellers are behind. When the check confirms a
