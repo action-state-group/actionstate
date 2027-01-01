@@ -434,10 +434,11 @@ check_plan "pre-push: a kit stylesheet the generator reads runs its check" \
   'receipt generator: ' report/viewer/src/capsule_viewer/static/kit.css
 # A checkout without the nested module (a branch cut before it) has no such step.
 nm=$(mktemp -d)
-mkdir -p "$nm/scripts"
-cp "$here/../../scripts/pre-push.sh" "$here/../../scripts/go-test-reads.py" "$here/../../scripts/run-tmp.py" "$nm/scripts/"
+git clone -q --shared "$here/../.." "$nm/repo"
+cp "$here/../../scripts/pre-push.sh" "$nm/repo/scripts/"
+rm -f "$nm/repo/report/viewer/go/receipt/internal/gen/go.mod"
 echo report/viewer/go/receipt/receipt_core.js > "$nm/changed"
-if got=$(cd "$nm" && git init -q . && PRE_PUSH_CHANGED=$nm/changed ASG_GATE_CPUS=2 bash scripts/pre-push.sh --plan) &&
+if got=$(cd "$nm/repo" && PRE_PUSH_CHANGED=$nm/changed ASG_GATE_CPUS=2 bash scripts/pre-push.sh --plan) &&
   grep -q '^viewer check:' <<<"$got" && ! grep -q '^receipt generator:' <<<"$got"; then
   echo 'ok   pre-push: without the generator module its step is not planned (actionstate#4671)'
 else
