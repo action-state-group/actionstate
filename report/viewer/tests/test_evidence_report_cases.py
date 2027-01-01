@@ -209,3 +209,15 @@ def test_the_banner_never_claims_more_than_the_verdict(case):
     when a witness receipt was checked (evidencebook#209)."""
     check, page = check_and_render(bundle(case))
     assert verdict_class(page) == banner_class(check)
+
+
+# -- a deal's copy ------------------------------------------------------------
+
+
+def test_a_deals_copy_names_the_command_that_reads_the_deal():
+    check = check_evidence_file(bundle("whole-log"))
+    line = "This page did not check whether the deal details follow the deal rules. To check that, run: "
+    for extension in ("x-deal-v0", "x-deal-v1"):
+        page = render_report_html(bundle("whole-log"), dataclasses.replace(check, extensions=(extension,)), source="<copy>.json")
+        assert line + "<code>capsulectl deal verify --bundle &lt;copy&gt;.json</code>" in page
+    assert line not in render_report_html(bundle("whole-log"), dataclasses.replace(check, extensions=("x-example",)))

@@ -54,6 +54,9 @@ __all__ = ["BundleMismatch", "bind_result", "check_and_render", "main", "render_
 
 #: Where a reader re-runs the check without this package: the donated verifier.
 RERUN_COMMAND = "capsule-evidence verify --bundle"
+#: What reads a deal's part of a file; the browser page names the same command (trust-glyph.ts).
+DEAL_COMMAND = "capsulectl deal verify --bundle"
+DEAL_EXTENSIONS = frozenset({"x-deal-v0", "x-deal-v1"})
 
 _MARK = {"pass": "✓", "withheld": "–", "fail": "✗", "none": "–"}
 _WORD = {"pass": "Checks", "withheld": "Not shown", "fail": "Fails", "none": "Covers nothing"}
@@ -540,6 +543,11 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
         not_shown.append(f"{check.countersignatures} countersignature(s): carried, not verified.")
     if check.extensions:
         not_shown.append("Extension blocks, carried but not interpreted: " + ", ".join(_e(x) for x in check.extensions))
+    if DEAL_EXTENSIONS.intersection(check.extensions):
+        not_shown.append(
+            "This page did not check whether the deal details follow the deal rules. To check that, run: "
+            f"<code>{DEAL_COMMAND} {_e(source or 'FILE.json')}</code>"
+        )
 
     rerun = f"{RERUN_COMMAND} " + _e(source or "FILE.json")
     return f"""<!doctype html>
