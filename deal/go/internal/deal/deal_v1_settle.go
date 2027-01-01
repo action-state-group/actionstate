@@ -396,7 +396,7 @@ func dealSettleCommand() *cobra.Command {
 			}
 			v1ReceiveContext(c)
 			if payer && in.sent {
-				if err := errandAgree(c, in.dealID, in.check); err != nil {
+				if err := errandAgree(c, in.dealID, in.check, in.history); err != nil {
 					return afterYes(given, err)
 				}
 			}

@@ -7,6 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const errandPay = `{"action":"pay","payment_ref":"ord-1","amount_minor":4500,"authorized_max_minor":4500,` +
+	`"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"recourse":{"rail":"card","refundable":true}}`
+
+// errandOfCheck is the errand the last errandCheck began.
+var errandOfCheck string
+
 // errandCheck is an errand with a shop's stated offer, checked: the program has
 // sealed the intent and the admission and asks the person.
 func errandCheck(t *testing.T) (dealID string, check map[string]any) {
@@ -20,8 +26,8 @@ func errandCheck(t *testing.T) (dealID string, check map[string]any) {
 	made := dealRun(t, "note", "--from", "shop", "--deal", errand,
 		"--input", writeJSON(t, `{"item":"lamp","price_minor":4500,"currency":"USD","paid_by":"card"}`))
 	dealID = made["offer_deal_id"].(string)
-	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","payment_ref":"ord-1","amount_minor":4500,"authorized_max_minor":4500,`+
-		`"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"recourse":{"rail":"card","refundable":true}}`))
+	errandOfCheck = errand
+	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
 	return dealID, check
 }
 
@@ -77,5 +83,37 @@ func TestAPersonsRequestKeepsAnAmountOnlyWithItsCurrency(t *testing.T) {
 	for _, bad := range []string{`{"max_total_minor":5000}`, `{"max_total_minor":0,"currency":"USD"}`, `{"price_minor":5}`} {
 		_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--from", "person", "--words", "a lamp", "--input", writeJSON(t, bad))
 		assert.Error(t, err, bad)
+	}
+}
+
+// A yes taken back, a replaced check, an answer without the person's words and
+// a paper that came later seal no agreement.
+func TestAnErrandIsNotAgreedOnAYesThatNoLongerStands(t *testing.T) {
+	for name, then := range map[string]func(t *testing.T, dealID string, check map[string]any){
+		"taken back": func(t *testing.T, dealID string, check map[string]any) {
+			answerErrand(t, dealID, "proceed", check)
+			answerErrand(t, dealID, "hold", check)
+		},
+		"no words of theirs": func(t *testing.T, dealID string, check map[string]any) {
+			dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed",
+				"--shown-card", shownCard(t, check["card"].(string)))
+		},
+		"replaced": func(t *testing.T, dealID string, check map[string]any) {
+			answerErrand(t, dealID, "proceed", check)
+			dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+		},
+		"a later paper": func(t *testing.T, dealID string, check map[string]any) {
+			answerErrand(t, dealID, "proceed", check)
+			dealRun(t, "note", "--from", "person", "--words", "never more than 10 dollars", "--deal", errandOfCheck,
+				"--input", writeJSON(t, `{"max_total_minor":1000,"currency":"USD"}`))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID, check := errandCheck(t)
+			then(t, dealID, check)
+			_, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, errandSend(dealID, check)...)...)
+			assert.Error(t, err)
+			assert.False(t, agreed(t, dealID))
+		})
 	}
 }

@@ -3056,6 +3056,13 @@ func dealCheckCommand() *cobra.Command {
 				}
 			}
 			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+				over, err := s.errandOverLimit(ctx, dealID, snap)
+				if err != nil {
+					return err
+				}
+				if over != "" {
+					result.Differences = append(result.Differences, dealDifference{Question: "money", Rule: ruleErrandLimit, Text: over})
+				}
 				unagreed, err := s.errandUnagreed(ctx, dealID)
 				if err != nil {
 					return err

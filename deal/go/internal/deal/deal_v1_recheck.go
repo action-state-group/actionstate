@@ -169,6 +169,14 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 			added = append(added, line)
 		}
 	}
+	// An amount the person lowered after the check was not asked about.
+	over, err := s.errandOverLimit(ctx, dealID, snap)
+	if err != nil {
+		return err
+	}
+	if over != "" && !slices.ContainsFunc(orig.Differences, func(d dealDifference) bool { return d.Rule == ruleErrandLimit }) {
+		added = append(added, over)
+	}
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
 		// What the deal's own evaluation reads changed (the counterparty
 		// memory, the pinned materiality), not what was paid.

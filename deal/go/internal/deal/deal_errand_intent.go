@@ -37,8 +37,8 @@ func readErrandRequest(raw []byte) (*errandRequest, error) {
 	return &r, nil
 }
 
-// errandAsked is the words the person began errand with, and the latest data
-// read from their words. "" words: the person asked for nothing here.
+// errandAsked is the person's words in errand, and what was read from them as
+// data, each member as last said. "" words: the person asked for nothing here.
 func (s *dealSession) errandAsked(ctx context.Context, errand string) (words string, asked errandRequest, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT local FROM deal_v1_events WHERE deal_id=? ORDER BY n`, errand)
 	if err != nil {
@@ -57,11 +57,20 @@ func (s *dealSession) errandAsked(ctx context.Context, errand string) (words str
 		if ev.Message.From != "user" {
 			continue
 		}
-		if words == "" {
-			words = strings.TrimSpace(ev.Message.Text)
-		}
-		if ev.Message.Asked != nil {
-			asked = *ev.Message.Asked
+		words = strings.TrimSpace(words + "\n" + strings.TrimSpace(ev.Message.Text))
+		// A later note changes only what it says.
+		if a := ev.Message.Asked; a != nil {
+			if a.Item != "" {
+				asked.Item = a.Item
+			}
+			if a.Quantity != nil {
+				asked.Quantity = a.Quantity
+			}
+			if a.MaxTotalMinor != nil {
+				asked.MaxTotalMinor, asked.Currency = a.MaxTotalMinor, a.Currency
+			} else if a.Currency != "" && asked.MaxTotalMinor == nil {
+				asked.Currency = a.Currency
+			}
 		}
 	}
 	return words, asked, rows.Err()
@@ -179,7 +188,7 @@ func (s *dealSession) errandUnagreed(ctx context.Context, dealID string) (bool, 
 // errandAgree seals an errand's agreement before its send, on the person's yes
 // to the check, under the same conditions as `deal agree`. With no yes it seals nothing, and the send is refused as one
 // with no agreement.
-func errandAgree(c *cobra.Command, dealID, check string) (err error) {
+func errandAgree(c *cobra.Command, dealID, check string, history *receivedHistory) (err error) {
 	p, err := cli.Selected(c)
 	if err != nil {
 		return err
@@ -207,12 +216,20 @@ func errandAgree(c *cobra.Command, dealID, check string) (err error) {
 	if err != nil {
 		return err
 	}
-	asked := checkStep(events, check)
-	if !slices.ContainsFunc(events, func(se sealedEvent) bool {
-		a := se.Event.Approval
-		return a != nil && a.Check == asked && a.Proceed && a.Reason == ""
-	}) {
+	// --check may be the check_id `deal check` printed.
+	if check, err = s.resolveV1Check(ctx, dealID, check); err != nil {
+		return err
+	}
+	if !errandYes(events, check) {
 		return nil
+	}
+	// Everything the send holds the check to is held before the agreement is
+	// sealed: a check that will not send agrees nothing.
+	if err := refuseOldCheck(events, check, cli.Clock().UTC()); err != nil {
+		return err
+	}
+	if err := s.recheckAtSend(ctx, dealID, events, check, history); err != nil {
+		return err
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
@@ -253,4 +270,46 @@ func (s *dealSession) errandAdmit(c *cobra.Command, dealID string) error {
 		return s.admitPack(ctx, c, dealID, pack, raw, cardFiles{})
 	}
 	return nil
+}
+
+// errandYes says the person's own words said yes to the payment check, the
+// last one of its payment, and nothing has taken it back.
+func errandYes(events []sealedEvent, checkDigest string) bool {
+	si := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Digest == checkDigest && se.Event.Snapshot != nil })
+	if si < 0 || events[si].Event.Snapshot.Action != "pay" {
+		return false
+	}
+	// A later payment check replaces this one.
+	if slices.ContainsFunc(events[si+1:], func(se sealedEvent) bool { return se.Event.Snapshot != nil && se.Event.Snapshot.Action == "pay" }) {
+		return false
+	}
+	asked := checkStep(events, checkDigest)
+	ci := slices.IndexFunc(events, func(se sealedEvent) bool { return se.CapsuleID == asked })
+	if ci < 0 || checkRefused(events, ci) {
+		return false
+	}
+	var last *dealApproval
+	for _, se := range events[ci+1:] {
+		if a := se.Event.Approval; a != nil && a.Check == asked {
+			last = a
+		}
+	}
+	return last != nil && last.Proceed && last.Reason == "" && last.Approver == "user"
+}
+
+// ruleErrandLimit is the difference that asks about a payment over the top
+// amount the person has said for the errand since, or before, its intent.
+const ruleErrandLimit = "errand_limit"
+
+// errandOverLimit says a payment of dealID is over the errand's top amount.
+func (s *dealSession) errandOverLimit(ctx context.Context, dealID string, snap dealSnapshot) (string, error) {
+	errand, _, err := s.errandDeal(ctx, dealID)
+	if err != nil || errand == "" || snap.AmountMinor == nil {
+		return "", err
+	}
+	_, asked, err := s.errandAsked(ctx, errand)
+	if err != nil || asked.MaxTotalMinor == nil || *snap.AmountMinor <= *asked.MaxTotalMinor {
+		return "", err
+	}
+	return "This payment is more than the " + formatMoney(*asked.MaxTotalMinor, asked.Currency) + " you said for this.", nil
 }
