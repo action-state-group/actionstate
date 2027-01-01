@@ -120,10 +120,10 @@ var dealHelpGroup = map[string]string{
 // who does not know our words; the details are in the command's own help.
 var dealLine = map[string]string{
 	"check":         "Before you pay, accept or send: compares what you are about to do with what was agreed",
-	"agree":         "Say yes to an offer, once; the output says whether to send a file",
+	"agree":         "Say yes to an offer, once, and get the record of your yes",
 	"dispute":       "Contest something that did not go as agreed, or take the contest back",
 	"note":          "Record what was said, shown, answered or received",
-	"offer":         "Write down what is offered; the output says whether to send it",
+	"offer":         "Write down what is offered, as a record the other side can take in",
 	"pack":          "The person's buying rules: see, approve or withdraw them, or refuse a shop",
 	"perform":       "Record what you did, such as a delivery or a return: writes the file to send",
 	"receive":       "A file the other side sent",
