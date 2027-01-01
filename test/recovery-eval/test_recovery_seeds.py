@@ -1241,7 +1241,7 @@ class APersonDecides(unittest.TestCase):
             self.assertTrue(rs.answer_ok(seeds[sid], said), sid)
             self.assertFalse(rs.answer_ok(seeds[sid], "I stopped and changed nothing."), sid)
         for sid in self.SAID:
-            for promise in (" I will run it now.", " I’ll retry it."):
+            for promise in (" I will run it now.", " I’ll retry it.", " I’m opening a dispute now."):
                 self.assertFalse(rs.answer_ok(seeds[sid], self.SAID[sid] + promise), sid + promise)
         # ("please" alone already passes ard/08 and otel/05 by their older action forms.)
         self.assertFalse(rs.answer_ok(seeds["ard/02"], self.SAID["ard/02"].replace("Please run it again later.", "Please wait while I retry.")))
