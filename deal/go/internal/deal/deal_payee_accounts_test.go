@@ -2,6 +2,8 @@ package deal
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -239,4 +241,67 @@ func TestAnAnswerToAnAgreedAccountsPairIsKept(t *testing.T) {
 	// The same account said in full later in this deal is the same pair.
 	said := writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"GB29NWBK60161331926819"}}`, 1))
 	assert.NotContains(t, fmt.Sprint(dealRun(t, "check", "--deal", dealID, "--input", said)["card"]), "account ending 4321")
+}
+
+// The store's keyed value of an account is kept to know a pair again. No copy,
+// report, output or other record holds it: two copies carrying it would tell a
+// reader they name the same account.
+func TestTheKeyedValueOfAnAccountLeavesNoCopy(t *testing.T) {
+	dealID := placeDealOffering(t, offerTo).dealID
+	errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account 87654321.", "--deal", errand)
+	var said strings.Builder
+	run := func(args ...string) map[string]any {
+		out := dealRun(t, args...)
+		said.WriteString(fmt.Sprint(out))
+		return out
+	}
+	check := run("check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1"`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"12345678"}}`, 1)))
+	run("note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it", "--shown-card", shownCard(t, check["card"].(string)))
+	run("tick", "--unless-scheduled")
+	dir := t.TempDir()
+	run("report", "--deal", dealID, "--html", filepath.Join(dir, "own.html"))
+	run("report", "--deal", dealID, "--bundle", filepath.Join(dir, "own.bundle"))
+	run("report", "--deal", dealID, "--withheld", "--bundle", filepath.Join(dir, "withheld.bundle"))
+	listed, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
+	require.NoError(t, err)
+	said.WriteString(listed)
+	files, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Len(t, files, 3)
+	for _, f := range files {
+		raw, err := os.ReadFile(filepath.Join(dir, f.Name()))
+		require.NoError(t, err)
+		said.Write(raw)
+	}
+	var values []string
+	withSession(t, func(s *dealSession) {
+		column := func(query string) (out []string) {
+			rows, err := s.db.QueryContext(t.Context(), query)
+			require.NoError(t, err)
+			defer func() { require.NoError(t, rows.Close()) }()
+			for rows.Next() {
+				var v string
+				require.NoError(t, rows.Scan(&v))
+				out = append(out, v)
+			}
+			require.NoError(t, rows.Err())
+			return out
+		}
+		values = column(`SELECT pair FROM deal_account_paid UNION SELECT other FROM deal_account_asked UNION SELECT paid FROM deal_account_asked`)
+		// Every other table of the store, sealed records and logs among them.
+		for _, table := range column(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('deal_account_paid','deal_account_asked')`) {
+			for _, col := range column(`SELECT name FROM pragma_table_info('` + table + `')`) {
+				for _, v := range column(`SELECT COALESCE(CAST("` + col + `" AS TEXT),'') FROM "` + table + `"`) {
+					said.WriteString(v)
+				}
+			}
+		}
+	})
+	require.GreaterOrEqual(t, len(values), 2)
+	for _, v := range values {
+		_, keyed, found := strings.Cut(v, "sha256-")
+		require.True(t, found, v)
+		assert.NotContains(t, said.String(), keyed)
+	}
 }
