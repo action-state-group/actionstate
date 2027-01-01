@@ -82,6 +82,7 @@ func TestTheDealSkillCoversAShopAtAFixedPrice(t *testing.T) {
 	assertSays(t, "SKILL.md", "including checkout at a familiar shop", "At an ordinary web shop open [Shop](references/shop.md) before reading its pages.")
 	assertSays(t, "README.md", "Invocation is advisory, not enforced.")
 	assertSays(t, "references/shop.md", "Read the shop with this tool alone.", "## After the payment", "Never order again")
+	assertSays(t, "references/shop.md", "Note no disclosure yourself: `shop order` records what it gives the shop", "| `details_need_a_yes` |", "run the same command again")
 	shop := skillFlat(t, "references/shop.md")
 	assert.Less(t, strings.Index(shop, "deal shop open --origin"), strings.Index(shop, "deal shop order --hold"))
 }

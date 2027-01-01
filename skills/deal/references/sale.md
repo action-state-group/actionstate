@@ -20,7 +20,7 @@ The standalone `deal admission check-card` accepts the pack, amount, currency, c
 
 ### A buyer who keeps no records
 
-Record such a sale from the person's side alone. The opening's type is what is sold, such as `"purchase"`. The offer says `"role": "seller"` with `"to": null`. The opening names the buyer in `who`, with an identifier, and how the money comes in `recourse`.
+Record such a sale from the person's side alone. The opening's type is what is sold, such as `"purchase"`. The offer says `"role": "seller"` with `"to": null`. The opening names the buyer in `who`, with an identifier of the buyer's own, not the marketplace's (a domain, an email, a phone or a profile id), and how the money comes in `recourse`.
 
 ```sh
 capsulectl --profile deal deal offer --input OFFER.json --out offer.sent.json
@@ -29,7 +29,9 @@ capsulectl --profile deal deal admit --deal ID --pack PACK
 capsulectl --profile deal deal agree OFFER --out agreement.json
 ```
 
-A person who was never shown any selling rules needs none here, unless they owe the buyer money by its terms too: leave `deal admit` out, and `deal agree` records that no selling rules were run. If it says the person has seen selling rules, ask them about those rules. Never offer this as a way around rules they have.
+With selling rules, the offer's `pack_digest` is that pack's digest. With none there is no pack to name: put 64 `a`s there.
+
+A person who was never shown any selling rules needs none here, unless they owe the buyer money by its terms too: leave `deal admit` out, and `deal agree` records that no selling rules were run, which every copy of the report says. If it says the person has seen selling rules, ask them about those rules. Never offer this as a way around rules they have.
 
 ## Money received
 
