@@ -679,7 +679,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				// and never passed without asking.
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states an amount that is not the agreed total, and does not say clearly what it is an amount of")
-			case read.equal && (len(read.wrongTotal) > 0 || read.over):
+			case read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced):
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed total and another amount beside it")
 			case whole && read.equal && len(read.unsure) == 0 && !read.loose:
@@ -1386,6 +1386,8 @@ var (
 	withTax    = regexp.MustCompile(`(?i)\b(incl\w*|with|plus|after)\.?\s+(the\s+)?(tax|vat|gst)\b[^a-z]*$`)
 	// A price per unit of shipping, tax or a fee is not the item's.
 	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))? (per (unit|item|piece)|each)\b[^0-9]*$`)
+	// The same, with the unit words after the amount: "Shipping: $10 per unit".
+	componentLabel = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))?\s*:?\s*$`)
 	// "price before tax", "unit price plus shipping": still the item's price.
 	qualified = regexp.MustCompile(`(?i)\b(before|excl\w*|incl\w*|with|without|plus|after|ex)\.? (the )?(shipping|delivery|handling|tax|vat|gst|discounts?)\b`)
 	// A word on the next line may belong to the amount or may not: either
@@ -1404,6 +1406,9 @@ type amountsRead struct {
 	loose                         bool
 	// unitSeen says the agreed unit price stands in the text as one.
 	unitSeen bool
+	// unplaced says an amount that could be another price or a payment could
+	// not be placed: it is asked about even beside the agreed total.
+	unplaced bool
 	// over says an amount larger than the total, which no part of it is,
 	// stands in the text.
 	over bool
@@ -1450,7 +1455,8 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			}
 			switch {
 			case unitLabelled(before) || unitAfter.MatchString(text[at[1]:]):
-				if componentBefore.MatchString(before) && !qualified.MatchString(before) {
+				if (componentBefore.MatchString(before) || componentLabel.MatchString(before)) && !qualified.MatchString(before) {
+					read.unplaced = true
 					read.unsure = append(read.unsure, written)
 				} else if unit != nil && same && n == *unit {
 					read.unitSeen = true
@@ -1460,10 +1466,12 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 					read.unsure = append(read.unsure, written)
 				}
 			case wrappedAfter.MatchString(text[at[1]:]):
+				read.unplaced = true
 				read.unsure = append(read.unsure, written)
 			case same && n == total:
 				read.equal = true
 			case (partBefore.MatchString(before) && !withTax.MatchString(before)) || partAfter.MatchString(text[at[1]:]):
+				read.unplaced = read.unplaced || totalBefore.MatchString(before)
 				read.unsure = append(read.unsure, written)
 			case totalBefore.MatchString(before) && !partTotal.MatchString(before):
 				read.wrongTotal = append(read.wrongTotal, written)

@@ -49,6 +49,7 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"VAT (20%): $8,000.00",
 		"Please pay a deposit of $5,000.00",
 		"Shipping per unit: $10.00",
+		"Shipping: $10.00 per unit",
 		"Tax per unit: $66.00",
 		"Total price per unit: $800.00",
 		"$40,000.00\nper unit",
@@ -75,4 +76,19 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 	}
 	// A wrapped unit word leaves the figure unplaced, never the total.
 	assert.False(t, read("$40,000.00\nper unit").equal)
+}
+
+// An amount that could be another payment still asks when the agreed total
+// stands beside it.
+func TestAnUnplacedPaymentAsksBesideTheAgreedTotal(t *testing.T) {
+	unit := int64(80000)
+	for _, text := range []string{
+		"Order total: $40,000.00\nPlease remit $35,000.00\nEach laptop is covered.",
+		"Order total: $40,000.00\nPlease remit $35,000.00 deposit",
+		"Order total: $40,000.00\nBalance due: $35,000.00",
+		"Order total: $40,000.00\nShipping per unit: $10.00",
+	} {
+		read := paperAmounts(text, 4000000, &unit, "USD", "")
+		assert.True(t, read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced), text)
+	}
 }
