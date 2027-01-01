@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Every job that reports a red run also reports one stopped by its time limit.
+
+A job past timeout-minutes ends "cancelled", not "failure", so a report job
+gated on failure() alone stays silent. A report job is a job that runs
+report-failure.sh in a step with no condition of its own.
+"""
+import pathlib
+import re
+import sys
+
+WORKFLOWS = pathlib.Path(__file__).resolve().parents[1] / "workflows"
+NEEDED = "always() && (failure() || contains(needs.*.result, 'cancelled'))"
+# Not yet changed. Remove a name when its report job takes the condition: the test fails if it is still listed then.
+WAITING = {"agent-docs.yml", "capsulectl.yml", "hosted-skew.yml", "report.yml", "viewer-nightly.yml", "viewer.yml"}
+# Reports through its result job, which is red for a stopped job; ci-scripts_test.sh holds that.
+THROUGH_RESULT = {"skills.yml"}
+
+
+def jobs(text):
+    body = re.split(r"(?m)^jobs:\n", text, maxsplit=1)[-1]
+    parts = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\n", body)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def report_jobs(text):
+    return {name: job for name, job in jobs(text).items()
+            if name in ("report", "report-failure") and "report-failure.sh" in job}
+
+
+def handles_timeout(job):
+    condition = re.search(r"(?m)^    if: (.*)$", job)
+    return bool(condition) and condition.group(1).startswith(NEEDED + " && ")
+
+
+def problems(files):
+    found = []
+    for name, text in sorted(files.items()):
+        reporting = report_jobs(text)
+        if "report-failure.sh" in text and not reporting:
+            found.append(f"{name}: runs report-failure.sh but has no report job")
+        if name in THROUGH_RESULT:
+            continue
+        silent = sorted(job for job, body in reporting.items() if not handles_timeout(body))
+        if silent and name not in WAITING:
+            found.append(f"{name}: {', '.join(silent)} is silent when a job runs out of time")
+        if reporting and not silent and name in WAITING:
+            found.append(f"{name}: takes the condition now, remove it from WAITING")
+    return found
+
+
+def main():
+    files = {p.name: p.read_text() for p in WORKFLOWS.glob("*.yml")}
+    # The check itself: a report job on failure() alone is found.
+    old = "jobs:\n  report-failure:\n    if: failure() && github.event_name == 'schedule'\n    run: report-failure.sh\n"
+    assert problems({"x.yml": old}), "a report job on failure() alone passed"
+    found = problems(files)
+    for line in found:
+        print("FAIL", line)
+    if not found:
+        print("ok   report jobs: a stopped job is reported; waiting:", ", ".join(sorted(WAITING)))
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

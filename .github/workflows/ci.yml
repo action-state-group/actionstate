@@ -137,6 +137,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/viewer-goproxy.sh"
+      - name: A job stopped by its time limit is reported
+        run: python3 .github/scripts/report_on_timeout_test.py
       - name: Tests
         run: bash .github/scripts/ci-scripts_test.sh
       - name: The text-only filter
@@ -1672,9 +1674,10 @@ jobs:
 
   report-failure:
     # A red run on main or the nightly reaches a person the same day: it opens
-    # or comments on one issue. A cancelled run is not reported.
+    # or comments on one issue. A run a newer push replaced runs no job.
     name: report a red main or nightly run
-    if: failure() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
+    # A job stopped by its time limit ends "cancelled", which failure() does not see.
+    if: always() && (failure() || contains(needs.*.result, 'cancelled')) && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
     needs: [changes, ci-scripts, quality, unit, race, verifier-pack, ln-pay-local, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
