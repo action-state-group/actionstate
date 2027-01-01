@@ -56,3 +56,27 @@ jobs:
         run: python -m pip install ./python "mcp==2.3.0" "websockets==17.4" cryptography pyyaml rfc8785 "dns-aid==0.28.1" "agent-action-capsule==0.30.0" "scitt-cose==0.8.3" jsonschema opentelemetry-sdk pytest ./engine/python
       - name: Same failure, same object
         run: python -m pytest -q test/r1/test_cross_surface.py python/tests/test_failure.py
+
+  report-failure:
+    # A red nightly reaches a person the same day: it opens or comments on one
+    # issue. A cancelled run is not reported.
+    name: report a red nightly run
+    if: failure() && github.event_name == 'schedule'
+    needs: [r1-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: R1 surfaces failed on the nightly
+          ASSIGNEE: ${{ vars.CI_FAILURE_ASSIGNEE }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/report-failure.sh
