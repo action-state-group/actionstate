@@ -7,7 +7,8 @@ adjudicator.
 
 Each window is a recipe with its own embedded extension (``desktop_server.py`` with ``ARD_ROLE``), so each
 party's Goose has its own keys and data directory. It opens ``goose://recipe?config=...`` links, which
-Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). Open the sellers and the
+Goose Desktop answers with one window each (it asks once per recipe: Trust and Execute). From Goose 1.62 a link
+goes into a window already open, so the script first asks for a new one (``goose://new-session``). Open the sellers and the
 adjudicator first and Maya last, then tiles them in quarters (:func:`tile`), Maya's in front.
 With ``ARD_SCENARIO=b`` in the shell (scenario B, RUNBOOK-B.md) it opens Brackwillow Desk Supply, the adjudicator, Becket (buyer) and
 Marlowick Refurb instead, Marlowick's in front; ``ARD_NARRATE=1`` has scenario B's parties narrate each step.
@@ -22,6 +23,7 @@ import argparse
 import base64
 import json
 import os
+import plistlib
 import re
 import shutil
 import shlex
@@ -29,6 +31,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 HERE = Path(__file__).resolve().parent
 SERVER = HERE.parent / "desktop_server.py"
@@ -724,6 +727,72 @@ def use_demo_folder(root: Path) -> None:
         print(f"note: Goose's last-used folder could not be set ({exc.strerror or exc}); its windows may open in another folder")
 
 
+#: The Goose Desktop that ``open -a Goose`` starts, and the first version that sends a recipe link into a window already
+#: open (aaif-goose/goose#12919) instead of opening one for it (actionstate#4183).
+GOOSE_PLIST = Path("/Applications/Goose.app/Contents/Info.plist")
+REUSES_WINDOWS = (1, 62)
+#: A link Goose answers with a new chat window, which it focuses: the recipe link sent next goes into it.
+NEW_WINDOW = "goose://new-session"
+#: Whether Goose is the front app, then how many windows it has.
+FRONT = ["osascript", "-e", 'tell application "System Events" to tell process "Goose" to return (frontmost as text) & " " & '
+         '(count of windows)']
+NEW_WINDOW_READS = 20
+NO_VERSION = ("Could not read the Goose version in {plist}, so it is not known whether each recipe would get its own "
+              "window; nothing was opened. Run setup.sh to install the demo's Goose.")
+DO_NOT_CLICK = ("Opening the windows one by one: click Trust and Execute where a window asks, and do not click another window "
+                "or app until they are all open.")
+#: How long a window has to start its recipe's server, the person's Trust click included, and how long that server has
+#: to stay up to count (one that cannot start, a party's lock held, exits).
+LOAD_WAIT_S, STAY_S = 180, 5
+NOT_LOADED = ("The window for {title} did not load it, so the demo is not ready: quit Goose and run this line again, and "
+              "click Trust and Execute where a window asks. No link was sent again: it could replace a good window.")
+NOT_NEW = ("Goose did not show a new window in front, so the next recipe was not sent: it would have replaced a window "
+           "already open. Quit Goose and run this line again, without clicking another app while the windows open.")
+
+
+def reuses_windows() -> bool | None:
+    """Whether the installed Goose sends a recipe link into an open window; None when its version cannot be read."""
+    try:
+        version = plistlib.loads(GOOSE_PLIST.read_bytes())["CFBundleShortVersionString"]
+        major, minor = version.split(".")[:2]
+        return (int(major), int(minor)) >= REUSES_WINDOWS
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, plistlib.InvalidFileException, ExpatError):
+        return None
+
+
+def new_window(count: int) -> str | None:
+    """Ask Goose for a window and wait until it is in front with ``count`` windows open; None, else what to print."""
+    subprocess.run(["open", NEW_WINDOW], check=True)
+    why = ""
+    for _ in range(NEW_WINDOW_READS):
+        time.sleep(SETTLE_S)
+        out, why, grant = _osascript(FRONT)
+        if out is None and grant:
+            return f"could not read Goose's windows ({why}). {GRANT}{NOT_NEW}"
+        if out is not None and out.split() == ["true", str(count)]:
+            return None
+    return NOT_NEW + (f" ({why})" if why else "")
+
+
+def server_pids(role: str) -> set[str]:
+    """The processes running ``role``'s recipe server, which Goose starts when a window loads that recipe: a window that
+    came up empty has none. ``ps -E`` shows each process's environment, which holds ARD_ROLE."""
+    out = subprocess.run(["ps", "-axEww", "-o", "pid=,command="], capture_output=True, text=True, check=True).stdout
+    mine = f"ARD_ROLE={role}"
+    return {line.split()[0] for line in out.splitlines() if str(SERVER) in line and mine in line.split()}
+
+
+def confirm_window(role: str, title: str, before: set[str]) -> str | None:
+    """None once a server of ``role`` not among ``before`` runs and is still there after ``STAY_S``; else what to print."""
+    for _ in range(LOAD_WAIT_S):
+        if new := server_pids(role) - before:
+            time.sleep(STAY_S)
+            if new & server_pids(role):
+                return None
+        time.sleep(1)
+    return NOT_LOADED.format(title=title)
+
+
 def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: str | None = None) -> str | None:
     """Start Goose Desktop on ``root``, opening the recipe link ``first`` as it starts; None once it runs, else why not.
     Started with a link, Goose 1.59.2 opens that recipe's window and no window of its own (ui/desktop/src/main.ts: the
@@ -977,13 +1046,29 @@ def main(argv: list[str] | None = None) -> int:
             return _failed("refused")
         if trusted := already_trusted(recipes):
             print(TRUSTED.format(titles="; ".join(trusted)), file=sys.stderr)
-        # Goose starts on the first window's link, so it opens no window of its own for the tile to count (#322)
-        if failed := launch_goose(root, first=to_link(recipes[0])):
-            print(failed, file=sys.stderr)
-            return _failed("other", 1)
-        for r in recipes[1:]:
-            subprocess.run(["open", to_link(r)], check=True)
-            time.sleep(3)
+        fresh = reuses_windows()
+        if fresh is None and len(recipes) > 1:
+            print(NO_VERSION.format(plist=GOOSE_PLIST), file=sys.stderr)
+            return _failed("not_set_up")
+        if fresh and len(recipes) > 1:
+            print(DO_NOT_CLICK)
+        # Goose starts on the first window's link, so it opens no window of its own for the tile to count (#322). Each
+        # window is checked to have loaded its recipe before the next is asked for: a count of windows does not show that.
+        for count, (role, r) in enumerate(zip(opened, recipes), start=1):
+            before = server_pids(role)
+            if count == 1:
+                if failed := launch_goose(root, first=to_link(r)):
+                    print(failed, file=sys.stderr)
+                    return _failed("other", 1)
+            else:
+                if fresh and (failed := new_window(count)):
+                    print(failed, file=sys.stderr)
+                    return _failed("other", 1)
+                subprocess.run(["open", to_link(r)], check=True)
+                time.sleep(3)
+            if failed := confirm_window(role, r["title"], before):
+                print(failed, file=sys.stderr)
+                return _failed("other", 1)
     unset = [v for v in PLACEHOLDER if not os.environ.get(v)]
     if args.show and args.rail == "local" and unset:
         print(f"printed with placeholder paths for {', '.join(unset)}: set them before opening the windows "

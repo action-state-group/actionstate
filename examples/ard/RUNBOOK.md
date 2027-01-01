@@ -128,7 +128,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 ### 7. Click Trust and Execute in every window
 
-Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
+Step 6 opens one window at a time and waits for it: click Trust and Execute in each as it appears, and the next one opens once that window has loaded. A window that shows no prompt because Goose already trusted its recipe is fine. If a window comes up empty, or you do not click within three minutes, step 6 stops and names it: quit Goose and start again from step 3.
 
 **Expect:** Aldermoss says no deals in the window, plus the operator's 15 sample deals, and Kestrelwick the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.", with 10 for Kestrelwick; "window" there is the card's time period, not the Goose window); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet, in that one line with nothing before it. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
