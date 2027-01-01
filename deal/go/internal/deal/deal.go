@@ -2086,7 +2086,11 @@ func dealNoteCommand() *cobra.Command {
 				// x-deal-v1: a yes to an older pay check says to go ahead
 				// only while the payment would be taken.
 				if checked, _, ok := checkedCard(events, ev.Approval.Check); s.v1 && ok && ev.Approval.Proceed && ev.Approval.Reason == "" {
-					var err error
+					// A check an earlier version made.
+					err := s.refuseSellersPay(ctx, dealID, checked.Event.Check.Action)
+					if err != nil {
+						return err
+					}
 					if hold, err = s.v1PayHold(ctx, dealID, checked.Event.Check.Action, checkRecordDigest(events, checked)); err != nil {
 						return err
 					}

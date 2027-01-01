@@ -180,12 +180,21 @@ func (s *dealSession) admitWithoutRules(ctx context.Context, offerDigest, admit 
 		if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil || ev != nil {
 			return err
 		}
-		if d.Role != dealRoleSeller {
+	}
+	// The decision can be bound by other means than this command, so a kept one
+	// is held to the same conditions.
+	noLayer, err := s.v1NoLayer(ctx, d)
+	if err != nil {
+		return err
+	}
+	if d.Role != dealRoleSeller || !noLayer {
+		if ours == nil {
 			return nil
 		}
-		if noLayer, err := s.v1NoLayer(ctx, d); err != nil || !noLayer {
-			return err
-		}
+		return cli.Hint(cli.ErrRefused, "deal "+dealID+"'s admission decision says that no selling rules were run, and only a sale to a buyer who keeps no records is decided so. A deal has one decision: make a new offer")
+	}
+	if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); !ok || owesMoney(body.TermsRows, dealRoleSeller) {
+		return cli.Hint(cli.ErrRefused, "by this offer the person pays money too, and that is not agreed without selling rules")
 	}
 	again := ""
 	if ours != nil {
@@ -201,7 +210,11 @@ func (s *dealSession) admitWithoutRules(ctx context.Context, offerDigest, admit 
 	}
 	switch sellingRulesOf(entries) {
 	case sellingShown:
-		return s.refusedOrder(ctx, d, sellingKeyPrefix+"retail.refused.shown", "the person was shown selling rules and has not answered, so this sale is not agreed: show them the rules again with `deal pack approve --pack PACK --show-card` and ask for their answer"+again)
+		key := "retail.refused.shown"
+		if ours != nil {
+			key = "retail.refused.shown_before"
+		}
+		return s.refusedOrder(ctx, d, sellingKeyPrefix+key, "the person was shown selling rules and has not answered, so this sale is not agreed: show them the rules again with `deal pack approve --pack PACK --show-card` and ask for their answer"+again)
 	case sellingRefused:
 		return s.refusedOrder(ctx, d, sellingKeyPrefix+"retail.refused.answered_no", "the person said no to the selling rules, so this sale is not agreed: if they change their mind, run `deal pack approve --pack PACK` and have them answer it"+again)
 	case sellingWithdrawn:
@@ -268,6 +281,9 @@ func noRulesDecision(kept *xdealv1.Record) (dealapi.Admission, error) {
 // soldWithoutRules is whether the holder's agreement cites a decision over the
 // empty pack.
 func (s *dealSession) soldWithoutRules(ctx context.Context, d *v1Deal) (bool, error) {
+	if d == nil || d.Role != dealRoleSeller {
+		return false, nil
+	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil || len(book) == 0 {
 		return false, err
@@ -277,11 +293,32 @@ func (s *dealSession) soldWithoutRules(ctx context.Context, d *v1Deal) (bool, er
 		return false, nil
 	}
 	payload, err := s.journalPayload(ctx, ag.Admit.Digest)
-	if err != nil || payload == nil {
+	if err != nil {
 		return false, err
 	}
+	if payload == nil {
+		return false, unreadAdmit(d.DealID, "the journal doesn't hold it")
+	}
 	rec, err := xdealv1.Decode(payload)
-	return err == nil && noRulesAdmit(&rec) != nil, nil
+	if err != nil {
+		return false, unreadAdmit(d.DealID, err.Error())
+	}
+	return noRulesAdmit(&rec) != nil, nil
+}
+
+// unreadAdmit stops a copy that could leave the sentence out.
+func unreadAdmit(dealID, why string) error {
+	return cli.InputError("the admission decision that deal " + dealID + "'s agreement cites can't be read (" + why + "), so it can't be said whether selling rules were run")
+}
+
+// owesMoney is whether side owes an amount by these terms.
+func owesMoney(rows xdealv1.TermsRows, side string) bool {
+	return slices.ContainsFunc(rows.Rows, func(r xdealv1.Row) bool {
+		var owed struct {
+			AmountMinor json.RawMessage `json:"amount_minor"`
+		}
+		return r.OwedBy == side && json.Unmarshal(r.Owed, &owed) == nil && owed.AmountMinor != nil
+	})
 }
 
 // saidNoRules adds the status and its sentence to what deal agree prints.
@@ -314,8 +351,8 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 	return report["profile"] == xdealv1.Profile && text["selling_rules"] == noRulesRun
 }
 
-// refuseSellersPay refuses to pay on a deal where the holder sells: it would
-// be a purchase that no rules looked at.
+// refuseSellersPay refuses to pay on a deal where the holder sells and owes no
+// money by its terms: it would be a purchase that no rules looked at.
 func (s *dealSession) refuseSellersPay(ctx context.Context, dealID, action string) error {
 	if action != "pay" {
 		return nil
@@ -323,6 +360,15 @@ func (s *dealSession) refuseSellersPay(ctx context.Context, dealID, action strin
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.Role != dealRoleSeller {
 		return err
+	}
+	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil {
+		return err
+	}
+	if offer != nil {
+		if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); ok && owesMoney(body.TermsRows, dealRoleSeller) {
+			return nil
+		}
 	}
 	return cli.InputError("nothing is paid on this deal: this side sells on it. Money back to the buyer is a cancel check. What the person buys is a deal of its own, whose offer has \"role\": \"buyer\"")
 }

@@ -1056,6 +1056,9 @@ func shopSubmit(ctx context.Context, c *cobra.Command, s *dealSession, _ []strin
 	if ds == nil {
 		return cli.InputError("no order was sent: this folder is tied to no deal yet (deal shop seal ties it)")
 	}
+	if err := ds.refuseSalesShop(ctx, h.Deal); err != nil {
+		return err
+	}
 	yes, _ := c.Flags().GetString("yes")
 	if c.Flags().Changed("yes") && strings.TrimSpace(yes) == "" {
 		return cli.InputError("--yes is the person's own words at the shop's review step")

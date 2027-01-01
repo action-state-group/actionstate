@@ -95,7 +95,7 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 					}
 				}
 				if err := s.admitWithoutRules(ctx, offerDigest, admit); err != nil {
-					return sayRulesRefusal(c, s.p, err)
+					return err // runDeal says it
 				}
 				given := intent
 				if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
@@ -107,7 +107,7 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 					}
 				}
 				if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
-					return sayRulesRefusal(c, s.p, err)
+					return err
 				}
 				s.sealShopKeyRead(ctx, c.ErrOrStderr(), offerDigest)
 				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})

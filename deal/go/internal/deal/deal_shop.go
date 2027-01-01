@@ -173,13 +173,18 @@ func (s *dealSession) shopDeal(ctx context.Context, dealID string) (*dealSession
 	} else if !v1 {
 		return nil, nil, cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds")
 	}
-	if d, err := ds.v1DealOf(ctx, dealID); err != nil {
-		return nil, nil, err
-	} else if d.Role == dealRoleSeller {
-		return nil, nil, cli.InputError("deal " + dealID + " is a sale: this side sells on it, and a shop's order belongs to a deal where the person buys, whose offer has \"role\": \"buyer\"")
-	}
 	events, _, err := ds.useV1Note(ctx, dealID, "evidence", nil, nil)
 	return ds, events, err
+}
+
+// refuseSalesShop refuses a shop's folder or order on a deal where the person
+// sells. Reading and closing what such a deal already has goes on.
+func (s *dealSession) refuseSalesShop(ctx context.Context, dealID string) error {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.Role != dealRoleSeller {
+		return err
+	}
+	return cli.InputError("deal " + dealID + " is a sale: this side sells on it, and a shop's order belongs to a deal where the person buys, whose offer has \"role\": \"buyer\"")
 }
 
 // sameShopHost is whether a party's website is the folder's shop; www. is not
@@ -531,6 +536,9 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		return err
 	}
 	if h.Deal == "" {
+		if err := ds.refuseSalesShop(ctx, dealID); err != nil {
+			return err
+		}
 		other, err := s.shopHoldOfDeal(dealID)
 		if err != nil {
 			return err
@@ -595,6 +603,9 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 	}
 	if !c.Flags().Changed("input") {
 		return readShopOrderAgain(ctx, c, h, ds, events)
+	}
+	if err := ds.refuseSalesShop(ctx, h.Deal); err != nil {
+		return err
 	}
 	if err := h.readOnly(noOrder); err != nil {
 		return err

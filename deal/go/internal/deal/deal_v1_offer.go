@@ -233,7 +233,7 @@ func dealOfferCommand() *cobra.Command {
 					return err
 				}
 				if err := s.counterWithinLimit(ctx, &body); err != nil {
-					return sayRulesRefusal(c, s.p, err)
+					return err // runDeal says it
 				}
 				sent, err := s.store.Offer(ctx, body, request)
 				if err != nil {
@@ -258,6 +258,10 @@ func dealOfferCommand() *cobra.Command {
 				res := map[string]any{"deal_id": sent.DealID, "offer": sent.Digest, "file": out}
 				if body.To.V == nil {
 					res["note"] = "this offer names no key: it is to a party that keeps no signed records of its own, so there is nothing to send. It stays with you; agree to it yourself with `deal agree` once your admission decision and intent are sealed"
+					if body.Role == dealRoleSeller {
+						res["role"] = dealRoleSeller
+						res["note"] = "this offer names no key: it is to a buyer who keeps no signed records, so there is nothing to send. It stays with you. Once the opening intent is sealed, agree to it yourself with `deal agree`. A person who has approved selling rules needs `deal admit` before that; one who was never shown any doesn't"
+					}
 				} else if note := unreadPayment(body.TermsRows); note != "" {
 					res["statement_note"] = note
 				}

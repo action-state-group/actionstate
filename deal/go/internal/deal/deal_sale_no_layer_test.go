@@ -5,6 +5,7 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
 // saleOffer is a seller's offer to a buyer who keeps no records, at price.
@@ -56,7 +58,7 @@ func TestASaleToABuyerWithoutRecords(t *testing.T) {
 	assert.Contains(t, string(mustRead(t, page)), "No signed records from the buyer are part of this sale")
 	for _, buying := range []string{"shopping rules", "place this order", "from the shop", "ordered or paid", "buyer signed nothing"} {
 		assert.NotContains(t, string(said), buying)
-		assert.NotContains(t, string(pageBootstrapField(t, mustRead(t, page), "approvalNotes")), buying)
+		assert.NotContains(t, string(pageBootstrapData(t, mustRead(t, page))), buying)
 	}
 }
 
@@ -508,9 +510,16 @@ func TestSellingRulesInAnyStateEndTheSaleWithoutRules(t *testing.T) {
 					assert.Contains(t, err.Error(), tc.step)
 					if stopped {
 						assert.Contains(t, err.Error(), "make a new offer")
+						assert.NotContains(t, out, "I go on with this order", "this deal has its decision")
 					}
 					if tc.person != "" {
-						assert.Contains(t, out, tc.person)
+						var refusal struct {
+							Reason string `json:"reason"`
+						}
+						said := json.NewDecoder(strings.NewReader(out))
+						require.NoError(t, said.Decode(&refusal), out)
+						assert.Contains(t, refusal.Reason, tc.person)
+						assert.ErrorIs(t, said.Decode(&struct{}{}), io.EOF, "one result object: %s", out)
 						assert.Contains(t, out, "No agreement of yours was recorded.")
 					}
 					assert.NotContains(t, out, noRulesSaid)
@@ -610,12 +619,86 @@ func TestAPurchaseCantTakeTheSellersWay(t *testing.T) {
 		assert.ErrorContains(t, dealRunErr(t, "admit", "--deal", dealID, "--input", input), "`deal agree` alone makes that decision")
 	}
 
+	// Bound by other means than this command, it still decides no purchase and no
+	// sale to a buyer with records.
+	keyed := dealRun(t, "offer", "--input", writeJSON(t, strings.Replace(saleOffer(t, 4300), `"to": null`, `"to": "`+strings.Repeat("ab", 32)+`"`, 1)), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	for _, dealID := range []string{buy, keyed} {
+		withSession(t, func(s *dealSession) {
+			a, err := noRulesDecision(nil)
+			require.NoError(t, err)
+			st, err := s.dealStore(testContext(t))
+			require.NoError(t, err)
+			_, err = st.Admit(testContext(t), dealID, a)
+			require.NoError(t, err)
+		})
+		assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, dealID), "--out", a), "only a sale to a buyer who keeps no records is decided so")
+	}
+
 	// Calling the person the seller gets an agreement, and nothing can be paid on it.
 	pay := writeJSON(t, `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"r1"}`)
-	err := dealRunErr(t, "check", "--deal", sale, "--input", pay)
-	assert.ErrorContains(t, err, "nothing is paid on this deal: this side sells on it")
+	const refused = "nothing is paid on this deal: this side sells on it"
+	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", sale, "--input", pay), refused)
+
+	// Nor on a check from before that was refused.
+	setRole := func(role string) {
+		withSession(t, func(s *dealSession) {
+			_, err := s.db.ExecContext(testContext(t), `UPDATE deal_v1 SET role = ? WHERE deal_id = ?`, role, sale)
+			require.NoError(t, err)
+		})
+	}
+	setRole("buyer")
+	passed := dealCheckOf(t, sale, string(mustRead(t, pay)))
+	require.Equal(t, "pass", passed["verdict"], "%v", passed)
+	paused := dealCheckOf(t, sale, strings.ReplaceAll(string(mustRead(t, pay)), `4000`, `9000`))
+	require.Equal(t, "pause", paused["verdict"], "%v", paused)
+	setRole(dealRoleSeller)
+	answer := []string{"note", "--deal", sale, "--kind", "approval", "--check", paused["check_id"].(string), "--said", "my word", "--shown-card", shownCardFile(t, paused["card"].(string)), "--choice"}
+	assert.ErrorContains(t, dealRunErr(t, append(slices.Clone(answer), "proceed")...), refused)
+	dealRun(t, append(answer, "hold")...)
+	assert.ErrorContains(t, dealRunErr(t, "settle", "--deal", sale, "--sent", "--check", passed["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example"), "you do not owe row")
+}
+
+// A shop's folder is tied to no sale. One that already is can still be read and
+// closed.
+func TestAShopsOrderIsNoSale(t *testing.T) {
+	sale := ruleless(t)
 	withSession(t, func(s *dealSession) {
-		_, _, err := s.shopDeal(testContext(t), sale)
-		assert.ErrorContains(t, err, "is a sale")
+		ds, events, err := s.shopDeal(testContext(t), sale)
+		require.NoError(t, err)
+		assert.NotEmpty(t, events)
+		assert.ErrorContains(t, ds.refuseSalesShop(testContext(t), sale), "is a sale")
 	})
+}
+
+// Terms by which the seller owes money too are not agreed without rules; where
+// they were agreed, that money can be paid.
+func TestASaleByWhichThePersonPaysToo(t *testing.T) {
+	newV1Side(t)
+	owes := strings.Replace(saleOffer(t, 4000), `"rows": [`, `"rows": [
+      {"id": "deposit_back", "owed_by": "seller", "owed": {"amount_minor": 500, "currency": "USD"},
+       "due": {"at": "2026-11-01T23:59:59Z"}, "window_end": {"at": "2026-11-04T23:59:59Z"}},`, 1)
+	both, plain := openSale(t, owes), openSale(t, saleOffer(t, 4000))
+	assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, both), "--out", filepath.Join(t.TempDir(), "a.json")), "the person pays money too")
+	withSession(t, func(s *dealSession) {
+		assert.NoError(t, s.refuseSellersPay(testContext(t), both, "pay"))
+		assert.Error(t, s.refuseSellersPay(testContext(t), plain, "pay"))
+		assert.NoError(t, s.refuseSellersPay(testContext(t), plain, "cancel"), "money back")
+	})
+}
+
+// A copy is not made when it could leave the sentence out.
+func TestNoCopyWhenTheDecisionCantBeRead(t *testing.T) {
+	dealID := ruleless(t)
+	tickCovering(t)
+	withSession(t, func(s *dealSession) {
+		admit, _, err := s.boundAdmit(testContext(t), dealID)
+		require.NoError(t, err)
+		_, records, err := s.journalRecords(testContext(t))
+		require.NoError(t, err)
+		at := slices.IndexFunc(records, func(r evidencebook.Record) bool { return slices.Contains(r.Header.PayloadCommitments, admit) })
+		require.NotEqual(t, -1, at)
+		_, err = s.db.ExecContext(testContext(t), `DELETE FROM capsule_store_artifacts WHERE capsule_id = ?`, records[at].RecordID)
+		require.NoError(t, err)
+	})
+	require.Error(t, dealRunErr(t, "report", "--deal", dealID, "--bundle", filepath.Join(t.TempDir(), "copy.json")))
 }
