@@ -82,12 +82,11 @@ func (s *dealSession) ownDamaged(ctx context.Context, d *v1Deal, err error) stri
 	case errors.As(err, &own):
 		return own.ID
 	}
-	return s.damagedRecord(ctx, d, ownAsSealed(ctx, s, d))
+	return s.damagedRecord(ctx, d, s.ownAsSealed(ctx, d))
 }
 
-// ownAsSealed reads the deal's own book for damage (StatusProvider.OwnAsSealed);
-// a test replaces it to make the read fail.
-var ownAsSealed = func(ctx context.Context, s *dealSession, d *v1Deal) error {
+// ownAsSealed reads the deal's own book for damage (StatusProvider.OwnAsSealed).
+func (s *dealSession) ownAsSealed(ctx context.Context, d *v1Deal) error {
 	return s.statusProvider().OwnAsSealed(ctx, d.OwnLogID)
 }
 
@@ -131,18 +130,29 @@ func (s *dealSession) agreementsDamaged(ctx context.Context, ids []string) ([]st
 		if err != nil {
 			return nil, err
 		}
-		damage := ownAsSealed(ctx, s, d)
-		if damage == nil {
-			continue
+		damaged, err := s.agreementDamaged(ctx, d, s.ownAsSealed(ctx, d))
+		if err != nil {
+			return nil, err
 		}
-		switch s.damagedRecord(ctx, d, damage) {
-		case d.OwnAgreementID:
+		if damaged {
 			out = append(out, id)
-		case "": // the read failed, or which record it is can't be told: not known to be whole
-			return nil, damage
 		}
 	}
 	return out, nil
+}
+
+// agreementDamaged is whether damage, what ownAsSealed found, is the deal's own
+// agreement. It is an error where the read failed or which record it is can't be
+// told: the agreement isn't known to be whole then.
+func (s *dealSession) agreementDamaged(ctx context.Context, d *v1Deal, damage error) (bool, error) {
+	if damage == nil {
+		return false, nil
+	}
+	id := s.damagedRecord(ctx, d, damage)
+	if id == "" {
+		return false, damage
+	}
+	return id == d.OwnAgreementID, nil
 }
 
 // noCardSays is the word on n of them.

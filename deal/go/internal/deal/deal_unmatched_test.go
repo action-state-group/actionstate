@@ -4,7 +4,6 @@ package deal
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -369,11 +368,8 @@ func TestAnotherErrorIsNoRecordThatNoLongerMatches(t *testing.T) {
 		assert.Empty(t, damaged)
 		// A read that failed doesn't pass for a whole agreement.
 		// Nor does damage that can't be tied to a record.
-		read := ownAsSealed
-		defer func() { ownAsSealed = read }()
 		for _, failed := range []error{errors.New("disk I/O error"), fmt.Errorf("%w: no record named", evidencebook.ErrCorrupt)} {
-			ownAsSealed = func(context.Context, *dealSession, *v1Deal) error { return failed }
-			_, err = s.agreementsDamaged(t.Context(), []string{h.dealID})
+			_, err = s.agreementDamaged(t.Context(), d, failed)
 			require.ErrorIs(t, err, failed)
 		}
 	})
