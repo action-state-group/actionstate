@@ -91,22 +91,29 @@ func noteErrand(c *cobra.Command) (err error) {
 	said := strings.TrimSpace(words)
 	inputPath, _ := c.Flags().GetString("input")
 	var stated *statedOffer
+	var asked *errandRequest
 	if inputPath != "" {
-		if from != "shop" || words != "" || emailPath != "" {
+		if from == "shop" && (words != "" || emailPath != "") {
 			return cli.InputError("--input is what the shop stated, alone: it goes with --from shop and --deal")
 		}
-		if id, _ := c.Flags().GetString("deal"); id == "" {
+		if id, _ := c.Flags().GetString("deal"); id == "" && from == "shop" {
 			return cli.InputError("--input records the shop's offer for an errand, and no errand is named")
 		}
 		raw, err := cli.ReadInput(inputPath)
 		if err != nil {
 			return err
 		}
-		if stated, err = readStatedOffer(raw); err != nil {
-			return err
+		if from == "person" {
+			if asked, err = readErrandRequest(raw); err != nil {
+				return err
+			}
+		} else {
+			if stated, err = readStatedOffer(raw); err != nil {
+				return err
+			}
+			words = string(raw)
+			said = words
 		}
-		words = string(raw)
-		said = words
 	}
 	switch {
 	case from != "person" && from != "shop":
@@ -120,7 +127,7 @@ func noteErrand(c *cobra.Command) (err error) {
 	}
 	// The sender is checked before the store is locked, as `note --kind
 	// evidence --email` does.
-	ev := dealEvent{Kind: "message", Message: &dealMessage{From: "user", Text: words}}
+	ev := dealEvent{Kind: "message", Message: &dealMessage{From: "user", Text: words, Asked: asked}}
 	paper := words
 	if from == "shop" {
 		ev.Message.From = "counterparty"

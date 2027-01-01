@@ -270,6 +270,9 @@ type dealMessage struct {
 	Channel string   `json:"channel,omitempty"`
 	Text    string   `json:"text"`
 	Who     *dealWho `json:"who,omitempty"`
+	// Asked is, on an errand's note, what the person asked for as data. It is
+	// kept on this device: the record commits to the words.
+	Asked *errandRequest `json:"asked,omitempty"`
 	// SentAt is the platform's own time for the message, when the agent can
 	// read it (RFC 3339, kept in UTC, whole seconds): sealed beside the
 	// note's own at, which is when the message was noted. An offer answering

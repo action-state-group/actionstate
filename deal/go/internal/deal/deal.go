@@ -2725,6 +2725,11 @@ func dealCheckCommand() *cobra.Command {
 		}
 		// A pay check asks the first-act gate what settle will.
 		v1ReceiveContext(c)
+		if id, _ := c.Flags().GetString("deal"); id != "" {
+			if err := errandPrepare(c, id, snap); err != nil {
+				return err
+			}
+		}
 		var hold *payHold
 		approved, _ := c.Flags().GetString(approveFlag)
 		given, goOn, err := approveFirst(c, approved)
@@ -3048,6 +3053,15 @@ func dealCheckCommand() *cobra.Command {
 				}
 				if line != "" {
 					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleOtherAccountOnPaper, Text: line, Seen: accounts})
+				}
+			}
+			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
+				unagreed, err := s.errandUnagreed(ctx, dealID)
+				if err != nil {
+					return err
+				}
+				if unagreed {
+					result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleAgreementNeeded, Text: "Nothing is agreed with this shop yet: your yes agrees to the offer it stated and pays it."})
 				}
 			}
 			settleCheck(&result, state)

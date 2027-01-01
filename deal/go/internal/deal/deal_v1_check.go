@@ -96,6 +96,11 @@ func (s *dealSession) v1PayHold(ctx context.Context, dealID, action, check strin
 		return nil, err
 	}
 	if d.OwnAgreementID == "" {
+		if unagreed, err := s.errandUnagreed(ctx, dealID); err != nil {
+			return nil, err
+		} else if unagreed {
+			return &payHold{next: "Nothing is agreed yet. Ask the person; on their yes, note it, then `deal settle --sent`, which seals the agreement first. Pay only after that."}, nil
+		}
 		return &payHold{next: "Nothing is agreed yet. Agree first (`deal agree`), then `deal settle --sent`; pay only after that."}, nil
 	}
 	if d.CounterpartyAgreement == "" {

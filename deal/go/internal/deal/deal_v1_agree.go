@@ -91,22 +91,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 						return err
 					}
 				}
-				given := intent
-				if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
-					return err
-				}
-				if intent == "" && given == "" {
-					if intent, err = s.openingIntent(ctx, offerDigest); err != nil {
-						return err
-					}
-				}
-				if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
-					return sayRulesRefusal(c, s.p, err)
-				}
-				s.sealShopKeyRead(ctx, c.ErrOrStderr(), offerDigest)
-				ag, err := s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent})
+				ag, err := s.agreeOffer(ctx, c, cad, offerDigest, admit, intent)
 				if err != nil {
-					return libErr(err)
+					return err
 				}
 				said, err := s.agreementSaid(ctx, offerDigest)
 				if err != nil {
@@ -120,6 +107,28 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 	cmd.Flags().String("intent", "", "The digest of your journal's intent for the task (default: the deal's opening intent, when sealed)")
 	cmd.Flags().String("out", "", "Where to write the file to send (default: standard output)")
 	return cmd
+}
+
+// agreeOffer seals the holder's agreement to the offer, under every condition
+// an agreement has: the admit, the intent and the person's limits.
+func (s *dealSession) agreeOffer(ctx context.Context, c *cobra.Command, cad *evidencebook.Cadence, offerDigest, admit, intent string) (ag dealapi.Agreement, err error) {
+	given := intent
+	if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
+		return ag, err
+	}
+	if intent == "" && given == "" {
+		if intent, err = s.openingIntent(ctx, offerDigest); err != nil {
+			return ag, err
+		}
+	}
+	if err := s.agreementWithinLimits(ctx, offerDigest); err != nil {
+		return ag, sayRulesRefusal(c, s.p, err)
+	}
+	s.sealShopKeyRead(ctx, c.ErrOrStderr(), offerDigest)
+	if ag, err = s.store.Agree(ctx, cad, offerDigest, dealapi.AgreeOptions{Admit: admit, Intent: intent}); err != nil {
+		return ag, libErr(err)
+	}
+	return ag, nil
 }
 
 // openingIntent is the record digest of the opening intent of the deal the

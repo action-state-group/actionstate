@@ -1,0 +1,256 @@
+package deal
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"io"
+	"slices"
+	"strings"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+	"github.com/spf13/cobra"
+)
+
+// The records today's assistant writes before it asks, written by the program
+// from what the errand holds (actionstate#4567).
+
+// errandRequest is what the person asked for, as data: read from their words,
+// as an intent note is. Every member is optional and none is invented.
+type errandRequest struct {
+	Item          string `json:"item,omitempty"`
+	Quantity      *int64 `json:"quantity,omitempty"`
+	MaxTotalMinor *int64 `json:"max_total_minor,omitempty"`
+	Currency      string `json:"currency,omitempty"`
+}
+
+func readErrandRequest(raw []byte) (*errandRequest, error) {
+	var r errandRequest
+	if err := cli.DecodeJSONAs("--input", raw, &r); err != nil {
+		return nil, err
+	}
+	if r.MaxTotalMinor != nil && (*r.MaxTotalMinor <= 0 || r.Currency == "") {
+		return nil, cli.InputError("max_total_minor is a positive amount in minor units, with its currency")
+	}
+	return &r, nil
+}
+
+// errandAsked is the words the person began errand with, and the latest data
+// read from their words. "" words: the person asked for nothing here.
+func (s *dealSession) errandAsked(ctx context.Context, errand string) (words string, asked errandRequest, err error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT local FROM deal_v1_events WHERE deal_id=? ORDER BY n`, errand)
+	if err != nil {
+		return "", asked, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	for rows.Next() {
+		var local string
+		if err := rows.Scan(&local); err != nil {
+			return "", asked, err
+		}
+		var ev dealEvent
+		if err := json.Unmarshal([]byte(local), &ev); err != nil || ev.Message == nil {
+			return "", asked, errors.Join(cli.ErrConflict, err)
+		}
+		if ev.Message.From != "user" {
+			continue
+		}
+		if words == "" {
+			words = strings.TrimSpace(ev.Message.Text)
+		}
+		if ev.Message.Asked != nil {
+			asked = *ev.Message.Asked
+		}
+	}
+	return words, asked, rows.Err()
+}
+
+// errandPrepare seals, for a deal the program wrote for an errand, what an
+// assistant seals before it asks: the intent with its opening, and the
+// admission decision under the offer's rules. Any other deal is left alone,
+// and so is a record already sealed.
+func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err error) {
+	p, err := cli.Selected(c)
+	if err != nil {
+		return err
+	}
+	ctx := c.Context()
+	s, err := openDealSession(ctx, p)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, s.close()) }()
+	errand, _, err := s.errandDeal(ctx, dealID)
+	if err != nil || errand == "" {
+		return err
+	}
+	if err := s.ensureV1Tables(ctx); err != nil {
+		return err
+	}
+	events, err := s.v1Events(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	if len(events) == 0 {
+		if err := s.errandIntent(c, dealID, errand, snap); err != nil {
+			return err
+		}
+		if events, err = s.v1Events(ctx, dealID); err != nil {
+			return err
+		}
+	}
+	if admittingEvent(events) != nil {
+		return nil
+	}
+	return s.errandAdmit(c, dealID)
+}
+
+// errandIntent is the intent and opening from what the errand holds.
+func (s *dealSession) errandIntent(c *cobra.Command, dealID, errand string, snap dealSnapshot) error {
+	ctx := c.Context()
+	words, asked, err := s.errandAsked(ctx, errand)
+	if err != nil {
+		return err
+	}
+	if words == "" {
+		return errors.Join(cli.ErrConflict, errors.New("the errand of this offer holds nothing the person asked for"))
+	}
+	intent := map[string]any{"verbatim": words}
+	if asked.MaxTotalMinor != nil {
+		intent["max_total_minor"] = *asked.MaxTotalMinor
+	}
+	said := map[string]any{}
+	if asked.Item != "" {
+		said["item"] = asked.Item
+	}
+	if asked.Quantity != nil {
+		said["quantity"] = *asked.Quantity
+	}
+	if asked.Currency != "" {
+		said["currency"] = asked.Currency
+	}
+	if len(said) > 0 {
+		intent["asked"] = said
+	}
+	raw, err := json.Marshal(intent)
+	if err != nil {
+		return err
+	}
+	opening, err := json.Marshal(map[string]any{"type": "purchase", "who": snap.Who, "recourse": snap.Recourse})
+	if err != nil {
+		return err
+	}
+	if err := intentCurrency(s.p, raw); err != nil {
+		return sayRulesRefusal(c, s.p, err)
+	}
+	_, _, err = s.useV1Note(ctx, dealID, "intent", raw, opening)
+	return err
+}
+
+// errandDeal is the errand the program wrote dealID's offer for and that
+// offer as it was made; "" for any other deal.
+func (s *dealSession) errandDeal(ctx context.Context, dealID string) (errand string, offer []byte, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT errand_id, body FROM deal_errand_deals WHERE deal_id=?`, dealID).Scan(&errand, &offer)
+	if errors.Is(err, sql.ErrNoRows) || err != nil && strings.Contains(err.Error(), "no such table") {
+		return "", nil, nil
+	}
+	return errand, offer, err
+}
+
+// ruleAgreementNeeded is the difference that asks before an errand's first
+// payment: the yes agrees the shop's stated offer as well as paying.
+const ruleAgreementNeeded = "agreement_needed"
+
+// errandUnagreed says dealID is an errand's offer nobody agreed yet.
+func (s *dealSession) errandUnagreed(ctx context.Context, dealID string) (bool, error) {
+	errand, _, err := s.errandDeal(ctx, dealID)
+	if err != nil || errand == "" {
+		return false, err
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil {
+		return false, err
+	}
+	return d == nil || d.OwnAgreementID == "", nil
+}
+
+// errandAgree seals an errand's agreement before its send, on the person's yes
+// to the check, under the same conditions as `deal agree`. With no yes it seals nothing, and the send is refused as one
+// with no agreement.
+func errandAgree(c *cobra.Command, dealID, check string) (err error) {
+	p, err := cli.Selected(c)
+	if err != nil {
+		return err
+	}
+	ctx := c.Context()
+	s, err := openDealSession(ctx, p)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, s.close()) }()
+	unagreed, err := s.errandUnagreed(ctx, dealID)
+	if err != nil || !unagreed {
+		return err
+	}
+	cad, err := s.requireMigrated(ctx)
+	if err != nil {
+		return err
+	}
+	if err := s.ensureV1Tables(ctx); err != nil {
+		return err
+	}
+	// The yes is read as it was sealed.
+	s.decides = dealID
+	events, err := s.decide(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	asked := checkStep(events, check)
+	if !slices.ContainsFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Approval
+		return a != nil && a.Check == asked && a.Proceed && a.Reason == ""
+	}) {
+		return nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil {
+		return errors.Join(cli.ErrConflict, err)
+	}
+	// What the record says is not this command's answer.
+	out := c.OutOrStdout()
+	c.SetOut(io.Discard)
+	defer c.SetOut(out)
+	_, err = s.agreeOffer(ctx, c, cad, d.OfferDigest, "", "")
+	return err
+}
+
+// errandAdmit seals the admission decision under the pack the offer names, as
+// `deal admit --pack` does. A pack this program does not carry seals none, and
+// the agreement then meets the same refusal as by hand.
+func (s *dealSession) errandAdmit(c *cobra.Command, dealID string) error {
+	ctx := c.Context()
+	_, body, err := s.errandDeal(ctx, dealID)
+	if err != nil {
+		return err
+	}
+	var offer xdealv1.ProposeBody
+	if err := cli.DecodeJSONAs("the offer", body, &offer); err != nil {
+		return err
+	}
+	for _, raw := range embeddedPacks {
+		pack, err := retailPackOf(raw)
+		if err != nil {
+			return err
+		}
+		if pack.Digest != offer.PackDigest {
+			continue
+		}
+		out := c.OutOrStdout()
+		c.SetOut(io.Discard)
+		defer c.SetOut(out)
+		return s.admitPack(ctx, c, dealID, pack, raw, cardFiles{})
+	}
+	return nil
+}

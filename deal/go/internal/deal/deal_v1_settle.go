@@ -395,6 +395,11 @@ func dealSettleCommand() *cobra.Command {
 				return err
 			}
 			v1ReceiveContext(c)
+			if payer && in.sent {
+				if err := errandAgree(c, in.dealID, in.check); err != nil {
+					return afterYes(given, err)
+				}
+			}
 			return afterYes(given, runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				return s.settle(ctx, c, in)
 			}))
