@@ -154,6 +154,7 @@ var dealHidden = map[string]string{
 	"pack get":      setUp,
 	"pack withdraw": "the person's own change of rules, which refusals name",
 	"pack deny":     "the person's own change of rules, which `deal pack --help` names",
+	"email-lookup":  "the filing that needs the person's answer prints the question and names it",
 	"offer cancel":  "refusals name it",
 	"offer decline": "refusals name it",
 
