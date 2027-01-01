@@ -1045,7 +1045,7 @@ class CIStillRunsIt(unittest.TestCase):
     def test_tests_yml_runs_both_nightly_and_on_main(self):
         workflow = (ROOT / ".github" / "workflows" / "skills.yml").read_text()
         self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: ")
-        self.assertRegex(workflow, r"(?m)^  push:\n    branches: \[main\]$")
+        self.assertRegex(workflow, r"(?m)^  push:\n    branches: \[main[],]")
         filters = re.findall(r'"([^"]+)"', re.search(r"^    paths: \[(.*)\]$", workflow, re.M).group(1))
         for job, path in (("ard-demo", "examples/**"), ("tau2-live", "examples/**")):
             self.assertRegex(workflow, rf"(?m)^  {job}:$")
