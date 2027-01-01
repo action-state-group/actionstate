@@ -131,9 +131,8 @@ var dealHidden = map[string]string{
 	"checkpoint":  "the one way to see whether a deal's records are witnessed",
 
 	"pack get":      setUp,
-	"pack status":   setUp,
 	"pack withdraw": "the person's own change of rules, which refusals name",
-	"pack deny":     "the person's own change of rules, which refusals name",
+	"pack deny":     "the person's own change of rules, which `deal pack --help` names",
 	"offer cancel":  "refusals name it",
 	"offer decline": "refusals name it",
 
@@ -153,7 +152,7 @@ var dealHidden = map[string]string{
 	"close":        oldRecords,
 	"terms-result": oldRecords,
 	"export":       oldRecords,
-	"order-checks": "the order checks of a deal are read back only with it",
+	"order-checks": "a UCP or ACP order's checks are kept for the report only with it",
 
 	"ruling":           untested + "adjudicator's",
 	"settlement":       untested + "dispute",
@@ -213,7 +212,7 @@ const dealVerbs = `Verbs:
   verify  what you get                       first: capsulectl deal verify --bundle FILE
   show    a deal                             first: capsulectl deal report
 
-A purchase starts with the person's words: capsulectl deal note --from person
+A purchase starts with the rules it is under: capsulectl deal pack status
 A web shop is read with: capsulectl deal shop
 A fresh install is set up once: capsulectl --profile deal deal init --dir DIR`
 
