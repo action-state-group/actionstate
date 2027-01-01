@@ -1,0 +1,5 @@
+# actionstate#4630: the card says a record the seller never sent does not appear
+history-card-standalone-393-light
+history-card-standalone-1280-light
+history-card-standalone-v6-393-light
+history-card-standalone-v6-1280-light
