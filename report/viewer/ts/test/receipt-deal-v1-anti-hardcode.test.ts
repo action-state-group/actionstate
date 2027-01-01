@@ -207,22 +207,38 @@ describe("the page's words are read from the pack as it is now, not copied from 
 describe("the formatters a value's text comes from", () => {
   const f = core.FORMATS;
   it("no_account: account-shaped numbers inside text, never a date", () => {
-    expect(f["no_account"]!("pay to DE89 3700 0400 4400 5432 19 by 2027-01-07")).toBe("pay to ending 3219 by 2027-01-07");
+    expect(
+      f["no_account"]!("pay to DE89 3700 0400 4400 5432 19 by 2027-01-07"),
+    ).toBe("pay to ending 3219 by 2027-01-07");
     expect(f["no_account"]!("123456789012")).toBe("ending 9012");
     expect(f["account_ending"]!("Jane Doe")).toBe("Jane Doe");
-    expect(f["account_ending"]!("GB82 WEST 1234 5698 7654 32 GBP")).toBe("ending 5432 GBP");
-    expect(f["no_account"]!("Sort code 12-34-56, account 12345678")).toBe("Sort code ending 3456, account ending 5678");
+    expect(f["account_ending"]!("GB82 WEST 1234 5698 7654 32 GBP")).toBe(
+      "ending 5432 GBP",
+    );
+    expect(f["no_account"]!("Sort code 12-34-56, account 12345678")).toBe(
+      "Sort code ending 3456, account ending 5678",
+    );
     expect(f["account_ending"]!("123.456.789")).toBe("ending 6789");
-    expect(f["account_ending"]!("Acme Ltd, 1234 Main Street")).toBe("Acme Ltd, 1234 Main Street");
-    expect(f["account_ending"]!("Acme Ltd, 12-34-56 1234 5678")).toBe("Acme Ltd, ending 5678");
-    expect(f["no_account"]!("40 on 2027-01-05, 60 on 2027-01-12")).toBe("40 on 2027-01-05, 60 on 2027-01-12");
+    expect(f["account_ending"]!("Acme Ltd, 1234 Main Street")).toBe(
+      "Acme Ltd, 1234 Main Street",
+    );
+    expect(f["account_ending"]!("Acme Ltd, 12-34-56 1234 5678")).toBe(
+      "Acme Ltd, ending 5678",
+    );
+    expect(f["no_account"]!("40 on 2027-01-05, 60 on 2027-01-12")).toBe(
+      "40 on 2027-01-05, 60 on 2027-01-12",
+    );
   });
   it("long_day: the instant's own day in words", () => {
-    expect(f["long_day"]!("2027-01-08T23:59:59Z")).toBe("Friday, January 8, 2027");
+    expect(f["long_day"]!("2027-01-08T23:59:59Z")).toBe(
+      "Friday, January 8, 2027",
+    );
   });
   it("account_ending: the last four only, however the account was recorded", () => {
     expect(f["account_ending"]!("ending 5432 sha256-00")).toBe("ending 5432");
-    expect(f["account_ending"]!("DE89 3700 0400 4400 5432 19")).toBe("ending 3219");
+    expect(f["account_ending"]!("DE89 3700 0400 4400 5432 19")).toBe(
+      "ending 3219",
+    );
   });
   it("text and trim", () => {
     expect(f["text"]!(5)).toBe("5");
