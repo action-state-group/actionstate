@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -1648,4 +1649,195 @@ func deepMessage(n int, text string) []byte {
 		part = "Content-Type: multipart/mixed; boundary=" + b + "\r\n\r\n--" + b + "\r\n" + part + "\r\n--" + b + "--\r\n"
 	}
 	return []byte("Subject: deep\r\n" + part)
+}
+
+// attachedMessage is a multipart/mixed confirmation of the parts given.
+func attachedMessage(parts ...string) []byte {
+	return []byte("From: Shop Example <orders@shop.example>\r\nSubject: Your order PO-1182 is confirmed\r\n" +
+		"MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=m\r\n\r\n--m\r\n" +
+		strings.Join(parts, "\r\n--m\r\n") + "\r\n--m--\r\n")
+}
+
+func textPart(subtype, body string) string {
+	return "Content-Type: text/" + subtype + "; charset=utf-8\r\n\r\n" + body
+}
+
+func attachedPart(subtype, body string) string {
+	return "Content-Disposition: attachment; filename=\"copy\"\r\n" + textPart(subtype, body)
+}
+
+const (
+	laptopLine = "Laptop, 14 inch qty 50"
+	laptopHTML = "<html><body><p>" + laptopLine + "</p><p>Order total: $40,000.00</p></body></html>"
+)
+
+// openedDeal is the steps of a deal just opened, its quantity unstated.
+var openedDeal = []sealedEvent{{Event: dealEvent{Kind: "open", Open: &dealOpen{Terms: dealTerms{Currency: "USD"}}}}}
+
+// quantityRead is the quantity a confirmation is compared with, 0 when it is
+// not compared.
+func quantityRead(raw []byte) int64 {
+	compared := confirmationCompared(openedDeal, dealEvidence{Email: &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}})
+	if len(compared) != 4 {
+		return -1
+	}
+	qty, _ := strconv.ParseInt(compared[1].Confirmed, 10, 64)
+	return qty
+}
+
+// An order carried twice, in the body and in an attached copy, is one order
+// (actionstate#4307).
+func TestAnAttachedCopyOfTheOrderIsCountedOnce(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"html body and html copy": attachedMessage(textPart("html", laptopHTML), attachedPart("html", laptopHTML)),
+		"plain body and txt copy": attachedMessage(textPart("plain", laptopLine), attachedPart("plain", "Laptop,  14 inch qty 50\r\n")),
+		"html body and txt copy":  attachedMessage(textPart("html", laptopHTML), attachedPart("plain", laptopLine)),
+		"plain and html bodies":   attachedMessage(textPart("plain", laptopLine), textPart("html", laptopHTML)),
+	} {
+		assert.Len(t, parseMerchantEmail(raw).Items, 1, name)
+		assert.EqualValues(t, 50, quantityRead(raw), name)
+	}
+}
+
+func TestItemsThatCannotBeToldApartAreNotAddedUp(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"a line twice in one part":   attachedMessage(textPart("plain", laptopLine+"\r\n"+laptopLine)),
+		"the copy lists another set": attachedMessage(textPart("html", laptopHTML), attachedPart("plain", "Laptop, 14 inch qty 40")),
+		"two quantities on one line": attachedMessage(textPart("plain", "2 x Widget qty 3")),
+	} {
+		assert.Zero(t, quantityRead(raw), name)
+		e := dealEvidence{Email: &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}}
+		compared := confirmationCompared(openedDeal, e)
+		require.Len(t, compared, 4, name)
+		assert.Equal(t, comparedValue{What: "quantity", Result: "not_compared"}, compared[1], name)
+	}
+}
+
+// A record sealed with the line listed twice is read again from its email.
+func TestADoubledItemAlreadySealedIsReadFromItsEmail(t *testing.T) {
+	raw := attachedMessage(textPart("html", laptopHTML), attachedPart("html", laptopHTML))
+	m := &merchantEmail{Raw: raw, Parsed: parseMerchantEmail(raw)}
+	line := merchantEmailItem{Text: "Laptop, 14 inch", Quantity: 50}
+	m.Parsed.Items = []merchantEmailItem{line, line}
+	events := []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}, CapsuleID: "x"}}
+	rows, anomalies := merchantReport(events, dealState{agreed: dealTerms{Quantity: 50, Currency: "USD"}})
+	require.Len(t, rows, 1)
+	assert.Equal(t, []string{"Laptop, 14 inch × 50"}, rows[0].Items)
+	for _, a := range anomalies {
+		assert.NotEqual(t, "quantity_differs", a.Kind, a.Text)
+	}
+	compared := confirmationCompared(openedDeal, *events[0].Event.Evidence)
+	require.Len(t, compared, 4)
+	assert.Equal(t, "50", compared[1].Confirmed)
+}
+
+// An attached part supplies no items: it can only agree with the body's.
+func TestAnAttachmentNeverSuppliesItems(t *testing.T) {
+	for name, raw := range map[string][]byte{
+		"only the attachment has items": attachedMessage(attachedPart("plain", laptopLine)),
+		"plain body without items":      attachedMessage(textPart("plain", "See attached."), attachedPart("html", laptopHTML)),
+	} {
+		assert.Empty(t, parseMerchantEmail(raw).Items, name)
+		assert.Zero(t, quantityRead(raw), name)
+	}
+}
+
+func TestBodiesWithDifferentQuantitiesAreNotAddedUp(t *testing.T) {
+	raw := attachedMessage(textPart("plain", "Laptop, 14 inch qty 40"), textPart("html", laptopHTML))
+	assert.Zero(t, quantityRead(raw))
+}
+
+// widgetLines are n different item lines.
+func widgetLines(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "Widget %d qty 1\r\n", i)
+	}
+	return b.String()
+}
+
+// Lines past those read are not left out of a sum.
+func TestMoreLinesThanAreReadAreNotAddedUp(t *testing.T) {
+	assert.EqualValues(t, maxItemLines, quantityRead(attachedMessage(textPart("plain", widgetLines(maxItemLines)))))
+	for name, raw := range map[string][]byte{
+		"row 21 repeats a row": attachedMessage(textPart("plain", widgetLines(20)+"Widget 1 qty 1")),
+		"copies differ at row 21": attachedMessage(textPart("plain", widgetLines(20)+"Gadget qty 1"),
+			attachedPart("plain", widgetLines(20)+"Gadget qty 7")),
+		"21 lines of the other form":                attachedMessage(textPart("plain", strings.Repeat("1 x Widget\r\n", 21))),
+		"20 lines of one form and one of the other": attachedMessage(textPart("plain", widgetLines(20)+"1 x Gadget")),
+	} {
+		assert.Zero(t, quantityRead(raw), name)
+	}
+}
+
+// The total, order number and charge date are the body's: a file the message
+// carries neither replaces nor adds to them (actionstate#4466).
+func TestAnAttachedFileNeverSuppliesTheTotalOrderNumberOrDate(t *testing.T) {
+	const (
+		stated = "Order number PO-1111\r\nOrder total: $40,000.00\r\nDate paid: 2026-10-01\r\nTracking number: 1Z999AA10123456784"
+		filed  = "Order number PO-2222\r\nOrder total: $5.00\r\nDate paid: 2026-10-02\r\nTracking number: 9400111899223817000000"
+	)
+	html := textPart("html", "<p>"+strings.ReplaceAll(stated, "\r\n", "</p><p>")+"</p>")
+	// No order number in the subject, so the body's is read.
+	noSubjectID := func(parts ...string) []byte {
+		return bytes.Replace(attachedMessage(parts...), []byte("order PO-1182"), []byte("order"), 1)
+	}
+	for name, raw := range map[string][]byte{
+		"formatted body and an attached text file": noSubjectID(html, attachedPart("plain", filed)),
+		"plain body and an attached text file":     noSubjectID(textPart("plain", stated), attachedPart("plain", filed)),
+		"a file named by its type":                 noSubjectID(html, "Content-Type: text/plain; name=terms.txt\r\n\r\n"+filed),
+		"an inline file":                           noSubjectID(html, "Content-Disposition: inline; filename=terms.txt\r\n"+textPart("plain", filed)),
+		"the file first":                           noSubjectID(attachedPart("plain", filed), html),
+		"the body alone":                           noSubjectID(html),
+		"a related part the body draws on": bytes.Replace(noSubjectID(html, textPart("plain", filed)),
+			[]byte("multipart/mixed"), []byte("multipart/related"), 1),
+		"another message of a digest": noSubjectID(html,
+			"Content-Type: multipart/digest; boundary=d\r\n\r\n--d\r\n\r\n"+filed+"\r\n--d--"),
+	} {
+		p := parseMerchantEmail(raw)
+		require.NotNil(t, p.TotalMinor, name)
+		assert.EqualValues(t, 4000000, *p.TotalMinor, name)
+		assert.Equal(t, "PO-1111", p.OrderID, name)
+		assert.Equal(t, "1Z999AA10123456784", p.Tracking, name)
+		assert.Equal(t, "2026-10-01", statedChargeDate(raw), name)
+	}
+	only := noSubjectID(attachedPart("plain", filed))
+	p := parseMerchantEmail(only)
+	assert.Nil(t, p.TotalMinor)
+	assert.Empty(t, p.OrderID)
+	assert.Empty(t, p.Tracking)
+	assert.Empty(t, statedChargeDate(only))
+}
+
+// A number only an attached file names is still one a shared copy withholds.
+func TestANumberOnlyAnAttachedFileNamesIsStillWithheld(t *testing.T) {
+	raw := bytes.Replace(attachedMessage(textPart("html", laptopHTML),
+		attachedPart("plain", "Order number PO-2222")), []byte("order PO-1182"), []byte("order"), 1)
+	require.Empty(t, parseMerchantEmail(raw).OrderID)
+	assert.Contains(t, everyPartNumbers(raw), "PO-2222")
+}
+
+// A record sealed with a file's trial terms is not set against the date the
+// message states.
+func TestSealedTermsFromAFileDoNotMeetTheBodysChargeDate(t *testing.T) {
+	const terms = "Free trial: cancel by 2026-10-10. You will not be charged before then."
+	for name, c := range map[string]struct {
+		raw  []byte
+		want bool
+	}{
+		"the file's": {attachedMessage(textPart("html", "<p>Date paid: 2026-10-01</p>"), attachedPart("plain", terms)), false},
+		"the body's": {attachedMessage(textPart("plain", "Date paid: 2026-10-01\r\n"+terms)), true},
+	} {
+		m := &merchantEmail{Raw: c.raw, Parsed: merchantEmailParsed{CancelBy: "2026-10-10", ChargeAfterCancelBy: true}}
+		events := []sealedEvent{{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Email: m}}, CapsuleID: "x"}}
+		_, anomalies := merchantReport(events, dealState{agreed: dealTerms{Currency: "USD"}})
+		assert.Equal(t, c.want, slices.ContainsFunc(anomalies, func(a dealReportItem) bool { return a.Kind == "charged_before_cancel_by" }), name)
+	}
+}
+
+func TestALineThatReadsBothWaysIsOneItem(t *testing.T) {
+	for _, line := range []string{"2 x Widget qty 2", "2 x Widget\r\nQuantity: 2"} {
+		p := parseMerchantEmail(attachedMessage(textPart("plain", line)))
+		assert.Equal(t, []merchantEmailItem{{Text: "Widget", Quantity: 2}}, p.Items, line)
+	}
 }

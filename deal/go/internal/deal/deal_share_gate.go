@@ -866,9 +866,12 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 				src := &emailSource{texts: append(all, m.Parsed.Subject)}
 				emails = append(emails, src)
 				if forRef {
-					src.orderIDs = append(numbersNamedOnlyBeyond(all), m.Parsed.OrderID, m.Parsed.Tracking)
+					// Left out of this email's text only: the numbers every part
+					// names, never more for what the body alone says.
+					src.orderIDs = append(numbersNamedOnlyBeyond(all), everyPartNumbers(m.Raw)...)
 				} else {
 					ids = append(ids, m.Parsed.OrderID, m.Parsed.Tracking)
+					ids = append(ids, everyPartNumbers(m.Raw)...)
 				}
 				if msg != nil {
 					for _, h := range []string{"From", "To", "Cc", "Reply-To", "Sender", "Subject", "Delivered-To", "Return-Path"} {
