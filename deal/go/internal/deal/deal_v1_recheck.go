@@ -170,7 +170,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		}
 	}
 	// An amount the person lowered after the check was not asked about.
-	over, err := s.errandOverLimit(ctx, dealID, snap)
+	over, err := s.errandOverLimit(ctx, dealID, state, snap)
 	if err != nil {
 		return err
 	}

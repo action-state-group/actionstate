@@ -3056,12 +3056,12 @@ func dealCheckCommand() *cobra.Command {
 				}
 			}
 			if snap.Action == "pay" && dealRole(events) == dealRoleBuyer {
-				over, err := s.errandOverLimit(ctx, dealID, snap)
+				over, err := s.errandOverLimit(ctx, dealID, state, snap)
 				if err != nil {
 					return err
 				}
 				if over != "" {
-					result.Differences = append(result.Differences, dealDifference{Question: "money", Rule: ruleErrandLimit, Text: over})
+					result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleErrandLimit, Text: over})
 				}
 				unagreed, err := s.errandUnagreed(ctx, dealID)
 				if err != nil {
@@ -3108,6 +3108,13 @@ func dealCheckCommand() *cobra.Command {
 			}
 			if failedBefore != "" {
 				card.Why = append([]string{failedBefore}, card.Why...)
+			}
+			// The errand's own differences have no line in the wording: each
+			// is said as it is.
+			for _, d := range slices.Backward(result.Differences) {
+				if d.Rule == ruleOtherAccountOnPaper || d.Rule == ruleErrandLimit || d.Rule == ruleAgreementNeeded {
+					card.Why = append([]string{d.Text}, card.Why...)
+				}
 			}
 			// Said on the card itself, so the person sees why it asks.
 			card.Why = append(unplaced, card.Why...)

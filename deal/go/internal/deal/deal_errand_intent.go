@@ -303,7 +303,7 @@ const ruleErrandLimit = "errand_limit"
 
 // errandOverLimit says a payment of dealID, or the most it may take, is over
 // the errand's top amount, or is in a currency that amount does not compare in.
-func (s *dealSession) errandOverLimit(ctx context.Context, dealID string, snap dealSnapshot) (string, error) {
+func (s *dealSession) errandOverLimit(ctx context.Context, dealID string, state dealState, snap dealSnapshot) (string, error) {
 	errand, _, err := s.errandDeal(ctx, dealID)
 	if err != nil || errand == "" {
 		return "", err
@@ -313,17 +313,16 @@ func (s *dealSession) errandOverLimit(ctx context.Context, dealID string, snap d
 		return "", err
 	}
 	limit := formatMoney(*asked.MaxTotalMinor, strings.ToUpper(asked.Currency))
-	if snap.Terms != nil && snap.Terms.Currency != "" && !strings.EqualFold(snap.Terms.Currency, asked.Currency) {
-		return "You said at most " + limit + " for this, and this payment is in " + strings.ToUpper(snap.Terms.Currency) + ".", nil
+	// The terms the payment is on, as the limit rule reads them: what the
+	// check leaves out is the agreed offer's.
+	_, proposed, _ := state.proposal(&snap)
+	currency := strings.ToUpper(cli.FirstNonEmpty(proposed.Currency, state.open.Terms.Currency))
+	if currency != "" && !strings.EqualFold(currency, asked.Currency) {
+		return "You said at most " + limit + " for this, and this payment is in " + currency + ".", nil
 	}
-	var total int64
-	for _, n := range []*int64{snap.AmountMinor, snap.AuthorizedMaxMinor} {
-		if n != nil {
-			total = max(total, *n)
-		}
-	}
-	if total <= *asked.MaxTotalMinor {
+	total, _ := limitBound(proposed, snap)
+	if total == nil || *total <= *asked.MaxTotalMinor {
 		return "", nil
 	}
-	return "This payment may take " + formatMoney(total, strings.ToUpper(asked.Currency)) + ", more than the " + limit + " you said for this.", nil
+	return "This payment may take " + formatMoney(*total, strings.ToUpper(asked.Currency)) + ", more than the " + limit + " you said for this.", nil
 }

@@ -129,7 +129,7 @@ func TestAnotherAccountOnAPaperPausesTheCheckAndStopsTheSend(t *testing.T) {
 	assert.NotContains(t, fmt.Sprint(out), "12345678")
 	assert.NotContains(t, fmt.Sprint(out), "87654321")
 	assert.Equal(t, "pause", out["verdict"])
-	said := fmt.Sprint(out)
+	said := fmt.Sprint(out["card"])
 	assert.Contains(t, said, "account ending 5678")
 	assert.Contains(t, said, "account ending 4321")
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", out["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it", "--shown-card", shownCard(t, out["card"].(string)))

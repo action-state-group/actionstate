@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const errandPay = `{"action":"pay","payment_ref":"ord-1","amount_minor":4500,"authorized_max_minor":4500,` +
+const errandPay = `{"action":"pay","payment_ref":"ord-1","amount_minor":2000,"authorized_max_minor":4500,` +
 	`"who":{"name":"Kettle Shop","domain":"kettle.example"},"terms":{"item":"lamp","price_minor":4500,"currency":"USD"},"recourse":{"rail":"card","refundable":true}}`
 
 // errandOfCheck is the errand the last errandCheck began.
@@ -56,6 +56,7 @@ func TestAnErrandsYesSealsTheAgreementBeforeTheSend(t *testing.T) {
 	dealID, check := errandCheck(t)
 	require.Equal(t, "pause", check["verdict"], "%v", check)
 	assert.Contains(t, check["card"], "retail rules allowed this order")
+	assert.Contains(t, check["card"], "your yes agrees to the offer")
 	assert.Contains(t, check["next"], "seals the agreement")
 	assert.False(t, agreed(t, dealID), "a check agrees nothing")
 	answerErrand(t, dealID, "proceed", check)
@@ -126,4 +127,21 @@ func TestAnErrandIsNotAgreedOnAYesThatNoLongerStands(t *testing.T) {
 			assert.False(t, agreed(t, dealID))
 		})
 	}
+}
+
+// An amount lowered again after a yes to a payment already over it is asked
+// again.
+func TestAnErrandAmountLoweredAgainStopsTheSend(t *testing.T) {
+	dealID, _ := errandCheck(t)
+	lower := func(to string) {
+		dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck,
+			"--input", writeJSON(t, `{"max_total_minor":`+to+`,"currency":"USD"}`))
+	}
+	lower("4000")
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+	assert.Contains(t, check["card"], "$40")
+	answerErrand(t, dealID, "proceed", check)
+	lower("2500")
+	assert.Contains(t, v1Err(t, errandSend(dealID, check)...), "$25")
+	assert.False(t, agreed(t, dealID))
 }
