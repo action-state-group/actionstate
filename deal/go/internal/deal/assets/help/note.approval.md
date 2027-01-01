@@ -2,7 +2,7 @@
 
 The person's answer to a check that paused, or to a proposed higher limit.
 
-Arguments: `--deal ID` `--kind approval` `--check ID` `--choice ID` `--said "WORDS"` `--shown-card FILE`, optional `--shown-options JSON`. No `--input`.
+Arguments: `--deal ID` `--kind approval` `--check ID` `--choice ID` `--said "WORDS"` `--shown-card FILE`, optional `--shown-options JSON`, `--left-open bank_account`, `--confirms bank_account`. No `--input`.
 
 | argument | form |
 |---|---|
@@ -11,6 +11,8 @@ Arguments: `--deal ID` `--kind approval` `--check ID` `--choice ID` `--said "WOR
 | `--said` | the person's own words after they saw the card; give them with every answer |
 | `--shown-card` | file holding the check's `card` text, unchanged (none for `confirm_limits`) |
 | `--shown-options` | only if your buttons had other labels: JSON object of option id to label |
+| `--left-open` | `bank_account`, on a yes to an order that does not clearly include the account its card names: the first payment then asks. Without it the yes covers that account |
+| `--confirms` | `bank_account`, on a yes to a payment that covers what its card says of an account left open; without it that yes is refused |
 
 ## Before
 

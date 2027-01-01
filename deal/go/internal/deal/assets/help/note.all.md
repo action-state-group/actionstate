@@ -7,6 +7,7 @@ The usual arguments are on `capsulectl deal note --help` and `capsulectl deal no
 | argument | use |
 |---|---|
 | `--out FILE` | An order note (`--kind evidence` with `source` ucp_order or acp_checkout, `detail` the order) on a deal that names an adjudicator: writes the file to send the other side. Send it: they count none of your later records without it |
+| `--left-open bank_account`, `--confirms bank_account` | An approval: what a yes leaves open or covers of the account a card names (`capsulectl deal note --kind approval --help`) |
 
 ## Old deals only (x-deal-v0)
 
