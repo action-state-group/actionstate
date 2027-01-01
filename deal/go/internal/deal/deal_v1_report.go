@@ -230,6 +230,13 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	if d.OwnAgreementID == "" {
 		return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so no report: your deal book opens at your agreement (`deal agree`)")
 	}
+	// A deal held for good is still read, and the reader is told which record.
+	if line := s.sentMismatch(ctx, dealID); line != "" {
+		if shared {
+			line += copyIsSilent
+		}
+		fmt.Fprintln(c.ErrOrStderr(), line)
+	}
 	// An adjudicator's copy goes only to a deal that chose one: the
 	// agreement names its adjudicator by key, and the record carries that key
 	// beside the referee's name.

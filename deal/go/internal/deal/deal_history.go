@@ -99,6 +99,14 @@ func dealHistoryCommand() *cobra.Command {
 		if err != nil {
 			return sayRulesRefusal(c, p, err)
 		}
+		for _, id := range ids {
+			if line := s.sentMismatch(c.Context(), id); line != "" {
+				if audience == DealAudienceHistory {
+					line += copyIsSilent
+				}
+				fmt.Fprintln(c.ErrOrStderr(), line)
+			}
+		}
 		encoded, err := json.Marshal(b)
 		if err != nil {
 			return err

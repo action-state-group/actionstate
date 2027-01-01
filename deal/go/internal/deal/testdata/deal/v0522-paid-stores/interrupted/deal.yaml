@@ -1,0 +1,24 @@
+name: deal
+type: sqlite
+log_id: deal-cadence/9811c02c2e6d7225
+namespace: deal
+log: deal
+connection:
+    host: ""
+    port: 0
+    database: @STORE@/deal.db
+    tls: ""
+credentials:
+    username: ""
+signing:
+    file: @STORE@/signing.seed
+trusted_keys:
+    - 36ee854f1c8aa97d6a6ff928086f0ef44bd51143e0c13eff36c90e7ade5c6f1b
+checkpoint:
+    signing:
+        file: @STORE@/checkpoint.seed
+    trusted_keys:
+        - 526c7452b6f3e0212b5bb7e0e3c0602951512be95530916c2198911c901afa7a
+materiality:
+    predicate: /private/tmp/claude-501/s/588883706997/scratchpad/wt-fix0522/deal/go/dealprofile/x-deal-v0/materiality-predicate/neutral.json
+    digest: 53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1

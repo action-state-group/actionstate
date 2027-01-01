@@ -120,8 +120,14 @@ func (s *dealSession) listedMoved(ctx context.Context, dealID string, events []s
 	if err != nil || stop != "" || said == nil {
 		return stop, err
 	}
+	// A second payment equal to one sent after the check has the same words,
+	// and still needs a check of its own.
+	since, err := s.sentSince(ctx, events, verdict.Digest, *snap.Event.Snapshot)
+	if err != nil {
+		return "", err
+	}
 	was := verdict.Event.Check.Listed
-	if was != nil && *said == *was || was == nil && !s.checkedBeforeAgreed(ctx, dealID, verdict.Event.At) {
+	if !since && (was != nil && *said == *was || was == nil && !s.checkedBeforeAgreed(ctx, dealID, verdict.Event.At)) {
 		return "", nil
 	}
 	now := ""

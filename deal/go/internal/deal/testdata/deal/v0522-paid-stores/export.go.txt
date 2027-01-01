@@ -1,0 +1,12 @@
+package deal
+
+import "errors"
+
+// ZZDieAfterSend makes the next send stop between the stored row and the
+// journal append (fixture generation only).
+func ZZDieAfterSend(on bool) {
+	afterSendStoredHook = nil
+	if on {
+		afterSendStoredHook = func() error { return errors.New("the process died") }
+	}
+}
