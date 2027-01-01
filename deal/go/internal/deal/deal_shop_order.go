@@ -44,8 +44,8 @@ const (
 	shopSKUCondition  = "shop_sku"
 )
 
-// What `deal shop order` answers. shopNotOrdered is said only when no order
-// request was sent.
+// What `deal shop order` answers. shopNotOrdered and shopAskDetails are said
+// only when no order request was sent.
 const (
 	shopPlaced     = "placed_and_paid"
 	shopDifferent  = "different"
@@ -53,6 +53,7 @@ const (
 	shopRefused    = "refused_by_shop"
 	shopUnknown    = "unknown"
 	shopNotOrdered = "not_ordered"
+	shopAskDetails = "details_need_a_yes"
 )
 
 // wooDoc is what is read of a Store API cart, checkout answer, order or error.
@@ -259,6 +260,8 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 // out: from then on this check sends no other. N is the number its answer gets.
 type shopOrderState struct {
 	N int `json:"n"`
+	// Gave is the disclosure of what the request gives the shop.
+	Gave string `json:"gave,omitempty"`
 	// Page is there when the submits went through a page's tools.
 	Page *pageSubmits `json:"page,omitempty"`
 }
@@ -577,6 +580,11 @@ func (b *shopBuy) run(ctx context.Context) (*shopOutcome, error) {
 		if !doc.testPayment() {
 			return b.result(shopNotOrdered, "", append(parts, shopPart{Part: "payment_method", Result: "missing", Approved: wooTestMethod})), nil
 		}
+		gave, held, err := b.disclose(ctx)
+		if err != nil || held != nil {
+			return held, err
+		}
+		state.Gave = gave
 		if state.N, err = b.h.nextNumber(); err != nil {
 			return nil, err
 		}

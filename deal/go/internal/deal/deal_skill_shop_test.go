@@ -38,6 +38,7 @@ func TestSkillLeadsToTheShopPage(t *testing.T) {
 	for _, row := range []struct{ result, does string }{
 		{shopPlaced, "record it as `next` says. Only this means that the approved order is placed"},
 		{shopNotOrdered, "First `--status failed`"},
+		{shopAskDetails, "run the same command again"},
 		{shopRefused, "the shop got the address. First `--status failed`"},
 		{shopNotPaid + "`, `" + shopUnknown, "never sends a second one"},
 		{shopDifferent + "`, from `shop cart", "a new check cannot help. Tell the user which part, and stop"},
@@ -58,7 +59,7 @@ func TestSkillLeadsToTheShopPage(t *testing.T) {
 	// as sent, and the refund page is read again before the check.
 	at := -1
 	for _, step := range []string{"deal shop open --origin", "deal shop fetch --hold", "deal shop seal --hold HOLD --deal ID", "Before every pay check, fetch the refund page once more",
-		"ask whether they still want it", "never fill or send that form", "stop before its step \"Send\"", "**Check and answer**", "deal shop cart --hold HOLD --check CHECK_ID", "`deal settle --sent`", "deal shop order --hold HOLD --check CHECK_ID"} {
+		"ask whether they still want it", "never fill or send that form", "Note no disclosure yourself", "**Check and answer**", "deal shop cart --hold HOLD --check CHECK_ID", "`deal settle --sent`", "deal shop order --hold HOLD --check CHECK_ID"} {
 		next := strings.Index(shop[at+1:], step)
 		require.GreaterOrEqual(t, next, 0, "in this order: %s", step)
 		at += 1 + next

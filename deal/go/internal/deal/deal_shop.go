@@ -237,6 +237,10 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 	if err != nil {
 		return events, nil, err
 	}
+	states, err := h.orderStates()
+	if err != nil {
+		return events, nil, err
+	}
 	for _, a := range kept {
 		if err := s.settleSource(ctx, h, a); err != nil {
 			return events, damaged, err
@@ -261,6 +265,9 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Detail: a.source(), Source: wrappedSource, Wrapped: w}}
 		if err := checkEvidenceNote(s, events, &ev); err != nil {
 			return events, damaged, err
+		}
+		if i := slices.IndexFunc(states, func(st shopOrderState) bool { return st.N == a.N }); i >= 0 && orderAnswer(ev.Evidence) {
+			ev.Evidence.Gave = states[i].Gave
 		}
 		se, err := s.seal(ctx, h.Deal, events, ev)
 		if err != nil {

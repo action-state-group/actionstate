@@ -447,8 +447,14 @@ func shCardCommand() *cobra.Command {
 		out, _ := c.Flags().GetString("out")
 		shared, _ := c.Flags().GetBool("shared")
 		derivation, _ := c.Flags().GetString("derivation")
+		dealID, _ := c.Flags().GetString("deal")
+		to, _ := c.Flags().GetString("to")
+		to = strings.TrimSpace(to)
 		if out == "" {
 			return cli.InputError("--out is required")
+		}
+		if given := c.Flags().Changed("deal") || c.Flags().Changed("to"); given && (!shared || dealID == "" || to == "") {
+			return cli.InputError("--deal and --to go together, with --shared: they put the card on that deal's record, as made for that recipient")
 		}
 		if !slices.Contains(shBuiltDerivations, derivation) {
 			return cli.InputError("--derivation is " + standardhistory.Derivation6 + " (the default; as /5, plus counts by row kind, returns and deliveries), " + standardhistory.Derivation5 + " (counts x-deal-v1 deals, shop purchases paid up front included), " + standardhistory.Derivation8 + " (as /7, with the disputes received and still unanswered and the deals by the forum classes their agreements name) or " + standardhistory.Derivation7 + " (as /6, with each dispute's ruling counted as provisional or final) for x-deal-v1 deals, or " + standardhistory.Derivation + " for x-deal-v0 deals. No new " + standardhistory.Derivation3 + " or " + standardhistory.Derivation4 + " card is built; the ones already made still verify")
@@ -462,6 +468,11 @@ func shCardCommand() *cobra.Command {
 			return err
 		}
 		defer func() { err = errors.Join(err, s.close()) }()
+		if dealID != "" {
+			if err := s.cardRecipient(c.Context(), dealID, to); err != nil {
+				return err
+			}
+		}
 		b, err := s.standardHistoryBundle(c.Context(), shared, derivation)
 		if err != nil {
 			if !c.Flags().Changed("derivation") && errors.Is(err, errNotMigratedForCard) {
@@ -478,10 +489,23 @@ func shCardCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
-		if err = s.writeCardBundle(b, out); err != nil {
+		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
+		if dealID == "" {
+			err = s.writeCardBundle(b, out)
+			if shared {
+				result["record"] = "this card is on no deal's record, so no deal's report shows it. Made for a deal, run it with --deal ID --to WHO"
+			}
+		} else {
+			encoded, e := json.Marshal(b)
+			if e != nil {
+				return e
+			}
+			result["deal_id"] = dealID
+			result["disclosure_record"], err = s.writeCardFor(c.Context(), p, encoded, out, dealID, to)
+		}
+		if err != nil {
 			return err
 		}
-		result := map[string]any{"out": out, "shared": shared, "derivation": derivation}
 		// Never in the card: a page says a deal is missing, or may be out of date, rather than "all met" (#2597).
 		if len(s.cardNotStated) > 0 {
 			result["deals_not_stated"] = s.cardNotStated
@@ -500,6 +524,8 @@ func shCardCommand() *cobra.Command {
 	}}
 	cmd.Flags().String("out", "", "New file for the bundle")
 	cmd.Flags().String("derivation", standardhistory.Derivation6, "standard_history/6 (the default), /8, /7 and /5 count x-deal-v1 deals from the shelf's book facts (/5 counts x-deal-v1 deals, shop purchases paid up front included, and says how many it can tell were shop purchases; /6 counts what /5 counts plus its rows by kind, its returns, its condition claims and its deliveries as a seller; /7 counts what /6 counts, with each dispute's ruling as provisional or final as of the card's time, and needs deals sealed under status value version 2 or later; /8 counts what /7 counts, with the disputes received on sales that are still unanswered and the sales by the forum classes their agreements name, and needs status value version 3); standard_history/1 counts x-deal-v0 deals")
+	cmd.Flags().String("deal", "", "With --shared and --to: the deal the card is made for; the card then goes on that deal's record, and its report shows it")
+	cmd.Flags().String("to", "", "With --deal: who the card is for")
 	cmd.Flags().Bool("shared", false, "The copy to send: the card, its policy and its anchor, without the deal entries it counts (your own copy has them)")
 	return cmd
 }
@@ -510,15 +536,63 @@ func (s *dealSession) writeCardBundle(b map[string]interface{}, out string) erro
 	if err != nil {
 		return err
 	}
-	// Decoded as the verifier decodes the file, and checked before it is written.
+	if err := s.verifyCardFile(encoded); err != nil {
+		return err
+	}
+	return cli.AtomicFile(out, encoded, false)
+}
+
+// verifyCardFile decodes the card's file as the verifier does, and checks it,
+// before it is written.
+func (s *dealSession) verifyCardFile(encoded []byte) error {
 	value, err := cli.DecodeBundleJSON(encoded)
 	if err != nil {
 		return err
 	}
-	if err = s.verifyProducedBundle(value, true); err != nil {
+	return s.verifyProducedBundle(value, true)
+}
+
+// cardRecipient is whether a card may go on the record of the deal as made for
+// this recipient.
+func (s *dealSession) cardRecipient(ctx context.Context, dealID, to string) error {
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil {
 		return err
 	}
-	return cli.AtomicFile(out, encoded, false)
+	if d == nil {
+		return cli.InputError("--deal " + dealID + " is no x-deal-v1 deal of this profile")
+	}
+	return s.refuseAccountInName(ctx, []string{dealID}, to)
+}
+
+// writeCardFor writes the card made for a deal, with its record on the deal's
+// disclosure log before the file is put in place, as a shared report has one.
+func (s *dealSession) writeCardFor(ctx context.Context, p cli.Profile, encoded []byte, out, dealID, to string) (digest string, err error) {
+	if err := s.verifyCardFile(encoded); err != nil {
+		return "", err
+	}
+	if err := s.refuseAccounts(ctx, []string{dealID}, encoded); err != nil {
+		return "", err
+	}
+	nonce := make([]byte, 32)
+	if _, err := rand.Read(nonce); err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(encoded)
+	record := map[string]interface{}{
+		"kind": shareKindCard, "deal_id": dealID, "audience": DealAudienceHistory, "recipient": to,
+		"receipt_sha256": hex.EncodeToString(sum[:]),
+		"at":             cli.Clock().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z"),
+		"nonce":          hex.EncodeToString(nonce),
+	}
+	err = writeNewFileAfter(out, encoded, func() error {
+		s.dp = p
+		s.dp.LogID = dealLogID(dealID)
+		rec, err := s.persistShare(ctx, dealID, record, DealAudienceHistory, to)
+		digest, _ = rec["disclosure_record"].(string)
+		return err
+	})
+	return digest, err
 }
 
 // standardHistoryCard is the card as of the newest finished tick of the

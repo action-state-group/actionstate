@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"mime"
+	"net/mail"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+// What the holder's own report lists beside the signed report: what was
+// written, filed, given out and made for the deal, each from its own record
+// (actionstate#4586). Nothing here is in the sealed payload, a bundle or a copy
+// for anyone else. A line says what a record says and claims no more: that a
+// note was made, not that a message was sent, nor what it answers.
+
+// v1Paper is one such record.
+type v1Paper struct {
+	Kind string `json:"kind"`
+	At   string `json:"at,omitempty"`
+	Say  string `json:"say"`
+}
+
+// paperTime is a record's time as a line says it.
+func paperTime(at string) string {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return at
+	}
+	return t.UTC().Format("2006-01-02 15:04 UTC")
+}
+
+// v1Papers are the deal's papers, oldest first, as the holder's report lists them.
+func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, role string, events []sealedEvent) ([]v1Paper, error) {
+	other := w.Line("papers.who.seller", nil)
+	if role == xdealv1.RoleSeller {
+		other = w.Line("papers.who.buyer", nil)
+	}
+	short, err := s.accountsShortened(ctx, d.DealID, events)
+	if err != nil {
+		return nil, err
+	}
+	papers, err := s.ownOffers(ctx, w, d, other)
+	if err != nil {
+		return nil, err
+	}
+	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
+	rested := usedAuthorizations(events)
+	answered, unlinked := map[string]bool{}, false
+	for _, se := range events {
+		if orderAnswer(se.Event.Evidence) {
+			answered[se.Event.Evidence.Gave] = true
+			unlinked = unlinked || se.Event.Evidence.Gave == ""
+		}
+	}
+	shopAnswers, ordered := 0, len(answered) > 0
+	for i, se := range events {
+		ev := se.Event
+		v := cli.V{"at": paperTime(ev.At), "who": other}
+		switch {
+		case ev.Kind == "message" && ev.Message != nil:
+			m := ev.Message
+			switch m.From {
+			case "user":
+				v["who"] = w.Line("papers.who.you", nil)
+			case "agent":
+				v["who"] = w.Line("papers.who.agent", nil)
+			}
+			v["how"], v["text"] = paperChannel(m.Channel), short(m.Text)
+			if m.SentAt != "" {
+				v["how"] += " (" + paperTime(m.SentAt) + ")"
+			}
+			add("message", ev.At, w.Line("papers.message", v))
+		case ev.Kind == "evidence" && ev.Evidence != nil:
+			e := ev.Evidence
+			switch {
+			case e.Email != nil:
+				add("email", ev.At, emailPaper(w, v, e.Email, short))
+			case e.Wrapped != nil && shopAbout.MatchString(e.About):
+				shopAnswers++
+			case slices.Contains([]string{shopCompareSource, reviewYesSource, noOrderSource}, e.Source), strings.HasSuffix(e.Detail, paymentDataNote):
+				// What deal shop itself noted of an order is said with the order.
+			default:
+				v["source"], v["about"] = short(strings.ReplaceAll(e.Source, "_", " ")), short(e.About)
+				key := "papers.evidence"
+				if v["detail"] = short(e.Detail); v["detail"] != "" {
+					key = "papers.evidence.detail"
+				}
+				add("evidence", ev.At, w.Line(key, v))
+			}
+		case ev.Kind == "disclosure" && ev.Disclosure != nil:
+			d := ev.Disclosure
+			if namedRecipient(d.To) {
+				v["who"] = short(d.recipient(dealWho{}))
+			}
+			classes := make([]string, len(d.Fields))
+			for i, f := range d.Fields {
+				classes[i] = f.Class
+			}
+			v["kinds"] = disclosureWords(w, classes)
+			key := "papers.given.noted"
+			switch {
+			case answered[se.CapsuleID]:
+				key = "papers.given.order"
+			case d.Order != "" && unlinked:
+				key = "papers.given.order.unlinked"
+			case d.Order != "":
+				key = "papers.given.order.open"
+			default:
+				v["how"] = paperChannel(d.Channel)
+			}
+			ordered = ordered || d.Order != ""
+			say := w.Line(key, v)
+			if d.AuthorizedBy == "" {
+				say += " " + w.Line("papers.given.unapproved", nil)
+			}
+			add("disclosure", ev.At, say)
+		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "" && !rested[se.CapsuleID]:
+			// A yes to giving details that no record says were given.
+			snap := approvingSnapshot(events[:i+1], se.CapsuleID)
+			if snap == nil || len(snap.Disclosing) == 0 {
+				continue
+			}
+			if namedRecipient(snap.DisclosingTo) && snap.Recipient != nil {
+				v["who"] = short(dealDisclosure{To: snap.DisclosingTo, Who: snap.Recipient}.recipient(dealWho{}))
+			}
+			v["kinds"] = disclosureWords(w, snap.Disclosing)
+			add("allowed", ev.At, w.Line("papers.allowed", v))
+		}
+	}
+	if shopAnswers > 0 {
+		add("shop_answers", "", w.Line("papers.shop_answers", cli.V{"n": strconv.Itoa(shopAnswers)}))
+	}
+	cards, err := s.cardPapers(ctx, w, d.DealID)
+	if err != nil {
+		return nil, err
+	}
+	unread, err := s.unreadPapers(ctx, w, d.DealID)
+	if err != nil {
+		return nil, err
+	}
+	papers = slices.Concat(papers, cards, unread)
+	slices.SortStableFunc(papers, func(a, b v1Paper) int {
+		if a.At == "" || b.At == "" {
+			return len(b.At) - len(a.At) // one without a time comes last
+		}
+		return strings.Compare(a.At, b.At)
+	})
+	if !ordered {
+		add("outside", "", w.Line("papers.outside", cli.V{"who": other}))
+	}
+	return papers, nil
+}
+
+func paperLines(papers []v1Paper) (lines []string) {
+	for _, p := range papers {
+		lines = append(lines, p.Say)
+	}
+	return lines
+}
+
+func paperChannel(channel string) string {
+	if channel == "" {
+		return ""
+	}
+	return ", " + strings.ReplaceAll(channel, "_", " ")
+}
+
+// emailPaper is the line of a kept email: its own sender, subject and date,
+// and whether its signature was checked.
+func emailPaper(w cli.Wording, v cli.V, e *merchantEmail, short func(string) string) string {
+	v["from"], v["subject"], v["sent"] = "?", "", "?"
+	if msg, err := mail.ReadMessage(bytes.NewReader(e.Raw)); err == nil {
+		if from, err := (&mail.AddressParser{WordDecoder: new(mime.WordDecoder)}).Parse(msg.Header.Get("From")); err == nil {
+			v["from"] = from.Address
+		}
+		subject := msg.Header.Get("Subject")
+		if plain, err := new(mime.WordDecoder).DecodeHeader(subject); err == nil {
+			subject = plain
+		}
+		v["subject"] = short(strings.Join(strings.Fields(subject), " "))
+	}
+	if e.Parsed.SentAt != "" {
+		v["sent"] = paperTime(e.Parsed.SentAt)
+	}
+	line := w.Line("papers.email", v)
+	signer := e.DKIM.signer()
+	switch {
+	case signer == "":
+		return line + " " + w.Line("papers.email.unchecked", nil)
+	case e.KeySource == "supplied":
+		return line + " " + w.Line("papers.email.supplied", cli.V{"domain": signer})
+	}
+	return line + " " + w.Line("papers.email.signed", cli.V{"domain": signer})
+}
+
+// ownOffers are the offers the holder made in the deal, back from the one the
+// deal stands on: a counter of the other side is never given as the holder's.
+func (s *dealSession) ownOffers(ctx context.Context, w cli.Wording, d *v1Deal, other string) (papers []v1Paper, err error) {
+	digest := d.OfferDigest
+	if ag, _, _, _ := s.offerAgreedTo(ctx, d.DealID); ag != nil {
+		digest = ag.Offer.Digest
+	}
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	alone, err := st.NoLayer(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	for digest != "" && !seen[digest] {
+		seen[digest] = true
+		held, err := s.offerByDigest(ctx, digest)
+		if err != nil { // an earlier offer no report read until now
+			return append(papers, unreadPaper(w, "offer")), nil
+		}
+		if held == nil {
+			break
+		}
+		offer, ok := proposeOf(held.Record)
+		if !ok {
+			break
+		}
+		if held.Own {
+			at := held.Record.Block.At
+			v := cli.V{"at": paperTime(at), "who": other, "item": offer.Terms.Item}
+			key := "papers.offer"
+			if offer.Terms.PriceMinor != nil {
+				key, v["price"] = "papers.offer.price", shownMoney(*offer.Terms.PriceMinor, offer.Terms.Currency)
+			}
+			say := w.Line(key, v)
+			if alone {
+				say += " " + w.Line("papers.offer.unsent", nil)
+			}
+			papers = append(papers, v1Paper{Kind: "offer", At: at, Say: say})
+		}
+		digest = ""
+		if offer.CounterTo != nil {
+			digest = offer.CounterTo.Digest
+		}
+	}
+	return papers, nil
+}
+
+// cardPapers are the History cards recorded as made for the deal.
+func (s *dealSession) cardPapers(ctx context.Context, w cli.Wording, dealID string) (papers []v1Paper, err error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT record FROM deal_disclosures WHERE deal_id=? AND cll_sequence>0 ORDER BY n`, dealID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		var rec struct {
+			Kind      string `json:"kind"`
+			At        string `json:"at"`
+			Recipient string `json:"recipient"`
+		}
+		if err := json.Unmarshal([]byte(raw), &rec); err != nil {
+			papers = append(papers, unreadPaper(w, "copy"))
+			continue
+		}
+		if rec.Kind == shareKindCard {
+			papers = append(papers, v1Paper{Kind: "card", At: rec.At, Say: w.Line("papers.card", cli.V{"at": paperTime(rec.At), "who": rec.Recipient})})
+		}
+	}
+	return papers, rows.Err()
+}
+
+// unreadPaper names a record that is held and can't be read: what this section
+// reads beyond the report never stops it.
+func unreadPaper(w cli.Wording, kind string) v1Paper {
+	return v1Paper{Kind: "unread", Say: w.Line("papers.unread", cli.V{"kind": kind})}
+}
+
+// unreadPapers are the notes that hold no local form here, which the report's
+// own reader leaves out: one a library caller sealed.
+func (s *dealSession) unreadPapers(ctx context.Context, w cli.Wording, dealID string) (papers []v1Paper, err error) {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return nil, err
+	}
+	steps, err := st.StoredSteps(ctx, dealID)
+	if err != nil {
+		return nil, libErr(err)
+	}
+	steps = slices.DeleteFunc(steps, func(step dealapi.Step) bool {
+		return string(step.Local) != "null" || !slices.Contains([]string{"message", "evidence", "disclosure"}, step.Kind)
+	})
+	if len(steps) == 0 {
+		return nil, nil
+	}
+	// A journal that can't be read costs the notes their date, not the report.
+	journal, _ := s.v1JournalRecords(ctx)
+	for _, step := range steps {
+		p := unreadPaper(w, step.Kind)
+		for _, jr := range journal {
+			if jr.digest == step.Digest {
+				p.At = jr.rec.Block.At
+				p.Say = w.Line("papers.unread.at", cli.V{"kind": step.Kind, "at": paperTime(p.At)})
+			}
+		}
+		papers = append(papers, p)
+	}
+	return papers, nil
+}
+
+// accountsShortened gives a text with the deal's own account numbers, and any
+// whole IBAN, as their endings.
+func (s *dealSession) accountsShortened(ctx context.Context, dealID string, events []sealedEvent) (func(string) string, error) {
+	gate, err := s.accountGateFrom(ctx, dealID, events)
+	if err != nil {
+		return nil, err
+	}
+	account := func(text string) bool {
+		if wholeIBAN(text) {
+			return true
+		}
+		if gate == nil || len(gate.key) != 32 {
+			return false
+		}
+		raw, err := json.Marshal(text)
+		return err == nil && gate.check(raw) != nil
+	}
+	return func(text string) string { return shortenAccounts(text, account) }, nil
+}
+
+// accountSpans is how many words apart the parts of one account number are
+// looked for.
+const accountSpans = 9
+
+// shortenAccounts writes each run of words that is an account as its ending.
+// The rest of the text stays as written, its spaces included.
+func shortenAccounts(text string, account func(string) bool) string {
+	type word struct{ from, to int }
+	var words []word
+	from := -1
+	for i, r := range text + " " {
+		switch {
+		case unicode.IsSpace(r) && from >= 0:
+			words, from = append(words, word{from, i}), -1
+		case !unicode.IsSpace(r) && from < 0:
+			from = i
+		}
+	}
+	digits := func(s string) (out string) {
+		for _, r := range s {
+			if r >= '0' && r <= '9' {
+				out += string(r)
+			}
+		}
+		return out
+	}
+	var out strings.Builder
+	done := 0
+	for i := 0; i < len(words); i++ {
+		// The shortest run that is an account, so that no word after it goes.
+		for j := i; j < len(words) && j < i+accountSpans; j++ {
+			span := text[words[i].from:words[j].to]
+			core := strings.TrimFunc(span, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+			d := digits(core)
+			if len(d) < 6 || !account(core) {
+				continue
+			}
+			at := words[i].from + strings.Index(span, core)
+			out.WriteString(text[done:at] + "ending " + d[len(d)-4:])
+			done, i = at+len(core), j
+			break
+		}
+	}
+	return out.String() + text[done:]
+}

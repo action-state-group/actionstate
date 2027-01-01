@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+import (
+	"encoding/json"
+	"net/http"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
+)
+
+const detailsNoted = `{"channel":"web","fields":[{"class":"name","value":"Pat Buyer"},{"class":"address","value":"12 Made Up Street, Springfield 62701"},{"class":"email","value":"` + shopBuyerEmail + `"}]}`
+
+// shopSentWithout is shopSent with no yes to the details.
+func shopSentWithout(t *testing.T) (w *testShop, hold, dealID, check string) {
+	t.Helper()
+	w = newTestShop(t)
+	hold, dealID = shopAgreed(t)
+	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+	return w, hold, dealID, shopPayAgain(t, dealID)
+}
+
+// shopPayAgain is another approved payment of the same order, recorded as sent.
+func shopPayAgain(t *testing.T, dealID string) (check string) {
+	t.Helper()
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
+	approveCheck(t, dealID, out)
+	check = out["check_id"].(string)
+	dealRun(t, shopSentArgs(dealID, check)...)
+	return check
+}
+
+func shopOrderFailed(t *testing.T, dealID, check string, more ...string) {
+	t.Helper()
+	dealRun(t, append([]string{"settle", "--deal", dealID, "--check", check, "--status", "failed", "--rail", "simulated", "--out", filepath.Join(t.TempDir(), "leg.json")}, more...)...)
+}
+
+func disclosuresOf(t *testing.T, dealID string) (out []sealedEvent) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		for _, se := range events {
+			if se.Event.Disclosure != nil {
+				out = append(out, se)
+			}
+		}
+	})
+	return out
+}
+
+// papersOf are the lines of a kind in the holder's report.
+func papersOf(t *testing.T, dealID, kind string) (lines []string) {
+	t.Helper()
+	list, _ := dealRun(t, "report", "--deal", dealID)["papers"].([]any)
+	for _, p := range list {
+		if m := p.(map[string]any); m["kind"] == kind {
+			lines = append(lines, m["say"].(string))
+		}
+	}
+	return lines
+}
+
+func lose(w *testShop) {
+	w.checkout = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
+}
+
+// The order records what it gives the shop itself: kinds in the record and the
+// report, the values on the device alone.
+func TestShopOrderRecordsWhatItGives(t *testing.T) {
+	_, hold, dealID, check := shopSent(t)
+	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	given := disclosuresOf(t, dealID)
+	require.Len(t, given, 1)
+	assert.NotEmpty(t, given[0].Event.Disclosure.AuthorizedBy)
+	lines := papersOf(t, dealID, "disclosure")
+	require.Len(t, lines, 1)
+	assert.Contains(t, lines[0], "given to the seller with the order: ")
+	for _, kind := range []string{"name", "address", "email"} {
+		assert.Contains(t, lines[0], kind)
+	}
+	out := dealRun(t, "report", "--deal", dealID)
+	raw, err := json.Marshal(out)
+	require.NoError(t, err)
+	var sealed []byte
+	withSession(t, func(s *dealSession) {
+		journal, err := s.v1DealJournal(t.Context(), dealID)
+		require.NoError(t, err)
+		sealed, err = json.Marshal(journal)
+		require.NoError(t, err)
+	})
+	for _, value := range []string{"Made Up", "62701", "Pat", shopBuyerEmail} {
+		assert.NotContains(t, string(raw), value, "the report")
+		assert.NotContains(t, string(sealed), value, "the sealed records")
+	}
+	assert.Contains(t, string(sealed), `"disclosure"`)
+	assert.Empty(t, papersOf(t, dealID, "outside"), "this tool sent the order")
+	assert.Len(t, papersOf(t, dealID, "shop_answers"), 1)
+
+	// The same after the folder is gone.
+	shopSettledAndCleaned(t, hold, dealID, check)
+	assert.Equal(t, lines, papersOf(t, dealID, "disclosure"))
+}
+
+// shopSettledAndCleaned settles the order and deletes the shop's folder.
+func shopSettledAndCleaned(t *testing.T, hold, dealID, check string) {
+	t.Helper()
+	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	shopOpened(t, storeA) // opening one cleans the finished ones
+	withSession(t, func(s *dealSession) {
+		_, err := s.shopHoldOf(hold)
+		require.Error(t, err, "the folder is gone")
+	})
+}
+
+// A yes to the payment is none to the details, also for details given before.
+func TestShopOrderNeedsAYesToTheDetails(t *testing.T) {
+	t.Run("paused and not answered, then answered", func(t *testing.T) {
+		w, hold, dealID, check := shopSentWithout(t)
+		asked := len(w.requests)
+		got := ordered(t, hold, check)
+		assert.Equal(t, shopAskDetails, got["result"])
+		assert.Contains(t, got["next"], `"disclosing": ["name", "address", "email"]`)
+		assert.Equal(t, []string{askCart}, w.since(asked))
+		assert.Empty(t, disclosuresOf(t, dealID))
+
+		c := dealCheckOf(t, dealID, shopDetails)
+		require.NotEqual(t, "pass", c["verdict"])
+		require.Equal(t, shopAskDetails, ordered(t, hold, check)["result"], "the check alone is no yes")
+		approveCheck(t, dealID, c)
+		assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"], "the same check's order goes out")
+		assert.Len(t, disclosuresOf(t, dealID), 1)
+	})
+	t.Run("the check names fewer details", func(t *testing.T) {
+		w, hold, dealID, check := shopSentWithout(t)
+		approveCheck(t, dealID, dealCheckOf(t, dealID, strings.Replace(shopDetails, `"name","address","email"`, `"name","email"`, 1)))
+		asked := len(w.requests)
+		assert.Equal(t, shopAskDetails, ordered(t, hold, check)["result"])
+		assert.Equal(t, []string{askCart}, w.since(asked))
+	})
+	t.Run("given before, and a payment's yes alone", func(t *testing.T) {
+		w, hold, dealID, check := shopSent(t)
+		w.checkout = func(rw http.ResponseWriter, _ *http.Request) {
+			w.say(rw, 400, `{"code":"rest_invalid_param","data":{"status":400}}`)
+		}
+		require.Equal(t, shopRefused, ordered(t, hold, check)["result"])
+		shopOrderFailed(t, dealID, check)
+		w.checkout, w.ordered = nil, false // a refused order leaves the cart as it was
+		second := shopPayAgain(t, dealID)
+		asked := len(w.requests)
+		require.Equal(t, shopAskDetails, ordered(t, hold, second)["result"])
+		assert.Equal(t, []string{askCart}, w.since(asked))
+
+		// With its own yes the second goes out; its answer is lost.
+		approveCheck(t, dealID, dealCheckOf(t, dealID, shopDetails))
+		lose(w)
+		require.Equal(t, shopUnknown, ordered(t, hold, second)["result"])
+		lines := papersOf(t, dealID, "disclosure")
+		require.Len(t, lines, 2)
+		assert.Contains(t, lines[0], "given to the seller with the order", "refused by the shop, which got them")
+		assert.Contains(t, lines[1], "may have been sent to the seller")
+		assert.Contains(t, lines[1], "No answer to that order is on record.")
+	})
+}
+
+// A note the agent made before the payment check, as the older guide had it, is
+// the order's own record: no second one, and no second question.
+func TestShopOrderUsesTheAgentsNote(t *testing.T) {
+	noted := func(t *testing.T) (w *testShop, hold, dealID, check string) {
+		w = newTestShop(t)
+		hold, dealID = shopAgreed(t)
+		dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+		detailsAllowed(t, dealID)
+		dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, detailsNoted))
+		return w, hold, dealID, shopPayAgain(t, dealID)
+	}
+	t.Run("used once", func(t *testing.T) {
+		_, hold, dealID, check := noted(t)
+		require.Len(t, papersOf(t, dealID, "disclosure"), 1)
+		assert.Contains(t, papersOf(t, dealID, "disclosure")[0], "your agent noted that it gave the seller, web: ")
+		require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+		require.Len(t, disclosuresOf(t, dealID), 1)
+		assert.Contains(t, papersOf(t, dealID, "disclosure")[0], "given to the seller with the order")
+	})
+	t.Run("another disclosure in between", func(t *testing.T) {
+		_, hold, dealID, check := noted(t)
+		approveCheck(t, dealID, dealCheckOf(t, dealID, `{"action":"share_contact","disclosing_to":"counterparty","description":"to arrange it","disclosing":["phone"]}`))
+		dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, `{"channel":"sms","fields":[{"class":"phone","value":"+1 555 010 7788"}]}`))
+		// The newer share check is about a phone number: the yes to the address
+		// is not the latest, so the person is asked again.
+		got := ordered(t, hold, check)
+		lines := papersOf(t, dealID, "disclosure")
+		if got["result"] == shopPlaced {
+			assert.Contains(t, lines[0], "with the order")
+		} else {
+			require.Equal(t, shopAskDetails, got["result"])
+		}
+		assert.NotContains(t, lines[1], "with the order")
+	})
+	t.Run("refused since", func(t *testing.T) {
+		w, hold, dealID, check := noted(t)
+		c := dealCheckOf(t, dealID, strings.Replace(shopDetails, `"email"`, `"email","phone"`, 1))
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", c["check_id"].(string), "--choice", "hold", "--said", "no, wait", "--shown-card", shownCard(t, c["card"].(string)))
+		asked := len(w.requests)
+		assert.Equal(t, shopAskDetails, ordered(t, hold, check)["result"])
+		assert.Equal(t, []string{askCart}, w.since(asked))
+	})
+	t.Run("other details", func(t *testing.T) {
+		_, hold, dealID, check := noted(t)
+		out, err := invoke(t, "", orderArgs(t, hold, check, strings.ReplaceAll(shopPeople, "12 Made Up", "14 Made Up"))...)
+		require.ErrorIs(t, err, cli.ErrPaused)
+		assert.Equal(t, shopAskDetails, decodeOut(t, out)["result"])
+		assert.Len(t, disclosuresOf(t, dealID), 1)
+	})
+}
+
+// A run that stops after the record and before the order state leaves a record
+// the next run uses; one that stops after the state says what is not known.
+func TestShopOrderStoppedAroundTheRecord(t *testing.T) {
+	w, hold, dealID, check := shopSent(t)
+	stopAt(t, "details recorded", 1, func() { _, _ = invoke(t, "", orderArgs(t, hold, check, shopPeople)...) })
+	require.Len(t, disclosuresOf(t, dealID), 1)
+	assert.Contains(t, papersOf(t, dealID, "disclosure")[0], "may have been sent")
+	assert.NotContains(t, strings.Join(w.requests, " "), askOrder)
+	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	require.Len(t, disclosuresOf(t, dealID), 1)
+	assert.Contains(t, papersOf(t, dealID, "disclosure")[0], "given to the seller with the order")
+}
+
+// An order of an older version names no disclosure: what was noted before it is
+// not used again, and its answer is not assigned.
+func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
+	_, hold, dealID, check := shopSent(t)
+	stopAt(t, "details recorded", 1, func() { _, _ = invoke(t, "", orderArgs(t, hold, check, shopPeople)...) })
+	withSession(t, func(s *dealSession) {
+		events, err := s.v1Events(t.Context(), dealID)
+		require.NoError(t, err)
+		h, err := s.shopHoldOf(hold)
+		require.NoError(t, err)
+		digest, err := s.resolveV1Check(t.Context(), dealID, check)
+		require.NoError(t, err)
+		b := &shopBuy{s: s, h: h, events: events, check: digest}
+		b.in = &shopOrderInput{}
+		require.NoError(t, json.Unmarshal([]byte(shopPeople), b.in))
+
+		answer := func(n int, gave string) sealedEvent {
+			a := &shopAnswer{N: n, Method: "POST", Address: storeA + wooCheckout, Status: 400}
+			return sealedEvent{CapsuleID: "answer", Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Wrapped: &dealWrapped{}, Gave: gave}}}
+		}
+		open, err := b.openDisclosure()
+		require.NoError(t, err)
+		require.NotNil(t, open)
+		gave := open.CapsuleID
+
+		own := slices.Clone(b.events)
+		for name, after := range map[string]string{"linked": gave, "an older version's": ""} {
+			b.events = append(slices.Clone(own), answer(9, after))
+			open, err = b.openDisclosure()
+			require.NoError(t, err)
+			assert.Nil(t, open, name)
+			b.events = own
+		}
+		b.events = append(slices.Clone(own), answer(9, ""))
+		w, _ := cli.ActiveWording(s.p)
+		d, err := s.v1DealOf(t.Context(), dealID)
+		require.NoError(t, err)
+		papers, err := s.v1Papers(t.Context(), w, d, "buyer", b.events)
+		require.NoError(t, err)
+		said := strings.Join(paperLines(papers), "\n")
+		assert.Contains(t, said, "which details it got isn't")
+		assert.NotContains(t, said, "No answer to that order")
+	})
+}
+
+func TestShopOrderGivesEachDetailOnce(t *testing.T) {
+	in := &shopOrderInput{
+		Billing:  shopPostal{"first_name": "Pat", "last_name": "Buyer", "company": "Kettle Works", "address_1": "1 Mill Lane", "city": "Springfield", "postcode": "62701", "country": "US", "email": "pat@buyer.example", "phone": ""},
+		Shipping: shopPostal{"first_name": "Pat", "last_name": "Buyer", "address_1": "2 Dock Road", "city": "Springfield", "country": "US"},
+	}
+	assert.Equal(t, []dealDisclosureField{
+		{Class: "name", Value: "Pat Buyer Kettle Works"}, {Class: "home_address", Value: "1 Mill Lane, Springfield, 62701, US"}, {Class: "email", Value: "pat@buyer.example"},
+		{Class: "name", Value: "Pat Buyer"}, {Class: "home_address", Value: "2 Dock Road, Springfield, US"},
+	}, in.given("home_address"))
+}
+
+// No input file can set what ties an order to its details.
+func TestNoteCannotSetTheOrdersOwnMembers(t *testing.T) {
+	_, _, dealID, _ := shopChecked(t)
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, strings.Replace(detailsNoted, `{"channel"`, `{"order":"x","channel"`, 1))), "set only by deal shop order")
+	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"a","source":"b","gave":"x"}`)), "set only by deal shop order")
+}

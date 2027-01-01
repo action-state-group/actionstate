@@ -22,7 +22,7 @@ import (
 // holder's reader only: the output goes to stdout, carries each record's
 // nonce, recipient and withheld records, and feeds no share, page or bundle.
 func dealDisclosuresCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "disclosures", Short: "Your deal's sealed disclosure records, for your own reading (read-only)", Long: "The sealed disclosure record of each share of the deal, as your store holds it, each with its digest and its sequence on the deal's disclosure log. A History you wrote for someone else is listed too, as written for them; so is a copy made for an adjudicator. Not listed: the History card, agreement and settlement files. For your own reading only: never put the output in a share or a file you send. Read-only: seals and writes nothing, and reads the log not at all.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "disclosures", Short: "Your deal's sealed disclosure records, for your own reading (read-only)", Long: "The sealed disclosure record of each share of the deal, as your store holds it, each with its digest and its sequence on the deal's disclosure log. A History you wrote for someone else is listed too, as written for them; so are a History card made for the deal (standard-history card --deal) and a copy made for an adjudicator. Not listed: a History card made for no deal, agreement and settlement files. For your own reading only: never put the output in a share or a file you send. Read-only: seals and writes nothing, and reads the log not at all.", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		p, err := cli.Selected(c)
 		if err != nil {
 			return err

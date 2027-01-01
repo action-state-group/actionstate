@@ -358,15 +358,11 @@ func (h *shopHold) nextNumber() (int, error) {
 	for _, d := range dropped {
 		used = append(used, d.N)
 	}
-	orders, err := filepath.Glob(filepath.Join(h.dir, "order-*.json"))
+	orders, err := h.orderStates()
 	if err != nil {
 		return 0, err
 	}
-	for _, path := range orders {
-		st, err := readShopOrder(path)
-		if err != nil {
-			return 0, err
-		}
+	for _, st := range orders {
 		used = append(used, st.N)
 	}
 	return slices.Max(append(used, 0)) + 1, nil

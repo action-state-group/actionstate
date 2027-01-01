@@ -34,7 +34,7 @@ At a shop whose folder says `"test_shop": false`, the tool only reads: go on wit
     "shipping_address": {"first_name": "", "last_name": "", "address_1": "", "city": "", "state": "", "postcode": "", "country": "US"}}
    ```
 
-   `address_2`, `company` and `phone` may be added. The email stands in the billing address only. Use what the user gave you for this order; ask for what is missing. Never a card or a payment method. Then do the check and the note of [Disclosure](disclosure.md), after `deal agree`, and stop before its step "Send": only `shop order` sends the address, after `deal settle --sent`.
+   `address_2`, `company` and `phone` may be added. The email stands in the billing address only. Use what the user gave you for this order; ask for what is missing. Never a card or a payment method. Then do the check of [Disclosure](disclosure.md), its steps 2 and 3, after `deal agree`, naming each kind of detail in the file. Note no disclosure yourself: `shop order` records what it gives the shop and then sends it, after `deal settle --sent`. A yes to the payment is none to the details.
 3. **Check and answer** (Purchase steps 7 and 8, without filling a checkout), after the refund page above: the cart's total as the amount, every condition again, `"payment_ref_after_payment": true`.
 4. **Compare:** `deal shop cart --hold HOLD --check CHECK_ID`.
 5. **Pay** (Purchase step 9): `deal settle --sent` with `--payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN`, then, only when the `next` it prints names it, `deal shop order --hold HOLD --check CHECK_ID --input order.json`. After an interruption, `--sent` may answer that the payment is recorded as sent already: do what its `Next:` says, and nothing else.
@@ -46,7 +46,8 @@ At a shop whose folder says `"test_shop": false`, the tool only reads: go on wit
 | `placed_and_paid` | record it as `next` says. Only this means that the approved order is placed |
 | `different`, from `shop cart` | nothing was ordered. The total, item or quantity changed: see below. The cart is one the tool can't compare, or the shop doesn't offer the simulated payment (step 1): a new check cannot help. Tell the user which part, and stop |
 | `not_ordered` | nothing was ordered and the address was not sent. First `--status failed`, then as below |
-| `refused_by_shop` | nothing was ordered, but the shop got the address. First `--status failed`; correct `order.json` if that was the reason; then as below, with a new disclosure check and note before the next order |
+| `details_need_a_yes` | nothing was ordered and the shop got none of the details: no yes of the user covers them. Do the check `next` names, then run the same command again |
+| `refused_by_shop` | nothing was ordered, but the shop got the address. First `--status failed`; correct `order.json` if that was the reason; then as below, with a new disclosure check before the next order |
 | `not_paid_yet`, `unknown` | tell the user which it is. The same command with the same check may be run again later: it reads the order and never sends a second one |
 | `different`, from `shop order` | the order exists at the shop. Don't order again. Tell the user which part differs, and stop |
 

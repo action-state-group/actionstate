@@ -284,6 +284,7 @@ func TestShopPurchase(t *testing.T) {
 	id := check["check_id"].(string)
 	assert.Equal(t, "same", dealRun(t, "shop", "cart", "--hold", hold, "--check", id)["result"])
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--sent", "--payment-ref-type", merchantOrderType, "--payment-ref-origin", storeA)
+	detailsAllowed(t, dealID)
 	got := dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, shopPeople))
 	assert.Equal(t, shopPlaced, got["result"], "%v", got)
 	assert.Equal(t, "77", got["order_number"])
@@ -463,13 +464,13 @@ func TestShopRedirectAndSeal(t *testing.T) {
 func TestShopSharedCopy(t *testing.T) {
 	w, hold, dealID, check := shopSent(t)
 	w.orderNumber, w.orderID = "739142", 739142 // of a real length
-	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", check, "--input", writeJSON(t, skuPeople))["result"])
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "739142", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	tickCovering(t)
 	shared := filepath.Join(t.TempDir(), "cp.json")
 	dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "Kettle Shop", "--bundle", shared)
 	copied := string(mustRead(t, shared))
-	for _, secret := range []string{shopSecret, shopNonce, shopKey, shopBuyerEmail, "Made Up Street", "Buyer"} {
+	for _, secret := range []string{shopSecret, shopNonce, shopKey, shopBuyerEmail, "Made Up Street", "Larch", "Buyer"} {
 		assert.NotContains(t, copied, secret)
 	}
 }

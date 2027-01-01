@@ -30,6 +30,9 @@ func skuPay(t *testing.T, dealID, sku string) []string {
 	return []string{"check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(shopPay, "LAMP-1", sku, 1))}
 }
 
+// skuPeople lives in a street whose name is no word of a copy's own fields.
+var skuPeople = strings.ReplaceAll(shopPeople, "Made Up", "Larch")
+
 // skuSettled is skuDeal's purchase to its settled payment.
 func skuSettled(t *testing.T, w *testShop, sku string) (hold, dealID string) {
 	t.Helper()
@@ -39,7 +42,8 @@ func skuSettled(t *testing.T, w *testShop, sku string) (hold, dealID string) {
 	id := check["check_id"].(string)
 	assert.Equal(t, "same", dealRun(t, "shop", "cart", "--hold", hold, "--check", id)["result"])
 	dealRun(t, shopSentArgs(dealID, id)...)
-	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, shopPeople))["result"])
+	detailsAllowed(t, dealID)
+	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, skuPeople))["result"])
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--rail", "simulated", "--payment-ref", w.orderNumber, "--out", filepath.Join(t.TempDir(), "leg.json"))
 	return hold, dealID
 }
@@ -121,7 +125,8 @@ func TestShopPurchaseWithRefundTermsAndShipping(t *testing.T) {
 	id := check["check_id"].(string)
 	assert.Equal(t, "same", dealRun(t, "shop", "cart", "--hold", hold, "--check", id)["result"])
 	dealRun(t, shopSentArgs(dealID, id)...)
-	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, shopPeople))["result"])
+	detailsAllowed(t, dealID)
+	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", id, "--input", writeJSON(t, skuPeople))["result"])
 	dealRun(t, "settle", "--deal", dealID, "--check", id, "--status", "settled", "--rail", "simulated", "--payment-ref", w.orderNumber, "--out", filepath.Join(t.TempDir(), "leg.json"))
 	skuTick(t, 72*time.Hour)
 	theirs, err := skuCopy(t, dealID, "counterparty")
