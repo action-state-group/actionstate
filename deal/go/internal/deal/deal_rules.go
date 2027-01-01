@@ -2032,7 +2032,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			// person says yes to.
 			seen := p.Name
 			if p.Says != "" {
-				seen += ", which states " + p.Says + ","
+				seen += ", which states " + p.Says + ", agreed " + p.Agreed + ","
 			}
 			if p.ReadAs != nil && p.ReadAs.Line != "" {
 				seen = strings.TrimSuffix(seen, ",") + ", which says “" + strings.Join(sentences(p.ReadAs.Line), " ") + "”,"

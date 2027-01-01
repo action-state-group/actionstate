@@ -121,6 +121,12 @@ type dealPaper struct {
 	// Says are the amounts the paper writes that are not the agreed one: the
 	// card names them.
 	Says string `json:"says,omitempty"`
+	// Agreed is what was agreed where the paper says Says.
+	Agreed string `json:"agreed,omitempty"`
+	// Same are the fields compared and the same; Left says a field, or a part
+	// of the paper, was not compared.
+	Same []string `json:"same,omitempty"`
+	Left bool     `json:"left,omitempty"`
 	// PDF says a PDF was not read: "file" for the paper itself, "mail" for
 	// one a mail carries, whose own text was compared.
 	PDF string `json:"pdf,omitempty"`
@@ -377,15 +383,21 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			}
 		}
 	}
-	says := ""
+	says, agreed, left := "", "", answer.pdf != ""
+	var matched []string
 	for _, f := range answer.Fields {
+		left = left || f.Result == fieldNotCompared
+		// The sender is who filed it, not something written in it.
+		if f.Result == fieldSame && f.Field != "sender" {
+			matched = append(matched, strings.ReplaceAll(strings.TrimPrefix(f.Field, "bank_"), "_", " "))
+		}
 		if f.Field == "amount" && f.Result != fieldSame {
 			if f.Mail != "" {
-				says = grouped(f.Mail) + ", agreed " + grouped(f.Record)
+				says, agreed = grouped(f.Mail), grouped(f.Record)
 			}
 		}
 	}
-	record := &dealPaper{Says: says, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
+	record := &dealPaper{Says: says, Agreed: agreed, Same: matched, Left: left, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence

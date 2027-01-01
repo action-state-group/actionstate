@@ -148,12 +148,24 @@ func TestReportShowsThePapers(t *testing.T) {
 		}
 	}
 	require.Len(t, filed, 2, "%v", filed)
-	assert.Contains(t, filed[0], "a paper from the seller was filed with this deal (invoice.txt): it states $999.00, agreed ")
-	assert.Contains(t, filed[0], "and differs from what you agreed")
-	assert.Contains(t, filed[1], "(scan.pdf): not compared: I can't read a PDF, so nothing written in it was checked.")
+	assert.Contains(t, filed[0], "a paper filed as from the seller is kept with this deal (invoice.txt): it states $999.00 where you agreed ")
+	assert.Contains(t, filed[1], "(scan.pdf): not compared: this tool can't read a PDF, so nothing written in it was checked.")
 	for _, say := range filed {
 		assert.NotContains(t, say, "sha256")
 		assert.NotContains(t, say, "arrived_not_read")
+	}
+
+	// A copy for the shop, the bank or an auditor carries neither a filed
+	// paper's name nor what came of it.
+	for _, audience := range []string{"counterparty", "audit"} {
+		file := filepath.Join(dir, audience+".json")
+		got := dealRun(t, "report", "--deal", dealID, "--share", audience, "--out", file, "--to", "a reader")
+		assert.NotContains(t, got, "papers", audience)
+		for _, text := range everyText(t, mustRead(t, file), 3) {
+			for _, word := range []string{"invoice.txt", "scan.pdf", "where you agreed", "can't read a PDF", "is kept with this deal", "999.00"} {
+				assert.NotContains(t, text, word, audience)
+			}
+		}
 	}
 }
 
@@ -404,4 +416,45 @@ func TestAQuieterLaterRecordDoesNotReplaceTheRow(t *testing.T) {
 		require.Len(t, order, 1)
 		assert.Equal(t, c.amiss, paperAmiss(filed[order[0]].record), "%v", c.answers)
 	}
+}
+
+// The copy for an adjudicator carries nothing of a filed paper either.
+func TestAnAdjudicatorsCopyCarriesNoFiledPaper(t *testing.T) {
+	dealID := noLayerAgreedWith(t, func(o string) string {
+		named := strings.Replace(o, `"adjudicator": null`, `"adjudicator": {"key_id": "adjudicator-key", "rules_digest": "`+strings.Repeat("b", 64)+`", "rules_url": "https://rules.test/r"}`, 1)
+		named = strings.Replace(named, `"forums": []`, `"forums": ["auto:twin"]`, 1)
+		require.NotEqual(t, o, named)
+		return named
+	})
+	dir := t.TempDir()
+	invoice := filepath.Join(dir, "invoice.txt")
+	require.NoError(t, os.WriteFile(invoice, []byte("Total due: $999.00\n"), 0o600))
+	dealRun(t, "check", "--paper", invoice, "--about-to", "pay", "--deal", dealID)
+	file := filepath.Join(dir, "adjudicator.json")
+	got := dealRun(t, "report", "--deal", dealID, "--share", "adjudicator", "--out", file, "--to", "a reader")
+	assert.NotContains(t, got, "papers")
+	for _, text := range everyText(t, mustRead(t, file), 3) {
+		for _, word := range []string{"invoice.txt", "where you agreed", "is kept with this deal", "999.00"} {
+			assert.NotContains(t, text, word)
+		}
+	}
+}
+
+// Each outcome of a filed paper says only what was compared.
+func TestAFiledPapersOutcomeSaysOnlyWhatWasCompared(t *testing.T) {
+	w, err := cli.ActiveWording(cli.Profile{})
+	require.NoError(t, err)
+	for want, p := range map[string]dealPaper{
+		"it states $999.00 where you agreed $5.00":                                           {Answer: paperDiffers, Says: "$999.00", Agreed: "$5.00"},
+		"it differs from what you agreed":                                                    {Answer: paperDiffers},
+		"part of it differs from what you agreed, and part couldn't be compared":             {Answer: paperDiffers, Left: true},
+		"it couldn't be compared with what you agreed":                                       {Answer: paperNotCompared},
+		"its amount is the same as you agreed; nothing else in it was compared":              {Answer: paperNothing, Same: []string{"amount"}},
+		"its account and amount are the same as you agreed; nothing else in it was compared": {Answer: paperNothing, Same: []string{"account", "amount"}},
+		"not all of it could be read, so something in it may not have been compared":         {Answer: paperNotChecked},
+	} {
+		assert.Equal(t, want, paperOutcome(w, p))
+	}
+	assert.Equal(t, "papers.filed", filedKey(dealPaper{}))
+	assert.Equal(t, "papers.filed.from", filedKey(dealPaper{Sender: "a@shop.example"}))
 }

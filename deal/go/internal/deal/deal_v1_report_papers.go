@@ -181,7 +181,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	}
 	for _, digest := range order {
 		if f := filed[digest]; !f.said {
-			add("paper", f.at, w.Line("papers.filed", cli.V{"at": paperTime(f.at), "who": other, "name": short(f.record.Name), "outcome": paperOutcome(w, f.record)}))
+			add("paper", f.at, w.Line(filedKey(f.record), cli.V{"at": paperTime(f.at), "who": other, "name": short(f.record.Name), "outcome": paperOutcome(w, f.record)}))
 			papers[len(papers)-1].warns = paperWarns(f.record)
 		}
 	}
@@ -241,12 +241,22 @@ func filedPapers(events []sealedEvent) (map[string]*filedPaper, []string) {
 	return filed, order
 }
 
+// filedKey names who a paper is from only where its mail's sender was checked.
+func filedKey(p dealPaper) string {
+	if p.Sender != "" {
+		return "papers.filed.from"
+	}
+	return "papers.filed"
+}
+
 // paperOutcome says what came of comparing a paper.
 func paperOutcome(w cli.Wording, p dealPaper) string {
 	key := "papers.filed.not_compared"
 	switch {
 	case p.Answer == paperDiffers && p.Says != "":
 		key = "papers.filed.differs.says"
+	case p.Answer == paperDiffers && p.Left:
+		key = "papers.filed.differs.part"
 	case p.Answer == paperDiffers:
 		key = "papers.filed.differs"
 	case p.PDF == "file":
@@ -255,12 +265,14 @@ func paperOutcome(w cli.Wording, p dealPaper) string {
 		key = "papers.filed.pdf.mail"
 	case p.Answer == paperArrived || p.Answer == paperNotChecked:
 		key = "papers.filed.unread"
-	case p.Answer == paperNothing:
-		key = "papers.filed.nothing"
+	case p.Answer == paperNothing && len(p.Same) == 1:
+		key = "papers.filed.same.one"
+	case p.Answer == paperNothing && len(p.Same) > 1:
+		key = "papers.filed.same"
 	case p.Answer == paperNoFigures:
 		key = "papers.filed.no_figures"
 	}
-	return w.Line(key, cli.V{"says": p.Says})
+	return w.Line(key, cli.V{"says": p.Says, "agreed": p.Agreed, "fields": listWords(p.Same, "and")})
 }
 
 // paperAmiss ranks what a record says of its paper: a difference, then
