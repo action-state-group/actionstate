@@ -104,7 +104,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 					last.warns = last.warns || paperWarns(f.record)
 					f.said = true
 				}
-			case e.Paper != nil || e.Source == paperSource:
+			case e.Paper != nil:
 				// Said once, below.
 			case e.Wrapped != nil && shopAbout.MatchString(e.About):
 				shopAnswers[answerHost(e.About)]++
@@ -218,7 +218,7 @@ type filedPaper struct {
 }
 
 // filedPapers are the deal's filed papers by digest, and their order of
-// filing. A record that found a difference outlasts a later one.
+// filing. A later record never replaces one that says more is amiss.
 func filedPapers(events []sealedEvent) (map[string]*filedPaper, []string) {
 	filed, order := map[string]*filedPaper{}, []string{}
 	for _, se := range events {
@@ -234,7 +234,7 @@ func filedPapers(events []sealedEvent) (map[string]*filedPaper, []string) {
 		f, ok := filed[p.Digest]
 		if !ok {
 			filed[p.Digest], order = &filedPaper{at: se.Event.At, record: p}, append(order, p.Digest)
-		} else if p.Answer != paperArrived && (f.record.Answer != paperDiffers || p.Answer == paperDiffers) {
+		} else if p.Answer != paperArrived && (f.record.Answer == paperArrived || paperAmiss(p) >= paperAmiss(f.record)) {
 			f.record = p
 		}
 	}
@@ -263,9 +263,21 @@ func paperOutcome(w cli.Wording, p dealPaper) string {
 	return w.Line(key, cli.V{"says": p.Says})
 }
 
+// paperAmiss ranks what a record says of its paper: a difference, then
+// something not settled, then nothing.
+func paperAmiss(p dealPaper) int {
+	switch {
+	case p.Answer == paperDiffers:
+		return 2
+	case p.Answer != paperNothing && p.Answer != paperNoFigures:
+		return 1
+	}
+	return 0
+}
+
 // paperWarns reports a paper the person should still look at.
 func paperWarns(p dealPaper) bool {
-	return p.Answer != paperNothing && p.Answer != paperNoFigures
+	return paperAmiss(p) > 0
 }
 
 // pagePapers is how many papers the page shows, under its title; the report

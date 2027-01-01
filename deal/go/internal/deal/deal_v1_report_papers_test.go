@@ -4,7 +4,9 @@ package deal
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -375,4 +377,31 @@ func TestSellersReportShowsItsOwnNotes(t *testing.T) {
 	assert.Contains(t, lines[0], "your agent noted what the buyer wrote")
 	assert.Contains(t, lines[1], "your agent noted what you wrote")
 	assert.Empty(t, papersOf(t, h.dealID, "offer"), "the offer is the buyer's")
+}
+
+// The one row of a paper keeps the record that says most is amiss.
+func TestAQuieterLaterRecordDoesNotReplaceTheRow(t *testing.T) {
+	record := func(answer string) sealedEvent {
+		p := &dealPaper{Digest: "sha256:aa", Answer: answer}
+		committed, err := json.Marshal(p)
+		require.NoError(t, err)
+		of := sha256.Sum256(committed)
+		return sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "paper sha256:aa", Detail: answer + " sha256:" + hex.EncodeToString(of[:]), Paper: p}}}
+	}
+	for _, c := range []struct {
+		answers []string
+		amiss   int
+	}{
+		{[]string{paperDiffers, paperNothing}, 2},
+		{[]string{paperNotCompared, paperNothing}, 1},
+		{[]string{paperNothing, paperDiffers}, 2},
+	} {
+		var events []sealedEvent
+		for _, a := range c.answers {
+			events = append(events, record(a))
+		}
+		filed, order := filedPapers(events)
+		require.Len(t, order, 1)
+		assert.Equal(t, c.amiss, paperAmiss(filed[order[0]].record), "%v", c.answers)
+	}
 }
