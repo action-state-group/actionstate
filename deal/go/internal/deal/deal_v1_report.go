@@ -471,6 +471,11 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	} else if note != "" {
 		notes[row] = append(notes[row], note)
 	}
+	if line, err := s.passedDateNote(ctx, dealID, cli.Clock().UTC()); err != nil {
+		return err
+	} else if line != "" {
+		result["dates_note"] = line
+	}
 	if len(notes) > 0 {
 		result["row_notes"] = notes
 	}

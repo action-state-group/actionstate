@@ -2,7 +2,9 @@ package deal
 
 import (
 	"testing"
+	"time"
 
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -168,4 +170,21 @@ func TestAnErrandAmountHoldsTheMostThatMayBeTaken(t *testing.T) {
 			assert.Contains(t, check["card"], say)
 		})
 	}
+}
+
+// A date the shop never named passes with one line saying so.
+func TestAPassedDateTheShopNeverNamedIsSaid(t *testing.T) {
+	dealID, check := errandCheck(t)
+	answerErrand(t, dealID, "proceed", check)
+	dealRun(t, errandSend(dealID, check)...)
+	note := func(after time.Duration) (line string) {
+		withSession(t, func(s *dealSession) {
+			got, err := s.passedDateNote(t.Context(), dealID, cli.Clock().Add(after))
+			require.NoError(t, err)
+			line = got
+		})
+		return line
+	}
+	assert.Empty(t, note(0))
+	assert.Contains(t, note(200*time.Hour), "the seller never named it")
 }

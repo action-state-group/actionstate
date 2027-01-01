@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -166,6 +167,45 @@ func (s *dealSession) errandDeal(ctx context.Context, dealID string) (errand str
 		return "", nil, nil
 	}
 	return errand, offer, err
+}
+
+// dateNotNamedNote says a date of the offer has passed that the shop never
+// named: it is nobody's breach of the shop's word.
+const dateNotNamedNote = "this date was set by you or your assistant, the seller never named it; no breach is claimed against the seller on it"
+
+// passedDateNote is dateNotNamedNote once a due date or a dispute window the
+// shop did not state has passed, else "".
+func (s *dealSession) passedDateNote(ctx context.Context, dealID string, now time.Time) (string, error) {
+	_, raw, err := s.errandDeal(ctx, dealID)
+	if err != nil || raw == nil {
+		return "", err
+	}
+	var offer struct {
+		Terms struct {
+			Conditions map[string]string `json:"conditions"`
+		} `json:"terms"`
+		Rows struct {
+			Rows []map[string]json.RawMessage `json:"rows"`
+		} `json:"terms_rows"`
+	}
+	if err := json.Unmarshal(raw, &offer); err != nil {
+		return "", errors.Join(cli.ErrConflict, err)
+	}
+	unstated := strings.Split(offer.Terms.Conditions[datesNotStated], ", ")
+	for _, row := range offer.Rows.Rows {
+		for _, name := range []string{"due", "window_end"} {
+			var date struct {
+				At string `json:"at"`
+			}
+			if !slices.Contains(unstated, name) || json.Unmarshal(row[name], &date) != nil {
+				continue
+			}
+			if at, err := time.Parse(time.RFC3339, date.At); err == nil && now.After(at) {
+				return dateNotNamedNote, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // ruleAgreementNeeded is the difference that asks before an errand's first

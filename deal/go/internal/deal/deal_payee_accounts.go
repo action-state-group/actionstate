@@ -243,6 +243,20 @@ func payeeNames(state dealState, snap dealSnapshot) []string {
 	return names
 }
 
+// accountPairTables makes the tables of kept answers, in a store only once a
+// payment there names an account.
+func (s *dealSession) accountPairTables(ctx context.Context) error {
+	for _, ddl := range []string{
+		`CREATE TABLE IF NOT EXISTS deal_account_paid (deal_id TEXT, form TEXT, pair TEXT NOT NULL, PRIMARY KEY(deal_id, form))`,
+		`CREATE TABLE IF NOT EXISTS deal_account_asked (paid TEXT, other TEXT, deal_id TEXT, form TEXT NOT NULL, paid_form TEXT NOT NULL, answered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(paid, other, deal_id))`,
+	} {
+		if _, err := s.root().db.ExecContext(ctx, ddl); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // accountPair is an account under the store's own key, no deal's, under which
 // an account paid and one asked about are known again.
 func (s *dealSession) accountPair(ctx context.Context, number string) (string, error) {
@@ -261,6 +275,9 @@ func (s *dealSession) accountPair(ctx context.Context, number string) (string, e
 func (s *dealSession) keepAccountPaid(ctx context.Context, dealID, form, number string) error {
 	if number == "" || form == "" {
 		return nil
+	}
+	if err := s.accountPairTables(ctx); err != nil {
+		return err
 	}
 	pair, err := s.accountPair(ctx, number)
 	if err != nil {
@@ -326,6 +343,9 @@ func (s *dealSession) keepAccountAnswer(ctx context.Context, dealID string, even
 			if d.Rule != ruleOtherAccountOnPaper {
 				continue
 			}
+			if err := s.accountPairTables(ctx); err != nil {
+				return err
+			}
 			for _, form := range d.Seen {
 				if _, err := s.root().db.ExecContext(ctx, `UPDATE deal_account_asked SET answered=? WHERE deal_id=? AND form=? AND paid_form=?`, answered, dealID, form, paid); err != nil {
 					return err
@@ -367,6 +387,9 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 	}
 	papers, err := s.payeeAccounts(ctx, domains, payeeNames(state, snap), errand)
 	if err != nil {
+		return "", nil, err
+	}
+	if err := s.accountPairTables(ctx); err != nil {
 		return "", nil, err
 	}
 	var paidPair string
