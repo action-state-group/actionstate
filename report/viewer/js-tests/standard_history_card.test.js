@@ -302,7 +302,7 @@ describe("negative: undecided is never drawn as agreed", () => {
       const total = p.host.L0.querySelector('[data-sh-total="held"]');
       if (o.of) expect(total.textContent).toBe(`${o.held} of ${o.of}`);
       const undecided = p.host.L0.querySelector('[data-outcome="undecided"]');
-      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} we couldn't tell.`);
+      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
     }
   });
   it("sets the agreed total apart from its dot, as the other counts are (0.47.0 hand run)", () => {
@@ -314,10 +314,10 @@ describe("negative: undecided is never drawn as agreed", () => {
   it("a card where nothing held draws 0 as agreed and its undecided deals as undecided", () => {
     const p = everyPage(l).find((x) => x.c.name === "all-undecided-own" && x.depth === "L1");
     expect(p.host.L0.querySelector('[data-sh-total="held"]').textContent).toBe("0 of 2");
-    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 we couldn't tell.");
+    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 are not settled yet.");
     expect(p.host.L0.querySelectorAll(".cv-sh__dot--held")).toHaveLength(1);
     expect([...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.lastChild.textContent)).toEqual([
-      "2 \u00b7 2 unsure",
+      "2 \u00b7 2 not settled yet",
     ]);
   });
   it("the undecided mark's tone is not the agreed one in the stylesheet", () => {
@@ -445,7 +445,7 @@ describe("what the page claims", () => {
       expect(win).toMatch(/ · as of [A-Z][a-z]{2} \d{1,2} \d{2}:\d{2} UTC$/);
       const level = p.host.L0.querySelector('[data-sh-lead="level"]');
       expect(level !== null).toBe(p.model.own === true);
-      if (level) expect(level.textContent).toMatch(/^Level they see: Standard · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+      if (level) expect(level.textContent).toMatch(/^Standard card · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
       expect(win + (level ? level.textContent : "")).not.toMatch(/witness/i);
     }
   });
@@ -459,13 +459,20 @@ describe("what the page claims", () => {
       const sec = disputesSection(p.host);
       expect(sec.textContent).toContain("Disputes not recorded yet");
       expect(sec.querySelector("[data-dispute-side]")).toBeNull();
-      expect(sec.textContent).not.toMatch(/raised/i);
+      const said = sec.querySelector("[data-sh-disputes-taken-in-only]")?.textContent ?? "";
+      expect(sec.textContent.replace(said, "")).not.toMatch(/raised/i);
     }
     for (const p of counted) {
       const sec = disputesSection(p.host);
       expect(sec.textContent).not.toContain("not recorded yet");
       expect([...sec.querySelectorAll("[data-dispute-side]")].map((e) => e.getAttribute("data-dispute-side"))).toEqual(["raised", "received"]);
     }
+  });
+  it("a disputes tally says they are counted only from files the holder took in (actionstate#3792)", () => {
+    const sentence = "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+    const counted = everyPage(l).filter((x) => x.model.state === "card" && disputesSection(x.host)?.querySelector("[data-dispute-side]"));
+    expect(counted.length).toBeGreaterThan(0);
+    for (const p of counted) expect(disputesSection(p.host).textContent).toContain(sentence);
   });
   it("draws the outcomes tally as one bar of the three counts, with no figure of its own, and none when there is no counted deal", () => {
     for (const p of everyPage(l).filter((x) => x.depth === "L0" && x.model.state === "card")) {
@@ -794,4 +801,13 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
       }, 30000);
     }
   }
+});
+
+describe("the card on a dark screen (actionstate#2656)", () => {
+  const css = readFileSync(join(ROOT, "src", "capsule_viewer", "static", "standard_history.css"), "utf8");
+  it("declares the scheme on screen only, at no specificity, and gives the card the kit's dark values", () => {
+    expect(css).toContain("@media screen { :where(html:has([data-sh-module])) { color-scheme: light dark; } }");
+    expect(css).toMatch(/\.cv-kit\[data-sh-module\] \{\s*--cv-color-text: light-dark\(/);
+    expect(SCRIPT).toContain("html:has([data-sh-module])");
+  });
 });

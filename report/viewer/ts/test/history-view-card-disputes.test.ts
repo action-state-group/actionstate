@@ -316,3 +316,21 @@ describe("the card is the bundle's root record", () => {
     expect(m.verify.bundle_digest).toBe(sha256Hex(m.text));
   });
 });
+
+describe("the taken-in sentence (actionstate#3792)", () => {
+  const SENTENCE =
+    "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.";
+  const said = (p: HTMLElement) =>
+    [...p.querySelectorAll('[data-history="disputes-taken-in-only"]')].map(
+      (e) => e.textContent?.trim(),
+    );
+
+  it("stands once on a page that prints a count of disputes", () => {
+    expect(said(page(kestrelPage()))).toEqual([SENTENCE]);
+  });
+
+  it("is not said where the page prints no count of disputes", () => {
+    expect(said(page(withReceived(undefined)))).toEqual([]);
+    expect(said(page(withReceived(tally({}))))).toEqual([]);
+  });
+});

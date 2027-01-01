@@ -68,6 +68,7 @@
     "heading.disputes": "Disputes",
     "disputes.not_recorded": "Disputes not recorded yet",
     "disputes.not_recorded.note": "This card does not record disputes yet, so it says nothing about whether there were any.",
+    "disputes.taken_in_only": "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.",
     "disputes.raised.own": "You raised",
     "disputes.received.own": "Raised with you",
     "disputes.raised.shared": "The holder raised",

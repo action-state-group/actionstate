@@ -170,6 +170,40 @@ describe("a /6 card in the page", () => {
     expect(line(host, "returns")).toContain(`${first.card.returns.both} of ${first.card.returns.of}`);
     expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(6);
   });
+  it("where no dispute is recorded, no line counts disputes beside the section that says so", () => {
+    const m = modelOf(contextOf(first));
+    for (const side of ["raised", "received"]) m.card.disputes[side].of = 0;
+    const host = renderAll(l, m);
+    expect(text(host)).toContain("This card does not record disputes yet");
+    for (const name of ["condition-claims", "rulings", "claim-final", "unanswered"]) expect(host.L0.querySelector(`[data-sh-kind-line="${name}"]`), name).toBeNull();
+    expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(5);
+    expect(text(host)).not.toMatch(/Disputes you raised/);
+  });
+  it("says how many disputes are open only where the card records disputes, and explains an unsettled count", () => {
+    const at = (raised, received, undecided = 1) => {
+      const m = modelOf(contextOf(first));
+      for (const [side, open] of [["raised", raised], ["received", received]]) {
+        m.card.disputes[side].by_outcome.open = open ?? 0;
+        if (open === null) m.card.disputes[side].of = 0;
+      }
+      m.card.outcomes.undecided = undecided;
+      return renderAll(l, m).L0;
+    };
+    const open = (host) => host.querySelector("[data-sh-open-disputes]")?.textContent ?? null;
+    expect(open(at(0, 0))).toBe("No recorded dispute is open.");
+    expect(open(at(1, 0))).toBe("1 dispute is open.");
+    expect(open(at(1, 1))).toBe("2 disputes are open.");
+    expect(open(at(null, null))).toBeNull();
+    const legend = (host) => host.querySelector("[data-sh-undecided-legend]");
+    expect(legend(at(0, 0, 1)).textContent).toMatch(/^Not settled yet means: /);
+    expect(legend(at(0, 0, 0))).toBeNull();
+    expect(at(0, 0, 1).querySelector('strong[data-outcome="undecided"]').textContent).toBe("1 is not settled yet.");
+  });
+  it("names the level beside the heading only where no note below says it", () => {
+    const meta = (withDeals) => renderAll(l, modelOf(contextOf(first, { withDeals }))).L0.querySelector("[data-sh-title] .cv-sh__meta");
+    expect(meta(true)).toBeNull();
+    expect(meta(false).textContent).toMatch(/^Standard · /);
+  });
   it("a card without disputes.raised.of fails the denominator, and does not throw", () => {
     const card = clone(first.card);
     delete card.disputes.raised.of;
