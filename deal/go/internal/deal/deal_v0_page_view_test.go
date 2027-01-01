@@ -3,10 +3,11 @@
 package deal
 
 import (
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/stretchr/testify/require"
 )

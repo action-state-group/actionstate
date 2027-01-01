@@ -400,8 +400,8 @@
     {
       "name": "cmd_v0_unknown_deal_refused",
       "error_kind": "ErrInput",
-      "error": "unknown deal: deal-0000000000000000",
-      "safe_error": "unknown deal: deal-0000000000000000"
+      "error": "unknown deal: deal-0000000000000000. `deal list` lists this profile's deals; use that deal_id.",
+      "safe_error": "unknown deal: deal-0000000000000000. `deal list` lists this profile's deals; use that deal_id."
     },
     {
       "name": "cmd_v0_x402_failed_vs_settled_mismatch",

@@ -1,54 +1,49 @@
-# A dispute
+# Disputes and discrepancies
 
-Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break-these) and [Points of no return](../SKILL.md#points-of-no-return) bind every step here, and `ID`, `OFFER` and `--profile deal` are as its [Procedures](../SKILL.md#procedures) say.
+## Readiness
 
-When a row did not go as agreed and the agreement names a referee:
-
-```sh
-capsulectl --profile deal deal dispute --deal ID --row ROW --out dispute.json
-```
-
-`--forum` picks one of the agreement's forums (it may be left out when there
-is only one); `--withdraw` takes back your open dispute on the row. The user
-sends the file to the other side. What goes to the referee is the user's
-to make, not yours.
-
-The ruling is the referee's own record, which reaches you as a file. Keep it,
-and write the statement that enters it in the user's book:
+After recording a card payment or a delivery, run the following with `13.1`. Run it again when a claim opens or the person asks, using the applicable reason.
 
 ```sh
-capsulectl --profile deal deal receive ruling.json --out naming.json
+capsulectl --profile deal deal report --deal ID --dispute-readiness REASON
 ```
 
-The user sends `naming.json` to the other side, before anything later they
-send: the other side counts none of the user's later records until it holds
-it. The output says when the ruling was stamped (`stamped_at`). "unknown"
-means the file carries no receipt from a witness the agreement names. The
-ruling still counts. A referee whose key is a party's is still flagged, but a
-shared operator through a controller binding cannot be checked until a receipt
-arrives.
-When it says `"independence": "not independent (shared operator)"`, tell the
-user that line as it is: the referee's key is a party's, or bound to one.
-Never say a referee is independent. A controller binding the user holds, such
-as one the referee's operator publishes, is checked with `--binding FILE`.
+The reasons are `13.1` for nonreceipt, `13.3` for a mismatch, `13.6` for a missing credit, `13.7` for cancellation and `10.4` for fraud.
 
-A ruling read from the parties' answers also says what the referee read each
-side's book from (`sources`). Tell the user each source it lists as not shown,
-as it is: a side that did not answer is not said to have refused, and a ruling
-against it rests only on records it signed. A `fork` line means that side
-signed two different records at one place. A request from the referee for the
-deal is the user's to answer, never yours (`deal respond --help` says how).
+Give the returned lines, including missing records and what to get. Never predict the bank's decision or promise an outcome.
 
-To challenge a ruling the user holds, by the digest `deal receive` printed:
+## Explain a mismatch
+
+Read the relevant report row, its current `status` and `value`, `relied_on`, `due` and `window_end`. Compare it with the obligation.
+
+Say who recorded what, using actual quantities where available. Distinguish a late or replaced statement from the effective one, and agreement with a shortfall from acceptance of the goods. Mention absent witness time where relevant.
+
+Give the payment position from the payment row and records. No payment recorded doesn't establish that none happened. Never dismiss a recorded shortfall or say there's nothing to do.
+
+Explain the choices the record permits, including contacting the other side, stating agreement with a shortfall, waiting or opening a dispute. Explain the deadline for an answer to count. A dispute needn't wait until the due date. The person decides whether to claim, pay or close anything.
+
+## Record a claim or dispute
+
+Show a claim, complaint, proposed cancellation, return or answer before acting.
+
+A claim uses `deal statement --deal ID --statement ROW=not_met --reached-by CHANNEL --out FILE`. The channel is the intended route. It doesn't prove receipt. An answer uses `--answer DIGEST` with the statement on that row.
+
+When the agreement names a referee, use
 
 ```sh
-capsulectl --profile deal deal dispute --deal ID --challenge RULING --grounds grounds.txt --out challenge.json
+capsulectl --profile deal deal dispute --deal ID --row ROW --out FILE
 ```
 
-The grounds stay with the user; only their SHA-256 is sealed. A challenge
-changes no row's status. The user sends the file like a dispute.
+Use an agreed `--forum` when needed. `--withdraw` takes back an open dispute. The person handles the referee's copies, requests, order files and any opening nonces. Never answer a referee for them.
 
-The other side's copy (`deal report --share counterparty --bundle`), when it
-arrives, is kept with `deal receive copy.json`. Rulings it carries reach the
-user too, so a referee who gave each side a different ruling shows as two
-records for one place.
+Tracking numbers can identify a person. A referee's copy needs their specific consent where required, including any decision about showing an account in a payment reference. Never use tracking consent to make an audit copy containing tracking numbers.
+
+## Rulings
+
+Keep an incoming ruling with `deal receive FILE --out NAMING_FILE`. The person sends the naming statement before later records. Read `stamped_at`, `sources` and any operator warning. Use actual binding and revocation records when available.
+
+An unknown stamp time means the relevant receipt wasn't supplied. Give a shared-operator warning unchanged. Never claim independence. A source not shown doesn't establish refusal. Explain a fork as two signed records for one place.
+
+A challenge uses `deal dispute --deal ID --challenge RULING --grounds FILE --out FILE`. The grounds stay with the person and only their digest is recorded. Challenging doesn't change the row or replace the first final ruling.
+
+The adjudicator's commands belong to the named adjudicator. A model's view of a deal is separate from a ruling.

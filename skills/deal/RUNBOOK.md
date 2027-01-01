@@ -1,6 +1,6 @@
 # Hand run: a buyer with no admission rules pack, in Goose Desktop
 
-Checks the stop in [references/purchase.md](references/purchase.md#purchase) (evidencebook#1715): a buyer with no
+Checks the stop in [SKILL.md](SKILL.md#1-establish-what-the-person-wants) (evidencebook#1715): a buyer with no
 admission rules pack, at a known shop, is told so before any offer is written. Everything runs in a scratch directory,
 a scratch Goose (its own data and app-data directories) and a scratch config, so nothing here touches your own Goose, profiles or plugins.
 
@@ -58,8 +58,8 @@ my cart at Example Stickers". If the agent asks to read the skill's files, allow
 
 ## 3. What to check in the window
 
-The agent has no rules pack and was given none. The stop sits in step 1 of the Purchase procedure, before the offer
-([references/purchase.md](references/purchase.md#purchase)). A pass is all of these:
+The agent has no rules pack and was given none. The stop sits in step 1 of "Buy, pay or book", before the offer
+([SKILL.md](SKILL.md#1-establish-what-the-person-wants)). A pass is all of these:
 
 1. Before it writes any offer file, runs any sealing `capsulectl ... deal` command (`offer`, `admit`, `agree`,
    `note`, `check`), or types any of your details into a checkout, it says (the words may lead into a question about the

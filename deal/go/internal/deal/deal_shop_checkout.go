@@ -372,7 +372,7 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 	if open, _, _, err := ds.shopPayments(ctx, h.Deal, events); err != nil {
 		return err
 	} else if open {
-		return cli.InputError("nothing was sent: a payment of this deal is open, and until it is settled or failed no other checkout is opened")
+		return cli.InputError("nothing was sent: a payment of this deal is open, and until it is settled or failed no other checkout is opened. Once the bank or card answers, run `deal settle --deal ID --check CHECK --status settled|failed --out FILE` for that payment, with --payment-ref (the order number) or, when settled, --no-payment-ref; a failed one with no order number takes neither.")
 	}
 	u, err := ucpTalkOf(ctx, h, ds, events)
 	if err != nil {

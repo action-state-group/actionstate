@@ -3,7 +3,6 @@ package deal
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"

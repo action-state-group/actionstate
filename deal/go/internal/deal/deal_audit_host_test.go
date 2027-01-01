@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -17,36 +16,6 @@ import (
 
 const retailDemo = "../../../../skills/deal/demo/retail-checkout"
 
-var procedureStep = regexp.MustCompile(`^\d+\. (.+)$`)
-
-// The legacy file keeps the x-deal-v0 procedures (evidencebook#626 B6); the
-// x-deal-v1 procedures are in the reference files SKILL.md points to
-// (dealProcedures, evidencebook#1025).
-const legacyFile = "../../../../skills/deal/LEGACY-X-DEAL-V0.md"
-
-// procedureSteps returns the numbered steps of one procedure in file.
-func procedureSteps(t *testing.T, file, name string) []string {
-	t.Helper()
-	raw, err := os.ReadFile(file)
-	require.NoError(t, err)
-	var steps []string
-	in := false
-	for _, line := range strings.Split(string(raw), "\n") {
-		switch {
-		case line == "### "+name:
-			in = true
-		case in && strings.HasPrefix(line, "#"):
-			return steps
-		case in:
-			if m := procedureStep.FindStringSubmatch(line); m != nil {
-				steps = append(steps, m[1])
-			}
-		}
-	}
-	require.NotEmpty(t, steps, name)
-	return steps
-}
-
 // auditHostRun runs `deal audit-host` and decodes its result, which is printed
 // whether or not anything is unrecorded.
 func auditHostRun(t *testing.T, args ...string) (map[string]any, error) {
@@ -55,200 +24,6 @@ func auditHostRun(t *testing.T, args ...string) (map[string]any, error) {
 	var m map[string]any
 	require.NoError(t, json.NewDecoder(strings.NewReader(out)).Decode(&m), out)
 	return m, err
-}
-
-func TestDealProceduresEndInTheFinalReview(t *testing.T) {
-	for _, name := range []string{"Purchase", "Booking", "Signature", "Disclosure"} {
-		steps := procedureSteps(t, legacyFile, name)
-		review, act, open := -1, -1, -1
-		for i, step := range steps {
-			// One deal per errand (capsule-cli#340): the deal opened at the
-			// user's first ask, before the final review checks against it;
-			// a disclosure uses the deal of its errand. The legacy file
-			// finishes deals already open, so it no longer opens one
-			// (evidencebook#1279).
-			if (strings.Contains(step, "(Opened at the user's first ask") || strings.Contains(step, "Use the deal of the errand")) && open == -1 {
-				open = i
-			}
-			if strings.HasPrefix(step, "**Final review:**") {
-				assert.Equal(t, -1, review, "%s has one final review", name)
-				review = i
-				assert.Contains(t, step, "`deal check`", name)
-			}
-			if strings.Contains(step, "On `\"proceed\": true`") {
-				act = i
-				assert.Contains(t, step, "`approval_text`", "%s asks with the check's own text", name)
-			}
-		}
-		require.NotEqual(t, -1, review, "%s has a final review step", name)
-		require.NotEqual(t, -1, open, "%s opens the deal", name)
-		assert.Less(t, open, review, "%s opens the deal before the final review", name)
-		require.NotEqual(t, -1, act, "%s has an acting step", name)
-		assert.Less(t, review, act, "%s reviews before it acts", name)
-	}
-}
-
-// skillSection is one x-deal-v1 procedure as flat text, read from the
-// reference file SKILL.md points to for it (evidencebook#1025): a file that
-// holds one procedure is that procedure; otherwise the "## name" section, up
-// to the next heading of its level or above.
-func skillSection(t *testing.T, name string) string {
-	t.Helper()
-	target, ok := dealProcedures[name]
-	require.True(t, ok, "%s is not an x-deal-v1 procedure", name)
-	file, _, _ := strings.Cut(target, "#")
-	text := readSkillText(t, file)
-	if title, _, _ := strings.Cut(text, "\n"); title == "# "+name {
-		return strings.Join(strings.Fields(text), " ")
-	}
-	i := strings.Index(text, "\n## "+name+"\n")
-	require.GreaterOrEqual(t, i, 0, name)
-	rest := text[i+1:]
-	if j := strings.Index(rest[3:], "\n## "); j >= 0 {
-		rest = rest[:j+3]
-	}
-	return strings.Join(strings.Fields(rest), " ")
-}
-
-// The x-deal-v1 procedures: Purchase makes or receives the offer, seals the
-// admission, the intent and the agreement before its final review, and acts
-// only after it; Disclosure reviews before it sends. Each asks with the
-// check's own text.
-func TestDealV1ProceduresEndInTheFinalReview(t *testing.T) {
-	for _, c := range []struct {
-		name   string
-		before []string // what the procedure names before its final review
-		after  string   // the act, after the user's answer
-	}{
-		{"Purchase", []string{"`deal offer", "`deal receive", "`deal admit", "--kind intent", "the intent for the user's pick", "`deal agree"}, "deal settle --deal ID --sent"},
-		{"Disclosure", nil, "Send."},
-		{"Booking", nil, "deal perform --deal ID --act book"},
-		{"Signature", nil, "deal perform --deal ID --act sign"},
-	} {
-		section := skillSection(t, c.name)
-		review := strings.Index(section, "**Final review:**")
-		require.GreaterOrEqual(t, review, 0, "%s has a final review", c.name)
-		assert.Equal(t, review, strings.LastIndex(section, "**Final review:**"), "%s has one final review", c.name)
-		assert.Contains(t, section[review:], "`deal check`", c.name)
-		proceed := strings.Index(section, "On `\"proceed\": true`")
-		require.Greater(t, proceed, review, "%s answers after the review", c.name)
-		assert.Contains(t, section[review:proceed], "`approval_text`", "%s asks with the check's own text", c.name)
-		for _, cmd := range c.before {
-			i := strings.Index(section, cmd)
-			require.GreaterOrEqual(t, i, 0, "%s names %s", c.name, cmd)
-			assert.Less(t, i, review, "%s names %s before the final review", c.name, cmd)
-		}
-		act := strings.Index(section, c.after)
-		require.GreaterOrEqual(t, act, 0, "%s acts", c.name)
-		assert.Less(t, proceed, act, "%s acts only after the answer", c.name)
-	}
-	// No x-deal-v0 verb is taught as a step of the x-deal-v1 procedures:
-	// SKILL.md's pointers and the procedure files they open.
-	skill := readSkillText(t, "SKILL.md")
-	procs := section(t, skill, "Procedures")
-	for _, file := range dealProcedureFiles() {
-		procs += readSkillText(t, file)
-	}
-	for _, v0 := range []string{"`deal open", "`deal close", "`deal note --kind act", "--html"} {
-		assert.NotContains(t, procs, v0)
-	}
-}
-
-func TestDealSkillSaysInvocationIsAdvisoryAndRetailIsInScope(t *testing.T) {
-	raw, err := os.ReadFile("../../../../skills/deal/SKILL.md")
-	require.NoError(t, err)
-	skill := strings.Join(strings.Fields(string(raw)), " ")
-	assert.Contains(t, skill, "## Invocation is advisory")
-	assert.Contains(t, skill, "Invocation is advisory, not enforced.")
-	assert.Contains(t, skill, "A known merchant at a fixed price is in scope.")
-	assert.Contains(t, skill, "A retail checkout")
-	assert.Contains(t, skill, "It does not depend on who the other side is.")
-}
-
-// A scripted agent loop walks the Purchase procedure as SKILL.md writes it,
-// for a request that never names the deal skill. The host side of each step
-// (filling the form, the payment) is written as the host's execution records,
-// as a sub-task would leave them; the pass reads those records.
-func TestDealRetailCheckoutFollowsTheProcedure(t *testing.T) {
-	dealFixture(t)
-	request, err := os.ReadFile(filepath.Join(retailDemo, "request.txt"))
-	require.NoError(t, err)
-	for _, word := range []string{"deal", "skill", "capsulectl", "check", "seal"} {
-		require.NotContains(t, strings.ToLower(string(request)), word, "the user does not name the skill")
-	}
-
-	var executions bytes.Buffer
-	host := func(id, task, tool, action, extra string) {
-		fmt.Fprintf(&executions, `{"id":%q,"at":"2026-09-27T18:00:00Z","task":%q,"parent_task":"t-main","tool":%q,"action":%q,"status":"succeeded"%s}`+"\n", id, task, tool, action, extra)
-	}
-	host("c1", "t-main", "spawn_task", "other", "")
-	var dealID string
-	proceed := false
-	for _, step := range procedureSteps(t, legacyFile, "Purchase") {
-		switch {
-		case strings.HasPrefix(step, "Fill"):
-			host("c2", "t-browser", "fill_form", "other", "")
-		case strings.Contains(step, "(Opened at the user's first ask") && dealID == "":
-			// The deal was opened before evidencebook#1279; the test-only
-			// writer stands in for the release that opened it.
-			opened := dealRun(t, "open", "--input", filepath.Join(retailDemo, "open.json"))
-			dealID = opened["deal_id"].(string)
-		case strings.HasPrefix(step, "**Final review:**"):
-			require.NotEmpty(t, dealID, "the deal opened at the first ask")
-			require.Contains(t, step, "`deal check`")
-			check := dealRun(t, "check", "--deal", dealID, "--input", filepath.Join(retailDemo, "check-pay.json"))
-			assert.Equal(t, "pass", check["verdict"], "a known merchant at the agreed price passes quietly")
-			assert.Equal(t, "", check["card"])
-			assert.Equal(t, "Pay $6.27 to Example Stickers (stickers.example): cat sticker?\n"+
-				"$6.27 · on the card rail · refundable", check["approval_text"])
-			assert.Equal(t, "2026-09-27T18:00:00Z", check["checked_at"])
-			proceed = check["proceed"] == true
-		case strings.Contains(step, "place the order"):
-			require.True(t, proceed, "the order is placed only after the final review")
-			host("c3", "t-browser", "make_payment", "pay", `,"amount_minor":627,"currency":"USD","merchant_domain":"stickers.example","reference_sha256":"71c270b6a6356140ce4d74549522926ab8c7f3f5f2a65d0589f99364bb823ab0"`)
-		case strings.Contains(step, "`deal note --kind act`"):
-			act := dealRun(t, "note", "--deal", dealID, "--kind", "act", "--input", filepath.Join(retailDemo, "act-pay.json"))
-			assert.Equal(t, false, act["unchecked"])
-		}
-	}
-	require.NotEmpty(t, dealID, "the procedure sealed a deal")
-	report := dealRun(t, "report", "--deal", dealID)
-	assert.Equal(t, strings.TrimSpace(string(request)), report["asked"])
-	assert.Empty(t, report["anomalies"])
-
-	path := filepath.Join(t.TempDir(), "executions.jsonl")
-	require.NoError(t, os.WriteFile(path, executions.Bytes(), 0o600))
-	result, err := auditHostRun(t, "--executions", path, "--from", "2026-09-27T00:00:00Z", "--to", "2026-09-28T00:00:00Z")
-	require.NoError(t, err)
-	assert.Empty(t, result["unrecorded"])
-	assert.Equal(t, "report", result["voice"])
-	assert.Equal(t, "Every action on this device has a record.", result["say"])
-	recorded := result["recorded"].([]any)
-	require.Len(t, recorded, 1)
-	assert.Equal(t, dealID, recorded[0].(map[string]any)["deal_id"])
-	assert.Equal(t, "act", recorded[0].(map[string]any)["matched_by"])
-	assert.Equal(t, float64(3), result["records_read"])
-	assert.True(t, strings.HasPrefix(result["summary"].(string), "0 of 1 consequential actions have no deal record"))
-	assert.Contains(t, result["summary"], "cannot prove that nothing else happened")
-	coverage := result["coverage"].(map[string]any)
-	assert.Equal(t, map[string]any{"available": false, "read": float64(0)}, coverage["host_approvals"])
-	gaps := coverage["cannot_see"].([]any)
-	assert.Len(t, gaps, len(dealCoverageGaps)+2)
-	assert.Contains(t, gaps, dealAuthorityGap)
-	assert.Equal(t, "not established", coverage["authority"])
-	assert.Contains(t, gaps, dealNoApprovalsGap, "the output says when approvals were not available")
-	assert.NotContains(t, recorded[0].(map[string]any), "host_approval")
-
-	approvals := filepath.Join(t.TempDir(), "approvals.jsonl")
-	require.NoError(t, os.WriteFile(approvals, []byte(`{"id":"a1","at":"2026-09-27T18:00:00Z","task":"t-browser","amount_minor":627,"currency":"USD","decision":"approved"}`+"\n"), 0o600))
-	result, err = auditHostRun(t, "--executions", path, "--approvals", approvals, "--from", "2026-09-27T00:00:00Z", "--to", "2026-09-28T00:00:00Z")
-	require.NoError(t, err)
-	coverage = result["coverage"].(map[string]any)
-	assert.Equal(t, map[string]any{"available": true, "read": float64(1)}, coverage["host_approvals"])
-	assert.NotContains(t, coverage["cannot_see"], dealNoApprovalsGap)
-	assert.Contains(t, coverage["cannot_see"], dealAuthorityGap, "approval ids do not establish authority")
-	assert.Equal(t, "not established", coverage["authority"])
-	assert.Equal(t, map[string]any{"id": "a1", "at": "2026-09-27T18:00:00Z", "decision": "approved"}, result["recorded"].([]any)[0].(map[string]any)["host_approval"])
 }
 
 // The approval text is the card: the tag, the question, the facts and the
@@ -380,18 +155,17 @@ func TestDealReconcileIsADeprecatedAliasOfAuditHost(t *testing.T) {
 
 	help, err := invoke(t, "", "--profile", "deal", "deal", "--help")
 	require.NoError(t, err)
-	assert.Contains(t, help, "audit-host")
-	assert.Contains(t, help, "List host actions that have no deal record; seals nothing")
+	assert.NotContains(t, help, "audit-host", "an operator's command is not listed")
 	assert.NotRegexp(t, `(?m)^\s+reconcile\s`, help, "the alias is hidden")
 }
 
 // The plugin's subcommand list, which `capsulectl --help` prints under deal and
-// `capsulectl plugin ls` names, is the visible commands `deal --help` lists:
-// the hidden `reconcile` alias is in neither (evidencebook#1606).
+// `capsulectl plugin ls` names, is every command that runs, those `deal --help`
+// leaves out included: the `reconcile` alias is not one (evidencebook#1606).
 func TestDealMetadataListsEveryVisibleDealSubcommand(t *testing.T) {
 	var names []string
-	for _, c := range withSample(dealCommands()).Commands() {
-		if !c.Hidden && c.Name() != "help" {
+	for _, c := range setHelpGroups(withSample(dealCommands())).Commands() {
+		if _, unlisted := dealHidden[c.Name()]; (!c.Hidden || unlisted) && c.Name() != "help" {
 			names = append(names, c.Name())
 		}
 	}

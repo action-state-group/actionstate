@@ -5,12 +5,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

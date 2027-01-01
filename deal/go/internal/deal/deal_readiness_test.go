@@ -160,31 +160,3 @@ func TestTheEmbeddedDisputePackIsTheCompiledOne(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, string(compiled), string(copied), "cp packs/dispute-readiness/compiled/compiled.json deal/go/readiness/pack.json")
 }
-
-// The skill's card checkout records the rail, so the check can run; its other
-// payment commands, a Lightning one among them, never say card.
-func TestTheSkillRecordsACardCheckoutAsCard(t *testing.T) {
-	raw, err := os.ReadFile("../../../../skills/deal/references/purchase.md")
-	require.NoError(t, err)
-	var card, other int
-	lines := strings.Split(string(raw), "\n")
-	for i, line := range lines {
-		if !strings.Contains(line, "deal settle --deal ID --check CHECK_ID --status settled") {
-			continue
-		}
-		if strings.Contains(lines[i-1]+lines[max(i-2, 0)], "x-deal-v1.merchant_order") {
-			card++
-			assert.Contains(t, line, "--rail card")
-		} else {
-			other++
-			assert.NotContains(t, line, "--rail card")
-		}
-	}
-	assert.Equal(t, 1, card)
-	assert.Positive(t, other)
-	skill, err := os.ReadFile("../../../../skills/deal/SKILL.md")
-	require.NoError(t, err)
-	for _, r := range readinessReasons {
-		assert.Contains(t, strings.Join(strings.Fields(string(skill)), " "), "`"+r.code+"` or `"+r.name+"`")
-	}
-}

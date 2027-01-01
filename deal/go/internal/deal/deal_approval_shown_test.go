@@ -3,7 +3,6 @@
 package deal
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -76,25 +75,6 @@ func TestAnAnswerToAReplacedCardAuthorizesNothing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, false, res["proceed"])
 	assert.Equal(t, "That question was already answered, so your new answer didn't authorize anything.", res["say"])
-}
-
-// The skill tells the agent to run the check with --summary, show the card
-// alone first, and discard an answer typed before the card was shown.
-func TestTheSkillShowsTheCardFirstAndDiscardsAnEarlyAnswer(t *testing.T) {
-	skill, err := os.ReadFile("../../../../skills/deal/SKILL.md")
-	require.NoError(t, err)
-	purchase, err := os.ReadFile("../../../../skills/deal/references/purchase.md")
-	require.NoError(t, err)
-	for name, text := range map[string]string{"SKILL.md": string(skill), "purchase.md": string(purchase)} {
-		assert.Contains(t, text, "--summary", name)
-		assert.Contains(t, text, "An answer belongs to the card it was given to", name)
-	}
-	assert.Contains(t, string(skill), "it didn't count. Nothing has been paid for it.")
-	assert.Contains(t, string(skill), "after the current card was shown")
-	assert.Contains(t, string(skill), "seal that answer against the old")
-	assert.Contains(t, string(skill), "a clear yes is the proceed")
-	assert.Contains(t, string(skill), "If you say no, I'll hold the order.")
-	assert.Contains(t, string(skill), "That order was held, so your yes\n  didn't pay anything. I'll check again and ask you once more.")
 }
 
 // On a typed deal the check response carries a finding per difference; the

@@ -28,7 +28,7 @@ Records of what an AI agent did, as
 - The `capsulectl` plugins built here record and check payments; they do not send them. `deal settle --sent` writes
   down that a payment is about to be handed to a payment rail (`Store.SendPayment`, [`deal/go/payer.go`](deal/go/payer.go));
   the caller, not the command, makes the payment. An agent that follows the deal skill's
-  [purchase steps](skills/deal/references/purchase.md) can go on to pay, after those steps' own checks.
+  [purchase steps](skills/deal/SKILL.md#buy-pay-or-book) can go on to pay, after those steps' own checks.
 - One part of this repository can move real Lightning funds: the buyer and seller demo in [`examples/ard/`](examples/ard/),
   and only with the rail set to `lightning` or `local` (`--rail` on `demo.py` and `goose/open-windows.py`, or `ARD_RAIL`
   for `desktop_server.py`) against wallets set up for it ([`examples/ard/pay.py`](examples/ard/pay.py)). On those rails

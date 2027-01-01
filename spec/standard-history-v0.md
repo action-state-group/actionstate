@@ -2419,7 +2419,7 @@ count. A statement never changes a count, and no reader says of it that the disp
   everyone else, and when each was agreed. Whatever in the records joins one buyer's deals across
   the holders it serves is open to it, and separate buyer keys do not prevent that. This is more
   than the project says of its witness today, which sees "never content" for the time stamps of a
-  shop's checkpoints (`skills/deal/ASSURANCE.md`). If the project's witness offers statements, a
+  shop's checkpoints (`skills/deal/references/setup.md`). If the project's witness offers statements, a
   shop turns it on itself, it is described apart from the time stamp, and that page changes with
   the code.
 - **The witness is trusted** for what it received and when. Which witness a reader trusts by

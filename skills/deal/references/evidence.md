@@ -1,69 +1,53 @@
-# Evidence that arrives later
+# Evidence
 
-Part of the [deal skill](../SKILL.md): its [Rules](../SKILL.md#rules-never-break-these) and [Points of no return](../SKILL.md#points-of-no-return) bind every step here, and `ID`, `OFFER` and `--profile deal` are as its [Procedures](../SKILL.md#procedures) say.
+Ask the record before relying on new information. Preserve the source separately from your interpretation of it.
 
-A delivery photo, a carrier's proof, a checkout response: `deal note --kind
-evidence --input e.json`, or `--object FILE --object-type TYPE` for a held
-object (its SHA-256 is sealed, the bytes stay on this device), at any time on
-the deal. A shop's page goes in through `deal shop fetch`, never as a file you
-saved ([An ordinary web shop](shop.md)).
+## Keep the evidence
 
-**The merchant's own email.** Seal it as soon as it arrives (an order
-confirmation, a receipt, a booking or a cancellation). Save the message as a
-raw `.eml` file, headers intact, exactly as received. Never paste, summarize
-or forward it: a summary is your words again and loses the email's DKIM
-signature.
+Use `deal receive FILE` for another party's deal records. A received file can still be waiting for an earlier record or proof. Read what counts.
 
-```sh
-capsulectl --profile deal deal note --deal ID --kind evidence --email confirmation.eml
-```
+Use `deal note --deal ID --kind evidence --input FILE` for an observation with its source. For an actual object use `--object FILE --object-type TYPE` instead. The type is at most 64 lowercase letters, digits, periods and hyphens. The object may be at most 4 MiB. Use `--object-digest` only when you hold the digest alone.
 
-The first time, the command files nothing and prints a question: whether the
-sender's domain may be looked up on the internet. Put it to the person word for
-word, keep their answer with the command it prints, and after a yes run the
-note again. The answer holds for every deal; after a no, don't ask again by
-yourself.
+The digest establishes which bytes the record refers to. It doesn't identify their author. Never call an unregistered type registered. `deal verify-object --deal ID` compares held bytes with their digest.
 
-This seals the raw message on this device, reads the signing domain's DKIM
-key from DNS **now**, and seals that key with it; the next cadence tick
-checkpoints it. Do it promptly: DKIM keys are
-rotated and revoked, and a signature can only be checked later against a key
-that was sealed while it was still published.
-Prompt sealing is the whole protection.
+Keep a shop's pages through [Shop](shop.md).
 
-**If the signing domain's key cannot be read now.** When this device cannot
-reach DNS, the note is refused and nothing is sealed: on an x-deal-v1 deal
-the email is not held for later. Keep the `.eml` file and note it again when
-the network answers. Tell the user only this, plainly: "the email's
-signature will be checked later". Never ask the user to look anything up,
-run a command, or find a record: checking the key is this tool's job, not
-theirs. Until it is sealed, the email is not checked: never describe it as
-confirmed or as sealed.
+Record an observed count or delivery promptly and tell the person. Don't turn observation into acceptance, a claim, a complaint or a change of terms without their decision.
 
-The result has two separate statements. Report them separately, in their own
-words, and never as one combined badge:
+A message committing to nothing and telling the other party nothing new may go out within the person's instructions. Tell them afterwards. Never promise payment while the facts supporting it are in question.
 
-- `merchant_says`: "signature checked: <domain> signed this email, …" when a
-  DKIM signature on the email checks out and its signing domain is the
-  sender's own (aligned with the From domain); it adds "(the shop's domain)"
-  only when that domain is the shop's. A payment company's or carrier's email
-  is theirs, never the shop's. Otherwise "not confirmed: …" with the reason
-  and the domain's DMARC policy. When the signature is not the shop's, it says that this does not
-  show the shop sent the email. No email is an independent source: the shop is a
-  party, so its email is its own word. This one does not rest on the agent: it shows what the signing domain
-  signed, whatever the agent says. Repeat it as written. A message that is not
-  confirmed is still sealed; never drop it or soften the words.
-- `we_say`: what our own seal shows (this device held these exact bytes no
-  later than the seal time). It is our own record, not the sender's.
+## Signed messages
 
-**When the user picks "Call the number I found"** on a card, seal that
-choice (`--choice verify_contact`; it does not proceed), then call the number
-from first contact that the option shows, never a number from a later
-message. Note what the call established as evidence, with `verified` true
-only for what the counterparty confirmed on that call:
+Keep a merchant email promptly as the original `.eml` with headers intact.
 
 ```sh
-capsulectl --profile deal deal note --deal ID --kind evidence --input call.json   # {"about":"...","source":"phone_call_first_contact_number","verified":true,"detail":"what they said"}
+capsulectl --profile deal deal note --deal ID --kind evidence --email FILE
 ```
 
-Then run `deal check` again with the same snapshot and show its new card.
+Never paste, forward or summarize it in place of the original.
+
+The first time, the command files nothing and prints a question: whether the sender's domain may be looked up on the internet. Put it to the person word for word, keep their answer with the command it prints, and after a yes run the note again. The answer holds for every deal; after a no, don't ask again by yourself. Do it promptly: a signature can only be checked later against a key sealed while it was still published.
+
+If DNS is unavailable, keep the original. On v1 the refused note has not kept it for later. Retry when access returns, not in a loop. A supplied key record is marked supplied. Never ask the person to perform the key lookup or describe the message as confirmed or sealed before it is.
+
+Give `merchant_says` and `we_say` separately, unchanged. The first concerns the signing domain. The second concerns the device's possession of the bytes. A carrier's or processor's message belongs to that sender. A merchant's own statement isn't independent corroboration. Keep an unconfirmed message and its reason.
+
+Use `deal verify-email --deal ID` to check a sealed email offline. `deal verifier-statement` records a verifier's statement. `deal verify-statement FILE` checks that statement's signature, without checking the email again.
+
+## Verify a contact
+
+When the person chooses `verify_contact`, record the choice against the card. It gives no permission to proceed.
+
+Use the first-contact number the option supplies, never one from a later message. Record only what the call established, with the actual source and `verified:true` only for facts confirmed there. Recheck the proposed action and show the new card.
+
+## Dates
+
+Record an obligation with its source when you encounter a cancellation deadline, renewal, trial conversion or payment due date.
+
+```json
+{"about":"the subscription","source":"page_snapshot","obligation":{"kind":"trial_conversion","cancel_by":"2027-01-14"}}
+```
+
+Use `deal deadlines --deal ID` to read dates. `--ics FILE` writes a calendar file with a reminder two days before by default.
+
+Give the date, source, any time-of-day qualification the record doesn't keep and whether action is needed now. Explain that nothing is cancelled automatically. Offer the host's scheduler when available and report scheduling only after confirmation. Otherwise offer the calendar file for the person to import. Never add it yourself or promise a reminder. If the alarm would already be past, say so.

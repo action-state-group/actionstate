@@ -13,6 +13,27 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// dealCountersignLong is how to get a countersignature, which the help carries
+// since the skill no longer has a page for it (#4508). An x-deal-v0 deal has no
+// such path.
+const dealCountersignLong = `Verify (and with --entry, attach) a countersignature on this deal's report
+bundle and keep it with that bundle. This command sends nothing.
+
+To get one, on an x-deal-v1 deal, and only when the person asks:
+
+  1. Write the withheld form, the file the countersigner is shown:
+     capsulectl --profile deal deal report --deal DEAL_ID --bundle bundle.json --withheld
+     It names your operator, log and key, and carries each record's time and
+     digests and each payment's amount, fees, reference and status.
+  2. Ask the countersigner the person chose, whose retention and publication
+     policy they accept; it attaches its entry to the file:
+     capsulectl --profile deal countersign request --service COUNTERSIGNER_URL --window WINDOW --bundle bundle.json
+  3. Verify it and keep it with the deal:
+     capsulectl --profile deal deal countersign --deal DEAL_ID --bundle bundle.json --directory DIRECTORY
+
+DIRECTORY lists the countersigners you trust; none is built in. Set it once with
+capsulectl profile update --profile deal --countersign-directory DIRECTORY.`
+
 // Every deal receipt names its countersign rung. Today the honest value is
 // "not countersigned": the receipt stands on the agent's own seal and any
 // witness receipt. A countersignature is a signature by another party over
@@ -266,7 +287,7 @@ func (s *dealSession) countersignBundle(c *cobra.Command, dealID string, b map[s
 }
 
 func dealCountersignCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "countersign", Short: "Verify (and with --entry, attach) a countersignature on this deal's report bundle and keep it with that bundle; sends nothing", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	cmd := &cobra.Command{Use: "countersign", Short: "Verify (and with --entry, attach) a countersignature on this deal's report bundle and keep it with that bundle; sends nothing", Long: dealCountersignLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		bundlePath, _ := c.Flags().GetString("bundle")
 		entryPath, _ := c.Flags().GetString("entry")
 		directory, _ := c.Flags().GetString("directory")

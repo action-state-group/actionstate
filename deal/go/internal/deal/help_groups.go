@@ -116,8 +116,95 @@ var dealHelpGroup = map[string]string{
 	"window roll":    "expert",
 }
 
+// dealLine is the one line `deal --help` gives a listed command, for a reader
+// who does not know our words; the details are in the command's own help.
+var dealLine = map[string]string{
+	"check":         "Before you pay, accept or send: compares what you are about to do with what was agreed",
+	"agree":         "Say yes to an offer, once, and get the record of your yes",
+	"dispute":       "Contest something that did not go as agreed, or take the contest back",
+	"note":          "Record what was said, shown, answered or received",
+	"offer":         "Write down what is offered and keep a record of it",
+	"pack":          "The person's buying rules: see, approve or withdraw them, or refuse a shop",
+	"perform":       "Record what you did, such as a delivery or a return: writes the file to send",
+	"receive":       "A file the other side sent",
+	"settle":        "A payment: record it before you pay, and again when the bank answers",
+	"shop":          "Read a web shop and keep what it sends; orders only at a test shop",
+	"statement":     "Say whether each thing agreed was done",
+	"request":       "Ask the other side for evidence, and record the answer",
+	"respond":       "Answer a request for evidence, or refuse it",
+	"list":          "All deals, one line each",
+	"report":        "The record of one deal: a page for the person, or a copy to share",
+	"rules-verdict": "Your own verdict on your rules, and whether a shared copy shows it",
+}
+
+// dealHidden are the commands `deal --help` does not list, by path under
+// `capsulectl deal`, each with why. A hidden command runs, answers its own
+// --help and is named by refusals as before (actionstate#4508). One whose
+// reason is removalCandidate has none, and may be removed.
+var dealHidden = map[string]string{
+	"init":        setUp,
+	"pin":         setUp,
+	"set-version": setUp,
+	"doctor":      "an operator's check of an install",
+	"tick":        "scheduled work, which refusals name when it is due",
+	"audit-host":  "an operator's audit of a host",
+	"canary":      "an operator's self-test of an install",
+	"checkpoint":  "the one way to see whether a deal's records are witnessed",
+
+	"pack get":      setUp,
+	"pack withdraw": "the person's own change of rules, which refusals name",
+	"pack deny":     "the person's own change of rules, which `deal pack --help` names",
+	"email-lookup":  "the filing that needs the person's answer prints the question and names it",
+	"offer cancel":  "refusals name it",
+	"offer decline": "refusals name it",
+
+	"admit":     mergesInto + "check and agree",
+	"admission": mergesInto + "check and agree",
+	"decline":   mergesInto + "respond",
+	"refuse":    mergesInto + "respond",
+	"held":      mergesInto + "list",
+	"deadlines": mergesInto + "list",
+
+	"verify-email":       mergesInto + "verify",
+	"verify-object":      mergesInto + "verify",
+	"verify-statement":   mergesInto + "verify",
+	"verifier-statement": mergesInto + "verify",
+	"countersign":        mergesInto + "verify",
+
+	"close":        oldRecords,
+	"terms-result": oldRecords,
+	"export":       oldRecords,
+	"order-checks": "a UCP or ACP order's checks are kept for the report only with it",
+
+	"ruling":           untested + "adjudicator's",
+	"settlement":       untested + "dispute",
+	"seller":           untested + "seller's",
+	"terms-leg":        untested + "seller's",
+	"rules-result":     untested + "seller's",
+	"standard-history": untested + "seller's",
+	"history":          untested + "seller's",
+
+	"host":        announced,
+	"node":        announced,
+	"window":      removalCandidate,
+	"witness":     removalCandidate,
+	"found-later": removalCandidate,
+	"disclosures": removalCandidate,
+	"compose":     removalCandidate,
+	"sample":      removalCandidate,
+}
+
+const (
+	setUp            = "set-up, done once: the first page or a refusal names it"
+	mergesInto       = "merges in a later change into "
+	oldRecords       = "stored x-deal-v0 deals are read or closed only with it"
+	untested         = "no run has tested the path without it: the "
+	announced        = "announced for removal"
+	removalCandidate = "no reason to keep it: a candidate for removal"
+)
+
 // setHelpGroups sets GroupID on deal's subcommands from dealHelpGroup,
-// before NewPluginCommand groups the tree.
+// before NewPluginCommand groups the tree, and hides those dealHidden names.
 func setHelpGroups(deal *cobra.Command) *cobra.Command {
 	for _, cmd := range deal.Commands() {
 		setHelpGroup(cmd, "")
@@ -129,6 +216,12 @@ func setHelpGroup(cmd *cobra.Command, parent string) {
 	path := strings.TrimSpace(parent + " " + cmd.Name())
 	if group, ok := dealHelpGroup[path]; ok {
 		cmd.GroupID = group
+	}
+	if line, ok := dealLine[path]; ok {
+		cmd.Short = line
+	}
+	if _, ok := dealHidden[path]; ok {
+		cmd.Hidden = true
 	}
 	for _, sub := range cmd.Commands() {
 		setHelpGroup(sub, path)
@@ -142,7 +235,11 @@ const dealVerbs = `Verbs:
   record  what was done                      first: capsulectl deal note
   ask     for evidence, or answer a request  first: capsulectl deal request
   verify  what you get                       first: capsulectl deal verify --bundle FILE
-  show    a deal                             first: capsulectl deal report`
+  show    a deal                             first: capsulectl deal report
+
+A fresh install is set up once: capsulectl --profile deal deal init --dir DIR
+Before a purchase: capsulectl deal pack status
+A web shop is read with: capsulectl deal shop`
 
 // VerbsFirst makes `capsulectl deal --help` open with the verbs: one line
 // saying whose help it is, the five verbs, the command groups, and only then what the core's
@@ -157,11 +254,13 @@ func VerbsFirst(root *cobra.Command) *cobra.Command {
 		}
 		long := c.Long
 		first, rest, _ := strings.Cut(long, "\n")
+		// What the plugin adds to core commands is in their own help.
+		rest, _, _ = strings.Cut(rest, "Added to core commands:")
 		c.Long = first + "\n\n" + dealVerbs
 		defer func() { c.Long = long }()
 		help(c, args)
 		if rest != "" {
-			fmt.Fprintf(c.OutOrStdout(), "\n%s\n", rest)
+			fmt.Fprintf(c.OutOrStdout(), "\n%s\n", strings.TrimRight(rest, "\n"))
 		}
 	})
 	return root

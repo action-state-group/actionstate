@@ -39,7 +39,7 @@ func TestTheCodedRefusalsKeepTheirCLIText(t *testing.T) {
 		{dealapi.CodeAgreeNoAdmit, "", []string{a}, false, "deal aaaa has no admission decision: run `capsulectl deal admission evaluate --admit FILE` and seal its output with `deal admit --deal aaaa --input FILE`, which an agreement cites"},
 		{dealapi.CodeAgreeOtherOffer, "", []string{a, b, c}, true, "deal aaaa is already agreed, on the offer bbbb, not on the offer cccc"},
 		{dealapi.CodeAgreeAdmitNotOwn, "admit", []string{a, b, c}, false, "--admit aaaa is not this deal's admission decision: `deal admit` sealed bbbb for deal cccc, and the agreement cites that one"},
-		{dealapi.CodeAgreeAdmitOtherDeal, "admit", []string{a, b, c}, false, "--admit aaaa is the admission decision `deal admit` sealed for deal bbbb, not for deal cccc"},
+		{dealapi.CodeAgreeAdmitOtherDeal, "admit", []string{a, b, c}, false, "--admit aaaa is the admission decision `deal admit` sealed for deal bbbb, not for deal cccc. Run `deal admit` for this deal first, then `deal agree`."},
 		{dealapi.CodeAgreeFirst, "", []string{a}, false, "deal aaaa has no deal book yet: it opens at your agreement (`deal agree`)"},
 		{dealapi.CodeRecordRetry, "", nil, true, "the deal book kept changing, so this record was not written; run the command again"},
 		{dealapi.CodeRecordNotRebuilt, "", []string{a}, true, "the record aaaa was sealed but its file was not made, and the library cannot rebuild it: for an offer, cancel it with `deal offer cancel`"},

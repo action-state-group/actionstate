@@ -21,7 +21,7 @@ func main() {
 	deal.EnablePlainForms()
 	// The error line on stderr, and an error object on stdout when the
 	// command printed nothing (capsule-cli#345).
-	code := cli.Run(ctx, deal.VerbsFirst(deal.WithDealVerify(cli.NewPluginCommand(deal.DealMetadata, deal.DealCommands()...))), "capsulectl-deal")
+	code := cli.Run(ctx, deal.LayeredHelp(deal.VerbsFirst(deal.WithDealVerify(cli.NewPluginCommand(deal.DealMetadata, deal.DealCommands()...)))), "capsulectl-deal")
 	cancel()
 	os.Exit(code)
 }

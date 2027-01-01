@@ -2,11 +2,12 @@ package deal
 
 import (
 	"bytes"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"regexp"
 	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 	"github.com/action-state-group/actionstate/report/viewer/go/receipt"

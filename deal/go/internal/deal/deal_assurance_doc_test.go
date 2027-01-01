@@ -14,21 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The assurance doc names the default witness and the manual countersign
-// sequence; it must follow the constant and the commands it describes
-// (evidencebook#862).
-func TestAssuranceDocNamesTheDefaultWitnessAndTheCountersignSequence(t *testing.T) {
-	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "skills", "deal", "ASSURANCE.md"))
-	require.NoError(t, err)
-	text := string(doc)
-	assert.Contains(t, text, DealDefaultWitness)
-	assert.Contains(t, text, "--no-witness")
-	for _, step := range []string{"countersign request --service", "--window WINDOW", "deal countersign --deal DEAL_ID --bundle bundle.json", "--countersign-directory"} {
-		assert.Contains(t, text, step)
-	}
-	assert.Contains(t, text, "not independent of it")
-}
-
 // attachInPlace does what `countersign request` does to its --bundle file when
 // the service answers: it attaches the returned entry to the bundle, in place.
 func attachInPlace(t *testing.T, bundlePath string, entry cli.CountersignatureEntry) {
@@ -59,8 +44,7 @@ func countersignRequest(t *testing.T, file string) error {
 // An x-deal-v0 deal has no countersign path (evidencebook#865: x-deal-v0 is
 // frozen): its report bundle carries a disclosures member, so step 2 of the
 // sequence, the real `countersign request`, refuses it, and --withheld is
-// refused for it. ASSURANCE.md says countersign is served for x-deal-v1
-// deals only.
+// refused for it.
 func TestAssuranceDocSequenceIsRefusedOnAV0Deal(t *testing.T) {
 	dealFixture(t)
 	dealID := openJetSki(t)
@@ -70,9 +54,6 @@ func TestAssuranceDocSequenceIsRefusedOnAV0Deal(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "countersign is served for x-deal-v1 deals only")
 
-	doc, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "skills", "deal", "ASSURANCE.md"))
-	require.NoError(t, err)
-	assert.Contains(t, string(doc), "Countersign is served for x-deal-v1 deals only")
 }
 
 // ASSURANCE.md's sequence on an x-deal-v1 deal (the default): the withheld

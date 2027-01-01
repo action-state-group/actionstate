@@ -239,8 +239,8 @@
       "err": {
         "kind": "ErrInput",
         "exit_code": 2,
-        "text": "unknown deal: deal-0000000000000000",
-        "safe": "unknown deal: deal-0000000000000000"
+        "text": "unknown deal: deal-0000000000000000. `deal list` lists this profile's deals; use that deal_id.",
+        "safe": "unknown deal: deal-0000000000000000. `deal list` lists this profile's deals; use that deal_id."
       }
     },
     "seller_own_report_no_confirmation": {
