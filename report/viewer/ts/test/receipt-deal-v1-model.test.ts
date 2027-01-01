@@ -744,10 +744,10 @@ describe("the deal model: the holder's own offer carried in the copy (book.offer
       mod.render(m, { L0: out[0]!, L1: out[1]!, L2: out[2]!, depth: "L2" });
       out.forEach((el) => {
         el.querySelectorAll("[data-tile='item']").forEach((n) => n.remove());
-        // The agreement's opened step states the item and the price from the same offer (#691).
+        // The agreement's opened step states the offer's terms too (#691, #4506).
         el.querySelectorAll("[data-sealed-words] .cv-rcpt-field").forEach(
           (f) => {
-            if (/^(Item|Price)/u.test(f.textContent ?? "")) f.remove();
+            if (/^(Item|Price|Quantity)/u.test(f.textContent ?? "")) f.remove();
           },
         );
       });
