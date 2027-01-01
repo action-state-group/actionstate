@@ -152,7 +152,7 @@ func TestDealHelpGroups(t *testing.T) {
 		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
 		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
 		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},
-		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "found-later", "help", "host", "init", "node", "pin", "rules-verdict", "seller", "set-version", "standard-history", "tick", "window", "witness"}},
+		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "email-lookup", "found-later", "help", "host", "init", "node", "pin", "rules-verdict", "seller", "set-version", "standard-history", "tick", "window", "witness"}},
 	})
 	checkHelp(t, bin, []string{"checkpoint"}, []helpSection{
 		{"Verify", []string{"proof"}},
