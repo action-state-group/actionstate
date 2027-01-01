@@ -751,19 +751,27 @@ OWN_MODULE = "github.com/action-state-group/actionstate/"
 
 
 NOTICES = "report/viewer/go/pageruntime/THIRD_PARTY_NOTICES.md"
-NOTICE_ROW = re.compile(r"^\| (@?[a-z0-9/-]+)(?: \([^|]*\))? \| ([0-9][^ |]*) \|", re.M)
+RUNTIME = "report/viewer/go/pageruntime/evidence-graph.iife.js"
+# The table's rows that are not a bundled package: its head, and the row of the page's own code.
+NOTICE_OWN = ("| Component |", "|---", "| capsule-viewer ")
+NOTICE_ROW = re.compile(r"\| (@?[a-z0-9._/-]+)(?: \([^|]*\))? \| ([^|]*?) \|")
 
 
 def notice_problems(repo: Path, commit: str) -> list[str]:
-    """The rows of the page runtime's notices (written by hand) whose version is not the one the commit bundles:
-    scripts/pageruntime.sh --write only names them."""
+    """The rows of the page runtime's notices (written by hand) that do not state the version the commit bundles:
+    scripts/pageruntime.sh --write only names them. A row that cannot be read is one of them."""
     notices, lock = blob(repo, commit, NOTICES), blob(repo, commit, "report/viewer/ts/package-lock.json")
     if notices is None or lock is None:
         return [f"{NOTICES}: cannot be checked: it or report/viewer/ts/package-lock.json is gone"]
-    packages = json.loads(lock)["packages"]
-    return [f"{NOTICES}: states {name} {stated}, the lockfile has {packages.get('node_modules/' + name, {}).get('version', 'none')}"
-            for name, stated in NOTICE_ROW.findall(notices.decode())
-            if packages.get("node_modules/" + name, {}).get("version") != stated]
+    packages, problems = json.loads(lock)["packages"], []
+    for line in notices.decode().splitlines():
+        if not line.startswith("|") or line.startswith(NOTICE_OWN):
+            continue
+        row = NOTICE_ROW.match(line)
+        locked = row and packages.get("node_modules/" + row[1], {}).get("version")
+        if not row or row[2] != locked:
+            problems.append(f"{NOTICES}: {line[:80]!r} does not state the version the lockfile has ({locked or 'none'})")
+    return problems
 
 
 def blob(repo: Path, commit: str, path: str) -> bytes | None:
@@ -830,11 +838,10 @@ def release_change_problems(repo: Path, commit: str, version: str,
         subprocess.run(["git", "checkout", "-q", "--detach", f"{commit}^"], cwd=tree, check=True, capture_output=True)
         rebuild(tree)
         written = changed_paths(tree, "HEAD")
-        problems = []
+        # A refreshed runtime may bundle other versions than its notices, changed or not, state.
+        problems = notice_problems(repo, commit) if changed & {RUNTIME, NOTICES} else []
         for path in sorted(changed | written):
             if GENERATED.match(path):
-                if path == NOTICES and path in changed:
-                    problems += notice_problems(repo, commit)
                 continue
             if path.rsplit("/", 1)[-1] in ("go.mod", "go.sum") and path not in written:
                 problems += pin_problems(repo, commit, path, version)
