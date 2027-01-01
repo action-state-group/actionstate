@@ -1499,7 +1499,7 @@ def test_the_committed_manifest_names_capsule_evidence_go_v0_19_0_and_the_core_f
     assert c["capsule-evidence-go"] == {**EVIDENCE, "tag": "go/v0.19.0", "go_version": "v0.19.0",
                                         "commit": "f8e65cd4fd121cf7c3b2c1b417537cefc3517363"} and "capsule-emit-go" in c
     # a company set (evidencebook#1297): the core is capsule-evidence's, its three binaries listed
-    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.33" and c["capsulectl"]["tag"] == "actionstate/v0.54.0"
+    assert c["capsule-evidence-capsulectl"]["tag"] == "capsulectl/v0.1.33" and c["capsulectl"]["tag"] == "actionstate/v0.54.1"
     assert {a.rsplit("-v0.1.33-", 1)[-1] for a in c["capsule-evidence-capsulectl"]["assets"] if "-v0.1.33-" in a} \
         == {"darwin-arm64", "linux-amd64", "linux-arm64"}
     assert rsd.check_set(json.loads(rsd.MANIFEST.read_text()), committed=True) == []
