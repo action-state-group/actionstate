@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from capsule_engine.guards import LocalSigner
 from capsule_engine.guards.action import Action
 from capsule_engine.guards.checks.counterparty_identity_change import check_counterparty_identity_change
 from capsule_engine.guards.history import MemoryHistory
-from capsule_engine.guards import LocalSigner
 from capsule_engine.packs import build_engine, install_pack, load_pack_dir
 
 
