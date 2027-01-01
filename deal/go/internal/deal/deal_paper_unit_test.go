@@ -51,6 +51,8 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"Shipping per unit: $10.00",
 		"Tax per unit: $66.00",
 		"Total price per unit: $800.00",
+		"$40,000.00\nper unit",
+		"Please pay the $5,000.00\ndeposit",
 		"$40,000.00\nEach laptop is covered.",
 		"50 x Laptop at $800.00 each: $40,000.00\n10 x Mouse at $20.00 each: $200.00\nTotal: $40,200.00",
 	} {
@@ -65,8 +67,12 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"Amount due incl VAT: $45,000.00",
 		"Pay $45,000.00",
 		"Total price per unit: $40,000.00",
+		"Unit price before tax: $900.00\nOrder total: $40,000.00",
+		"Unit price plus shipping: $900.00",
 		"Please remit $35,000.00\nTax included.",
 	} {
 		assert.True(t, differs(read(text)), text)
 	}
+	// A wrapped unit word leaves the figure unplaced, never the total.
+	assert.False(t, read("$40,000.00\nper unit").equal)
 }

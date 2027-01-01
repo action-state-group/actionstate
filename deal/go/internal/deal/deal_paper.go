@@ -1385,8 +1385,13 @@ var (
 	partAfter  = regexp.MustCompile(`(?i)^[ \t]*(deposit|down ?payment|instal?lment|tax|vat|gst)\b`)
 	withTax    = regexp.MustCompile(`(?i)\b(incl\w*|with|plus|after)\.?\s+(the\s+)?(tax|vat|gst)\b[^a-z]*$`)
 	// A price per unit of shipping, tax or a fee is not the item's.
-	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b[^0-9]*$`)
-	partTotal       = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
+	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))? (per (unit|item|piece)|each)\b[^0-9]*$`)
+	// "price before tax", "unit price plus shipping": still the item's price.
+	qualified = regexp.MustCompile(`(?i)\b(before|excl\w*|incl\w*|with|without|plus|after|ex)\.? (the )?(shipping|delivery|handling|tax|vat|gst|discounts?)\b`)
+	// A word on the next line may belong to the amount or may not: either
+	// way the amount is not placed.
+	wrappedAfter = regexp.MustCompile(`(?i)^[ \t]*\r?\n\s*(each\b|per (unit|item|piece)\b|apiece\b|(deposit|down ?payment|instal?lment)\b)`)
+	partTotal    = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
 )
 
 // amountsRead is what the amounts a paper writes with a currency say: whether
@@ -1445,7 +1450,7 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			}
 			switch {
 			case unitLabelled(before) || unitAfter.MatchString(text[at[1]:]):
-				if componentBefore.MatchString(before) && !withTax.MatchString(before) {
+				if componentBefore.MatchString(before) && !qualified.MatchString(before) {
 					read.unsure = append(read.unsure, written)
 				} else if unit != nil && same && n == *unit {
 					read.unitSeen = true
@@ -1454,6 +1459,8 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 				} else if unit == nil && !(same && n == total) {
 					read.unsure = append(read.unsure, written)
 				}
+			case wrappedAfter.MatchString(text[at[1]:]):
+				read.unsure = append(read.unsure, written)
 			case same && n == total:
 				read.equal = true
 			case (partBefore.MatchString(before) && !withTax.MatchString(before)) || partAfter.MatchString(text[at[1]:]):
