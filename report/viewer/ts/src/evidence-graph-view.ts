@@ -6974,6 +6974,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly heldOrders?: unknown;
   /**
+   * On the holder's own x-deal-v1 page: the documents the holder kept on the deal, as capsulectl read them from the
+   * holder's journal, signed by nothing (actionstate#4573, #4599). Passed to the receipt module only; never on a shared
+   * copy.
+   */
+  readonly keptDocuments?: unknown;
+  /**
    * The exact command that checks this file outside the page, shown when
    * this viewer cannot verify it (see {@link renderUnableToVerify}).
    */
@@ -9106,6 +9112,7 @@ async function drawVerifiedContext(
           counterpartyHalfPage ?? undefined,
           counterpartyHalfResult?.lines,
           copyOf(options) === "shared" ? undefined : options.heldOrders,
+          copyOf(options) === "shared" ? undefined : options.keptDocuments,
         )
       : context;
   const verdictLine =

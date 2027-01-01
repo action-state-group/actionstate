@@ -436,6 +436,7 @@ func TestBuildOfflineHTMLCarriesTheReceiptPageOptions(t *testing.T) {
 	}{
 		"countersignedCopy": {OfflineOptions{CountersignedCopy: `{"a":1}`}, map[string]interface{}{"a": float64(1)}},
 		"heldOrders":        {OfflineOptions{HeldOrders: `[{"a":"b"}]`}, []interface{}{map[string]interface{}{"a": "b"}}},
+		"keptDocuments":     {OfflineOptions{KeptDocuments: `[{"a":"b"}]`}, []interface{}{map[string]interface{}{"a": "b"}}},
 		"judged":            {OfflineOptions{Judged: `{"rows":[]}`}, map[string]interface{}{"rows": []interface{}{}}},
 		"orderChecks":       {OfflineOptions{OrderChecks: `{"rows":[]}`}, map[string]interface{}{"rows": []interface{}{}}},
 		"youChose":          {OfflineOptions{YouChose: []string{}}, []interface{}{}},
@@ -445,11 +446,26 @@ func TestBuildOfflineHTMLCarriesTheReceiptPageOptions(t *testing.T) {
 	} {
 		options := build(c.o)
 		assert.EqualValues(t, c.want, options[name], name)
-		for _, other := range []string{"countersignedCopy", "heldOrders", "judged", "orderChecks", "youChose", "approvalNotes", "youSaidNo", "guestRun"} {
+		for _, other := range []string{"countersignedCopy", "heldOrders", "keptDocuments", "judged", "orderChecks", "youChose", "approvalNotes", "youSaidNo", "guestRun"} {
 			if other != name {
 				assert.NotContains(t, options, other, name)
 			}
 		}
+	}
+}
+
+// A shared page holds none of the holder's kept documents, even when its
+// caller sets them: the emitter drops them, as the page does (actionstate#4573).
+// The same value on the holder's own copy is carried.
+func TestASharedPageHoldsNoKeptDocuments(t *testing.T) {
+	bundle := chartBundle(t)
+	const value = "kd-7f3a-distinct-terms-page"
+	kept := `[{"type":"` + value + `"}]`
+	for copyOf, carried := range map[string]bool{"shared": false, "private": true, "": true} {
+		got, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", TrustCopy: copyOf, KeptDocuments: kept})
+		require.NoError(t, err, copyOf)
+		assert.Equal(t, carried, strings.Contains(got, `"keptDocuments"`), "copy %q", copyOf)
+		assert.Equal(t, carried, strings.Contains(got, value), "copy %q", copyOf)
 	}
 }
 
