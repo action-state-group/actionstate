@@ -22,10 +22,10 @@ Step 2 moves the code, one issue per repository (§6).
   `spec/standard-history-v0.md`, with its vectors in `testdata/standard-history-v0/` and
   `testdata/standard-history-reader/`. Ops records the move as u1706 (Steven, 'go for 2', ops
   `neutral/inbox.md:2267`), with the reference code that implements the moved specs. The
-  layout doc's `show` row (`donated-and-company-oss-layout-2026-12-04.md:134`) still lists
+  private layout record of 2026-12-04 still lists, in its `show` row,
   `standard_history` and `standard_history.py` under AAC; it predates u1706, which governs.
-- **The layering it must keep:** the ruled donation layout (company-internal-all
-  `business-model/donated-and-company-oss-layout-2026-12-04.md`, "The picture"; u1654, u1658,
+- **The layering it must keep:** the ruled donation layout (a private record of
+  2026-12-04, "The picture"; u1654, u1658,
   u1659, u1702) puts capsule-evidence, agent-action-capsule (AAC), checkpointed-local-log and
   scitt-cose in the donated layer and company OSS on top, and "nothing below ever imports
   anything above". The capsulectl base, `verify` included, moves to capsule-evidence

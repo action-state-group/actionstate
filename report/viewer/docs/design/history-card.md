@@ -9,7 +9,7 @@ steps after its checkpoint, and writes each History on a log of its own
 (D2/D3/D4, neutral u949). The History Basic wording (L0 lines, banned
 status words, page check states, checks-ran list) follows wording
 requirements FR-7a, FR-7b, FR-31, FR-32, section 5.2 and test T8
-(company-oss u343, rc16); its consumer strings are in one table, **Wording
+(ops u343, rc16); its consumer strings are in one table, **Wording
 (Steven-gated)**, at the end. The module is
 `src/capsule_viewer/static/history_card.js`, one self-contained module-slot
 script with its words compiled in; its manifest is
@@ -472,7 +472,7 @@ ones (`recompute.py`).
 | `finding.not_a_history_log` (changed) | L0, a refusal's reasons | before: "the History's bundle is not of a deal-history log"; after: "the History's bundle is not of its own log (deal-history/ and the nonce its selection record seals)" |
 | `property.history_log` (changed) | L2 | before: "The bundle is of a deal-history log (its checkpoint and the selection record's membership)"; after: "The bundle is of the History's own log, deal-history/ and the sealed nonce (its checkpoint and the selection record's membership)" |
 
-**Ruled by Steven on 2026-10-12** (company-oss u346); none is open:
+**Ruled by Steven on 2026-10-12** (ops u346); none is open:
 
 - K and F stay as counted: on capsule-cli's Histories they are 0 (it writes only `dispatched`), and the zeros stay until neutral deal-outcome sealing lands.
 - Section 5.2's closing clause on L0 line 2 (that the deals shown are a selection, short of every deal) stays dropped (the reader is the recipient; the Completeness note says the selection is not all of anything).

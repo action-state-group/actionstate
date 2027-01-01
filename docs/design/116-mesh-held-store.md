@@ -73,7 +73,7 @@ inside the files' writers, not reasons to move the files, and are filed as
   `a8180c9`; confirmed by Sherlock2 on
   [#116](https://github.com/action-state-group/evidencebook/issues/116#issuecomment-6491944115)).
   The later #116 rulings (DECISION u647, u661, u662, u663 and u666, action-state-ops
-  `company-oss/inbox.md`) settle subjects and disclosure, not held storage. No ruling on how Mesh
+  ops record) settle subjects and disclosure, not held storage. No ruling on how Mesh
   stores held items was found (searched the eight ops lanes for "held store",
   "received-capsules", "ask-replies", "retention" and "#116").
 - **Status when this note is accepted:** the custody profile's held store has an accepted design

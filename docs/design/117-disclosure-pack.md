@@ -27,7 +27,7 @@ Sherlock2 on 2026-10-29):
 - **Item 20.** Both commitment fields stay in the manifest only until the first end-to-end
   admission; the ARD #110 and ai-catalog asks are not widened now.
 
-Later rulings this profile must hold (ops `company-oss/inbox.md`):
+Later rulings this profile must hold (ops record):
 
 - **u590** (Steven 2026-11-06): scoped bundles ship four levels, anyone, counterparty, adjudicator
   and owner; "ask me" and "under contract" are request-time choices, not levels. The adjudicator

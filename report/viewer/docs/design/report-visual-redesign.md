@@ -15,11 +15,11 @@ whole month.
   act" (evidencebook-skills#754).
 - **Structure, kept as ruled.** One column, the duplicated block removed, one calendar whose whole day tiles open the
   day (#942, as built in `contract-report-layout.md`); the EU AI Act page's six blocks (#943, Steven's 2026-11-22
-  design; the page as built approved, ops company-oss u710, 2026-12-03).
+  design; the page as built approved, ops u710, 2026-12-03).
 - **Look inputs.** The design target `docs/design-targets/outcomes-report-sample.html` (the current target, ops
-  company-oss u691 and u697); Steven's EU AI Act design (private: never copied into a public repository, ops
-  company-oss u697 and u698; read as input only); no web fonts or fetched assets (the brief's kept line for #963); no compliance verdict and
-  no percentage (ops company-oss u687).
+  ops u691 and u697); Steven's EU AI Act design (private: never copied into a public repository, ops
+  ops u697 and u698; read as input only); no web fonts or fetched assets (the brief's kept line for #963); no compliance verdict and
+  no percentage (ops u687).
 - **The asg-tester's hand look** of the four pages, 2026-12-04, NOT PASS: #963 comment 7405881234
   (https://github.com/action-state-group/capsule-viewer/issues/963#issuecomment-7405881234). Its look findings
   (P2 3 to 9, P3 10 to 14) are design input here; its two structural findings (P1 1 and P1 2) are drawn both ways;
@@ -73,7 +73,7 @@ Sans or Serif, so a Mac shows the same layout in San Francisco with slightly dif
 ## 2. The look
 
 The redesign follows the design target's look in full (Ethan, 2026-12-04, "补上看看", relayed by the coordinator:
-the outcomes target, `docs/design-targets/outcomes-report-sample.html`, the current design under ops company-oss u691
+the outcomes target, `docs/design-targets/outcomes-report-sample.html`, the current design under ops u691
 and u697). It keeps the target's palette, bands, type and cards, and changes what made the pages look dated: raw
 browser controls, default blue underlined links, boxes inside boxes, ten different greys, and every day of the month
 printed open.
@@ -739,7 +739,7 @@ for the coordinator to route:
   whatever the host declares (`html:root:root`). The dark pixel goldens and V11 cover every report page kind.
 - Print: the page white, every day section printed open.
 - The screenshots use Liberation faces (section 1); a hand look on a Mac is step 2's.
-- Steven's EU design is not side by side here: it is private (ops company-oss u697). The outcomes target's first
+- Steven's EU design is not side by side here: it is private (ops u697). The outcomes target's first
   screen is (`png/outcomes-target-{393,1280}-first.png` beside `png/airline-month-mockup-{393,1280}-first.png`). The
   target is a hand-written sample page with other blocks and data, so there is no block-by-block table against it;
   the block-by-block record is against the baselines, which is what the brief asks for. What the first screens show
