@@ -156,11 +156,16 @@ func TestAnErrandAmountHoldsTheMostThatMayBeTaken(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID, _ := errandCheck(t)
-			dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck,
-				"--input", writeJSON(t, `{"max_total_minor":4200,"currency":"USD"}`))
+			limit, say := `{"max_total_minor":4200,"currency":"USD"}`, "more than the $42"
+			if name == "no currency said" {
+				// The offer's currency stands, and a larger number in another one
+				// holds nothing.
+				limit, say = `{"max_total_minor":9000,"currency":"EUR"}`, "this payment is in USD"
+			}
+			dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck, "--input", writeJSON(t, limit))
 			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","payment_ref":"ord-1",`+pay+`,`+
 				`"who":{"name":"Kettle Shop","domain":"kettle.example"},"recourse":{"rail":"card","refundable":true}}`))
-			assert.Contains(t, check["card"], "more than the $42")
+			assert.Contains(t, check["card"], say)
 		})
 	}
 }
