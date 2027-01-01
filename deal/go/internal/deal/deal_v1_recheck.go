@@ -59,7 +59,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	// A share card promised to ask again before paying and this check did not
 	// (actionstate#4318).
 	if events[si].Event.Snapshot.Action == "pay" && promiseUnasked(events, ci) {
-		return cli.InputError("a card said you would be asked again before paying, and check " + checkDigest + " did not ask that. Nothing was sent")
+		return cli.InputError("a card said you would be asked again before paying, and check " + checkDigest + " did not ask that. Nothing was sent. Run `deal check` again and show the person the new card before paying.")
 	}
 	if why, err := s.listedMoved(ctx, dealID, events, events[si], events[ci]); err != nil {
 		return err

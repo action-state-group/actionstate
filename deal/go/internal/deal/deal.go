@@ -1192,7 +1192,7 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 			}
 			events, opened, verr := s.useV1Note(ctx, dealID, kind, raw, opening)
 			if verr == nil && !opened && opening != nil {
-				return cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open")
+				return cli.InputError("--opening goes only on an x-deal-v1 deal's first intent note, which opens it; this deal is already open. Leave --opening out; if `deal offer` already recorded this note, skip it.")
 			}
 			if verr != nil {
 				return verr
@@ -2560,7 +2560,7 @@ func judgeApproval(events []sealedEvent, a *dealApproval) error {
 		a.Proceed = a.Choice == "proceed"
 		return nil
 	}
-	return cli.InputError("--check does not name a step of this deal")
+	return cli.InputError("--check does not name a step of this deal. Use the check_id `deal check` printed for this deal, or the intent note's id when confirming a higher limit.")
 }
 
 // The reasons an answer is sealed but not applied (the user is told which:

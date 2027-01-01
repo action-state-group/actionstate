@@ -38,6 +38,12 @@ const (
 // errorInstructionsLeft are the messages that still instruct: each was refused before an act or names what completes
 // one. A follow-up issue of #3151 takes them. Keyed by the start of the message.
 var errorInstructionsLeft = map[string]string{
+	"then run `deal check` again with that account":               refusedInput,
+	"Run `deal check` again and show the person the new card":     refusedInput,
+	"Run `deal check` with action pay and give its check_id":      refusedInput,
+	"To record money you received, leave out --check":             refusedInput,
+	"run `deal settle --status settled|failed`":                   refusedInput,
+	"Give the check_id of this deal's `deal check`":               refusedInput,
 	"run deal check again with the payment's own reference":       refusedInput,
 	"--yes is for a folder tied to no deal":                       refusedInput,
 	" Ask the person: give them the link, which they can open":    refusedInput,

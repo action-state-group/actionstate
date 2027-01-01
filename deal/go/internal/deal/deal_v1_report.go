@@ -225,7 +225,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 		return err
 	}
 	if d == nil {
-		return cli.InputError("unknown deal: " + dealID)
+		return cli.InputError("unknown deal: " + dealID + ". `deal list` lists this profile's deals; use that deal_id.")
 	}
 	if d.OwnAgreementID == "" {
 		return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so no report: your deal book opens at your agreement (`deal agree`)")

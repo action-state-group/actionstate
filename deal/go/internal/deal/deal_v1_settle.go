@@ -608,7 +608,7 @@ func (s *dealSession) settleSent(ctx context.Context, c *cobra.Command, st *deal
 	case paid.kind == paidEndingOnly && paid.endingYes:
 		return cli.InputError("The person's yes covered only the ending of this account. A check with the full account number asks them to confirm it. Nothing was recorded as sent.")
 	case paid.kind == paidOther || paid.kind == paidSameEnding:
-		return cli.InputError("That is not the agreed account. The person's yes covered the agreed account only. Nothing was recorded as sent.")
+		return cli.InputError("That is not the agreed account. The person's yes covered the agreed account only. Nothing was recorded as sent. Confirm the account with the person, then run `deal check` again with that account in terms.conditions.bank_account.")
 	}
 	before, err := s.sealCheck(ctx, in.dealID, func(cand xdealv1.Record, auth *xdealv1.ActAuthorization) error {
 		if err := refuseStaleApproval(events, auth); err != nil {

@@ -537,7 +537,7 @@ func (s *dealSession) shopApproved(ctx context.Context, dealID, digest, conditio
 		return nil, approvedOrder{}, libErr(err)
 	}
 	if cb.Action != "pay" {
-		return nil, approvedOrder{}, cli.InputError("--check is not a pay check")
+		return nil, approvedOrder{}, cli.InputError("--check is not a pay check. Give the check_id of this deal's `deal check` with action pay.")
 	}
 	want, err := approvedIn(cb, condition)
 	return cb, want, err
