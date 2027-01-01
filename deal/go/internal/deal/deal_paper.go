@@ -665,6 +665,11 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		if total != nil {
 			read := paperAmounts(text.text, *total, unit, terms.Currency, order)
 			switch {
+			case len(read.wrongUnit) > 0 && read.unitSeen:
+				// The agreed unit price and another one: which is the item's
+				// cannot be told.
+				a.amountUnsure = true
+				a.Why = append(a.Why, "the paper states the agreed unit price and another one beside it")
 			case len(read.wrongUnit) > 0:
 				differ("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
 			case len(read.wrongTotal) > 0 && !read.equal:
@@ -1365,13 +1370,21 @@ func withOfferRows(terms dealTerms, offer *xdealv1.ProposeBody) dealTerms {
 
 var (
 	// Words that say an amount is for one of the things ordered.
-	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
+	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\bper (unit|item|piece)\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
-	// An "each" right after an amount is that amount's, not the next one's.
-	eachOfAmount = regexp.MustCompile(`(?i)((?:(?-i:[$€£¥]|\b[A-Z]{3})\s?[0-9][0-9.,]*|[0-9][0-9.,]*\s?(?-i:[$€£¥]|[A-Z]{3}\b))\s*)each\b`)
+	// An "each" or "per unit" right after an amount is that amount's, not the
+	// next one's.
+	eachOfAmount = regexp.MustCompile(`(?i)((?:(?-i:[$€£¥]|\b[A-Z]{3})\s?[0-9][0-9.,]*|[0-9][0-9.,]*\s?(?-i:[$€£¥]|[A-Z]{3}\b))\s*)(?:each\b|apiece\b|per (?:unit|item|piece)\b|/ ?(?:unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
 	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
-	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
+	// A total named after the unit word: "each laptop, total: $40,000".
+	totalNamed = regexp.MustCompile(`(?i)\btotal\b[^0-9]*$`)
+	// A deposit, a balance, an instalment or a tax is a part of what is paid,
+	// never the total it is compared with; "total including tax" is the total.
+	partBefore = regexp.MustCompile(`(?i)\b(deposit|balance|instal?lment|down ?payment|tax|vat|gst)\b[^a-z]*((due|charged|paid|total|amount|payable)\b[^a-z]*)*$`)
+	partAfter  = regexp.MustCompile(`(?i)^\s*(deposit|down ?payment|instal?lment|tax|vat|gst)\b`)
+	withTax    = regexp.MustCompile(`(?i)\b(incl\w*|with|plus|after)\.?\s+(the\s+)?(tax|vat|gst)\b[^a-z]*$`)
+	partTotal  = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
 )
 
 // amountsRead is what the amounts a paper writes with a currency say: whether
@@ -1382,6 +1395,8 @@ type amountsRead struct {
 	equal                         bool
 	wrongTotal, wrongUnit, unsure []string
 	loose                         bool
+	// unitSeen says the agreed unit price stands in the text as one.
+	unitSeen bool
 	// over says an amount larger than the total, which no part of it is,
 	// stands in the text.
 	over bool
@@ -1427,14 +1442,18 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 				read.over = true
 			}
 			switch {
-			case unitBefore.MatchString(before) || unitAfter.MatchString(text[at[1]:]):
-				if unit != nil && !(same && n == *unit) {
+			case unitBefore.MatchString(before) && !totalNamed.MatchString(before) || unitAfter.MatchString(text[at[1]:]):
+				if unit != nil && same && n == *unit {
+					read.unitSeen = true
+				} else if unit != nil {
 					read.wrongUnit = append(read.wrongUnit, written)
 				} else if unit == nil && !(same && n == total) {
 					read.unsure = append(read.unsure, written)
 				}
 			case same && n == total:
 				read.equal = true
+			case (partBefore.MatchString(before) && !withTax.MatchString(before)) || partAfter.MatchString(text[at[1]:]):
+				read.unsure = append(read.unsure, written)
 			case totalBefore.MatchString(before) && !partTotal.MatchString(before):
 				read.wrongTotal = append(read.wrongTotal, written)
 			case unit != nil && same && n == *unit:

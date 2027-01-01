@@ -26,3 +26,40 @@ func TestALineTotalAfterAUnitPriceIsNotCalledAUnitPrice(t *testing.T) {
 		assert.NotEmpty(t, read.wrongUnit, line)
 	}
 }
+
+// The neighbours of the same rule: what cannot be placed is never read as a
+// difference.
+func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
+	unit := int64(80000)
+	read := func(text string) amountsRead { return paperAmounts(text, 4000000, &unit, "USD", "") }
+	differs := func(r amountsRead) bool {
+		return len(r.wrongUnit) > 0 && !r.unitSeen || len(r.wrongTotal) > 0 && !r.equal
+	}
+	for _, text := range []string{
+		"50 x Laptop at $800.00 per unit: $40,000.00",
+		"50 x Laptop at $800.00 apiece, $40,000.00",
+		"$40,000.00 for 50 laptops, each at $800.00",
+		"Line total $40,000.00, unit price $800.00",
+		"Each laptop is covered. Order total: $40,000.00",
+		"Price each and total: $40,000.00",
+		"Deposit paid: $5,000.00",
+		"Balance due: $35,000.00",
+		"You pay the $5,000.00 deposit",
+		"Sales tax charged: $3,300.00",
+		"VAT (20%): $8,000.00",
+		"50 x Laptop at $800.00 each: $40,000.00\n10 x Mouse at $20.00 each: $200.00\nTotal: $40,200.00",
+	} {
+		assert.False(t, differs(read(text)), text)
+	}
+	// What is plainly another price or total still is.
+	for _, text := range []string{
+		"each at $900.00",
+		"per unit: $900.00",
+		"Total: $45,000.00",
+		"Total including tax: $45,000.00",
+		"Amount due incl VAT: $45,000.00",
+		"Pay $45,000.00",
+	} {
+		assert.True(t, differs(read(text)), text)
+	}
+}
