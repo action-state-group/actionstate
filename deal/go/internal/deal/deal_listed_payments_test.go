@@ -272,6 +272,22 @@ func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
 	held := dealRun(t, "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"another lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x"}`, b.n)))
 	require.Equal(t, "pause", held["verdict"], "%v", held)
 	assert.Equal(t, false, held["proceed"], "%v", held)
+	why := "Your signed agreement on deal " + b.dealID + " can't be read here, so it can't be checked against the other side's. I haven't paid."
+	assert.Equal(t, why, held["hold_notice"])
+	assert.Equal(t, held["card"].(string)+"\n\n"+why, held["approval_text"])
+	assert.Equal(t, held["approval_text"], held["say"])
+	// A check that passes says it in its line, with --summary too.
+	b.n++
+	passes := writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x"}`, b.n))
+	for _, more := range [][]string{nil, {"--summary"}} {
+		passed := dealRun(t, append([]string{"check", "--deal", b.dealID, "--input", passes}, more...)...)
+		require.Equal(t, "pass", passed["verdict"], "%v", passed)
+		assert.Equal(t, false, passed["proceed"])
+		assert.Equal(t, why, passed["hold_notice"])
+		assert.Contains(t, passed["say"], why)
+	}
+	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x","disclosing":["email"]}`, b.n)))
+	assert.ErrorContains(t, err, why+" nothing can be paid on this yet")
 	said, err := answer(t, b.dealID, held["check_id"].(string), "Yes, pay it", shownCard(t, held["card"].(string)))
 	require.NoError(t, err)
 	assert.Equal(t, false, said["proceed"], "%v", said)
