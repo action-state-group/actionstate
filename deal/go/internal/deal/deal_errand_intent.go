@@ -108,12 +108,10 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 		if snap.Who == nil || len(counterpartyKeys(*snap.Who, "")) == 0 {
 			return cli.InputError("an errand's first check says who it is with: \"who\" holds the shop's domain, email, phone or profile id. Nothing was recorded")
 		}
-		// Only a payment check's way to pay is kept: it is the one the
-		// person's card shows, and the rules read it.
+		// The opening keeps no way to pay: it is sealed once, and the rules
+		// read the one of the payment check the person's card shows.
 		opened := snap
-		if snap.Action != "pay" {
-			opened.Recourse = nil
-		}
+		opened.Recourse = nil
 		if err := s.errandIntent(c, dealID, errand, opened); err != nil {
 			return err
 		}
@@ -135,7 +133,13 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 			return err
 		}
 		if held != "" {
-			return nil
+			payload, err := s.journalPayload(ctx, held)
+			if err != nil {
+				return err
+			}
+			if payload != nil {
+				return nil
+			}
 		}
 	}
 	s.payRecourse = snap.Recourse

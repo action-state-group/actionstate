@@ -269,3 +269,15 @@ func TestAnErrandsStoppedAdmissionIsFinishedAtTheNextCheck(t *testing.T) {
 	assert.NotEmpty(t, dealRun(t, errandSend(dealID, check)...)["sent"])
 	assert.True(t, agreed(t, dealID))
 }
+
+// A payment the rules refused leaves no way to pay behind: the next one is
+// judged by its own.
+func TestAnErrandRefusedForOneWayToPayCanBePaidAnother(t *testing.T) {
+	dealID := stoodOffer(t)
+	kept := strings.Replace(errandPay, `"refundable":true`, `"refundable":false`, 1)
+	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, kept)), "retail rules do not admit")
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+	answerErrand(t, dealID, "proceed", check)
+	assert.NotEmpty(t, dealRun(t, errandSend(dealID, check)...)["sent"])
+	assert.True(t, agreed(t, dealID))
+}
