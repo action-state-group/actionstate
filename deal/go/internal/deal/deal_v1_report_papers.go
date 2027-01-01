@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"mime"
 	"net/mail"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -57,13 +59,14 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 		return nil, err
 	}
 	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
+	rested := usedAuthorizations(events)
 	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
 	for _, se := range events {
 		if orderAnswer(se.Event.Evidence) {
 			answered[se.Event.Evidence.Gave] = true
 		}
 	}
-	shopAnswers, ordered := 0, len(answered) > 0
+	shopAnswers, ordered := map[string]int{}, len(answered) > 0
 	for i, se := range events {
 		ev := se.Event
 		v := cli.V{"at": paperTime(ev.At), "who": other}
@@ -87,7 +90,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			case e.Email != nil:
 				add("email", ev.At, emailPaper(w, v, e.Email, short))
 			case e.Wrapped != nil && shopAbout.MatchString(e.About):
-				shopAnswers++
+				shopAnswers[answerHost(e.About)]++
 				if orderAnswer(e) && e.Gave == "" {
 					add("shop_order", ev.At, w.Line("papers.order.unlinked", v))
 				}
@@ -139,11 +142,15 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 				v["who"] = short(dealDisclosure{To: snap.DisclosingTo, Who: snap.Recipient}.recipient(dealWho{}))
 			}
 			v["kinds"] = disclosureWords(w, snap.Disclosing)
-			add("allowed", ev.At, w.Line("papers.allowed", v))
+			say := w.Line("papers.allowed", v)
+			if !rested[se.CapsuleID] {
+				say += " " + w.Line("papers.allowed.ungiven", nil)
+			}
+			add("allowed", ev.At, say)
 		}
 	}
-	if shopAnswers > 0 {
-		add("shop_answers", "", w.Line("papers.shop_answers", cli.V{"n": strconv.Itoa(shopAnswers)}))
+	for _, host := range slices.Sorted(maps.Keys(shopAnswers)) {
+		add("shop_answers", "", w.Line("papers.shop_answers", cli.V{"host": host, "n": strconv.Itoa(shopAnswers[host])}))
 	}
 	cards, err := s.cardPapers(ctx, w, d.DealID)
 	if err != nil {
@@ -198,14 +205,29 @@ func emailPaper(w cli.Wording, v cli.V, e *merchantEmail, short func(string) str
 		v["sent"] = paperTime(e.Parsed.SentAt)
 	}
 	line := w.Line("papers.email", v)
-	signer := e.DKIM.signer()
-	switch {
+	signer, from := e.DKIM.signer(), e.DKIM.FromDomain
+	signed := cli.V{"domain": signer, "other": from}
+	switch other := !dmarcAligned(from, signer, false); {
 	case signer == "":
 		return line + " " + w.Line("papers.email.unchecked", nil)
+	case e.KeySource == "supplied" && other:
+		return line + " " + w.Line("papers.email.supplied.other", signed)
 	case e.KeySource == "supplied":
-		return line + " " + w.Line("papers.email.supplied", cli.V{"domain": signer})
+		return line + " " + w.Line("papers.email.supplied", signed)
+	case other:
+		return line + " " + w.Line("papers.email.signed.other", signed)
 	}
-	return line + " " + w.Line("papers.email.signed", cli.V{"domain": signer})
+	return line + " " + w.Line("papers.email.signed", signed)
+}
+
+// answerHost is the host an answer deal shop kept came from.
+func answerHost(about string) string {
+	for _, word := range strings.Fields(about) {
+		if u, err := url.Parse(strings.TrimSuffix(word, ",")); err == nil && u.Host != "" {
+			return u.Host
+		}
+	}
+	return "?"
 }
 
 // ownOffers are the offers the holder made in the deal, back from the one the
@@ -353,7 +375,7 @@ const (
 
 var (
 	accountPart   = regexp.MustCompile(`[\p{L}\p{N}]+`)
-	accountBeside = regexp.MustCompile(`^[\s./-]+$`)
+	accountBeside = regexp.MustCompile(`^[\s\p{Z}\p{Pd}\x{2212}./]+$`) // what referenceForm leaves out
 )
 
 // shortenAccounts writes each account number in text as its ending. The rest

@@ -102,7 +102,8 @@ func TestShopOrderRecordsWhatItGives(t *testing.T) {
 	}
 	assert.Contains(t, string(sealed), `"disclosure"`)
 	assert.Empty(t, papersOf(t, dealID, "outside"), "this tool sent the order")
-	assert.Len(t, papersOf(t, dealID, "shop_answers"), 1)
+	require.Len(t, papersOf(t, dealID, "shop_answers"), 1)
+	assert.Contains(t, papersOf(t, dealID, "shop_answers")[0], "Answers from store-a.localhost kept with this deal: ")
 
 	// The same after the folder is gone.
 	shopSettledAndCleaned(t, hold, dealID, check)
@@ -164,8 +165,8 @@ func TestShopOrderNeedsAYesToTheDetails(t *testing.T) {
 		require.Equal(t, shopUnknown, ordered(t, hold, second)["result"])
 		lines := papersOf(t, dealID, "disclosure")
 		require.Len(t, lines, 2)
-		assert.Contains(t, lines[0], "given to the seller with the order", "refused by the shop, which got them")
-		assert.Contains(t, lines[1], "may have been sent to the seller")
+		assert.Contains(t, lines[0], "given to the seller with the order", "the refused order, which the shop answered")
+		assert.Contains(t, lines[1], "may have been sent to the seller", "the shop's answer is another order's")
 		assert.Contains(t, lines[1], "No answer to that order is on record.")
 	})
 }
@@ -313,6 +314,18 @@ func TestShopOrderMatchesItsOwnRecordExactly(t *testing.T) {
 		assert.False(t, other.notes(own), name)
 		assert.False(t, other.notes(note), name+", noted")
 	}
+	// A change in one of the two addresses alone.
+	for name, change := range map[string][2]string{"state": {`"IL"`, `"MA"`}, "country": {`"US"`, `"CA"`}} {
+		i := strings.LastIndex(shopPeople, change[0])
+		other := read(shopPeople[:i] + change[1] + shopPeople[i+len(change[0]):])
+		assert.False(t, other.notes(own), "shipping "+name)
+		assert.False(t, other.notes(note), "shipping "+name+", noted")
+	}
+	short := &dealDisclosure{To: "counterparty", Fields: slices.Clone(own.Fields)}
+	short.Fields[1].Value = "12 Made Up Street, Springfield 62701"
+	assert.True(t, read(shopPeople).notes(short), "without the state and the country")
+	short.Fields[1].Value = "12 Made Up Street, Springfield"
+	assert.False(t, read(shopPeople).notes(short), "without the postcode")
 }
 
 func TestShopOrderGivesEachDetailOnce(t *testing.T) {

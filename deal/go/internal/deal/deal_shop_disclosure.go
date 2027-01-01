@@ -5,6 +5,7 @@ package deal
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -65,9 +66,9 @@ func disclosedKinds(fields []dealDisclosureField) (kinds []string) {
 }
 
 // notes is whether the disclosure d says just what the order gives. One this
-// tool sealed has the order's own fields. A note is in the agent's own words: it
-// may leave out the state and the country, and any other word of it is a word of
-// the order, as every other detail of the order is in it.
+// tool sealed has the order's own fields. A note is in the agent's own words: each
+// of its fields is one of the order's details whole, and each detail of the order
+// is in it. Only the state and the country of an address may be left out.
 func (in *shopOrderInput) notes(d *dealDisclosure) bool {
 	if d.To != "counterparty" {
 		return false
@@ -75,41 +76,41 @@ func (in *shopOrderInput) notes(d *dealDisclosure) bool {
 	if d.Order != "" {
 		return slices.Equal(d.Fields, in.given("address")) || slices.Equal(d.Fields, in.given("home_address"))
 	}
-	if !slices.Equal(disclosedKinds(d.Fields), disclosedKinds(in.given("address"))) {
-		return false
+	words := func(s string) []string {
+		w := strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " ")))
+		slices.Sort(w)
+		return w
 	}
-	words := func(s string) []string { return strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " "))) }
-	given := map[string][]string{}
-	for _, f := range in.given("address") {
-		given[f.Class] = append(given[f.Class], words(f.Value)...)
-	}
-	for _, f := range d.Fields {
-		kind := disclosedKinds([]dealDisclosureField{f})[0]
-		if slices.ContainsFunc(words(f.Value), func(w string) bool { return !slices.Contains(given[kind], w) }) {
-			return false
-		}
-	}
-	plain := func(s string) string { return " " + strings.Join(words(s), " ") + " " }
+	noted := make([]bool, len(d.Fields))
 	for _, a := range []shopPostal{in.Billing, in.Shipping} {
-		for name, v := range a {
-			if strings.TrimSpace(v) == "" || name == "state" || name == "country" {
-				continue
+		one := shopOrderInput{Billing: a}
+		for _, detail := range one.given("address") {
+			spelled := [][]string{words(detail.Value)}
+			if detail.Class == "address" {
+				for _, left := range [][]string{{"state"}, {"country"}, {"state", "country"}} {
+					short := maps.Clone(a)
+					for _, name := range left {
+						delete(short, name)
+					}
+					for _, f := range (&shopOrderInput{Billing: short}).given("address") {
+						if f.Class == "address" {
+							spelled = append(spelled, words(f.Value))
+						}
+					}
+				}
 			}
-			kind := name
-			switch name {
-			case "first_name", "last_name", "company":
-				kind = "name"
-			case "address_1", "address_2", "city", "postcode":
-				kind = "address"
+			found := false
+			for i, f := range d.Fields {
+				if disclosedKinds([]dealDisclosureField{f})[0] == detail.Class && slices.ContainsFunc(spelled, func(w []string) bool { return slices.Equal(w, words(f.Value)) }) {
+					noted[i], found = true, true
+				}
 			}
-			if !slices.ContainsFunc(d.Fields, func(f dealDisclosureField) bool {
-				return disclosedKinds([]dealDisclosureField{f})[0] == kind && strings.Contains(plain(f.Value), plain(v))
-			}) {
+			if !found {
 				return false
 			}
 		}
 	}
-	return true
+	return !slices.Contains(noted, false)
 }
 
 // orderStates are the folder's order states.
@@ -218,7 +219,7 @@ func (b *shopBuy) disclose(ctx context.Context) (gave string, held *shopOutcome,
 				kinds = append(kinds, f.Class)
 			}
 		}
-		out.Next = `no order was sent, and the shop got none of the person's details: no yes of theirs covers them. Run deal check --deal ` + b.h.Deal +
+		out.Next = `no order was sent, so this tool gave the shop none of the person's details: no yes of theirs covers them. Run deal check --deal ` + b.h.Deal +
 			` with "action": "share_contact", "disclosing_to": "counterparty" and "disclosing": ["` + strings.Join(kinds, `", "`) +
 			`"], show its card, and once it passes or they say yes, run this command again. Note no disclosure yourself: this command does`
 		return "", out, nil

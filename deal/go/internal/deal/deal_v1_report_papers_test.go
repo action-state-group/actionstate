@@ -44,6 +44,8 @@ func TestReportShowsThePapers(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the shade has no cracks","source":"seller's photo","detail":"seen at noon"}`))
 	approveCheck(t, dealID, dealCheckOf(t, dealID, shopDetails))
+	require.Len(t, papersOf(t, dealID, "allowed"), 1)
+	assert.Contains(t, papersOf(t, dealID, "allowed")[0], "No record says it was given.")
 	dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, detailsNoted))
 	now := clockAt(t, cli.Clock())
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
@@ -73,11 +75,12 @@ func TestReportShowsThePapers(t *testing.T) {
 	assert.Contains(t, kinds["evidence"][0], "from seller s photo: the shade has no cracks. seen at noon")
 	require.Len(t, kinds["disclosure"], 1)
 	assert.Contains(t, kinds["disclosure"][0], "your agent noted that it gave the seller, web: ")
-	assert.NotContains(t, kinds["disclosure"][0], "You had not approved it")
+	assert.NotContains(t, kinds["disclosure"][0], "No yes of yours")
 	require.Len(t, kinds["allowed"], 1, "what was allowed stands beside what was given")
 	assert.Contains(t, kinds["allowed"][0], "you allowed your agent to give the seller: ")
+	assert.NotContains(t, kinds["allowed"][0], "No record says it was given.")
 	require.Len(t, kinds["card"], 1)
-	assert.Contains(t, kinds["card"][0], "a History card was made for Kettle Works.")
+	assert.Contains(t, kinds["card"][0], "a History card was made to show Kettle Works. Whether it was shown isn't on record here.")
 	require.Len(t, kinds["outside"], 1)
 	for _, value := range []string{papersIBAN, "Made Up", shopBuyerEmail} {
 		assert.NotContains(t, said, value)
@@ -147,6 +150,24 @@ func everyText(t *testing.T, raw []byte, depth int) (texts []string) {
 			}
 		}
 	}
+}
+
+// A signature says which domain's key it holds under, and names the address's
+// own where that is another.
+func TestReportSaysWhoseKeyAnEmailHoldsUnder(t *testing.T) {
+	w := cli.BuiltinWording()
+	say := func(from, signer, source string) string {
+		e := &merchantEmail{KeySource: source, DKIM: merchantEmailVerdict{FromDomain: from}}
+		if signer != "" {
+			e.DKIM.Signatures = []dealSignature{{Domain: signer, Result: "pass"}}
+		}
+		return emailPaper(w, cli.V{"at": "now"}, e, func(s string) string { return s })
+	}
+	assert.Contains(t, say("kettle.example", "mail.kettle.example", ""), "under the key mail.kettle.example publishes.")
+	assert.Contains(t, say("kettle.example", "sender.example", ""), "under the key sender.example publishes; the address is at kettle.example.")
+	assert.Contains(t, say("kettle.example", "kettle.example", "supplied"), "a key your agent gave for kettle.example; the key was not looked up.")
+	assert.Contains(t, say("kettle.example", "sender.example", "supplied"), "not looked up, and the address is at kettle.example.")
+	assert.Contains(t, say("kettle.example", "", ""), "Who sent it could not be confirmed.")
 }
 
 func TestReportWithNothingNoted(t *testing.T) {
@@ -250,7 +271,9 @@ func TestShortenAccounts(t *testing.T) {
 		"IBAN:" + papersIBAN + ".":          "IBAN:ending 6819.",
 		"to=" + papersIBAN + ",ref=4471":    "to=ending 6819,ref=4471",
 		strings.Repeat("7", 200000):         strings.Repeat("7", 200000),
-		"order 4471":                        "order 4471",
+		"GB29\u00a0NWBK\u00a06016\u00a01331\u00a09268\u00a019": "ending 6819",
+		"GB29–NWBK–6016–1331–9268–19":                          "ending 6819",
+		"order 4471":                                           "order 4471",
 	} {
 		assert.Equal(t, want, short(in), in)
 	}
@@ -271,7 +294,7 @@ func TestReportNamesANoteItCannotRead(t *testing.T) {
 	})
 	lines := papersOf(t, dealID, "unread")
 	require.Len(t, lines, 1)
-	assert.Regexp(t, `^\d{4}-\d\d-\d\d \d\d:\d\d UTC: a note of this deal that can't be read here \(evidence\)\.$`, lines[0])
+	assert.Regexp(t, `^\d{4}-\d\d-\d\d \d\d:\d\d UTC: a record kept with this deal, of a kind this report can't show: evidence\.$`, lines[0])
 }
 
 // The seller's own report names the other side the buyer.
