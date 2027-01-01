@@ -6,6 +6,11 @@
 use actionstate_deal::row_status::{compute, parse_input, Outcome};
 use serde_json::Value;
 
+#[path = "support/readers.rs"]
+mod readers;
+
+const VECTORS: &str = "testdata/row-status/vectors.json";
+
 fn vectors() -> Value {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -19,7 +24,7 @@ fn cases() {
     let v = vectors();
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed(VECTORS, cases) {
         let name = c["name"].as_str().unwrap();
         let input = parse_input(c["input"].to_string().as_bytes())
             .unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -34,7 +39,7 @@ fn invalid() {
     let v = vectors();
     let cases = v["invalid"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed(VECTORS, cases) {
         let name = c["name"].as_str().unwrap();
         let refused = match parse_input(c["input"].to_string().as_bytes()) {
             Err(_) => true,
@@ -55,7 +60,7 @@ fn late() {
     let v: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
     let cases = v["cases"].as_array().unwrap();
     assert!(!cases.is_empty());
-    for c in cases {
+    for c in &readers::listed("testdata/row-status/late.json", cases) {
         let name = c["name"].as_str().unwrap();
         let input = parse_input(c["input"].to_string().as_bytes())
             .unwrap_or_else(|e| panic!("{name}: {e}"));

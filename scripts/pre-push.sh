@@ -381,7 +381,7 @@ fi
 deal_v1='^(deal/go/(dealprofile|rowstatus|standardhistory|internal/placeappend|test/interop/deal-v1)/|deal/go/go\.(mod|sum)$'
 deal_v1+='|internal/plugin/(standardhistory|currency)/|rust/evidencebook/'
 deal_v1+='|deal/rust/(src|schemas|vendor)/|deal/rust/Cargo\.toml$|rust/interop/src/bin/deal-v1\.rs$|rust/Cargo\.(toml|lock)$'
-deal_v1+='|deal/python/(actionstate_deal/|pyproject\.toml$)|testdata/(deal-v1|x-deal-v1-mldsa)/|test/interop/parallel\.py$)'
+deal_v1+='|deal/python/(actionstate_deal/|pyproject\.toml$)|testdata/(deal-v1|x-deal-v1-mldsa)/|test/interop/(parallel|readers)\.py$)'
 if touches "$deal_v1" '\.md$|_test\.go$'; then
   step "deal-v1 differential" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && (cd \"\$t/repo\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python ./deal/python$pins) && go -C deal/go build -o \"\$t/deal-v1-go\" ./test/interop/deal-v1 && cargo build --locked --manifest-path rust/Cargo.toml -p evidencebook-interop --bin deal-v1 && for seed in 1 2 3 4 5; do \"\$t/venv/bin/python\" deal/go/test/interop/deal-v1/diff.py \"\$t/deal-v1-go\" rust/target/debug/deal-v1 --python \"\$t/venv/bin/python\" --n 4000 --seed \$seed --jobs $cpus || exit 1; done"
 fi
@@ -435,6 +435,10 @@ if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\
 fi
 if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
   step "judge schemas" "uv run -q --no-project --with jsonschema python schemas/check_judge_record_examples.py"
+fi
+# The differentials' side of the `readers` marker (docs/PORT-PARITY.md).
+if touches '^test/interop/(test_)?readers\.py$'; then
+  step "interop readers tests" "python3 test/interop/test_readers.py"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

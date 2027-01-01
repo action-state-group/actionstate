@@ -21,6 +21,10 @@ bundle extension as text, mutated in the extension.
 Every run also reads each pair of testdata/x-deal-v1-mldsa (signed with
 Ed25519, ML-DSA-65 and ML-DSA-87) on every side, and fails unless each side
 gives the vector's expected result.
+
+A shared case whose "readers" leaves a side out (test/interop/readers.py) is
+asked as written and never mutated, since a change can take away what the side
+cannot read. That side must refuse the case or a record it holds.
 """
 
 import argparse
@@ -34,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[5]
 # parallel.py is shared with the other interop programs, which stay under the root's test/interop.
 sys.path.insert(0, str(ROOT / "test" / "interop"))
 import parallel
+import readers
 
 FIXTURES = ROOT / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
 VECTORS = ROOT / "testdata" / "deal-v1"
@@ -93,11 +98,15 @@ def mutate(r, v):
     return v
 
 
+def every_side_has(case):
+    return not readers.lacking(case, readers.NAMES)
+
+
 def fixtures():
     out = []
     for f in sorted(FIXTURES.rglob("*.json")):
         d = json.loads(f.read_text())
-        if isinstance(d, dict) and "record" in d:
+        if isinstance(d, dict) and "record" in d and every_side_has(d):
             out.append(d["record"])
     return out
 
@@ -115,8 +124,8 @@ AGAINST = [
 ]
 
 
-def against(r):
-    check, path, with_path, held_path = r.choice(AGAINST)
+def against(r, pairs):
+    check, path, with_path, held_path = r.choice(pairs)
     rec = json.loads((FIXTURES / path).read_text())["record"]
     other = json.loads((FIXTURES / with_path).read_text())["record"]
     held = json.loads((FIXTURES / held_path).read_text()).get("record_id", "") if held_path else ""
@@ -129,8 +138,13 @@ def against(r):
     return {"kind": "against", "check": check, "record": json.dumps(rec), "with": json.dumps(other), "held": held}
 
 
-def cases(name):
+def all_cases(name):
     return json.loads((VECTORS / name).read_text())["cases"]
+
+
+def cases(name):
+    """The cases every side has: the ones a request is drawn from."""
+    return [c for c in all_cases(name) if every_side_has(c)]
 
 
 def mutate_books(r, books):
@@ -169,12 +183,16 @@ def mutate_books(r, books):
 def requests(r, n):
     recs, status, report = fixtures(), cases("status/vectors.json"), cases("report/vectors.json")
     verify, bundles = verify_reports(), bundle_cases()
+    pairs = [a for a in AGAINST if all(every_side_has(json.loads((FIXTURES / p).read_text())) for p in a[1:] if p)]
     out = []
     for _ in range(n):
         kind = r.random()
         if kind < 0.1:
-            out.append(against(r))
+            if pairs:
+                out.append(against(r, pairs))
         elif kind < 0.5:
+            if not recs:
+                continue
             rec = copy.deepcopy(r.choice(recs))
             for _ in range(r.randint(0, 3)):
                 rec = mutate(r, rec)
@@ -184,18 +202,25 @@ def requests(r, n):
             else:
                 out.append({"kind": "check", "record": json.dumps(rec)})
         elif kind < 0.6:
+            if not verify:
+                continue
             payload, first = copy.deepcopy(r.choice(verify))
             for _ in range(r.randint(0, 3)):
                 payload = mutate_report(r, payload)
             out.append({"kind": "verify_report", "payload": payload, "first": first})
         elif kind < 0.7:
-            out.append(bundle(r, bundles))
+            if bundles:
+                out.append(bundle(r, bundles))
         elif kind < 0.85:
+            if not status:
+                continue
             books = copy.deepcopy(r.choice(status)["books"])
             for _ in range(r.randint(0, 2)):
                 mutate_books(r, books)
             out.append({"kind": "status", "books": books})
         else:
+            if not report:
+                continue
             c = copy.deepcopy(r.choice(report))
             books = c["books"]
             for _ in range(r.randint(0, 2)):
@@ -213,26 +238,29 @@ def requests(r, n):
 def verify_reports():
     """The valid reports of testdata/deal-v1/report-verify, each its payload
     and the first record it is read against."""
-    raw = json.loads((VECTORS / "report-verify/vectors.json").read_text())
-    out = []
-    for c in raw["cases"]:
-        if "key_id" in c["want"]:
-            pair = json.loads(bytes.fromhex(c["report"]))
-            out.append((pair["agent_input"], c["first"]))
-    return out
+    return [verify_input(c) for c in cases("report-verify/vectors.json") if "key_id" in c["want"]]
+
+
+def verify_input(c):
+    return json.loads(bytes.fromhex(c["report"]))["agent_input"], c["first"]
 
 
 def signed_pairs():
-    """The pairs of testdata/x-deal-v1-mldsa, each its request and the
-    answer every side must give."""
-    raw = json.loads((ROOT / "testdata" / "x-deal-v1-mldsa" / "vectors.json").read_text())
-    out = []
-    for c in raw["cases"]:
-        q = {"kind": "verify_pair", "reader": c["kind"], "record": json.dumps(c["pair"], separators=(",", ":"))}
-        if "first" in c:
-            q["first"] = json.dumps(c["first"], separators=(",", ":"))
-        out.append((c["name"], q, '"ok"' if c.get("valid") else '"refused"'))
-    return out
+    """The pairs of testdata/x-deal-v1-mldsa every side has, each its request
+    and the answer every side must give."""
+    return [(c["name"], pair_request(c), '"ok"' if c.get("valid") else '"refused"')
+            for c in mldsa_cases() if every_side_has(c)]
+
+
+def mldsa_cases():
+    return json.loads((ROOT / "testdata" / "x-deal-v1-mldsa" / "vectors.json").read_text())["cases"]
+
+
+def pair_request(c):
+    q = {"kind": "verify_pair", "reader": c["kind"], "record": json.dumps(c["pair"], separators=(",", ":"))}
+    if "first" in c:
+        q["first"] = json.dumps(c["first"], separators=(",", ":"))
+    return q
 
 
 # A placeholder bundle() writes as a number that overflows a float64.
@@ -309,6 +337,56 @@ def mutate_report(r, payload):
     return mutate(r, payload)
 
 
+def held_records(v):
+    """A check request for every x-deal-v1 record held anywhere in v: a status
+    value and a report take records already checked."""
+    if isinstance(v, dict) and "x-deal-v1" in v and "body" in v:
+        return [{"kind": "check", "record": json.dumps(v)}]
+    held = v.values() if isinstance(v, dict) else v if isinstance(v, list) else []
+    return [q for e in held for q in held_records(e)]
+
+
+def fixture_request(d):
+    text = d["record_text"] if "record_text" in d else json.dumps(d["record"])
+    if d.get("check", "record") != "record":
+        other = json.loads((FIXTURES / d["with"]).read_text())["record"]
+        return {"kind": "against", "check": d["check"], "record": text, "with": json.dumps(other),
+                "held": d.get("held_acceptor_agreement", "")}
+    if "seal_context" in d:
+        return {"kind": "sealed", "record": text, "context": d["seal_context"]}
+    return {"kind": "check", "record": text}
+
+
+def marked_cases():
+    """The shared cases some side does not have, each its name, its case, the
+    requests that ask it as written and, where the vector states it, the answer."""
+    out = []
+
+    def add(name, case, request, *want):
+        if not every_side_has(case):
+            out.append((name, case, [request(case), *held_records(case.get("books"))], *want))
+
+    for f in sorted(FIXTURES.rglob("*.json")):
+        d = json.loads(f.read_text())
+        if isinstance(d, dict) and ("record" in d or "record_text" in d):
+            add(f.relative_to(FIXTURES).as_posix(), d, fixture_request)
+    for c in all_cases("status/vectors.json"):
+        add("status " + c["name"], c, lambda c: {"kind": "status", "books": c["books"]})
+    for c in all_cases("report/vectors.json"):
+        add("report " + c["name"], c, lambda c: {"kind": "report", "books": c["books"], "copy": c["copy"]})
+    for c in all_cases("report-verify/vectors.json"):
+        # The sealed report as written, not one sealed again from its payload.
+        add("report-verify " + c["name"], c, lambda c: {
+            "kind": "verify_pair", "reader": "report", "record": bytes.fromhex(c["report"]).decode(),
+            "first": bytes.fromhex(c["first"]).decode()}, '"ok"' if "key_id" in c["want"] else '"refused"')
+    for c in all_cases("report-bundle/vectors.json"):
+        add("report-bundle " + c["name"], c, lambda c: {
+            "kind": "verify_report_bundle", "report": c["report"], "extension": json.dumps(c["extension"])})
+    for c in mldsa_cases():
+        add("mldsa " + c["name"], c, pair_request, '"ok"' if c.get("valid") else '"refused"')
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("go")
@@ -321,6 +399,11 @@ def main():
     a = ap.parse_args()
     signed = signed_pairs()
     reqs = [q for _, q, _ in signed] + requests(random.Random(a.seed), a.n)
+    marked = []
+    for name, case, asked, *want in marked_cases():
+        marked.append((name, case, range(len(reqs), len(reqs) + len(asked)), *want))
+        reqs += asked
+    as_written = {i for _, _, indices, *_ in marked for i in indices}
     lines = [json.dumps(q) for q in reqs]
     sides = {"go": a.go, "rust": a.rust}
     if a.python:
@@ -329,7 +412,7 @@ def main():
     go, rs = answers["go"], answers["rust"]
     if len(go) != len(lines) or len(rs) != len(lines):
         sys.exit(f"answer counts differ: {len(lines)} asked, Go {len(go)}, Rust {len(rs)}")
-    bad = [(i, reqs[i]["kind"], g, s) for i, (g, s) in enumerate(zip(go, rs)) if g != s]
+    bad = [(i, reqs[i]["kind"], g, s) for i, (g, s) in enumerate(zip(go, rs)) if g != s and i not in as_written]
     kinds = {}
     for q, g in zip(reqs, go):
         k = (q["kind"], g.startswith(('{"error"', '{"stage"')) or g.startswith('"') and g != '"ok"')
@@ -342,7 +425,7 @@ def main():
         py = answers["python"]
         if len(py) != len(lines):
             sys.exit(f"answer counts differ: {len(lines)} asked, Python {len(py)}")
-        answered = [i for i, p in enumerate(py) if p != '"skip"']
+        answered = [i for i, p in enumerate(py) if p != '"skip"' and i not in as_written]
         py_bad = [(i, reqs[i]["kind"], go[i], py[i]) for i in answered if go[i] != py[i]]
         print(f"seed {a.seed}: Python answered {len(answered)} inputs, {len(py_bad)} disagreements with Go")
         for i, kind, g, p in py_bad[:5]:
@@ -352,7 +435,8 @@ def main():
     print(f"seed {a.seed}: {len(signed)} signed pairs on {', '.join(sorted(answers))}, {len(wrong)} unexpected results")
     for side, name, want, got in wrong:
         print(f"  {side} {name}: want {want}, got {got[:200]}")
-    sys.exit(1 if bad or py_bad or wrong else 0)
+    unread = readers.report(f"seed {a.seed}", marked, answers)
+    sys.exit(1 if bad or py_bad or wrong or unread else 0)
 
 
 if __name__ == "__main__":

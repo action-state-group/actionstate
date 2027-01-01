@@ -220,7 +220,7 @@ plan_of() { # paths...
   local ch
   ch=$(mktemp)
   printf '%s\n' "$@" > "$ch"
-  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 env -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE \
+  PRE_PUSH_CHANGED=$ch ASG_GATE_CPUS=2 env -u LEAK_LINT_TERMS -u LEAK_LINT_TERMS_FILE -u PRE_PUSH_DEAL_SHARDS \
     bash "$here/../../scripts/pre-push.sh" --plan
   local st=$?
   rm -f "$ch"
