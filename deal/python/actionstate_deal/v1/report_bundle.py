@@ -24,15 +24,16 @@ from capsule_evidence_store.errors import InvalidError
 from cll.checkpoint.core import InclusionProof, verify_inclusion
 
 from ..check import StageError, _go_quote
-from . import exact, gotime, rawjson
+from . import exact, goscan, gotime, rawjson
 from .book_links import verify_relied_links
-from .check import (check as _check_record, decode as _decode_record, digest as _record_digest,
-                    replaced, same_referee_members)
+from .check import (PLACEMENT_DEAL_BOOK, check as _check_record, check_agreement, decode as _decode_record,
+                    digest as _record_digest, placement_of, replaced, same_agreed_deal, same_referee_members,
+                    utc_second)
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
 from .names import (
-    KIND_AGREEMENT, ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE,
+    KIND_AGREEMENT, ROLE_BUYER, ROLE_SELLER, SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE,
 )
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
@@ -47,7 +48,12 @@ _OPENED = {"nonce": None, "text": None}
 _OPENED_WITH = ("deal_type", "channel", "rail", "refundable")
 _OPENING = {"intent": None, "seller": {"name": _OPENED, "domain": _OPENED},
             "opened_with": {part: _OPENED for part in _OPENED_WITH}}
-_BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENING, "words": None, "disclosure": None}
+_REPLACEMENT = {"offer": None, "replaced": None, "agreements": None}
+_BOOK = {"agreement": None, "relied_on": None, "offer": None, "opening": _OPENING, "words": None, "disclosure": None,
+         "replacement": _REPLACEMENT}
+
+REPLACEMENT_REPLACED = "replaced"  # both new agreements are held
+REPLACEMENT_NOT_AGREED = "not_agreed"  # proposed; this file does not hold both new agreements
 _NONCE_HEX = re.compile(r"[0-9a-f]{64}")
 
 
@@ -78,6 +84,12 @@ class ReportBook:
     # The yes of a dispute copy (Go ``ReportBook.Disclosure``): the member's
     # JSON; None for none.
     disclosure: bytes | None = None
+    # The records that show the report's replacement (Go
+    # ``ReportBook.Replacement``; actionstate#3809): ``{"offer": the new
+    # offer's sent pair, "replaced": the other side's agreement's book pair or
+    # None, "agreements": both sides' new agreement pairs or None}``, each as
+    # bytes; None for none.
+    replacement: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +123,13 @@ class ReportBundle:
             offer += f',"words":{text(self.book.words)}'
         if self.book.disclosure is not None:
             offer += f',"disclosure":{text(self.book.disclosure)}'
+        if (x := self.book.replacement) is not None:
+            inner = f'"offer":{text(x["offer"])}'
+            if x.get("replaced") is not None:
+                inner += f',"replaced":{text(x["replaced"])}'
+            if x.get("agreements"):
+                inner += f',"agreements":[{",".join(text(a) for a in x["agreements"])}]'
+            offer += f',"replacement":{{{inner}}}'
         out = (f'{{"sealed_report":{key(self.sealed_report)},"book":{{"agreement":{text(self.book.agreement)},'
                f'"relied_on":{{{relied}}}{offer}}}}}')
         return out.encode("utf-8", "surrogateescape")
@@ -120,7 +139,32 @@ def _bad(detail: str) -> StageError:
     return _err(STAGE_REPORT, f"the x-deal-v1 extension: {detail}")
 
 
-def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | None, str | None, str | None]:
+def _elements(text: str) -> list[str]:
+    """The texts of a JSON array's elements (Go's ``[]json.RawMessage``)."""
+    b = rawjson._b(text)
+    if not b.startswith(b"["):
+        raise rawjson.GoJSONError("json: cannot unmarshal into a slice")
+    out, i = [], goscan._skip(b, 1)
+    while b[i:i + 1] != b"]":
+        end = rawjson._scan(b, i).end
+        out.append(rawjson.raw_text(b[i:end]))
+        i = goscan._skip(b, end)
+        if b[i:i + 1] == b",":
+            i = goscan._skip(b, i + 1)
+    return out
+
+
+def _replacement_texts(raw: str) -> dict:
+    """``book.replacement`` as Go's ``strictUnmarshal`` reads it, each record
+    its bytes."""
+    m = rawjson.strict_struct(raw, {"offer": "raw", "replaced": "raw", "agreements": "raw"})
+    agreements = m["agreements"]
+    return {"offer": b"" if m["offer"] is None else rawjson._b(m["offer"]),
+            "replaced": None if m["replaced"] is None else rawjson._b(m["replaced"]),
+            "agreements": None if agreements in (None, "null") else [rawjson._b(e) for e in _elements(agreements)]}
+
+
+def _read(ext: bytes) -> tuple:
     """The extension as Go's ``strictUnmarshal`` into ``ReportBundle`` and
     ``exactObject`` read it: the sealed report id, the agreement's text (a
     null kept as the text ``null``, as ``json.RawMessage`` keeps it) and the
@@ -134,9 +178,11 @@ def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | Non
         book = top["book"]
         book_members = rawjson.strict_struct(book, {"agreement": "raw", "relied_on": "map", "offer": "raw",
                                                       "opening": "raw", "words": "raw",
-                                                      "disclosure": "raw"}) \
+                                                      "disclosure": "raw", "replacement": "raw"}) \
             if book is not None else {"agreement": None, "relied_on": None, "offer": None, "opening": None,
-                                      "words": None, "disclosure": None}
+                                      "words": None, "disclosure": None, "replacement": None}
+        replacement = book_members["replacement"]
+        replacement = None if replacement in (None, "null") else replacement
         opening = book_members["opening"]
         if opening == "null":
             opening = None
@@ -155,13 +201,156 @@ def _read(ext: bytes) -> tuple[str, str | None, dict[str, str] | None, str | Non
             # The opening's members are read as parsed values, so a member in
             # another case is refused as Go's exactObject refuses it.
             why = exact.exact_object(json.loads(opening), _OPENING, False, "the extension.book.opening")
+        if not why and replacement is not None:
+            why = exact.exact_object(rawjson.unmarshal_map(replacement) or {}, _REPLACEMENT, False,
+                                     "the extension.book.replacement")
+        if replacement is not None:
+            replacement = _replacement_texts(replacement)
     except rawjson.GoJSONError as exc:
         raise _bad(str(exc)) from None
     if why:
         raise _bad(why)
     words, disclosure = book_members["words"], book_members["disclosure"]
     return (sealed, book_members["agreement"], book_members["relied_on"], book_members["offer"], opening,
-            None if words == "null" else words, None if disclosure == "null" else disclosure)
+            None if words == "null" else words, None if disclosure == "null" else disclosure, replacement)
+
+
+def _replacement_read(first, ag: dict, x: dict) -> dict:
+    """Checks the records of a replacement against the deal's agreement as the
+    holder sealed it and returns the member they show (Go
+    ``replacementRead``); ``x`` holds the bytes of ``offer``, ``replaced`` or
+    None, and ``agreements``, a list of bytes or None. Every party, link and
+    time is read from a signed record. Raises ValueError."""
+    def no(msg: str) -> ValueError:
+        return ValueError(f"replacement: {msg}")
+
+    holder, other = first.key_id, ag.get("counterparty_key")
+    if not isinstance(other, str):
+        raise no("the agreement names no other key, so no offer replaces it")
+    if holder == other:
+        raise no("the agreement's two parties are one key")
+    other_role = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
+    try:
+        sent = verify_sent(x.get("offer") or b"")
+    except (ValueError, StageError) as exc:
+        raise no(f"the offer: {exc}") from None
+    of, replaces = sent.record.body, sent.record.body.get("replaces")
+    if sent.record.record_type != TYPE_PROPOSE or not replaces:
+        raise no("the offer is not a propose that replaces an agreement")
+    if sent.key_id == holder:
+        by, to = ag["role"], other
+    elif sent.key_id == other:
+        by, to = other_role, holder
+    else:
+        raise no("the offer is signed by no party of the agreement")
+    if sent.record.block["deal_id"] == first.record.block["deal_id"]:
+        raise no("the offer is of the deal it would replace, not a new one")
+    if of.get("to") != to:
+        raise no("the offer is not addressed to the other side")
+    if of["role"] != by:
+        raise no("the offer's role is not the side of its signer")
+    target = first.digest
+    if sent.key_id == holder:
+        if x.get("replaced") is not None:
+            raise no("an offer of the holder's names the holder's own agreement, so replaced is not carried")
+    else:
+        if x.get("replaced") is None:
+            raise no("the other side's offer is read against its agreement, which is not carried")
+        try:
+            t = verify_book(x["replaced"])
+        except (ValueError, StageError) as exc:
+            raise no(f"replaced: {exc}") from None
+        theirs = t.record.record_type == TYPE_AGREE and t.record.body["kind"] == KIND_AGREEMENT \
+            and same_agreed_deal(t.record.body, ag)
+        if theirs:  # one with the holder, to the same rows, on the other side
+            a = t.record.body
+            theirs = a.get("rows_digest") == ag.get("rows_digest") and a.get("role") == other_role \
+                and a.get("counterparty_layer") is True and a.get("counterparty_key") == holder
+        if not theirs or t.seq != 1 or t.key_id != other or t.record.block["deal_id"] != first.record.block["deal_id"]:
+            raise no("replaced is not the other side's agreement of this deal")
+        target = t.digest
+    if replaces["digest"] != target:
+        raise no(f"the offer replaces {replaces['digest']}, not the proposer's agreement of this deal")
+    m = {"state": REPLACEMENT_NOT_AGREED, "offer": sent.digest, "by": by, "at": sent.record.block["at"]}
+    pairs = x.get("agreements")
+    if pairs is None:
+        return m
+    if len(pairs) != 2:
+        raise no("a replacement is agreed by both sides' agreements, or carries none")
+    books, accepted = [], ""  # accepted: the acceptor's agreement, which the offerer's names
+    for pair in pairs:
+        try:
+            b = verify_book(pair)
+        except (ValueError, StageError) as exc:
+            raise no(f"a new agreement: {exc}") from None
+        if b.record.record_type != TYPE_AGREE or b.record.body["kind"] != KIND_AGREEMENT or b.seq != 1:
+            raise no(f"{b.record_id} is not an agreement that opens a book")
+        if b.record.body["side"] == SIDE_ACCEPTOR:
+            accepted = b.record_id
+        books.append(b)
+    sides, ids = set(), []
+    for b in books:
+        side = b.record.body["side"]
+        try:
+            check_agreement(b.record, sent.record, accepted)
+        except (ValueError, StageError) as exc:
+            raise no(f"{b.record_id}: {exc}") from None
+        # The check above asks this only of an agreement that states a layer.
+        if side == SIDE_OFFERER and (b.record.block.get("seen") or None) != accepted:
+            raise no(f"{b.record_id}: the offerer's agreement names the acceptor's agreement it holds in seen")
+        if b.key_id != (to if side == SIDE_ACCEPTOR else sent.key_id):
+            raise no(f"{b.record_id} is not signed by the {side}'s party of this deal")
+        # And it is an agreement with the other side only when it names them.
+        peer = sent.key_id if side == SIDE_ACCEPTOR else to
+        if b.record.body.get("counterparty_layer") is not True or b.record.body.get("counterparty_key") != peer:
+            raise no(f"{b.record_id} does not name the other side's key in counterparty_key")
+        sides.add(side)
+        ids.append(b.record_id)
+        at = b.record.block["at"]
+        if m["state"] != REPLACEMENT_REPLACED or utc_second(at) > utc_second(m["at"]):
+            m["state"], m["at"] = REPLACEMENT_REPLACED, at
+    if sides != {SIDE_OFFERER, SIDE_ACCEPTOR}:
+        raise no("the two agreements are not the offerer's and the acceptor's")
+    m["agreements"] = sorted(ids)
+    return m
+
+
+def replacement_of(first, ag: dict, held: list) -> tuple[dict | None, dict | None]:
+    """The replacement a report states, and its records (Go
+    ``replacementOf``): the one offer both sides agreed to; with none agreed,
+    the one offer still open, else the latest of the closed ones. Two agreed,
+    or two open, count neither. ``held`` is each replacement offer the holder
+    holds, as ``(records, closed)``."""
+    offers: dict[str, list] = {}  # by offer digest: [member, records, closed]
+    for records, is_closed in held:
+        x = dict(records)
+        if x.get("agreements") is not None and len(x["agreements"]) != 2:
+            x["agreements"] = None
+        try:
+            try:
+                m = _replacement_read(first, ag, x)
+            except ValueError:
+                if x.get("agreements") is None:
+                    raise
+                x["agreements"] = None
+                m = _replacement_read(first, ag, x)
+        except ValueError:
+            continue
+        o = offers.setdefault(m["offer"], [m, x, is_closed])
+        # One offer held more than once is one offer: a read with both
+        # agreements stands for it, and it is closed if any of them is.
+        o[2] = o[2] or is_closed
+        if m["state"] == REPLACEMENT_REPLACED and o[0]["state"] != REPLACEMENT_REPLACED:
+            o[0], o[1] = m, x
+    agreed, open_, closed = [], [], []
+    for m, x, is_closed in offers.values():
+        (agreed if m["state"] == REPLACEMENT_REPLACED else closed if is_closed else open_).append((m, x))
+    for kept in (agreed, open_):
+        if kept:
+            return kept[0] if len(kept) == 1 else (None, None)
+    if closed:
+        return max(closed, key=lambda c: (c[0]["at"], c[0]["offer"]))
+    return None, None
 
 
 def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
@@ -208,7 +397,7 @@ def verify_report_bundle(report: bytes, ext: bytes) -> ReportRead:
 def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
     """``verify_report_bundle``; ``dispute`` says the caller is
     :func:`.dispute_copy.verify_dispute_copy`, which alone reads a dispute copy."""
-    sealed, agreement, relied_on, offer, opening, words, disclosure = _read(ext)
+    sealed, agreement, relied_on, offer, opening, words, disclosure, replacement = _read(ext)
     if agreement is None or relied_on is None:
         raise _bad("the book carries an agreement and a relied_on object")
     first_bytes = rawjson._b(agreement)
@@ -253,6 +442,17 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
         except ValueError as exc:
             raise _bad(str(exc)) from None
     other = ROLE_SELLER if ag["role"] == ROLE_BUYER else ROLE_BUYER
+    if (replacement is None) != (r.get("replacement") is None):
+        raise _bad("book.replacement is carried exactly when the report has a replacement")
+    if replacement is not None:
+        if r["audience"] not in (AUDIENCE_KEEP, AUDIENCE_COUNTERPARTY):
+            raise _bad(f"only a keep or counterparty copy states a replacement, not a {r['audience']} copy")
+        try:
+            shown = _replacement_read(first, ag, replacement)
+        except ValueError as exc:
+            raise _bad(str(exc)) from None
+        if shown != r["replacement"]:
+            raise _bad("the report's replacement is not what its records show")
     term_names = None  # the terms', None when the copy carries no offer
     side_of = {first.key_id: ag["role"]}
     if isinstance(ag.get("counterparty_key"), str):

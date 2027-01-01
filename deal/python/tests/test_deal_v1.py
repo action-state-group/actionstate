@@ -14,7 +14,9 @@ from actionstate_deal.v1 import (
     check_dispute, check_ruling, check_sealed, decode, digest, encode, placement_of, profile_schema, ref_to,
     rows_digest, start, start_from_books,
 )
-from actionstate_deal.v1 import gotypes
+from actionstate_deal.v1 import gotypes, verify_report_bundle
+from actionstate_deal.v1.report_bundle import _read, replacement_of
+from actionstate_deal.v1.sent import verify_book
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURES = REPO / "deal" / "go" / "dealprofile" / "x-deal-v1" / "fixtures"
@@ -638,3 +640,46 @@ def test_an_opening_text_that_is_not_text_is_refused(monkeypatch):
     monkeypatch.setattr(report_bundle, "commit_text", lambda nonce, text: Matches())
     with pytest.raises(ValueError, match="does not open"):
         report_bundle.verify_words(words, case["audience"], case["deal_id"], case["checkpoint_key"], case["intent"])
+
+
+# A replacement of an agreement on the old deal's report (actionstate#3809),
+# written by Go's TestReportReplacement.
+_REPLACED = json.loads((VECTORS / "replaced" / "vectors.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", _REPLACED, ids=[c["name"] for c in _REPLACED])
+def test_replaced_vector(case):
+    report = bytes.fromhex(case["report"])
+    ext = json.dumps(case["extension"], separators=(",", ":"), ensure_ascii=False).encode()
+    want = case["want"]
+    if "key_id" in want:
+        assert verify_report_bundle(report, ext).key_id == want["key_id"]
+        return
+    with pytest.raises(StageError) as exc:
+        verify_report_bundle(report, ext)
+    assert exc.value.stage == want["stage"]
+    assert want["error"] in str(exc.value)
+
+
+def test_replacement_of_counts_one_or_neither():
+    case = next(c for c in _REPLACED if c["name"] == "replaced, the holder's offer")
+    ext = json.dumps(case["extension"], separators=(",", ":"), ensure_ascii=False).encode()
+    read = verify_report_bundle(bytes.fromhex(case["report"]), ext)
+    book = _read(ext)
+    first = verify_book(book[1].encode())
+    agreed = book[-1]
+    offered = dict(agreed, agreements=None)
+
+    def state(*held):
+        member, records = replacement_of(first, first.record.body, list(held))
+        assert (member is None) == (records is None)
+        return member
+
+    assert state((agreed, False)) == read.report["replacement"]
+    assert state((offered, False))["state"] == "not_agreed"
+    assert state((offered, False), (offered, False))["state"] == "not_agreed"  # one offer, held twice
+    for held in ([(offered, False), (agreed, False)], [(agreed, False), (offered, False)]):
+        assert state(*held) == read.report["replacement"]  # the fuller read stands for the offer
+    assert state((offered, True))["state"] == "not_agreed"
+    assert state((dict(agreed, agreements=agreed["agreements"][:1]), False))["state"] == "not_agreed"
+    assert state((dict(agreed, offer=b"{}"), False)) is None

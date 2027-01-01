@@ -1,0 +1,1 @@
+- Report readers in Go and Python take a `replacement` member on a `keep` or `counterparty` deal report: a later offer that names the deal's agreement in `replaces`, shown by the signed records in `book.replacement`. A report without one is unchanged. Nothing writes `replaces` yet (actionstate#3809).
