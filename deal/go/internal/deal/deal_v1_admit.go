@@ -151,9 +151,16 @@ func dealAdmitCommand() *cobra.Command {
 				}
 				// A retail admission under way names the admit to seal: no
 				// other decision takes its place (deal admit --pack finishes it).
-				if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
+				ev, err := s.retailAdmissionUnderWay(ctx, dealID)
+				if err != nil {
 					return err
-				} else if ev != nil {
+				}
+				if ev != nil {
+					if d, err := s.store.Repair(ctx, dealID); err != nil {
+						return libErr(err)
+					} else if d != nil && d.OwnAgreementID != "" {
+						return agreedAlready(dealID)
+					}
 					return cli.InputError("deal " + dealID + " was admitted under the " + rulesName(ev.PackDigest) + " rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
 				}
 				digest, err := s.store.Admit(ctx, dealID, admission)

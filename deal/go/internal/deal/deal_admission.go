@@ -83,6 +83,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err := s.ensureV1Tables(ctx); err != nil {
 		return err
 	}
+	// An agreement a stopped run left is recorded first: what is said of a
+	// stop rests on whether the deal is agreed.
+	if _, err := s.store.Repair(ctx, dealID); err != nil {
+		return libErr(err)
+	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {
 		return libErr(err)
@@ -142,20 +147,20 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			next := "so its admit is not sealed: start a new deal once the person approves the " + side.rules + " rules again"
+			key := packKey(p, "retail.refused.approval_changed")
 			if d.OwnAgreementID != "" {
-				next = agreedPurchaseStop
+				return s.refusedOrder(ctx, d, key, "the approval this deal's admission ran under was withdrawn, and the deal is already agreed: pay nothing, start no second deal for this order, and tell the person")
 			}
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, "+next)
+			return s.refusedOrder(ctx, d, key, "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the "+side.rules+" rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			next := "so its admit is not sealed"
+			key := packKey(p, "retail.refused.denied_since")
 			if d.OwnAgreementID != "" {
-				next = agreedPurchaseStop
+				return s.refusedOrder(ctx, d, key, "the "+side.party+" was put on the person's deny list after this deal was evaluated, and the deal is already agreed: pay nothing, start no second deal for this order, and tell the person")
 			}
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the "+side.party+" was put on the person's deny list after this deal was evaluated, "+next)
+			return s.refusedOrder(ctx, d, key, "the "+side.party+" was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
@@ -375,9 +380,6 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 	}
 	return cli.Output(c, result)
 }
-
-// agreedPurchaseStop is what the agent does when an agreed purchase is stopped.
-const agreedPurchaseStop = "and the deal is already agreed: pay nothing, start no second deal for this order, and tell the person"
 
 func agreedAlready(dealID string) error {
 	return cli.InputError("deal " + dealID + " is already agreed, and its agreement cites the admission decision it was agreed on")

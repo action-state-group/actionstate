@@ -210,6 +210,44 @@ func TestOnlyAnAgreedPurchaseStopsWhenItsRulesEnd(t *testing.T) {
 	}
 }
 
+// An agreement a stopped run appended but did not record counts as made: the
+// agent is never told to start a second deal for it.
+func TestAStoppedAgreementCountsAsMade(t *testing.T) {
+	for side, run := range map[string]struct{ pack, said string }{
+		"sale":     {testSellerPack(t), "is already agreed"},
+		"purchase": {retailPackPath(t), "start no second deal for this order"},
+	} {
+		t.Run(side, func(t *testing.T) {
+			newV1Side(t)
+			var dealID string
+			if side == "sale" {
+				approveSelling(t, run.pack)
+				dealID = openSale(t, saleOffer(t, 4000))
+			} else {
+				approvedRetail(t)
+				dealID = packDeal(t, 4000, 5000, v1Opening)
+			}
+			dealRun(t, "admit", "--deal", dealID, "--pack", run.pack)
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			dealRun(t, "pack", "withdraw", "--pack", run.pack)
+			withSession(t, func(s *dealSession) {
+				_, err := s.db.ExecContext(t.Context(), `UPDATE deal_v1 SET own_agreement_id='', own_agreement_digest='' WHERE deal_id=?`, dealID)
+				require.NoError(t, err)
+				_, err = s.db.ExecContext(t.Context(), `UPDATE deal_versions SET state='agreeing' WHERE deal_id=?`, dealID)
+				require.NoError(t, err)
+			})
+			_, err := admitSale(t, dealID, run.pack)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), run.said)
+
+			other := engineOutput(t, "GO", true, nil)
+			_, err = invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", other)
+			require.ErrorIs(t, err, evidencecli.ErrInput)
+			assert.Contains(t, err.Error(), "is already agreed")
+		})
+	}
+}
+
 // A yes in chat to the selling rules is the seller's, in every copy.
 func TestAChatYesToSellingRulesIsTheSellers(t *testing.T) {
 	newV1Side(t)
