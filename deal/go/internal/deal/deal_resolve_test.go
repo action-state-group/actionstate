@@ -154,6 +154,7 @@ var storeClasses = map[string]string{
 	"window respond":           classAllSellers,
 	"window roll":              classAllSellers,
 	"doctor":                   classAllSellers,
+	"email-lookup":             classSettings,
 	"host init":                classSettings,
 	"host join":                classSettings,
 	"init":                     classSettings,

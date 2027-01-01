@@ -193,7 +193,22 @@ func sealDeferredEmails(c *cobra.Command) (map[string]any, error) {
 	}
 	waiting := []map[string]any{}
 	var ready []deferredEmail
+	p, err := cli.Selected(c)
+	if err != nil {
+		return nil, err
+	}
 	for _, d := range queued {
+		// Read before each one: a no given meanwhile holds for the next.
+		l, err := readEmailLookup(c.Context(), p)
+		if err != nil {
+			return nil, err
+		}
+		if reason, code := l.waitsForLookup(); code != "" {
+			w := d.about()
+			w["reason"], w["reason_code"] = reason, code
+			waiting = append(waiting, w)
+			continue
+		}
 		m, err := captureEmail(d.raw, nil)
 		var unreachable *keysUnreachableError
 		if errors.As(err, &unreachable) {

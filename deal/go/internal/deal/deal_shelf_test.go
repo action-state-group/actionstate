@@ -160,7 +160,9 @@ func TestARC16StoreMovesOntoItsShelf(t *testing.T) {
 	assert.Equal(t, "witnessed", chain["state"])
 	requireParentWitness(t, mustRead(t, chained), "")
 
-	// Later evidence on the closed deal brings it back into the tick.
+	// Later evidence on the closed deal brings it back into the tick, once the
+	// person allows the lookup: a store from before the question has no answer.
+	allowLookups(t)
 	dealRun(t, "note", "--deal", deals.Closed, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	assert.Contains(t, liveLogs(t, p), dealLogID(deals.Closed))
 }
