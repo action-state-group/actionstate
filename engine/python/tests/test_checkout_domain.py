@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 import capsule_engine
 from capsule_engine.guards import Action
 from capsule_engine.guards.checks import CONFIGURED_CHECKS, RUNNABLE_CHECKS
@@ -42,6 +44,12 @@ def test_the_first_time_on_another_website_fails_and_an_accepted_pair_passes():
     assert _judge({**_earlier(), "timestamp": "2026-11-01T12:00:00Z"}) == "fail"
     assert _judge(_earlier(shop="other.example")) == "fail"
     assert _judge(_earlier(paid_on="other-pay.example")) == "fail"
+
+
+@pytest.mark.parametrize("verdict_class", ["blocked", "denied"])
+def test_a_refused_call_written_as_accepted_establishes_no_website(verdict_class):
+    refused = {**_earlier(), "disposition": {"decision": "accept", "verdict_class": verdict_class}}
+    assert _judge(refused) == "fail"
 
 
 def test_the_shops_own_website_passes_and_a_missing_one_is_not_judged():

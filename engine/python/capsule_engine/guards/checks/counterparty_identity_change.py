@@ -14,6 +14,7 @@ from __future__ import annotations
 from ..action import Action
 from ..capsule import ConstraintOutcome, not_applicable_evidence
 from ..history import History, Query
+from ..history_verdict import sealed_decision
 from .base import CheckOutcome
 
 __all__ = ["check_counterparty_identity_change"]
@@ -57,7 +58,7 @@ def _prior_record(
         ref = payload.get("counterparty_account_ref")
         if ref is None:
             continue
-        decision = (capsule.get("disposition") or {}).get("decision")
+        decision = sealed_decision(capsule)
         if decision == "accept":
             accepted = (record.capsule_id, ref, True)
         elif decision is None and compare_undecided:

@@ -10,6 +10,7 @@ from __future__ import annotations
 from ..action import Action
 from ..capsule import ConstraintOutcome, not_applicable_evidence
 from ..history import History, Query, parse_instant
+from ..history_verdict import sealed_decision
 from ..stated import site
 from .base import CheckOutcome
 
@@ -42,7 +43,7 @@ def check_checkout_domain(action: Action, history: History, *, action_classes: l
         if at is None or then is None or then > at:
             continue
         payload = record.capsule.get("asg_payload") or {}
-        if ((record.capsule.get("disposition") or {}).get("decision") == "accept"
+        if (sealed_decision(record.capsule) == "accept"
                 and (site(payload.get("shop_domain")), site(payload.get("checkout_domain"))) == (shop, paid_on)):
             return _outcome("pass", "this shop has taken payment on this website before",
                             {**evidence, "prior_capsule_id": record.capsule_id})
