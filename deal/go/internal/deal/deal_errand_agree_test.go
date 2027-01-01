@@ -182,18 +182,15 @@ func TestAPassedDateTheShopNeverNamedIsSaid(t *testing.T) {
 	assert.Contains(t, dealRun(t, "report", "--deal", dealID)["dates_note"], "the seller never named it")
 }
 
-// An offer whose time to agree ran out says whose date that was.
+// An offer whose time to agree ran out is not agreed, and the refusal says
+// whose date that was.
 func TestAnOfferPastItsUnnamedTimeToAgreeSaysSo(t *testing.T) {
-	dealID, check := errandCheck(t)
+	dealID, _ := errandCheck(t)
+	later(t, 25*time.Hour)
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
 	answerErrand(t, dealID, "proceed", check)
-	withSession(t, func(s *dealSession) {
-		late, err := s.agreeByPassed(t.Context(), dealID, cli.Clock().Add(25*time.Hour))
-		require.NoError(t, err)
-		assert.True(t, late)
-		late, err = s.agreeByPassed(t.Context(), dealID, cli.Clock())
-		require.NoError(t, err)
-		assert.False(t, late)
-	})
+	assert.Contains(t, v1Err(t, errandSend(dealID, check)...), "the seller never named it")
+	assert.False(t, agreed(t, dealID))
 }
 
 // later moves the clock on for the rest of the test.

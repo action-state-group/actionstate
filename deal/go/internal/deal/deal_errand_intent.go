@@ -289,7 +289,7 @@ func errandAgree(c *cobra.Command, dealID, check string, history *receivedHistor
 	// An offer whose time to agree, which the shop never named, has run out
 	// is not agreed: the refusal says whose date that was.
 	if late, err := s.agreeByPassed(ctx, dealID, cli.Clock().UTC()); err != nil || late {
-		return errors.Join(err, cli.InputError("the time to agree to this offer has passed: "+dateNotNamedNote+". Note the shop's statement again."))
+		return errors.Join(err, cli.InputError("the time to agree to this offer has passed: "+dateNotNamedNote+". Begin the purchase again with the person's words (`deal note --from person`) and note the shop's statement in it."))
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
