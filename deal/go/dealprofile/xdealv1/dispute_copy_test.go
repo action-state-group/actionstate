@@ -128,11 +128,17 @@ type disputeCase struct {
 // pays, when set, changes the settlement member of the deal's payment legs.
 func disputeCopy(t *testing.T, edit func(*disputeCase), after func(map[string]any), pays ...func(map[string]any)) []byte {
 	t.Helper()
-	ctx := context.Background()
-	d := newBundleDeal(t)
 	if len(pays) > 0 {
-		d = newBundleDealPaying(t, nil, nil, pays[0])
+		return disputeCopyOf(t, newBundleDealPaying(t, nil, nil, pays[0]), edit, after)
 	}
+	return disputeCopyOf(t, newBundleDeal(t), edit, after)
+}
+
+// disputeCopyOf is disputeCopy of a deal already built. Each call adds its
+// yes to the buyer's journal and changes nothing else of the deal.
+func disputeCopyOf(t *testing.T, d bundleDeal, edit func(*disputeCase), after func(map[string]any)) []byte {
+	t.Helper()
+	ctx := context.Background()
 	r, book, err := d.buyer.status.ReportWithBook(ctx, d.buyerLog, copyAt(d.at, dealprofile.AudienceKeep))
 	require.NoError(t, err)
 	agreement, err := VerifyBook(book.Agreement)
@@ -552,12 +558,20 @@ func TestDisputeCopyRefusals(t *testing.T) {
 		Want   string          `json:"want,omitempty"`
 	}
 	var written []vcase
+	// Building a deal is most of a case's time, so the cases that keep its
+	// payment share one. The vectors are written from a deal for each case.
+	writing := os.Getenv("EB_WRITE_DEAL_V1_VECTORS") == "1"
+	shared := newBundleDeal(t)
 	for _, c := range cases {
-		var pays []func(map[string]any)
-		if c.pays != nil {
-			pays = append(pays, c.pays)
+		var file []byte
+		switch {
+		case c.pays != nil:
+			file = disputeCopy(t, c.edit, c.after, c.pays)
+		case writing:
+			file = disputeCopy(t, c.edit, c.after)
+		default:
+			file = disputeCopyOf(t, shared, c.edit, c.after)
 		}
-		file := disputeCopy(t, c.edit, c.after, pays...)
 		written = append(written, vcase{c.name, file, c.want})
 		_, err := VerifyDisputeCopy(file, disputeDefinition(t))
 		if c.want == "" {
