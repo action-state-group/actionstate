@@ -268,7 +268,7 @@ func TestAStoppedAgreementCountsAsMade(t *testing.T) {
 			require.NoError(t, err)
 			require.NoError(t, os.WriteFile(path, []byte("no profile"), 0o600))
 			out, err = invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", brought)
-			require.ErrorIs(t, err, evidencecli.ErrInput)
+			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.NotContains(t, out, "decided nothing")
 		})
 	}

@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -118,32 +117,28 @@ func dealAdmitCommand() *cobra.Command {
 				return err
 			}
 			if slices.ContainsFunc(packs, func(p namedPack) bool { return isRetailDigest(p.Digest) }) {
-				// With no profile named, the built-in words are used.
-				p, _ := cli.Selected(c)
-				if name, _ := c.Flags().GetString("profile"); name != "" || os.Getenv(cli.ProfileEnv) != "" {
-					// An agreed deal is not told that nothing was decided, nor one
-					// that can't be read.
-					agreed := false
-					if err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
-						agreed, err = s.agreed(ctx, dealID)
-						return err
-					}); err != nil {
-						return err
-					}
-					if agreed {
-						return agreedAlready(dealID)
-					}
-				}
-				s := &dealSession{p: p}
-				prefix := ""
+				prefix, rules := "", "retail"
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
 					prefix = businessKeyPrefix
 				}
-				rules := "retail"
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isSellerDigest(n.Digest) }) {
 					prefix, rules = sellingKeyPrefix, "selling"
 				}
-				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the "+rules+" rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
+				p, unselected := cli.Selected(c)
+				wrong := (&dealSession{p: p}).refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the "+rules+" rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead")
+				// That nothing was decided is said to the person only of a deal that
+				// was read and is not agreed.
+				if unselected != nil {
+					return errors.Unwrap(wrong)
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					if agreed, err := s.agreed(ctx, dealID); err != nil {
+						return err
+					} else if agreed {
+						return agreedAlready(dealID)
+					}
+					return wrong
+				})
 			}
 			for _, p := range packs {
 				if digest, ok := publishedAdmissionPacks[p.ID]; strings.HasPrefix(p.ID, "asg/") && (!ok || digest != p.Digest) {

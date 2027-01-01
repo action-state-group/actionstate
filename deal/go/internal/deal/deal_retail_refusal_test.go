@@ -163,7 +163,8 @@ func TestAWrongCommandUnderRetailIsRefusedWithNoProfile(t *testing.T) {
 	})
 	out, err := invokeRaw(t, "", "deal", "admit", "--deal", "deal-0123456789abcdef", "--input", underRetail)
 	require.ErrorIs(t, err, evidencecli.ErrRefused, out)
-	assert.Contains(t, out, "so this try decided nothing")
+	assert.Contains(t, err.Error(), "run `deal admit --deal ID --pack PACK` instead")
+	assert.NotContains(t, out, "decided nothing", "no deal was read")
 }
 
 // The evaluator marks only the first failed row that decides NO; the person
