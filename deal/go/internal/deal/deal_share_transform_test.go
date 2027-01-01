@@ -8,12 +8,15 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+var bareDigits = regexp.MustCompile(`^[0-9]+$`)
 
 // dealTransforms rewrite a value the ways a message could carry it so that a
 // byte match misses it.
@@ -159,7 +162,11 @@ func TestDealShareTransformsAreWithheldOrRefused(t *testing.T) {
 				require.NoError(t, err)
 				html := string(body)
 				assertCarriesNone(t, html)
-				if len(sent) >= 4 {
+				switch {
+				case bareDigits.MatchString(sent):
+					// Bare digits: a digest can hold that run by chance, so they must not stand alone (as assertCarriesNone).
+					assert.NotRegexp(t, `(^|[^0-9A-Za-z+/_-])`+sent+`([^0-9A-Za-z+/_-]|$)`, html, "the transformed value itself")
+				case len(sent) >= 4:
 					assert.NotContains(t, strings.ToLower(html), strings.ToLower(sent), "the transformed value itself")
 				}
 				assert.Contains(t, html, "Here it is: ", "the message is in the copy")
