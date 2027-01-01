@@ -1714,6 +1714,16 @@ def test_another_branchs_macos_bash3_run_does_not_count(fake):
     assert rp.macos_bash3_problems(fake.url, COMMIT)
 
 
+def test_a_release_branch_commit_takes_the_macos_bash3_run_of_its_branch(fake):
+    base = f"/repos/{rp.REPOSITORY}/actions"
+    for event in ("push", "schedule", "workflow_dispatch"):
+        runs = [{"id": 7, "head_sha": COMMIT, "head_branch": "release/v1.2.3", "event": event}] if event == "push" else []
+        fake.put(f"{base}/workflows/skills.yml/runs?head_sha={COMMIT}&branch=release/v1.2.3&event={event}&per_page=100",
+                 {"workflow_runs": runs})
+    put_jobs(fake, 1, [("macos-bash3", "success")], 1)
+    assert rp.macos_bash3_problems(fake.url, COMMIT, "release/v1.2.3") == []
+
+
 def test_unreadable_macos_bash3_runs_stop_the_plan(fake):
     with pytest.raises(rp.PlanError):
         rp.macos_bash3_problems(fake.url, COMMIT)
@@ -1855,3 +1865,230 @@ def test_a_program_pinning_an_older_engine_than_the_release_commit_is_refused(tm
     assert all("no engine/go pin" in p for p in problems)
     assert rp.check_engine_pins(tmp_path, packages, "f" * 40) != []  # a tree that cannot be read is not an absent engine
     assert rp.check_engine_pins(tmp_path, {}, "HEAD") == []
+
+
+# ---------------------------------------------------------------- a fix carried to a release branch (actionstate#4485)
+
+
+@pytest.fixture
+def release_branch(tmp_path: Path):
+    """main with a fix on it, and release/v1 cut before the fix."""
+    repo = tmp_path / "rb"
+    repo.mkdir()
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                               *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def write(name: str, text: str, message: str) -> str:
+        (repo / name).write_text(text)
+        git("add", name)
+        git("commit", "-qm", message)
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q", "-b", "main")
+    write("a.py", "one\ntwo\n", "base")
+    git("branch", "release/v1")
+    fix = write("a.py", "one\nfixed\n", "fix")
+    git("checkout", "-q", "release/v1")
+    return repo, git, write, fix
+
+
+def test_a_picked_fix_is_accepted(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    assert rp.fix_problems(repo, git("rev-parse", "HEAD"), "main") == []
+
+
+@pytest.mark.parametrize("text", ["one\nfixed\nextra\n", "one\n  fixed\n"])  # more lines; other indentation only
+def test_an_adapted_fix_is_refused(release_branch, text):
+    repo, _, write, fix = release_branch
+    commit = write("a.py", text, f"fix\n\n(cherry picked from commit {fix})")
+    assert "not that of any commit" in rp.fix_problems(repo, commit, "main")[0]
+
+
+def test_the_message_does_not_matter_and_only_a_change_main_made_since_the_cut_is_a_fix(release_branch):
+    repo, git, write, fix = release_branch
+    plain = write("a.py", "one\nfixed\n", "squashed, with no picked-from line")
+    assert rp.fix_problems(repo, plain, "main") == []
+    elsewhere = write("b.py", "x\n", f"fix\n\n(cherry picked from commit {fix})")
+    assert "not that of any commit" in rp.fix_problems(repo, elsewhere, "main")[0]
+
+
+# ---------------------------------------------------------------- the release's own commits on that branch
+
+
+def prepare_like(tree: Path) -> None:
+    """Stands for the release tooling: the version file raised, the fragment folded."""
+    (tree / "VERSION").write_text("1.1.0\n")
+    (tree / "CHANGELOG.md").write_text("log\nentry\n")
+    (tree / "changelog.d" / "a.md").unlink(missing_ok=True)
+
+
+@pytest.fixture
+def prepared(release_branch):
+    repo, git, write, _ = release_branch
+    (repo / "changelog.d").mkdir()
+    write("changelog.d/a.md", "entry\n", "fragment")
+    write("CHANGELOG.md", "log\n", "log")
+    write("VERSION", "1.0.0\n", "version")
+    write("go.mod", "require example.com/x v1.0.0\n", "module")
+
+    def commit() -> str:
+        git("add", "-A")
+        git("commit", "-qm", "chore(release): company release 1.1.0")
+        return git("rev-parse", "HEAD")
+
+    return repo, git, commit
+
+
+def test_the_preparation_as_the_tooling_writes_it_is_accepted(prepared):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    page = repo / "report" / "viewer" / "go" / "pageruntime"
+    page.mkdir(parents=True)
+    (page / "evidence-graph.iife.js.sha256").write_text("built\n")
+    assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []
+
+
+@pytest.mark.parametrize("edit,says", [
+    (lambda r: (r / "a.py").write_text("slipped in\n"), "a.py"),
+    (lambda r: (r / "CHANGELOG.md").write_text("log\nentry, reworded\n"), "CHANGELOG.md"),
+    (lambda r: (r / "go.mod").write_text("require example.com/x v1.2.0\n"), "not one of this repository's modules"),
+    (lambda r: (r / "go.mod").write_text("require example.com/x v1.0.0\n\tgithub.com/action-state-group/actionstate/deal/go v9.9.9\n"),
+     "neither v1.1.0 nor"),
+    (lambda r: (r / "VERSION").write_text("1.0.0\n"), "leaves it out"),
+])
+def test_anything_else_in_a_release_commit_is_refused(prepared, edit, says):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    edit(repo)
+    problems = rp.release_change_problems(repo, commit(), "1.1.0", prepare_like)
+    assert problems and any(says in p for p in problems), problems
+
+
+@pytest.mark.parametrize("new,ok", [
+    ('const Commit = "bbbb"\nconst Release = "1.1.0"\nfunc Page() {}\n', True),
+    ('const Commit = "bbbb"\nconst Release = "1.1.0"\nfunc Page() { steal() }\n', False),
+])
+def test_the_page_runtimes_go_file_may_change_only_what_the_build_records(prepared, new, ok):
+    repo, git, commit = prepared
+    page = repo / "report" / "viewer" / "go" / "pageruntime"
+    page.mkdir(parents=True)
+    (page / "pageruntime.go").write_text('const Commit = "aaaa"\nconst Release = "1.0.0"\nfunc Page() {}\n')
+    commit()
+    prepare_like(repo)
+    (page / "pageruntime.go").write_text(new)
+    assert (rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []) is ok
+
+
+@pytest.mark.parametrize("changed", ["THIRD_PARTY_NOTICES.md", "evidence-graph.iife.js"])
+@pytest.mark.parametrize("stated,ok", [("2.0.0", True), ("1.9.0", False), ("`2.0.0`", False),
+                                       ("2.0.0 | MIT |\n | dep | 1.9.0", False)])
+def test_the_page_runtimes_notices_state_what_the_lockfile_has(prepared, changed, stated, ok):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    viewer = repo / "report" / "viewer"
+    (viewer / "go" / "pageruntime").mkdir(parents=True)
+    (viewer / "ts").mkdir()
+    (viewer / "ts" / "package-lock.json").write_text('{"packages": {"node_modules/dep": {"version": "2.0.0"}}}')
+    notices = viewer / "go" / "pageruntime" / "THIRD_PARTY_NOTICES.md"
+    row = f"| Component | Version |\n|---|---|\n| capsule-viewer `ts/src` | x |\n| dep (the verifier) | {stated} | MIT |\n"
+    notices.write_text(row if changed != notices.name else row.replace(f"| {stated} |", "| 1.0.0 |", 1))
+    commit()
+    prepare_like(repo)
+    (notices.parent / changed).write_text(row if changed == notices.name else "built\n")
+    assert (rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []) is ok
+
+
+def test_a_changelog_may_take_lines_by_hand(prepared):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    (repo / "CHANGELOG.md").write_text("log\n## 1.1.0\nentry\na note\n")
+    assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []
+
+
+def test_a_commit_of_a_release_branch_is_released_only_when_all_of_it_is_accounted_for(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    tip = git("rev-parse", "HEAD")
+    assert rp.check_main(repo, tip, "main")  # on no release branch of origin yet
+    git("update-ref", "refs/remotes/origin/release/v1.1.0", tip)
+    assert rp.check_main(repo, tip, "main") == []
+    slipped = write("a.py", "one\nfixed\nslipped in\n", "tidy up")
+    git("update-ref", "refs/remotes/origin/release/v1.1.0", slipped)
+    assert "not that of any commit" in rp.check_main(repo, slipped, "main")[0]
+
+
+def test_a_prepare_branch_is_not_a_release_branch(release_branch):
+    repo, git, write, fix = release_branch
+    git("cherry-pick", "-x", fix)
+    git("update-ref", "refs/remotes/origin/release/company-v1.1.0", git("rev-parse", "HEAD"))
+    assert "not an ancestor" in rp.check_main(repo, "HEAD", "main")[0]
+
+
+def test_a_pull_request_into_a_release_branch_is_judged_as_it_will_be_squashed(release_branch):
+    repo, git, write, fix = release_branch
+    git("checkout", "-q", "-b", "pr")
+    git("cherry-pick", "-x", fix)
+    assert rp.release_pull_request_problems(repo, "release/v1", "HEAD", "main")  # not a release/v<V> name
+    git("branch", "release/v1.1.0", "release/v1")
+    assert rp.release_pull_request_problems(repo, "release/v1.1.0", "HEAD", "main") == []
+    write("a.py", "one\nfixed\nand more\n", "a second commit in the same pull request")
+    assert rp.release_pull_request_problems(repo, "release/v1.1.0", "HEAD", "main")
+
+
+def test_a_release_cut_on_a_branch_must_be_merged_back_before_the_next(release_branch):
+    repo, git, write, _ = release_branch
+    manifest = repo / rp.COMPANY_VERSION_MANIFEST
+    manifest.parent.mkdir(parents=True)
+    write(str(rp.COMPANY_VERSION_MANIFEST), '{"version": "1.1.0"}', "prepare 1.1.0")
+    git("tag", "actionstate/v1.1.0")
+    assert "not merged back" in rp.check_merged_back(repo, "1.2.0", "main")[0]
+    assert rp.check_merged_back(repo, "1.1.0", "main") == []  # nothing before it
+    git("checkout", "-q", "main")
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    write(str(rp.COMPANY_VERSION_MANIFEST), '{"version": "1.1.0"}', "merge back")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []
+
+
+def test_a_version_raised_by_hand_does_not_pass_for_a_merge_back(release_branch):
+    repo, git, write, _ = release_branch
+    version = str(rp.COMPANY_VERSION_MANIFEST)
+    (repo / version).parent.mkdir(parents=True)
+    (repo / "changelog.d").mkdir()
+    git("checkout", "-q", "main")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "entry\n", "fragment")
+    git("checkout", "-q", "-B", "release/v1.1.0", "main")
+    git("rm", "-q", "changelog.d/a.md")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    write(version, '{"version": "1.1.0"}', "prepare 1.1.0")
+    git("tag", "actionstate/v1.1.0")
+    git("checkout", "-q", "main")
+    (repo / version).parent.mkdir(parents=True, exist_ok=True)
+    write(version, '{"version": "1.2.0"}', "raised by hand")
+    assert "changelog.d/a.md" in rp.check_merged_back(repo, "1.2.0", "main")[0]
+
+
+def test_a_merge_back_needs_the_releases_changelog_lines_and_module_pins(release_branch):
+    repo, git, write, _ = release_branch
+    git("checkout", "-q", "main")
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "entry\n", "fragment")
+    git("checkout", "-q", "-B", "release/v1.1.0", "main")
+    git("rm", "-q", "changelog.d/a.md")
+    module = "github.com/action-state-group/actionstate/deal/go"
+    write("go.mod", f"require {module} v1.1.0\n", "pin")
+    write("CHANGELOG.md", "## 1.1.0, noted by hand\n", "prepare")
+    git("tag", "actionstate/v1.1.0")
+    git("checkout", "-q", "main")
+    found = rp.check_merged_back(repo, "1.2.0", "main")[0]
+    assert "CHANGELOG.md" in found and f"{module} v1.1.0" in found  # main has neither the file nor the pin
+    git("merge", "-q", "--squash", "release/v1.1.0")
+    git("commit", "-qm", "merge back")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []
+    (repo / "changelog.d").mkdir(exist_ok=True)
+    write("changelog.d/a.md", "a later entry\n", "a later fragment of a name the release folded")
+    assert rp.check_merged_back(repo, "1.2.0", "main") == []

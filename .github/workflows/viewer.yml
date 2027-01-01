@@ -10,7 +10,7 @@ name: viewer
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/v*"]  # a release branch's commits are tagged on these runs (RELEASING.md)
     paths: ["report/viewer/**", ".github/workflows/viewer.yml", ".github/aac-ref", ".github/scripts/paths-changed.sh", ".github/scripts/viewer-ts-affected.sh", ".github/scripts/test_viewer_ts_affected.py", "testdata/deal-v1/**", "testdata/x-deal-v1-mldsa/**", "deal/go/testdata/deal-v1-report-bundle/**", "deal/go/internal/deal/testdata/deal-verify/**"]
   # Every pull request, so `viewer result` can be a required check; the changes job
   # skips the rest when the pull request touches none of the push paths.
@@ -391,7 +391,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'push' && 'main' || '' }}
+          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || '' }}
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
         with:
           node-version: "22"

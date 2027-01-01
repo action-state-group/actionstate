@@ -45,6 +45,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import changelog_fragments
 try:
     import release
 except ModuleNotFoundError as err:  # release.py needs tomllib (3.11) or the tomli package (actionstate#3315)
@@ -447,8 +448,8 @@ def commit_time(repo: Path, commit: str) -> str | None:
 def check_pseudo(repo: Path, name: str, module: str, version: str, stamp: str, short: str, main_ref: str | None) -> list[str]:
     if main_ref is None:
         return [f"{name}: pin {module} {version} cannot be checked: no main ref to check the commit against"]
-    if release.git(repo, "merge-base", "--is-ancestor", short, main_ref).returncode != 0:
-        return [f"{name}: pin {module} {version}: commit {short} is not on {main_ref}"]
+    if release_line_problems(repo, short, main_ref) != []:
+        return [f"{name}: pin {module} {version}: commit {short} is not on {main_ref} or an accounted-for release branch"]
     if stamp != commit_time(repo, short):
         return [f"{name}: pin {module} {version}: its timestamp is not commit {short}'s time"]
     return []
@@ -590,13 +591,278 @@ def check_unreleased_pins(repo: Path) -> list[str]:
             f"packages, raise the versions in {', '.join(UNRELEASED_PINS_MANIFESTS)}, and remove the file"]
 
 
+RELEASE_BRANCH = re.compile(r"refs/remotes/origin/release/v(\d+\.\d+\.\d+)")
+
+
+def release_line_problems(repo: Path, commit: str, main: str) -> list[str] | None:
+    """For a commit that is not on ``main``: None when no release/v<V> branch holds it, else why it may not be
+    released from there. Every commit since the branch left main must be a fix of main or the release's own."""
+    if release.git(repo, "merge-base", "--is-ancestor", commit, main).returncode == 0:
+        return []
+    refs = release.git(repo, "for-each-ref", "--contains", commit, "--format=%(refname)", "refs/remotes/origin/release/")
+    versions = [m[1] for m in map(RELEASE_BRANCH.fullmatch, refs.stdout.split()) if m]
+    if refs.returncode != 0 or not versions:
+        return None
+    if len(versions) != 1:
+        return [f"{commit[:12]} is on more than one release branch"]
+    since = release.git(repo, "rev-list", "--reverse", f"{main}..{commit}")
+    if since.returncode != 0:
+        return [f"git rev-list failed: {since.stderr.strip()}"]
+    problems = []
+    for one in since.stdout.split():
+        if not fix_problems(repo, one, main):
+            continue
+        try:
+            release_change = release_change_problems(repo, one, versions[0], release_rebuild(versions[0]))
+        except (PlanError, subprocess.CalledProcessError, OSError, ValueError) as err:
+            release_change = [f"{one[:12]}: cannot be rebuilt: {err}"]
+        if release_change:
+            problems += fix_problems(repo, one, main) + release_change
+    return problems
+
+
+def release_pull_request_problems(repo: Path, base: str, head: str, main: str) -> list[str]:
+    """The required check of a pull request into release/v<V>: its change from ``base``, squashed as it will be
+    merged, is one fix of main or the release's own."""
+    named = re.fullmatch(r"(?:origin/)?release/v(\d+\.\d+\.\d+)", base)
+    if not named:
+        return [f"{base!r} is not a release/v<V> branch"]
+    if release.git(repo, "merge-base", "--is-ancestor", base, head).returncode != 0:
+        return [f"{head[:12]} does not hold the tip of {base}: rebase the pull request on it"]
+    message = release.git(repo, "show", "-s", "--format=%B", head).stdout
+    made = release.git(repo, "-c", "user.name=check", "-c", "user.email=check@invalid", "-c", "commit.gpgsign=false",
+                       "commit-tree", f"{head}^{{tree}}", "-p", base, "-m", message)
+    if made.returncode != 0:
+        return [f"cannot squash {head} onto {base}: {made.stderr.strip()}"]
+    one = made.stdout.strip()
+    fix = fix_problems(repo, one, main)
+    if not fix:
+        return []
+    try:
+        own = release_change_problems(repo, one, named[1], release_rebuild(named[1]))
+    except (PlanError, subprocess.CalledProcessError, OSError, ValueError) as err:
+        own = [f"cannot be rebuilt: {err}"]
+    return fix + own if own else []
+
+
+def check_merged_back(repo: Path, version: str, main: str) -> list[str]:
+    """The release before ``version``, if it was cut on a release branch, has been merged back: main's viewer
+    manifest, the version every company release moves, is not behind it."""
+    tags = release.git(repo, "tag", "--list", "actionstate/v*").stdout.split()
+    before = [(parse_version(t.removeprefix("actionstate/v")), t) for t in tags
+              if re.fullmatch(r"actionstate/v\d+\.\d+\.\d+", t)]
+    before = [(v, t) for v, t in before if v < parse_version(version)]
+    if not before:
+        return []
+    _, tag = max(before)
+    if release.git(repo, "merge-base", "--is-ancestor", tag, main).returncode == 0:
+        return []
+    cut = release.git(repo, "merge-base", tag, main).stdout.strip()
+    if not cut:
+        return [f"{tag} and {main} share no commit"]
+    # What a merge back brings is looked for where it would have landed, each commit since the cut that changed the
+    # changelog, not only on today's main: a later pull request may reuse a fragment's name.
+    missing = release_missing(repo, main, cut, tag)
+    landed = release.git(repo, "rev-list", f"{cut}..{main}", "--", "CHANGELOG.md", str(COMPANY_VERSION_MANIFEST)).stdout.split()
+    if not missing or any(not release_missing(repo, rev, cut, tag) for rev in landed):
+        return []
+    return [f"{tag} was released from a branch that is not merged back into {main}: " + "; ".join(missing)]
+
+
+def release_missing(repo: Path, rev: str, cut: str, tag: str) -> list[str]:
+    """What of the release tagged ``tag``, cut at ``cut``, the tree at ``rev`` lacks."""
+    missing = []
+    for line in release.git(repo, "diff", "--name-status", "--no-renames", cut, tag).stdout.splitlines():
+        status, path = line.split("\t", 1)
+        if status == "D" and path.startswith("changelog.d/"):
+            if blob(repo, rev, path) is not None:
+                missing.append(f"{path} (folded by the release)")
+        elif path == str(COMPANY_VERSION_MANIFEST):
+            ours = blob(repo, rev, path)
+            if ours is None or parse_version(json.loads(ours)["version"]) < parse_version(json.loads(blob(repo, tag, path))["version"]):
+                missing.append(f"{path} (the release's version)")
+        elif path.rsplit("/", 1)[-1] == "go.mod":
+            have = dict(go_requires((blob(repo, rev, path) or b"").decode()))
+            for module, at in go_requires((blob(repo, tag, path) or b"").decode()):
+                if not module.startswith(OWN_MODULE):
+                    continue
+                ours, released = semver_key(have.get(module, "").removeprefix("v")), semver_key(at.removeprefix("v"))
+                if ours is None or released is None or ours < released:
+                    missing.append(f"{path}: {module} {at}")
+        elif path.rsplit("/", 1)[-1] == "CHANGELOG.md":
+            # The release's entries, its hand-added headings and notes included: a preparation made on main folds
+            # the same fragments but has none of those.
+            have_lines = set((blob(repo, rev, path) or b"").splitlines())
+            added = set((blob(repo, tag, path) or b"").splitlines()) - set((blob(repo, cut, path) or b"").splitlines())
+            if added - have_lines:
+                missing.append(f"{path} (the release's entries)")
+    return missing
+
+
 def check_main(repo: Path, commit: str, main: str) -> list[str]:
+    on_release = release_line_problems(repo, commit, main)
+    if on_release is not None:
+        return on_release
     result = release.git(repo, "merge-base", "--is-ancestor", commit, main)
     if result.returncode == 1:
         return [f"{commit} is not an ancestor of {main}"]
     if result.returncode != 0:
         return [f"git merge-base failed: {result.stderr.strip()}"]
     return []
+
+
+# A protected release branch (actionstate#4485): after the cut from main, each commit is one fix from main, unchanged.
+# The change itself is compared with main's commits, so no commit message is trusted or needed.
+
+
+def patch_id(repo: Path, commit: str) -> str:
+    """The id of the commit's change against its first parent: line numbers aside, byte for byte."""
+    diff = subprocess.run(["git", "diff-tree", "-p", "--binary", "--full-index", "--no-renames", f"{commit}^", commit],
+                          cwd=repo, check=True, capture_output=True).stdout
+    out = subprocess.run(["git", "patch-id", "--verbatim"], cwd=repo, check=True, capture_output=True,
+                         input=b"commit " + commit.encode() + b"\n" + diff).stdout.split()
+    return out[0].decode() if out else ""
+
+
+def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
+    """Why ``commit``, on a release branch, is not one fix of ``main`` carried over unchanged; empty when it is."""
+    short = commit[:12]
+    parents = release.git(repo, "rev-list", "--parents", "-n", "1", commit).stdout.split()[1:]
+    if len(parents) != 1:
+        return [f"{short}: not a commit with one parent"]
+    change = patch_id(repo, commit)
+    cut = release.git(repo, "merge-base", commit, main).stdout.strip()
+    since = release.git(repo, "rev-list", "--no-merges", f"{cut}..{main}").stdout.split() if cut else []
+    if not change or all(change != patch_id(repo, source) for source in since):
+        return [f"{short}: its change is not that of any commit of {main} since the branch was cut"]
+    return []
+
+
+# The other commit a release branch holds: the release's own preparation and pins. It is checked against what the
+# tooling writes from the commit's parent; what a build writes (goldens, report pages, the built page runtime, which the
+# viewer's tag check rebuilds) is taken by path, its notices with it (their versions are checked), its Go file may
+# change only the constants the build records, and a go.mod or go.sum may move only this repository's modules.
+PAGERUNTIME_GO = "report/viewer/go/pageruntime/pageruntime.go"
+PAGERUNTIME_RECORD = re.compile(rb'(?m)^const (Commit|TsTree|Release) = "[0-9A-Za-z.\-]*"$')
+GENERATED = re.compile(r"^(report/viewer/go/pageruntime/(evidence-graph\.iife\.js(\.sha256)?|THIRD_PARTY_NOTICES\.md)"
+                       r"|report/viewer/go/emitter/runtime-style-hashes\.txt"
+                       r"|report/viewer/ts/test/goldens/.*|.*/testdata/presentation/.*/(page\.html|snapshot\.json))$")
+OWN_MODULE = "github.com/action-state-group/actionstate/"
+
+
+NOTICES = "report/viewer/go/pageruntime/THIRD_PARTY_NOTICES.md"
+RUNTIME = "report/viewer/go/pageruntime/evidence-graph.iife.js"
+# A package's row. A release may change its version and nothing else of the file, so no row can be written another way
+# to get past the comparison with the lockfile; a new or reworded row is made on main before the cut.
+NOTICE_OWN = ("| Component |", "|---", "| capsule-viewer ")  # the head, and the row of the page's own code
+NOTICE_ROW = re.compile(r"(?m)^(\| (@?[a-z0-9._/-]+)(?: \([^|]*\))? \| )([0-9][0-9A-Za-z.+-]*)(?= \|)")
+
+
+def notice_problems(repo: Path, commit: str) -> list[str]:
+    """Why the page runtime's notices (written by hand) may not go with the commit's runtime: something other than a
+    row's version was changed, or a row does not state the version the commit bundles (scripts/pageruntime.sh --write
+    only names such a row)."""
+    notices, before = blob(repo, commit, NOTICES), blob(repo, f"{commit}^", NOTICES)
+    lock = blob(repo, commit, "report/viewer/ts/package-lock.json")
+    if notices is None or before is None or lock is None:
+        return [f"{NOTICES}: cannot be checked: it or report/viewer/ts/package-lock.json is gone"]
+    text, packages = notices.decode(), json.loads(lock)["packages"]
+    problems = []
+    if NOTICE_ROW.sub(r"\1", text) != NOTICE_ROW.sub(r"\1", before.decode()):
+        problems.append(f"{NOTICES}: a release changes only the versions of its rows")
+    problems += [f"{NOTICES}: cannot read the row {line[:80]!r}" for line in text.splitlines()
+                 if "|" in line and not line.startswith(NOTICE_OWN) and not NOTICE_ROW.match(line)]
+    for _, name, stated in NOTICE_ROW.findall(text):
+        locked = packages.get("node_modules/" + name, {}).get("version", "none")
+        if stated != locked:
+            problems.append(f"{NOTICES}: states {name} {stated}, the lockfile has {locked}")
+    return problems
+
+
+def blob(repo: Path, commit: str, path: str) -> bytes | None:
+    got = subprocess.run(["git", "cat-file", "blob", f"{commit}:{path}"], cwd=repo, check=False, capture_output=True)
+    return got.stdout if got.returncode == 0 else None
+
+
+def changed_paths(repo: Path, before: str, after: str | None = None) -> set[str]:
+    """The paths that differ; with no ``after``, between ``before`` and the working tree."""
+    if after is None:
+        release.git(repo, "add", "-A")
+        out = release.git(repo, "diff", "--cached", "--name-only", "--no-renames", "-z", before).stdout
+    else:
+        out = release.git(repo, "diff", "--name-only", "--no-renames", "-z", before, after).stdout
+    return {p for p in out.split("\0") if p}
+
+
+def pin_problems(repo: Path, commit: str, path: str, version: str) -> list[str]:
+    before = set((blob(repo, f"{commit}^", path) or b"").decode().splitlines())
+    after = set((blob(repo, commit, path) or b"").decode().splitlines())
+    problems = []
+    for line in sorted(before ^ after):
+        words = line.replace("require ", "").split()
+        if not words or not words[0].startswith(OWN_MODULE):
+            problems.append(f"{path}: changes a line that is not one of this repository's modules: {line.strip()!r}")
+        elif line in after and path.endswith("go.mod"):
+            module, at = words[0].removeprefix(OWN_MODULE), words[1]
+            tagged = release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{module}/{at}").returncode == 0
+            if at != f"v{version}" and not (module == "engine/go" and tagged):
+                problems.append(f"{path}: takes {module} {at}, neither v{version} nor a tagged engine/go")
+    return problems
+
+
+def release_rebuild(version: str) -> Callable[[Path], None]:
+    """What the release tooling writes: prepare, unless the tree is at ``version`` already, then the fragment fold."""
+    def rebuild(tree: Path) -> None:
+        packages = load_packages(tree)
+        if not check_candidate(tree, packages, version):
+            prepare(tree, packages, version)
+        if changelog_fragments.fold(tree):
+            raise PlanError("the changelog fragments of the tree do not fold")
+    return rebuild
+
+
+def only_added(expected: bytes | None, actual: bytes | None) -> bool:
+    """``actual`` is ``expected`` with lines added: a changelog takes a version heading or a note by hand, which
+    can change no program; what the fragments say may not be dropped or reworded."""
+    if expected is None or actual is None:
+        return False
+    rest = iter(actual.splitlines())
+    return all(line in rest for line in expected.splitlines())
+
+
+def release_change_problems(repo: Path, commit: str, version: str,
+                            rebuild: Callable[[Path], None]) -> list[str]:
+    """Why ``commit`` is not the preparation or a pin change of release ``version``; empty when it is.
+    ``rebuild`` writes into a checkout of the commit's parent what the release tooling writes there."""
+    short = commit[:12]
+    changed = changed_paths(repo, f"{commit}^", commit)
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "tree"
+        for args in (["clone", "-q", "--shared", "--no-checkout", str(repo.resolve()), str(tree)],):
+            subprocess.run(["git", *args], check=True, capture_output=True)
+        subprocess.run(["git", "checkout", "-q", "--detach", f"{commit}^"], cwd=tree, check=True, capture_output=True)
+        rebuild(tree)
+        written = changed_paths(tree, "HEAD")
+        # A refreshed runtime may bundle other versions than its notices, changed or not, state.
+        problems = notice_problems(repo, commit) if changed & {RUNTIME, NOTICES} else []
+        for path in sorted(changed | written):
+            if GENERATED.match(path):
+                continue
+            if path.rsplit("/", 1)[-1] in ("go.mod", "go.sum") and path not in written:
+                problems += pin_problems(repo, commit, path, version)
+                continue
+            expected = (tree / path).read_bytes() if (tree / path).is_file() else None
+            actual = blob(repo, commit, path)
+            if path == PAGERUNTIME_GO and expected is not None and actual is not None:
+                if PAGERUNTIME_RECORD.sub(rb"", actual) == PAGERUNTIME_RECORD.sub(rb"", expected):
+                    continue
+            if path not in changed:
+                # A pin change does not prepare again: only a preparation must hold all the tooling writes.
+                if any(p in changed for p in written):
+                    problems.append(f"{path}: the preparation writes it and {short} leaves it out")
+            elif actual != expected and not (path.rsplit("/", 1)[-1] == "CHANGELOG.md" and only_added(expected, actual)):
+                problems.append(f"{path}: {short} has something other than what the release tooling writes")
+        return problems
 
 
 def crate_name_problems(packages: dict, regs: Registries, version: str, rc: int | None, today: str) -> tuple[list[str], list[str]]:
@@ -1193,32 +1459,43 @@ def engine_versions(repo: Path) -> list[tuple[int, int, int]]:
     return module_versions(repo, "engine/go")
 
 
-def green_runs_at(repo_slug: str, github_url: str, workflow: str, sha: str) -> list[str]:
-    """The successful runs of ``workflow`` on main at exactly ``sha``. Only push, schedule and dispatch runs
+def released_from(repo: Path, sha: str, main: str) -> str:
+    """The branch whose runs vouch for ``sha``: main, or the release/v<V> branch that holds it."""
+    if release.git(repo, "merge-base", "--is-ancestor", sha, main).returncode == 0:
+        return "main"
+    refs = release.git(repo, "for-each-ref", "--contains", sha, "--format=%(refname)", "refs/remotes/origin/release/")
+    for ref in refs.stdout.split():
+        if RELEASE_BRANCH.fullmatch(ref):
+            return ref.removeprefix("refs/remotes/origin/")
+    return "main"
+
+
+def green_runs_at(repo_slug: str, github_url: str, workflow: str, sha: str, branch: str = "main") -> list[str]:
+    """The successful runs of ``workflow`` on ``branch`` at exactly ``sha``. Only push, schedule and dispatch runs
     count: they run every job, where a pull request's run may skip them all and still succeed."""
     found = []
     for event in ("push", "schedule", "workflow_dispatch"):
         data = fetch_json(f"{github_url}/repos/{repo_slug}/actions/workflows/{workflow}/runs"
-                          f"?head_sha={sha}&branch=main&event={event}&status=success&per_page=100")
+                          f"?head_sha={sha}&branch={branch}&event={event}&status=success&per_page=100")
         if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
             raise PlanError(f"{repo_slug}: cannot read {workflow}'s runs")
         found += [run["head_sha"] for run in data["workflow_runs"]
-                  if run.get("head_sha") == sha and run.get("head_branch") == "main"
+                  if run.get("head_sha") == sha and run.get("head_branch") == branch
                   and run.get("conclusion") == "success" and run.get("event") == event]
     return found
 
 
-def macos_bash3_problems(github_url: str, sha: str) -> list[str]:
-    """Why ``sha`` may not be released: its own macos-bash3 job of skills.yml has not finished green on main. A pull
+def macos_bash3_problems(github_url: str, sha: str, branch: str = "main") -> list[str]:
+    """Why ``sha`` may not be released: its own macos-bash3 job of skills.yml has not finished green on ``branch``. A pull
     request runs that job only for some changes (actionstate#4587), and a run dropped from the queue leaves the other
     checks green, so the job is asked for by name. The run as a whole may have failed elsewhere."""
     base = f"{github_url}/repos/{REPOSITORY}/actions"
     for event in ("push", "schedule", "workflow_dispatch"):
-        data = fetch_json(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch=main&event={event}&per_page=100")
+        data = fetch_json(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch={branch}&event={event}&per_page=100")
         if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
             raise PlanError(f"{REPOSITORY}: cannot read skills.yml's runs")
         for run in data["workflow_runs"]:
-            if run.get("head_sha") != sha or run.get("head_branch") != "main" or run.get("event") != event:
+            if run.get("head_sha") != sha or run.get("head_branch") != branch or run.get("event") != event:
                 continue
             page, seen = 1, 0
             while True:  # every attempt's jobs: a later, cancelled attempt does not take a pass away
@@ -1231,8 +1508,8 @@ def macos_bash3_problems(github_url: str, sha: str) -> list[str]:
                 if not jobs["jobs"] or seen >= jobs.get("total_count", 0):
                     break
                 page += 1
-    return [f"{sha} has no green macos-bash3 job on main: wait for its skills.yml run, or re-run it (gh run rerun RUN keeps "
-            "its commit; with no run at all, gh workflow run skills.yml --ref main while it is main's head), then re-run "
+    return [f"{sha} has no green macos-bash3 job on {branch}: wait for its skills.yml run, or re-run it (gh run rerun RUN keeps "
+            "its commit; with no run at all, gh workflow run skills.yml --ref {branch} while it is {branch}'s head), then re-run "
             "this run's failed jobs on the same tag"]
 
 
@@ -1267,11 +1544,14 @@ def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
     kind = release.git(repo, "cat-file", "-t", sha)
     if kind.returncode != 0 or kind.stdout.strip() != "commit":  # an annotated tag's object peels to one, but is not one
         return [f"{sha} is not a commit of this repository"]
-    if release.git(repo, "merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
-        return [f"{sha} is not on {main_ref}"]
-    problems = []
+    on_release = release_line_problems(repo, sha, main_ref)
+    if on_release is None:
+        return [f"{sha} is not on {main_ref} or a release/v<V> branch"]
+    if on_release:
+        return on_release
     version = (int(named[2]), int(named[3]), int(named[4]))
     dotted = ".".join(map(str, version))
+    problems = check_merged_back(repo, dotted, main_ref)  # before a tag that cannot be moved
     if version[0] >= 2:  # a /vN module path: the proxy check below would ask for the wrong module
         problems.append(f"{tag}: major {version[0]} needs a new module path, which this workflow does not release")
     if release.git(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}").returncode == 0:
@@ -1310,7 +1590,7 @@ def module_tag_problems(repo: Path, tag: str, sha: str, main_ref: str,
     if gomod.returncode != 0 or not module or module[1] != module_path:
         problems.append(f"{module_dir}/go.mod at {sha} does not declare {module_path}")
     if sha not in green_runs(workflow):
-        problems.append(f"no successful {workflow} run on main at {sha} (run it again, or dispatch it)")
+        problems.append(f"no successful {workflow} run on {released_from(repo, sha, main_ref)} at {sha} (run it again, or dispatch it)")
     return problems
 
 
@@ -1429,8 +1709,10 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             problems += check_not_a_core_tag(version, regs)  # a rehearsal makes no company release either
         if args.release:
             problems += check_main(repo, commit, args.main)
-            problems += macos_bash3_problems(regs.github, commit)
+            problems += macos_bash3_problems(regs.github, commit, released_from(repo, commit, args.main))
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
+            if not names:
+                problems += check_merged_back(repo, version, args.main)
             problems += tags_elsewhere(repo, packages, version, commit, rc)
             if not names:  # a rehearsal builds no program
                 problems += check_engine_pins(repo, packages, commit)
@@ -1471,6 +1753,13 @@ def main(argv: list[str] | None = None) -> int:
     engine.add_argument("--sha", required=True)
     engine.add_argument("--repo-slug", required=True)
     engine.add_argument("--main", default="origin/main")
+    on_main = sub.add_parser("on-main", help="may a commit be released: on main, or on an accounted-for release branch")
+    on_main.add_argument("--commit", default="HEAD")
+    on_main.add_argument("--main", default="origin/main")
+    release_pr = sub.add_parser("release-pr", help="the required check of a pull request into release/v<V>")
+    release_pr.add_argument("--base", required=True)
+    release_pr.add_argument("--head", default="HEAD")
+    release_pr.add_argument("--main", default="origin/main")
     engine.add_argument("--github-url", default=Registries.github)
     plan = sub.add_parser("plan")
     plan.add_argument("--version")
@@ -1504,10 +1793,17 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             print(f"refused: {args.tag} is on another commit than {args.commit} and does not hold the same module", file=sys.stderr)
             return 1
+        if args.command in ("on-main", "release-pr"):
+            found = check_main(args.repo, args.commit, args.main) if args.command == "on-main" else \
+                release_pull_request_problems(args.repo, args.base, args.head, args.main)
+            for problem in found:
+                print(f"refused: {problem}", file=sys.stderr)
+            return 1 if found else 0
         if args.command == "engine-tag":
             found = engine_environment_problems(args.repo_slug, args.github_url)
             found += module_tag_problems(args.repo, args.tag, args.sha, args.main,
-                                         lambda workflow: green_runs_at(args.repo_slug, args.github_url, workflow, args.sha))
+                                         lambda workflow: green_runs_at(args.repo_slug, args.github_url, workflow, args.sha,
+                                                                        released_from(args.repo, args.sha, args.main)))
             for problem in found:
                 print(f"refused: {problem}", file=sys.stderr)
             if not found:

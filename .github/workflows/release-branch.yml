@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# The required check of a pull request into a release branch (actionstate#4485, RELEASING.md, A release cut on a
+# release branch): its change, squashed as it will be merged, is one unchanged fix of main or the release's own
+# preparation or pins. The checker is main's, never the pull request's.
+name: release branch
+
+on:
+  pull_request:
+    branches: ["release/v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-branch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    name: release content
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: The change is a fix of main or the release's own
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --quiet origin "refs/pull/$NUMBER/head"
+          python3 .github/release_plan.py release-pr --base "origin/$BASE" --head "$HEAD_SHA" --main origin/main

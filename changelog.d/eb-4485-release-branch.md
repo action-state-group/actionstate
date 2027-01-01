@@ -1,0 +1,1 @@
+- A company release can be cut on a protected `release/v<V>` branch once that branch is set up: the release checks take a commit there only when each commit since the cut is an unchanged fix of `main` or the release's own preparation and pins (actionstate#4485).

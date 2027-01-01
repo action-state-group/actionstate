@@ -45,8 +45,13 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     steps:
-      - name: Require main
-        run: test "$GITHUB_REF" = refs/heads/main || { echo "::error::run Release · Prepare on main" >&2; exit 1; }
+      - name: Require main, or a release branch for a company release
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] && exit 0
+          [ "$PACKAGE" = company ] && [[ "$GITHUB_REF" =~ ^refs/heads/release/v[0-9]+\.[0-9]+\.[0-9]+$ ]] && exit 0
+          echo "::error::run Release · Prepare on main (company: main or release/v<V>)" >&2; exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -63,7 +68,13 @@ jobs:
           VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            version="${VERSION_INPUT:-$(python .github/release_plan.py plan --candidate | head -n 1)}"
+          else
+            branch_version="${GITHUB_REF#refs/heads/release/v}"
+            version="${VERSION_INPUT:-$branch_version}"
+            [ "$version" = "$branch_version" ] || { echo "::error::release/v$branch_version releases $branch_version, not $version" >&2; exit 1; }
+          fi
           python .github/release_plan.py plan --candidate --version "$version" > /dev/null
           python .github/release_plan.py prepare --version "$version"
           # The viewer's receipt goldens quote its version: prepare moved viewerVersion, this redraws them.

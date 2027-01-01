@@ -109,9 +109,10 @@ version back from PyPI after the upload and fails unless every file PyPI serves 
 for a file that does not rebuild byte for byte, a verified PEP 740 attestation naming this repository, the workflow and the commit.
 
 On the tag, phase 0 also refuses a commit whose own `macos-bash3` job (skills.yml, a push, nightly or dispatched run on
-main) has not finished green: a pull request runs that job only for some changes. Check it before you push the tag. If
+main, or on the commit's release branch) has not finished green: a pull request runs that job only for some changes. Check it before you push the tag. If
 its run was cancelled or failed, re-run that run (`gh run rerun RUN`, which keeps its commit even after `main` moved). If
-it has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`). A commit can have
+it has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`; on a release branch,
+`--ref release/v<V>`). A commit can have
 no macOS run at all once `main` has moved on; then it can't be released, and the next commit is tagged instead.
 
 ### If a run stops
@@ -137,6 +138,25 @@ code or the workflow is fixed in a new version, never by moving a tag. A leftove
 A phase-0 dry run does not build the registry packages: each publisher builds and compares its own package
 before it uploads, so a package that conflicts is found when its publisher runs (evidencebook#1628 tracks
 moving that check ahead of the approval).
+
+## A release cut on a release branch (actionstate#4485)
+
+Not in use yet: the branch protection below has to exist first, and the first use is a dry run from a test branch.
+
+A company release may be cut on a protected `release/v<V>` branch, cut from a green commit of `main`, so that `main`
+stays open. The preparation and pin pull requests target it, the module tags and the company tag are on it, and one
+pull request merges it back. The checks that require `main` also take such a branch, when every commit since the cut
+is one of (`release_plan.py`, `release-pr` for a pull request into the branch, `on-main` for a commit):
+
+- **A fix of `main`, unchanged.** One per pull request. Its change is compared with the commits of `main` since the
+  cut; a fix that had to be adapted is refused. `git cherry-pick -x` keeps the source in the message for readers.
+- **The release's own preparation or pins,** compared with what the tooling writes from the commit's parent. A
+  `go.mod` or `go.sum` moves only this repository's modules; goldens, report pages and the viewer page runtime are
+  built files. A `CHANGELOG.md` may take added lines by hand (a version heading, a note), since the pull request is
+  reviewed. **No line may be removed or reworded there:** change it in its fragment on `main` before the cut. The
+  0.52.2 preparation (#4431) took "built with the viewer of this release" lines out by hand and would be refused.
+
+`plan` also refuses the next release while the previous one, cut on a branch, is not merged back to `main`.
 
 ## First publish of a crate
 
