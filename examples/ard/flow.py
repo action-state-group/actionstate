@@ -621,7 +621,9 @@ class SellerAgent:
         refused = ""
         if price != listed:
             offered, stated = screens.amounts(price, listed)
-            refused = f"an offer at {offered}, not the listed {stated}: not taken"
+            # the hosted image has no words command, and its failure is not an amount: say it without figures then
+            refused = (f"an offer at {offered}, not the listed {stated}: not taken" if "cannot be shown" not in offered + stated
+                       else "an offer at another price than the listed one: not taken")
         elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
             refused = (f"an offer that does not cite your deal terms pack exactly ({terms['terms_pack_id']} "
                        f"{terms['terms_pack_version']}): not taken")

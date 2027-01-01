@@ -86,7 +86,10 @@ def guest_deal(home: Path, me: str, seller: str, url: str, seller_key: str) -> s
     maya.receive(link.wait(home, me, seller, deal_id, "statement", 120))  # the seller's own, sent after it delivers
     met = {pt.PAID: "met", pt.DELIVERED: "met"}
     if not link.send(home, me, seller, deal_id, "statement", maya.statement(deal_id, met)):
-        link.still_queued(home, me, seller, deal_id, "statement")  # one more try
+        for _ in range(12):  # the seller may be waiting for a stamp: the queued file is sent again until it is taken
+            if not link.still_queued(home, me, seller, deal_id, "statement"):
+                break
+            time.sleep(10)
     # the seller's own acknowledgement: a file it refused leaves the queue too
     assert link.sent(home, me, seller, deal_id, "statement"), "the buyer's statement did not reach the seller"
     link.refresh(me, [seller])
@@ -161,7 +164,8 @@ def main(store_dir: str, seller: str, work: str) -> None:
             assert counted_after is not None, f"the card never counted all {n} deals (outcomes {card['outcomes']})"
             got = card["outcomes"]
             if remote:  # at least this run's deals: another guest's may be on the card too
-                assert got["undecided"] >= before["undecided"] + n and got["held"] >= before["held"], got
+                # an earlier deal turns final between the two reads (its contest window ends), so only this run's are counted
+                assert got["undecided"] >= n and got["held"] >= before["held"], got
             else:
                 assert got["undecided"] == n and got["held"] == SAMPLE_DEALS[seller], got
             # a live card names no deal, so where others deal too it says only that it grew by as many as this run made
