@@ -126,6 +126,9 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 	if err := dec.Decode(&b); err != nil {
 		return nil, err
 	}
+	if reportSaysNoRules(b) {
+		approvalNotes = append(slices.Clone(approvalNotes), noRulesSaid)
+	}
 	module, err := receipt.Module(receipt.Deal)
 	if err != nil {
 		return nil, err

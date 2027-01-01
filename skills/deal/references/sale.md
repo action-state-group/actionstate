@@ -42,7 +42,15 @@ capsulectl --profile deal deal report --deal ID --html PAGE.html
 
 `SAID.json` is `{"verbatim": "THE USER'S WORDS"}`. `OPENING.json` names the buyer
 in `who`, with an identifier (a domain, an email, a phone or a profile id), and how
-the money comes in `recourse`. `PACK` is the selling rules (next section). Run the
+the money comes in `recourse`. `PACK` is the selling rules (next section).
+
+A user who was never shown any selling rules needs none for such a sale: leave
+`deal admit` out. `deal agree` then records that no selling rules were run, and
+every copy of the report says so. It decides that itself. If it says that the
+user has seen selling rules, ask them about those rules. Never offer this as a
+way around rules they have.
+
+Run the
 commit check above before `deal agree` when the sale has an item reference. The
 file of `deal agree` is the user's own copy.
 

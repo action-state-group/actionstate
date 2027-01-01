@@ -3,9 +3,11 @@
 package deal
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -317,6 +319,12 @@ func TestTheSellingRulesAreNamedWhereverASaleStops(t *testing.T) {
 
 // The deal skill's example for such a sale runs as written.
 func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
+	t.Run("under rules", func(t *testing.T) { runSkillsSale(t, true) })
+	t.Run("never shown any", func(t *testing.T) { runSkillsSale(t, false) })
+}
+
+func runSkillsSale(t *testing.T, rules bool) {
+	t.Helper()
 	guide := string(mustRead(t, filepath.Join("..", "..", "..", "..", "skills", "deal", "references", "sale.md")))
 	_, guide, _ = strings.Cut(guide, "### A buyer who keeps no records")
 	_, guide, _ = strings.Cut(guide, "```sh\n")
@@ -324,7 +332,9 @@ func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
 	require.True(t, found)
 	newV1Side(t)
 	pack := testSellerPack(t)
-	approveSelling(t, pack)
+	if rules {
+		approveSelling(t, pack)
+	}
 	t.Chdir(t.TempDir())
 	for name, text := range map[string]string{"OFFER.json": saleOffer(t, 4000), "SAID.json": `{"verbatim": "sell the lamp"}`, "OPENING.json": sellerOpening} {
 		require.NoError(t, os.WriteFile(name, []byte(text), 0o600))
@@ -332,6 +342,9 @@ func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
 	files := map[string]string{"PACK": pack}
 	for _, line := range strings.Split(strings.TrimSpace(commands), "\n") {
 		args := strings.Fields(line)[1:]
+		if !rules && args[3] == "admit" {
+			continue // as the guide says
+		}
 		for i, a := range args {
 			if f, ok := files[a]; ok {
 				args[i] = f
@@ -347,4 +360,262 @@ func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
 		}
 	}
 	assert.FileExists(t, "PAGE.html")
+}
+
+// ruleless is a sale to a buyer without records by a person who was never
+// shown selling rules, agreed.
+func ruleless(t *testing.T) string {
+	t.Helper()
+	newV1Side(t)
+	dealID := openSale(t, saleOffer(t, 4000))
+	res := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	assert.Equal(t, noRulesRun, res["selling_rules"])
+	assert.Equal(t, noRulesSaid, res["selling_rules_note"])
+	return dealID
+}
+
+// The empty pack is in the packs' own form: it names no row and no currency, and
+// only that keeps the engine from reading it.
+func TestTheEmptyPackIsOne(t *testing.T) {
+	_, err := admission.Load(noRulesPack)
+	require.Error(t, err)
+	assert.Equal(t, "admission pack "+noRulesPackID+": accept must name at least one currency\nrows must not be empty", err.Error())
+	var doc struct {
+		PackID string `json:"pack_id"`
+		Tiers  []struct {
+			ID string `json:"id"`
+		} `json:"tiers"`
+	}
+	require.NoError(t, json.Unmarshal(noRulesPack, &doc))
+	require.Len(t, doc.Tiers, 1)
+	assert.Equal(t, []string{noRulesPackID, noRulesTier}, []string{doc.PackID, doc.Tiers[0].ID})
+}
+
+// Every copy of a sale without rules says so, in the sealed report and on its
+// page, and nothing calls it admitted.
+func TestEveryCopyOfASaleWithoutRulesSaysSo(t *testing.T) {
+	dealID := ruleless(t)
+	tickCovering(t)
+	own := dealRun(t, "report", "--deal", dealID)
+	assert.Equal(t, noRulesRun, own["selling_rules"])
+	page := filepath.Join(t.TempDir(), "page.html")
+	dealRun(t, "report", "--deal", dealID, "--html", page)
+	assert.Contains(t, string(pageBootstrapField(t, mustRead(t, page), "approvalNotes")), noRulesSaid)
+	for _, share := range []string{"keep", "counterparty", "audit"} {
+		bundle, html := filepath.Join(t.TempDir(), "copy.json"), filepath.Join(t.TempDir(), "copy.html")
+		args := []string{"report", "--deal", dealID, "--bundle", bundle}
+		if share != "keep" {
+			args = append(args, "--share", share, "--to", "A Reader")
+		}
+		out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+		require.NoError(t, err, "%s: %s", share, out)
+		raw := mustRead(t, bundle)
+		var b map[string]any
+		require.NoError(t, json.Unmarshal(raw, &b))
+		assert.True(t, reportSaysNoRules(b), share)
+		assert.Contains(t, string(raw), `"selling_rules_note":"`+noRulesSaid+`"`, share)
+		assert.NotContains(t, string(raw), noRulesDigest, "the decision itself travels in no copy")
+		drawn, err := v1ReportPage(testContext(t), raw, "verify", nil, "", nil, false, false, nil, false, nil)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(html, drawn, 0o600))
+		assert.Contains(t, string(pageBootstrapField(t, drawn, "approvalNotes")), noRulesSaid, share)
+		verified, err := invokeShipped(t, "verify", "--bundle", bundle)
+		assert.Contains(t, verified, `"selling_rules":"`+noRulesRun+`"`, "%s: %v", share, err)
+		var said struct {
+			Say string `json:"say"`
+		}
+		require.NoError(t, json.NewDecoder(strings.NewReader(verified)).Decode(&said))
+		assert.Contains(t, said.Say, noRulesSaid, share)
+		for _, rules := range []string{"admitted", "allowed by your"} {
+			assert.NotContains(t, out+verified, rules, share)
+		}
+	}
+	// A sale under rules says nothing of it.
+	pack := testSellerPack(t)
+	approveSelling(t, pack)
+	under := openSale(t, saleOffer(t, 4100))
+	_, err := admitSale(t, under, pack)
+	require.NoError(t, err)
+	assert.NotContains(t, dealRun(t, "agree", offerOf(t, under), "--out", filepath.Join(t.TempDir(), "a.json")), "selling_rules")
+	tickCovering(t)
+	report := dealRun(t, "report", "--deal", under)
+	assert.NotContains(t, report, "selling_rules")
+	assert.Equal(t, map[string]any{}, report["report"].(map[string]any)["report"])
+}
+
+// The agreement printed for sending keeps its form, and the sentence goes
+// beside it.
+func TestAPrintedAgreementWithoutRulesSaysSoBesideIt(t *testing.T) {
+	newV1Side(t)
+	dealID := openSale(t, saleOffer(t, 4000))
+	c := testCommand()
+	var out, errs bytes.Buffer
+	c.SetOut(&out)
+	c.SetErr(&errs)
+	c.SetArgs([]string{"--profile", "deal", "deal", "agree", offerOf(t, dealID)})
+	require.NoError(t, c.ExecuteContext(testContext(t)))
+	assert.NotContains(t, out.String(), "selling_rules")
+	assert.Contains(t, errs.String(), noRulesSaid)
+}
+
+// Selling rules in any state end this way, each with its one step; also for a
+// sale a stopped run had already decided.
+func TestSellingRulesInAnyStateEndTheSaleWithoutRules(t *testing.T) {
+	show := func(t *testing.T, pack string) {
+		res := dealRun(t, "pack", "approve", "--pack", pack, "--show-card")
+		assert.NotContains(t, res, "approval")
+	}
+	for name, tc := range map[string]struct {
+		rules  func(t *testing.T, pack string)
+		person string
+		step   string
+	}{
+		"shown in chat": {show, "You have seen the selling rules but haven't answered yet", "show them the rules again"},
+		"a signed answer asked for": {func(t *testing.T, pack string) {
+			pinApprover(t)
+			_, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", pack)
+			require.ErrorIs(t, err, evidencecli.ErrPaused)
+		}, "You have seen the selling rules but haven't answered yet", "ask for their answer"},
+		"withdrawn": {func(t *testing.T, pack string) {
+			approveSelling(t, pack)
+			dealRun(t, "pack", "withdraw", "--pack", pack)
+		}, "no longer in force", "have them answer it"},
+		"approved": {approveSelling, "", "deal admit"},
+	} {
+		for _, stopped := range []bool{false, true} {
+			t.Run(name+map[bool]string{true: ", after a stopped run"}[stopped], func(t *testing.T) {
+				newV1Side(t)
+				dealID := openSale(t, saleOffer(t, 4000))
+				var admit string
+				if stopped {
+					offer := offerOf(t, dealID)
+					withSession(t, func(s *dealSession) {
+						require.NoError(t, s.admitWithoutRules(testContext(t), offer, ""))
+						var err error
+						admit, _, err = s.boundAdmit(testContext(t), dealID)
+						require.NoError(t, err)
+						require.NotEmpty(t, admit)
+					})
+				}
+				tc.rules(t, testSellerPack(t))
+				agree := []string{"agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json")}
+				for _, args := range [][]string{agree, append(slices.Clone(agree), "--admit", admit)} {
+					if args[len(args)-1] == "" {
+						continue
+					}
+					out, err := invoke(t, "", append([]string{"--profile", "deal", "deal"}, args...)...)
+					require.Error(t, err)
+					assert.Contains(t, err.Error(), tc.step)
+					if stopped {
+						assert.Contains(t, err.Error(), "make a new offer")
+					}
+					if tc.person != "" {
+						assert.Contains(t, out, tc.person)
+						assert.Contains(t, out, "No agreement of yours was recorded.")
+					}
+					assert.NotContains(t, out, noRulesSaid)
+				}
+				withSession(t, func(s *dealSession) {
+					d, err := s.v1DealOf(testContext(t), dealID)
+					require.NoError(t, err)
+					assert.Empty(t, d.OwnAgreementID)
+				})
+			})
+		}
+	}
+	t.Run("asked again and approved", func(t *testing.T) {
+		newV1Side(t)
+		pack := testSellerPack(t)
+		show(t, pack)
+		show(t, pack)
+		withSession(t, func(s *dealSession) {
+			checker, err := s.packChecker(testContext(t))
+			require.NoError(t, err)
+			entries, err := s.packEntries(testContext(t), checker)
+			require.NoError(t, err)
+			assert.Len(t, entries, 1, "noted once")
+		})
+		dealID := openSale(t, saleOffer(t, 4000))
+		require.Error(t, dealRunErr(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json")))
+		approveSelling(t, pack)
+		_, err := admitSale(t, dealID, pack)
+		require.NoError(t, err)
+		assert.NotContains(t, dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json")), "selling_rules")
+	})
+	t.Run("a log that can't be read", func(t *testing.T) {
+		newV1Side(t)
+		dealID := openSale(t, saleOffer(t, 4000))
+		dealRun(t, "pack", "deny", "--domain", "other.example")
+		entry := checkLogCapsules(t)[0]
+		withSession(t, func(s *dealSession) {
+			_, err := s.db.ExecContext(testContext(t), `DELETE FROM capsule_store_artifacts WHERE capsule_id = ?`, entry.ID)
+			require.NoError(t, err)
+		})
+		out, err := invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+		require.ErrorIs(t, err, evidencecli.ErrRefused)
+		assert.Contains(t, out, "can't be read, so I can't accept this order")
+	})
+	// A run that stopped between deciding and agreeing goes on with the same
+	// decision.
+	t.Run("a stopped run goes on", func(t *testing.T) {
+		newV1Side(t)
+		dealID := openSale(t, saleOffer(t, 4000))
+		offer := offerOf(t, dealID)
+		withSession(t, func(s *dealSession) {
+			require.NoError(t, s.admitWithoutRules(testContext(t), offer, ""))
+			first, _, err := s.boundAdmit(testContext(t), dealID)
+			require.NoError(t, err)
+			require.NoError(t, s.admitWithoutRules(testContext(t), offer, first))
+			again, _, err := s.boundAdmit(testContext(t), dealID)
+			require.NoError(t, err)
+			assert.Equal(t, first, again)
+		})
+		assert.Equal(t, noRulesRun, dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))["selling_rules"])
+	})
+}
+
+// The buyer is still compared with the person's deny list, so they have to be
+// named by something it can be compared with.
+func TestASaleWithoutRulesKeepsTheDenyList(t *testing.T) {
+	newV1Side(t)
+	dealRun(t, "pack", "deny", "--domain", "buyer.example")
+	dealID := openSale(t, saleOffer(t, 4000))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "a.json"))
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, out, "This buyer is on your list of who not to deal with")
+
+	nameless := dealRun(t, "offer", "--input", writeJSON(t, saleOffer(t, 4100)), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", nameless, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"sell the lamp"}`), "--opening", writeJSON(t, strings.Replace(sellerOpening, `, "domain": "buyer.example"`, "", 1)))
+	assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, nameless), "--out", filepath.Join(t.TempDir(), "b.json")), "names the buyer by no identifier")
+}
+
+// No purchase takes this way: not by an output that names the empty pack, not
+// by citing another deal's decision, and not by calling the person the seller.
+func TestAPurchaseCantTakeTheSellersWay(t *testing.T) {
+	sale := ruleless(t)
+	var cited string
+	withSession(t, func(s *dealSession) {
+		var err error
+		cited, _, err = s.boundAdmit(testContext(t), sale)
+		require.NoError(t, err)
+	})
+	buy := dealRun(t, "offer", "--input", writeJSON(t, retailOffer(4000)), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
+	a := filepath.Join(t.TempDir(), "a.json")
+	assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, buy), "--out", a), "admission decision")
+	assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, buy), "--admit", cited, "--out", a), "`deal agree` alone makes that decision")
+	input := writeJSON(t, `{"verdict":"GO","tier":"no-rules","rows":[],"card_received":false,"admits_deal":true,"pack":{"id":"mine/rules/1.0.0","digest":"`+noRulesDigest+`"},
+		"admit":{"outcome":"GO","tier":"no-rules","rows":[],"asks":[],"answers":[],"pack_digest":"`+noRulesDigest+`","card_digest":null,"nonce":"`+strings.Repeat("ab", 32)+`"}}`)
+	second := openSale(t, saleOffer(t, 4200))
+	for _, dealID := range []string{buy, second} {
+		assert.ErrorContains(t, dealRunErr(t, "admit", "--deal", dealID, "--input", input), "`deal agree` alone makes that decision")
+	}
+
+	// Calling the person the seller gets an agreement, and nothing can be paid on it.
+	pay := writeJSON(t, `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"r1"}`)
+	err := dealRunErr(t, "check", "--deal", sale, "--input", pay)
+	assert.ErrorContains(t, err, "nothing is paid on this deal: this side sells on it")
+	withSession(t, func(s *dealSession) {
+		_, _, err := s.shopDeal(testContext(t), sale)
+		assert.ErrorContains(t, err, "is a sale")
+	})
 }

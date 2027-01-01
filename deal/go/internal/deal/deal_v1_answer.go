@@ -226,6 +226,9 @@ func (s *dealSession) fullAnswer(ctx context.Context, p cli.Profile, d *v1Deal, 
 	at := cli.Clock().UTC().Truncate(time.Second)
 	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
 	rc := xdealv1.ReportCopy{Audience: dealprofile.AudienceAdjudicator, Referee: adjKey, Nonce: hex.EncodeToString(nonce), AsOf: at.Format("2006-01-02T15:04:05Z"), Full: true}
+	if err := s.sayNoRules(ctx, d, &rc); err != nil {
+		return nil, nil, err
+	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
 		return nil, nil, v1ReportError(d.DealID, p, err)

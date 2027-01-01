@@ -269,6 +269,9 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	if share == dealprofile.AudienceAdjudicator {
 		rc.Referee = to
 	}
+	if err := s.sayNoRules(ctx, d, &rc); err != nil {
+		return err
+	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
 		if cp == mayCheckpoint && notCheckpointed(err) {
@@ -300,6 +303,9 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	// evidencebook#729), no v1 act carries one, so every act is one PROFILE
 	// §8 says must not be relied on: the report says so beside settled.
 	result := map[string]any{"deal_id": dealID, "report": snap.Report, "settled_note": personSignatureNote}
+	if rc.Text != nil {
+		result["selling_rules"], result["selling_rules_note"] = noRulesRun, noRulesSaid
+	}
 	var directory []byte
 	if path, _ := c.Flags().GetString("witness-directory"); path != "" {
 		if directory, err = os.ReadFile(path); err != nil {

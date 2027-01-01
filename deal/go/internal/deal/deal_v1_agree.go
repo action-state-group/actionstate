@@ -46,7 +46,10 @@ LIMIT whose tier holds the deal; an ASK or a NO is refused. ` + "`deal admit`" +
 seals capsule-engine's decision for the deal, and with no --admit the
 agreement cites that one. --admit naming an admit ` + "`deal admit`" + ` sealed for
 another deal is refused, and so is one other than the deal's own when it has
-one. --intent is the
+one. A sale to a party that keeps no signed records, by a person who was never
+shown any selling rules, needs no admission decision: this command records that
+no selling rules were run, and every copy of the deal's report says so.
+--intent is the
 digest of your journal's intent for the task; with none, the agreement cites
 the deal's opening intent (deal note --kind intent --opening) when it is
 sealed, which on a buyer's deal names the seller by commitment, so seal the
@@ -91,6 +94,9 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 						return err
 					}
 				}
+				if err := s.admitWithoutRules(ctx, offerDigest, admit); err != nil {
+					return sayRulesRefusal(c, s.p, err)
+				}
 				given := intent
 				if intent, err = s.retailAgreement(ctx, offerDigest, admit, intent); err != nil {
 					return err
@@ -112,7 +118,15 @@ Needs the deal store in the new layout (deal set-version x-deal-v1
 				if err != nil {
 					return err
 				}
-				return writeAgreement(c, ag, out, said, s.unplacedLines())
+				notes := s.unplacedLines()
+				if d, err := s.v1DealOf(ctx, ag.DealID); err != nil {
+					return err
+				} else if none, err := s.soldWithoutRules(ctx, d); err != nil {
+					return err
+				} else if none {
+					notes, said = append(notes, noRulesSaid), saidNoRules(said)
+				}
+				return writeAgreement(c, ag, out, said, notes)
 			})
 		},
 	}

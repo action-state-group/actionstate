@@ -173,6 +173,11 @@ func (s *dealSession) shopDeal(ctx context.Context, dealID string) (*dealSession
 	} else if !v1 {
 		return nil, nil, cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds")
 	}
+	if d, err := ds.v1DealOf(ctx, dealID); err != nil {
+		return nil, nil, err
+	} else if d.Role == dealRoleSeller {
+		return nil, nil, cli.InputError("deal " + dealID + " is a sale: this side sells on it, and a shop's order belongs to a deal where the person buys, whose offer has \"role\": \"buyer\"")
+	}
 	events, _, err := ds.useV1Note(ctx, dealID, "evidence", nil, nil)
 	return ds, events, err
 }

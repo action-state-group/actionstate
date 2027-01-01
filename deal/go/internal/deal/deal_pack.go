@@ -873,7 +873,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 	}
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
-	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
+	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): approves nothing. That selling rules were shown is noted on this computer")
 	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
 	addSellerAmountFlags(cmd)
 	return cmd
@@ -938,7 +938,9 @@ func chatWitnesses() [][2]string {
 
 // packShowCard prints the card the person approves and says whether a yes in chat can approve it on
 // this profile (no approver key of the person pinned). It seals nothing; the agent shows the card,
-// and only the person's own yes to that text goes to --chat-yes.
+// and only the person's own yes to that text goes to --chat-yes. Of a selling
+// pack it notes once that it was shown: such rules, answered or not, end the
+// sales that run none (admitWithoutRules).
 func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts) error {
 	checker, err := s.packChecker(ctx)
 	if err != nil {
@@ -955,6 +957,11 @@ func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *adm
 		// Once approved, the page is the one in force, not one that could be asked now.
 		if id, standing, err := s.standingApprovalAt(ctx, checker, entries, p); err == nil && id != "" {
 			out["approval"], out["note"], terms = id, "this pack is already approved", standing
+		}
+	}
+	if out["approval"] == nil {
+		if err := s.noteShown(ctx, checker, p); err != nil {
+			return err
 		}
 	}
 	out["card"] = approvalRequestAt(p, terms).Card

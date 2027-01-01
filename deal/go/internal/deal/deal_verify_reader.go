@@ -231,6 +231,9 @@ func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]an
 		}
 		r.dealSeen = true
 		entry := DealReportEntry(ctx.Value, ctx.Result)
+		if kind == DealProfileV1 && entry["status"] == "pass" && reportSaysNoRules(ctx.Value) {
+			entry["selling_rules"], entry["selling_rules_note"] = noRulesRun, noRulesSaid
+		}
 		// The witness time of the copy's own book, from a proof beside it:
 		// reported only, never a claim, so the verdict is unchanged.
 		if r.proof != nil && kind == DealProfileV1 && entry["report"] == "standalone" {
@@ -486,6 +489,13 @@ func narrateCard(c *cobra.Command, result map[string]any, err error, cardSay str
 // needs said after it.
 func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli.Narration { //nolint:antislop // the signature cli.NarrateByOutcome takes
 	n := cli.VerifyNarration(c, result, err)
+	entries, _ := result["extensions"].([]any)
+	if n.Say != "" && slices.ContainsFunc(entries, func(raw any) bool {
+		e, _ := raw.(map[string]any)
+		return e["selling_rules"] == noRulesRun
+	}) {
+		n.Say += " " + noRulesSaid
+	}
 	// A newcomer reads say or reason, not the findings (#4130).
 	if err != nil && result["verdict"] == "INVALID" {
 		const warn = " Do not rely on this file."

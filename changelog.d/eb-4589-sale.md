@@ -6,3 +6,8 @@
   deny list no longer makes `deal admit` stop that order: what you agreed to goes on.
   Withdrawing the selling rules now says so. An agreed purchase still stops, and your agent is
   told to pay nothing and to order nothing a second time.
+- A person who was never shown any selling rules can record a sale to a buyer who keeps no
+  records: `deal agree` records that no selling rules were run, and every copy of the report
+  says so. Once selling rules were shown, answered, approved or withdrawn, a sale is decided
+  under them only. Showing a selling card (`deal pack approve --show-card`) is now noted in
+  the person's own log on their computer. A check to pay on a sale is refused.

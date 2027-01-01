@@ -2682,6 +2682,9 @@ func dealCheckCommand() *cobra.Command {
 						return err
 					}
 					var err error
+					if err = s.refuseSellersPay(ctx, dealID, snap.Action); err != nil {
+						return err
+					}
 					if hold, err = s.v1PayHold(ctx, dealID, snap.Action, ""); err != nil {
 						return err
 					}
