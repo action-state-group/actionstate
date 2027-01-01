@@ -67,6 +67,14 @@ func shopKeptWhere(e *dealEvidence) (address, day string) {
 // order is signed. An answer kept without its status line, as released versions
 // did, gets no line.
 func shopSignatureLines(events []sealedEvent) []string {
+	if e, before := shopReported(events); e != nil {
+		return []string{shopSignatureLine(e, before)}
+	}
+	return nil
+}
+
+// shopReported is the answer that line is about, and the steps before it.
+func shopReported(events []sealedEvent) (*dealEvidence, []sealedEvent) {
 	for i, se := range slices.Backward(events) {
 		if !shopKeptAnswer(se, shopKeptBy) {
 			continue
@@ -75,16 +83,22 @@ func shopSignatureLines(events []sealedEvent) []string {
 		if w := e.Wrapped; w.Type != shopTypeCheckout && w.Type != shopTypeOrder || !strings.HasPrefix(string(w.Headers), "HTTP/") {
 			continue
 		}
-		return []string{shopSignatureLine(e, events[:i])}
+		return e, events[:i]
 	}
-	return nil
+	return nil, nil
+}
+
+// shopSigned is whether an answer's kept headers hold a signature, whatever it
+// is worth.
+func shopSigned(head string) bool {
+	return strings.Contains(head, "\r\nSignature: ") || strings.Contains(head, "\r\nSignature-Input: ")
 }
 
 func shopSignatureLine(e *dealEvidence, before []sealedEvent) string {
 	_, day := shopKeptWhere(e)
 	said := "The shop's answer, kept on " + day + ", "
 	head := string(e.Wrapped.Headers)
-	if !strings.Contains(head, "\r\nSignature: ") && !strings.Contains(head, "\r\nSignature-Input: ") {
+	if !shopSigned(head) {
 		// UCP 2026-04-08, "Response Signing" of the checkout over REST and MCP:
 		// OPTIONAL, and RECOMMENDED for complete; no call requires one.
 		return said + "was not signed. UCP does not require a signature on this kind of answer."

@@ -168,7 +168,7 @@ func (r orderReading) next(settle string) string {
 		if r.unsure {
 			return "no order found for this check. This tool sent nothing that could place one. It may exist all the same: ask the person what the shop's page showed, and do not buy again for it"
 		}
-		return "no order found for this check. This tool sent nothing that could place one. A new purchase needs a new approval from the person"
+		return "no order found for this check. This tool sent nothing that could place one. Ask the person whether an order was placed on the shop's own pages. If so, do not buy again for it. If not, a new purchase needs a new approval from the person"
 	}
 	if r.settled != "" {
 		return r.nextSettled()
@@ -316,6 +316,14 @@ type orderRead struct {
 	hide []string
 }
 
+// orderNotShown is the class of a reading that does not show the order as
+// approved. It ends the command as ErrPaused does, without that one's words.
+type orderNotShown struct{}
+
+func (orderNotShown) Error() string { return "the shop doesn't show this order as approved" }
+
+func (orderNotShown) Unwrap() error { return cli.ErrPaused }
+
 func noRead(why string) error { return cli.InputError("no order was read: " + why) }
 
 // readShopOrderAgain is `deal shop order` without --input. It has no way to
@@ -375,7 +383,11 @@ func readShopOrderAgain(ctx context.Context, c *cobra.Command, h *shopHold, ds *
 	out.Result, out.OrderNumber = got.result, got.number
 	out.Next = got.next("deal settle --deal " + h.Deal + " --check " + b.check)
 	r.u.events, r.u.hide = b.events, r.hide
-	return r.u.print(c, out, got.result == readShown)
+	err = r.u.print(c, out, got.result == readShown)
+	if errors.Is(err, cli.ErrPaused) { // no approval is missing here
+		return cli.Hint(orderNotShown{}, "do what next says")
+	}
+	return err
 }
 
 // paidOn is whether an order may be read for this check: its own payment was

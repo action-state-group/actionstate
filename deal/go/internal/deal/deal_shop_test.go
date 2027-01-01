@@ -74,6 +74,10 @@ func setShopServer(t *testing.T, srv *httptest.Server) {
 	setTestContext(t, context.WithValue(t.Context(), shopSeamsKey{}, seams))
 }
 
+// asksAtOpen is how many requests deal shop open makes at a testShop on this
+// computer: for the profile and for the cart. Neither answer is kept.
+const asksAtOpen = 2
+
 func newTestShop(t *testing.T) *testShop {
 	t.Helper()
 	w := &testShop{name: "lamp", sku: "LAMP-1", quantity: 1, total: "4500", currency: "USD", orderStatus: "processing", payment: "success", orderNumber: "77", orderID: 77, methods: `"cod","simulated_test"`}
@@ -289,7 +293,7 @@ func TestShopPurchase(t *testing.T) {
 	assert.Len(t, w.posted[0], 4)
 
 	var want []string
-	for _, body := range w.sent {
+	for _, body := range w.sent[asksAtOpen:] {
 		want = append(want, digestBytesHex(body))
 	}
 	digests, bodies := shopJournal(t, dealID)
@@ -336,8 +340,9 @@ func TestShopTwoShops(t *testing.T) {
 	}
 	inA, _ := shopJournal(t, dealA)
 	inB, _ := shopJournal(t, dealB)
-	assert.Equal(t, sent[:3], inA)
-	assert.Equal(t, sent[3:6], inB)
+	const kept = asksAtOpen + 3
+	assert.Equal(t, sent[asksAtOpen:kept], inA)
+	assert.Equal(t, sent[kept+asksAtOpen:2*kept], inB)
 	for _, d := range inA {
 		assert.NotContains(t, inB, d)
 	}
@@ -361,12 +366,12 @@ func TestShopRealShopReadsOnly(t *testing.T) {
 	for range 2 {
 		assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, wooCart)["test_shop"])
 	}
-	assert.Equal(t, []string{"", ""}, w.cookies, "the cookie the shop set is not kept")
+	assert.Equal(t, []string{"", "", ""}, w.cookies, "the cookie the shop set is not kept") // the first is deal shop open's
 	assert.Contains(t, v1Err(t, "shop", "cart", "--hold", hold, "--add", "12"), "not a test shop")
 	for _, path := range []string{"https://elsewhere.example/", "https://u:p@example.com/", ""} {
 		require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, path), path)
 	}
-	assert.Len(t, w.requests, 2)
+	assert.Len(t, w.requests, 3)
 	assert.NotContains(t, w.agents[0], "@")
 
 	withSession(t, func(s *dealSession) {
@@ -379,7 +384,7 @@ func TestShopRealShopReadsOnly(t *testing.T) {
 		require.NoError(t, h.save(testContext(t)))
 	})
 	require.Error(t, dealRunErr(t, "shop", "fetch", "--hold", hold, "/product/lamp/"))
-	assert.Len(t, w.requests, 2)
+	assert.Len(t, w.requests, 3)
 }
 
 // An address given with an order's key in it is refused without repeating it.
@@ -447,7 +452,7 @@ func TestShopRedirectAndSeal(t *testing.T) {
 			assert.NotContains(t, e.About, "token")
 		}
 	}
-	assert.Equal(t, len(w.sent)+1, n) // the redirect's own page is not in w.sent
+	assert.Equal(t, len(w.sent)-asksAtOpen+1, n) // the redirect's own page is not in w.sent
 
 	other := shopOpened(t, storeA)
 	assert.Contains(t, v1Err(t, "shop", "seal", "--hold", other, "--deal", dealID), "one deal has one folder")
@@ -603,7 +608,7 @@ func TestShopFetchWithSellersOn(t *testing.T) {
 	dealRun(t, "seller", "on")
 	hold := shopOpened(t, storeA)
 	assert.Equal(t, false, dealRun(t, "shop", "fetch", "--hold", hold, "/product/lamp/")["sealed"])
-	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(0))
+	assert.Equal(t, []string{"GET /product/lamp/"}, w.since(asksAtOpen))
 }
 
 // A failure at the shop or in the folder is told, not hidden behind the

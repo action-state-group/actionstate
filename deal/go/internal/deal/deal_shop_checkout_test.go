@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealcheck"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -256,6 +257,11 @@ func TestUCPProfileIsNotFollowed(t *testing.T) {
 			newV1Side(t)
 			b := &ucpBuy{t: t, w: w, origin: origin}
 			hold := b.must("shop", "open", "--origin", origin)["hold"].(string)
+			if asked := []string{"profile"}; origin == ucpRealShop {
+				assert.Equal(t, asked, w.calls, "deal shop open asks too, and no further")
+			}
+			assert.Equal(t, 1, w.count("profile"))
+			w.calls = nil
 			_, err := b.run("shop", "search", "--hold", hold, "a", "lamp")
 			require.ErrorContains(t, err, "no interface this tool can use", to)
 			assert.Equal(t, []string{"profile"}, w.calls, to)
@@ -1076,4 +1082,184 @@ func TestShopItemIDProof(t *testing.T) {
 	inText, err := json.Marshal(`{"title":"call ` + digits + `"}`)
 	require.NoError(t, err)
 	assert.True(t, refused(lamp("lamp"), step(shopTypePage, about, mcp(string(inText)))), "other words in the repeated text")
+}
+
+// wayOf is what deal shop open says of ordering at a shop.
+func wayOf(t *testing.T, origin string) (hold, way, next string) {
+	t.Helper()
+	out := dealRun(t, "shop", "open", "--origin", origin)
+	order := out["order"].(map[string]any)
+	return out["hold"].(string), order["way"].(string), order["next"].(string)
+}
+
+// An assistant that is given only the task learns from deal shop open how to
+// order (actionstate#4602), and the way named there leads to an order.
+func TestShopOpenSaysTheWay(t *testing.T) {
+	newV1Side(t)
+	kept := func(t *testing.T, hold string) (n int) {
+		t.Helper()
+		withSession(t, func(s *dealSession) {
+			h, err := s.shopHoldOf(hold)
+			require.NoError(t, err)
+			answers, _, err := h.answers()
+			require.NoError(t, err)
+			n = len(answers)
+		})
+		return n
+	}
+	names := []string{"deal shop search", "deal shop checkout", "the shop's signature on an answer is kept only on this way"}
+	for _, transport := range []string{ucpMCP, ucpREST} {
+		for _, origin := range []string{storeA, ucpRealShop} {
+			w := newUCPShop(t, transport, origin == ucpRealShop)
+			hold, way, next := wayOf(t, origin)
+			assert.Equal(t, shopWayUCP, way)
+			for _, name := range names {
+				assert.Contains(t, next, name)
+			}
+			assert.Equal(t, origin == ucpRealShop, strings.Contains(next, "The person opens it and pays there; do not pay or confirm for them"))
+			assert.Equal(t, 1, kept(t, hold), "the profile, with the shop's keys")
+			dealRun(t, "shop", "search", "--hold", hold, "lamp")
+			assert.Equal(t, 1, w.count("profile"), "it is read once")
+		}
+	}
+
+	shop := newTestShop(t)
+	hold, way, next := wayOf(t, storeA)
+	assert.Equal(t, shopWayCart, way)
+	assert.Contains(t, next, "deal shop cart")
+	assert.Zero(t, kept(t, hold))
+	assert.Equal(t, []string{"GET " + ucpProfilePath, "GET " + wooCart}, shop.since(0))
+	withSession(t, func(s *dealSession) {
+		h, err := s.shopHoldOf(hold)
+		require.NoError(t, err)
+		assert.Empty(t, h.Cookies, "asking takes no session of the cart")
+	})
+
+	for name, answer := range map[string]http.HandlerFunc{
+		"not found":  http.NotFound,
+		"empty":      func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusNotFound) },
+		"every page": func(rw http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(rw, "<p>Welcome</p>") },
+		"other version": func(rw http.ResponseWriter, _ *http.Request) {
+			_, _ = rw.Write(ucpProfileOf("2099-01-01", "", "", ""))
+		},
+	} {
+		for _, origin := range []string{storeA, ucpRealShop} {
+			t.Run(name+" "+origin, func(t *testing.T) {
+				srv := httptest.NewUnstartedServer(answer)
+				if origin == ucpRealShop {
+					srv.StartTLS()
+				} else {
+					srv.Start()
+				}
+				t.Cleanup(srv.Close)
+				setShopServer(t, srv)
+				hold, way, next := wayOf(t, origin)
+				assert.Equal(t, shopWayNone, way, next)
+				assert.Zero(t, kept(t, hold))
+				for _, name := range names[:2] {
+					assert.NotContains(t, next, name, "an interface is named only when the shop announces it")
+				}
+				if origin == ucpRealShop {
+					assert.Contains(t, next, "the person buys on the shop's own page")
+					assert.NotContains(t, next, "test shop")
+					return
+				}
+				assert.Contains(t, next, shopNeedsOne)
+				assert.ErrorContains(t, dealRunErr(t, "shop", "cart", "--hold", hold), shopNeedsOne)
+				assert.ErrorContains(t, dealRunErr(t, "shop", "search", "--hold", hold, "lamp"), shopNeedsOne)
+			})
+		}
+	}
+
+	// An older profile that names another for our version, which is gone: the
+	// first is kept no more than the second.
+	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != ucpProfilePath {
+			http.NotFound(rw, r)
+			return
+		}
+		_, _ = rw.Write(ucpProfileOf("2025-01-01", "", "", `,"supported_versions":{"`+ucpVersion+`":"`+storeA+`/older.json"}`))
+	}))
+	t.Cleanup(srv.Close)
+	setShopServer(t, srv)
+	hold, way, _ = wayOf(t, storeA)
+	assert.Equal(t, shopWayNone, way)
+	assert.Zero(t, kept(t, hold))
+
+	for _, status := range []int{http.StatusServiceUnavailable, http.StatusTooManyRequests} {
+		for _, profile := range []int{status, http.StatusNotFound} { // the profile's answer, or the cart's alone
+			srv = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == ucpProfilePath {
+					http.Error(rw, "no", profile)
+					return
+				}
+				http.Error(rw, "later", status)
+			}))
+			t.Cleanup(srv.Close)
+			setShopServer(t, srv)
+			hold, way, _ = wayOf(t, storeA)
+			assert.Equal(t, shopWayUnknown, way, "a shop that can't answer now has not said that it offers nothing")
+			assert.NotContains(t, dealRunErr(t, "shop", "cart", "--hold", hold).Error(), "no WooCommerce cart")
+		}
+	}
+
+	srv = httptest.NewServer(http.NotFoundHandler())
+	setShopServer(t, srv)
+	srv.Close()
+	_, way, next = wayOf(t, storeA)
+	assert.Equal(t, shopWayUnknown, way)
+	assert.Contains(t, next, "no answer came from the shop")
+	withSession(t, func(s *dealSession) { // this device's failure is no silence of the shop
+		h, err := s.newShopHold(t.Context(), storeA)
+		require.NoError(t, err)
+		require.NoError(t, os.RemoveAll(h.dir))
+		_, err = shopWayOf(t.Context(), h)
+		require.Error(t, err)
+	})
+}
+
+// What deal shop seal says of the shop's signatures, beside what the report
+// says: neither takes a signed answer for a signed order or payment.
+func TestSealSaysWhatIsSigned(t *testing.T) {
+	sign, policy := answerSigner(t)
+	step := func(n int, kind string, signed bool) sealedEvent {
+		h := http.Header{"Content-Type": {"application/json"}}
+		if signed {
+			sign(h, "{}")
+		}
+		return sigStep(t, &shopAnswer{N: n, Own: true, Type: kind, Method: "GET", Address: storeA + "/ucp/checkout-sessions/c1", Status: 200, ContentType: "application/json",
+			ReceivedAt: cli.Clock(), Head: signedHead(&http.Response{Proto: "HTTP/1.1", Status: "200 OK", Header: h}), body: []byte("{}")})
+	}
+	search, checkout := step(1, shopTypePage, true), step(2, shopTypeCheckout, true)
+	bareSearch, bareCheckout := step(3, shopTypePage, false), step(4, shopTypeCheckout, false)
+	for i, c := range []struct {
+		key    string
+		events []sealedEvent
+	}{
+		{"say.shop.unsigned", nil},
+		{"say.shop.unsigned", []sealedEvent{bareSearch, bareCheckout}},
+		{"say.shop.signed_answers", []sealedEvent{search}},
+		{"say.shop.signed_some", []sealedEvent{search, bareSearch}},
+		{"say.shop.signed_some", []sealedEvent{search, checkout, bareCheckout}}, // the report is on the newest one
+		{"say.shop.signed_answers_reported", []sealedEvent{search, checkout}},
+		{"say.shop.signed_some_reported", []sealedEvent{bareSearch, checkout}},
+	} {
+		assert.Equal(t, c.key, shopSealSays(c.events), i)
+	}
+
+	report := shopSignatureLine(checkout.Event.Evidence, []sealedEvent{sigProfile(t, 1, storeA+ucpProfilePath, ucpVersion, listOf("signing_keys", policy))})
+	assert.Contains(t, report, "The signature covers the answer only.")
+	assert.Contains(t, report, "it says nothing about the order or the payment.")
+	for key, on := range map[string]string{"say.shop.signed_answers": "the answers", "say.shop.signed_some": "some of the answers"} {
+		said := "This shop puts a signature on " + on + " it sends me, but it doesn't sign the purchase itself: not the order, and not the payment. I haven't checked the signature"
+		assert.Contains(t, words(key), said+", and the report doesn't check it either. I keep")
+		assert.Contains(t, words(key+"_reported"), said+" at this step; the report says whether the one on the checkout or the order matches. I keep")
+	}
+
+	w := newUCPShop(t, ucpMCP, false)
+	w.sign = func(h http.Header, body string) { sign(h, body) }
+	newV1Side(t)
+	b := &ucpBuy{t: t, w: w, origin: storeA, item: w.item, test: true}
+	b.deal()
+	assert.Equal(t, words("say.shop.signed_some"), b.must("shop", "seal", "--hold", b.hold, "--deal", b.dealID)["say"], "the page it read is not signed")
 }

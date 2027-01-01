@@ -61,6 +61,8 @@ type ucpShopProfile struct {
 
 var errNoUCP = cli.InputError("this shop offers no interface this tool can use. Its pages can still be read (deal shop fetch)")
 
+var errUCPAddress = cli.InputError("the shop's profile names an address this tool does not call: it must be https, without a user, a query or a fragment, and a test shop's must be on that shop")
+
 // readUCPProfile reads a shop's profile. other is the address of the profile
 // for our version, when this one is for another and names it; a profile found
 // that way is read with listed, and has to state our version itself.
@@ -107,20 +109,19 @@ func readUCPProfile(origin string, body []byte, listed bool) (way ucpWay, other 
 // shop names a myshopify.com one), and never one of this machine. That it is
 // public is checked when it is dialled.
 func ucpAddress(origin, raw string) (*url.URL, error) {
-	bad := cli.InputError("the shop's profile names an address this tool does not call: it must be https, without a user, a query or a fragment, and a test shop's must be on that shop")
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
-		return nil, bad
+		return nil, errUCPAddress
 	}
 	at := u.Scheme + "://" + u.Host
 	if isTestShop(origin) {
 		if at != origin {
-			return nil, bad
+			return nil, errUCPAddress
 		}
 		return u, nil
 	}
 	if normal, err := shopOrigin(at); err != nil || u.Scheme != "https" || isTestShop(normal) {
-		return nil, bad
+		return nil, errUCPAddress
 	}
 	return u, nil
 }
@@ -214,6 +215,9 @@ type ucpRefusal struct{ code, say string }
 func (e *ucpRefusal) Error() string { return e.say }
 
 var ucpNoVersion = &ucpRefusal{"version_unsupported", "this shop and this tool share no version of UCP. Its pages can still be read (deal shop fetch)"}
+
+// errUCPVersion is ucpNoVersion as the person is shown it.
+var errUCPVersion = shopFailed("%s", ucpNoVersion)
 
 // ucpRefused puts a shop's error code into words. The shop's own text is not
 // repeated: it is the shop's to write.
