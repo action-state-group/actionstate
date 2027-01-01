@@ -66,9 +66,9 @@ func TestAnErrandBegunFromThePersonsWordsIsListedAndReadBack(t *testing.T) {
 
 	// Nothing said at or after --until is in a range that ends there.
 	old := cli.Clock
-	cli.Clock = func() time.Time { return time.Date(2026, 9, 29, 9, 0, 0, 0, time.UTC) }
+	setClock(t, frozenAt(time.Date(2026, 9, 29, 9, 0, 0, 0, time.UTC)))
 	dealRun(t, "note", "--from", "person", "--words", "red if there is one", "--deal", id)
-	cli.Clock = old
+	setClock(t, old)
 	bounded, _ := v1List(t, "--until", "2026-09-28")
 	assert.Len(t, bounded[id]["noted"].([]any), 2)
 	assert.Equal(t, "2026-09-27T18:00:00Z", bounded[id]["last_record_at"])
@@ -247,8 +247,7 @@ func TestAShopsStatedOfferBecomesAnOfferUnderTheApprovedRulesAndNothingMore(t *t
 		require.NoError(t, err)
 	})
 	clock := cli.Clock
-	cli.Clock = func() time.Time { return clock().Add(time.Hour) }
-	t.Cleanup(func() { cli.Clock = clock })
+	setClock(t, func() time.Time { return clock().Add(time.Hour) })
 	resumed := dealRun(t, "note", "--from", "shop", "--input", other, "--deal", id)
 	assert.Equal(t, dealID, resumed["offer_deal_id"])
 	assert.Contains(t, resumed["held"], "earlier statement")

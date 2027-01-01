@@ -205,10 +205,7 @@ func TestAnOfferPastItsUnnamedTimeToAgreeSaysSo(t *testing.T) {
 // later moves the clock on for the rest of the test.
 func later(t *testing.T, by time.Duration) {
 	t.Helper()
-	was := cli.Clock
-	at := was().Add(by)
-	cli.Clock = func() time.Time { return at }
-	t.Cleanup(func() { cli.Clock = was })
+	setClock(t, frozenAt(cli.Clock().Add(by)))
 }
 
 // Sharing details before paying states no way to pay. The rules then read it
@@ -260,10 +257,10 @@ func TestAnErrandsFirstCheckNamesTheShop(t *testing.T) {
 func TestAnErrandsStoppedAdmissionIsFinishedAtTheNextCheck(t *testing.T) {
 	dealID := stoodOffer(t)
 	orig := admissionStored
-	admissionStored = func() error { return errors.New("stopped") }
-	t.Cleanup(func() { admissionStored = orig })
+	admissionStored = func() error { return errors.New("stopped") } //nolint:antislop // the only way to stop a run between the two writes
+	t.Cleanup(func() { admissionStored = orig })                    //nolint:antislop // puts the hook back
 	v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
-	admissionStored = orig
+	admissionStored = orig //nolint:antislop // the only way to stop a run between the two writes
 	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
 	answerErrand(t, dealID, "proceed", check)
 	assert.NotEmpty(t, dealRun(t, errandSend(dealID, check)...)["sent"])
