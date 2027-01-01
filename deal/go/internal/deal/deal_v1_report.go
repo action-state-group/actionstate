@@ -434,6 +434,16 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 	if said, ok := result["confirmation"].(v1ConfirmationSection); ok {
 		approvalNotes = append(approvalNotes, said.Lines...)
 	}
+	// A date the shop never named, once passed: said in the answer and on
+	// your own page.
+	if line, err := s.passedDateNote(ctx, dealID, cli.Clock().UTC()); err != nil {
+		return err
+	} else if line != "" {
+		result["dates_note"] = line
+		if share == dealprofile.AudienceKeep {
+			approvalNotes = append(approvalNotes, line)
+		}
+	}
 	// What the buyer sent about the person's approval, on the seller's own
 	// page only (#4283). It stays beside the signed report.
 	if share == dealprofile.AudienceKeep && agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {
@@ -470,11 +480,6 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 		return err
 	} else if note != "" {
 		notes[row] = append(notes[row], note)
-	}
-	if line, err := s.passedDateNote(ctx, dealID, cli.Clock().UTC()); err != nil {
-		return err
-	} else if line != "" {
-		result["dates_note"] = line
 	}
 	if len(notes) > 0 {
 		result["row_notes"] = notes

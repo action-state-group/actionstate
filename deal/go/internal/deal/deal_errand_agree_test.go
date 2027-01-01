@@ -172,19 +172,35 @@ func TestAnErrandAmountHoldsTheMostThatMayBeTaken(t *testing.T) {
 	}
 }
 
-// A date the shop never named passes with one line saying so.
+// A date the shop never named passes with one line in the report's answer.
 func TestAPassedDateTheShopNeverNamedIsSaid(t *testing.T) {
 	dealID, check := errandCheck(t)
 	answerErrand(t, dealID, "proceed", check)
 	dealRun(t, errandSend(dealID, check)...)
-	note := func(after time.Duration) (line string) {
-		withSession(t, func(s *dealSession) {
-			got, err := s.passedDateNote(t.Context(), dealID, cli.Clock().Add(after))
-			require.NoError(t, err)
-			line = got
-		})
-		return line
-	}
-	assert.Empty(t, note(0))
-	assert.Contains(t, note(200*time.Hour), "the seller never named it")
+	assert.NotContains(t, dealRun(t, "report", "--deal", dealID), "dates_note")
+	later(t, 200*time.Hour)
+	assert.Contains(t, dealRun(t, "report", "--deal", dealID)["dates_note"], "the seller never named it")
+}
+
+// An offer whose time to agree ran out says whose date that was.
+func TestAnOfferPastItsUnnamedTimeToAgreeSaysSo(t *testing.T) {
+	dealID, check := errandCheck(t)
+	answerErrand(t, dealID, "proceed", check)
+	withSession(t, func(s *dealSession) {
+		late, err := s.agreeByPassed(t.Context(), dealID, cli.Clock().Add(25*time.Hour))
+		require.NoError(t, err)
+		assert.True(t, late)
+		late, err = s.agreeByPassed(t.Context(), dealID, cli.Clock())
+		require.NoError(t, err)
+		assert.False(t, late)
+	})
+}
+
+// later moves the clock on for the rest of the test.
+func later(t *testing.T, by time.Duration) {
+	t.Helper()
+	was := cli.Clock
+	at := was().Add(by)
+	cli.Clock = func() time.Time { return at }
+	t.Cleanup(func() { cli.Clock = was })
 }

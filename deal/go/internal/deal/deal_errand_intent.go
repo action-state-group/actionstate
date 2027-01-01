@@ -208,6 +208,21 @@ func (s *dealSession) passedDateNote(ctx context.Context, dealID string, now tim
 	return "", nil
 }
 
+// agreeByPassed says the errand offer of dealID can no longer be agreed.
+func (s *dealSession) agreeByPassed(ctx context.Context, dealID string, now time.Time) (bool, error) {
+	_, raw, err := s.errandDeal(ctx, dealID)
+	if err != nil || raw == nil {
+		return false, err
+	}
+	var offer struct {
+		AgreeBy time.Time `json:"agree_by"`
+	}
+	if err := json.Unmarshal(raw, &offer); err != nil {
+		return false, errors.Join(cli.ErrConflict, err)
+	}
+	return now.After(offer.AgreeBy), nil
+}
+
 // ruleAgreementNeeded is the difference that asks before an errand's first
 // payment: the yes agrees the shop's stated offer as well as paying.
 const ruleAgreementNeeded = "agreement_needed"
@@ -270,6 +285,11 @@ func errandAgree(c *cobra.Command, dealID, check string, history *receivedHistor
 	}
 	if err := s.recheckAtSend(ctx, dealID, events, check, history); err != nil {
 		return err
+	}
+	// An offer whose time to agree, which the shop never named, has run out
+	// is not agreed: the refusal says whose date that was.
+	if late, err := s.agreeByPassed(ctx, dealID, cli.Clock().UTC()); err != nil || late {
+		return errors.Join(err, cli.InputError("the time to agree to this offer has passed: "+dateNotNamedNote+". Note the shop's statement again."))
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
