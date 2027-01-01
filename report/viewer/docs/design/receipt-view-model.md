@@ -3,11 +3,11 @@
 
 Status: draft for Ethan's decision, capsule-viewer#473. Nothing here is built yet, and no code PR
 starts before Ethan has read this note. Read at capsule-viewer `d7e94f9`, evidencebook `6659606`,
-evidencebook-skills `b0ec7c0`, capsule-cli `0c060be`, actionstate-site `f5edcf0` and loop `adfaa8c`
+evidencebook-skills `b0ec7c0`, capsule-cli `0c060be`, the website `f5edcf0` and loop `adfaa8c`
 (all origin/main on 2026-11-27).
 
 **Where this sits.** This note does not add a second presentation spec. PRD_VIEWER_PRESENTATION
-v1.2 (actionstate-muse `docs/PRD_VIEWER_PRESENTATION.md` at `bbfc5ca`) already says each module
+v1.2 (the Muse plugin `docs/PRD_VIEWER_PRESENTATION.md` at `bbfc5ca`) already says each module
 builds one view model from the verified bundle, derived and never sealed (§14.1), that L1 and L2
 are flat sibling panels with no workflow controls in the HTML (§15.1 items 2 and 3), and that
 disclosure is built before rendering (§15.2). This note applies those rules to the receipt and
@@ -70,7 +70,7 @@ of the presentation contract (PRD §3 and §14.1; `receipt_core.js:4615`, which 
 through it `buildDeal`, `buildReceipt`, `buildSeller`, `buildBilateral` and `buildProvider`), and
 `render(model, host)` draws L0, L1 and L2 from it. Searched before proposing anything new:
 capsule-viewer `go/receipt`, `ts/src` (the runtime's own modules also implement `buildModel`,
-`evidence-graph-view.ts:2405-2705`), `docs/design`, and actionstate-muse's PRD. This note fixes that
+`evidence-graph-view.ts:2405-2705`), `docs/design`, and the Muse plugin's PRD. This note fixes that
 `buildModel` in place: one model shape across the five kinds, every value carrying its source, and
 the records it misses today. It is a pure function over the verified context (and the verifier's
 report when one is given), never sealed, so it adds nothing a checker must trust (PRD §14.1). It
@@ -168,7 +168,7 @@ u224: the viewer learns no role rule). The model only says what this copy holds:
   line also gives the command the recipient opens it with; PR 5's acceptance runs both.
 - A field the copy withholds is absent in the model, never filled from elsewhere; the anti-hardcode
   test below holds that.
-- Witness evidence follows u219, u225, u238 and u239 (ops `evidence-network/inbox.md`,
+- Witness evidence follows u219, u225, u238 and u239 (the research inbox,
   2026-11-25): counterparty and adjudicator copies show no witness time, no record time and no
   named-witness column, so on those copies the model leaves `witness`, `steps[].at` and the
   relied-on times absent; the keep page keeps its attributed witness line.
@@ -287,12 +287,12 @@ for that door only; the rest keep building, stacked where needed.
 | 5 | evidencebook | bump the capsule-viewer pin to 1's merge; then the keep copy carries `book.offer` (section 4 item 1, profile section 9 updated); the verifier report gives `share_commands` and each row's `waiting_on`; check what `detail_commitment` opens (section 4 item 3); stop sending `deal_offer` only after the pinned viewer reads `book.offer` | M | 1 (section 4 item 1 ruled yes, u561) |
 | 5b | evidencebook | book receipts load `receipt.Deal`, with an embedded v1 receipt test | S | 1 |
 | 6 | evidencebook | the seller's name sealed for the counterparty key (evidencebook#1031) | M | none (ruled yes, u561 item 3) |
-| 7 | actionstate-site, then evidencebook | the installer accepts a deal-view tarball without `deal-view.js`/`.css`; then drop `deal compose --html`, `deal-view.js`, the `page.*` words and the `DealViewJS` strip (u224) | S, then M (deletion) | evidencebook#850 |
+| 7 | the website, then evidencebook | the installer accepts a deal-view tarball without `deal-view.js`/`.css`; then drop `deal compose --html`, `deal-view.js`, the `page.*` words and the `DealViewJS` strip (u224) | S, then M (deletion) | evidencebook#850 |
 | 8 | capsule-viewer | the TS `history-view` as a presentation module (manifest, `canRender`, `buildModel` over the `x-standard-history/v0` bundle, `render`), reusing the Python module's reading rules; the shaped-input entry point stays for loop's 0.17.0 copy until it bumps | M | none |
 | 9 | evidencebook-skills | the ARD demo hands the bundle to the History module (delete `history_input()`), moves to a released capsule-viewer, and its skill names the `--bundle --share counterparty --to` copy | S to M | 8 and a capsule-viewer release |
 | 10 | evidencebook | capsulectl's History page through the TS `history-view` module, replacing the vendored go/v0.18.3 `standard-history` assets | M | 8 |
 | 11 | capsule-viewer | delete `go/historyview` (dead, no importer; a Go package removal, so the next go/ tag is a minor bump) | S (deletion) | none |
-| 12 | actionstate-muse, then capsule-viewer | a PRD_VIEWER_PRESENTATION docs PR for Steven retiring the Python receipt and `standard_history` modules (u526 step 2); then delete them, their parity tests and the release-go step (release-go.yml:75-79) | S, then L (deletion) | 4, 10, Steven's approval of the PRD PR |
+| 12 | the Muse plugin, then capsule-viewer | a PRD_VIEWER_PRESENTATION docs PR for Steven retiring the Python receipt and `standard_history` modules (u526 step 2); then delete them, their parity tests and the release-go step (release-go.yml:75-79) | S, then L (deletion) | 4, 10, Steven's approval of the PRD PR |
 
 loop's vendored `history-view` 0.17.0 (`site/vendor/capsule-viewer-0.17.0`) is loop's to bump
 when it next needs it; it is not on this path. A capsule-viewer release after 1 to 3 is the
@@ -370,7 +370,7 @@ said yet whether the other terms were met"; a payment with no settled leg in the
 ## 10. Words a host can print (#845)
 
 A Python or Go host cannot run `buildModel`, and the Go package has no JavaScript engine (`go/receipt/receipt.go` exports
-`ID`, `Module` and `Styles` only). Ruled (coordinator decision company-internal-all#261, option a): the viewer ships one
+`ID`, `Module` and `Styles` only). Ruled (coordinator decision, option a): the viewer ships one
 small built command, `capsule-viewer-words` (`ts/src/words-cli.ts`), which the host runs as a subprocess and prints.
 
 - `receipt-model BUNDLE.json [--verify REPORT.json] [--audience NAME]` prints `{result, model, rows}` as JSON

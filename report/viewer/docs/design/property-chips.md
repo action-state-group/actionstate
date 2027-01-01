@@ -188,7 +188,7 @@ It accepts Sherlock2's review
 (item 2), which agreed with the set put to Steven in
 `Buzz message 6b9ea3e765ae9d195042fa5a0291115004f6e1ca84c3a526c6e690435e37bed4 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread e324e0f89031e0bfa52cb138a209bf748f34de2cb73be01f54c4e8781f375b78)`
 (item 2). The ruling is recorded on capsule-viewer#39 and in the ops queue
-as u538 (action-state-ops @ `a0f4ed7`, `company-oss/inbox.md` line 770). It
+as u538 (the ops inbox). It
 gates the build,
 not this note. "As proposed" means the full proposal in the table below.
 

@@ -300,4 +300,25 @@ out="$(run)" || fail "a skipped repository failed: $out"
 case "$out" in *SKIPPED*) ;; *) fail "no SKIPPED line: $out" ;; esac
 if out="$(run --strict)"; then fail "--strict passed with a repository not searched: $out"; fi
 
+
+# The notes of the three named packs are not words; a shown string of the same file, and a _comment of any other
+# file, still are.
+git -C "$repo" checkout -q -- .
+mkdir -p "$repo/ts/src/wording"
+for n in checkup other; do
+  printf '%s\n' '{ "provenance": { "_comment": "An old note of the pack", "muse_commit": "an old commit note" }, "title": "An old shown title" }' > "$repo/ts/src/wording/$n.en.json"
+done
+git -C "$repo" add -A && git -C "$repo" commit -q -m packs
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+echo 'An old note of the pack; an old commit note; An old shown title' > "$down/capsule-cli/notes.txt"
+sed -i.bak -e 's/An old note of the pack/A new note/' -e 's/an old commit note/a new commit/' "$repo/ts/src/wording/checkup.en.json" && rm "$repo/ts/src/wording/checkup.en.json.bak"
+out="$(run)" || fail "a rewritten note of a named pack failed: $out"
+sed -i.bak 's/An old shown title/A new shown title/' "$repo/ts/src/wording/checkup.en.json" && rm "$repo/ts/src/wording/checkup.en.json.bak"
+if out="$(run)"; then fail "a changed shown string of a named pack passed: $out"; fi
+case "$out" in *"[An old shown title]"*) ;; *) fail "shown string not reported: $out" ;; esac
+case "$out" in *"[An old note"* | *"[an old commit"* | *$'\t'"An old note"* | *$'\t'"an old commit"*) fail "a note was reported: $out" ;; esac
+git -C "$repo" checkout -q -- .
+sed -i.bak 's/An old note of the pack/A new note/' "$repo/ts/src/wording/other.en.json" && rm "$repo/ts/src/wording/other.en.json.bak"
+if out="$(run)"; then fail "a rewritten _comment of another pack passed: $out"; fi
+
 echo "downstream-wording-check-test: ok"

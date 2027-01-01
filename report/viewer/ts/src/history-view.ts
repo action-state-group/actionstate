@@ -2,7 +2,7 @@
 /**
  * The History view (docs/design/history-view.md, capsule-viewer#247): one
  * History page for Muse's private History, the mesh-llm console's saved
- * History page and the Goose History card, on the actionstate-muse#203
+ * History page and the Goose History card, on the #203
  * anatomy.
  *
  * The view draws; it never fetches and never verifies. Its caller passes a

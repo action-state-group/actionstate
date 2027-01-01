@@ -49,7 +49,8 @@
 # here") that another string still says, is not removed (#830). This is a
 # heuristic: an assertion on one element's exact text can still break while
 # a longer string elsewhere keeps the phrase, so review such assertions by hand. Code strings must have 8+ characters and a space; strings in JSON
-# wording packs need 3+ characters. A string with placeholders ({x}, ${x},
+# wording packs need 3+ characters. The _comment and muse_commit values of the
+# checkup, history-selection and history-view packs are notes, not words, and are skipped. A string with placeholders ({x}, ${x},
 # %s) is searched by each literal piece; a code-string piece (not a JSON pack
 # piece) needs 12+ characters and a space, so "does not" is not searched.
 # A built viewer page (HTML holding the viewer's own CSP) in a downstream
@@ -152,17 +153,28 @@ def said(path, text):
     return out
 
 
+# The notes three wording packs keep about themselves. No page shows them (each pack's page test holds that:
+# ts/test/helpers/wording-notes.ts), so rewriting one removes no shown string. Only these keys of these files.
+NOTED = {f"ts/src/wording/{n}.en.json" for n in ("checkup", "history-selection", "history-view")}
+NOTE = re.compile(r'"(?:_comment|muse_commit)"\s*:\s*"(?:[^"\\\n]|\\.)*"')
+
+
+def words(path, text):
+    return NOTE.sub("", text) if path in NOTED else text
+
+
 corpus_parts = []
 changed = [p for p in git("diff", "--relative", "--name-only", "--no-renames", base, "--", *SPECS).splitlines() if p]
 before, after = collections.Counter(), collections.Counter()
 origin = {}
 for path in changed:
-    old = counts(show(base, path))
+    old = counts(words(path, show(base, path)))
     try:
         with open(path, encoding="utf-8") as f:
             text_after = f.read()
     except FileNotFoundError:
         text_after = ""
+    text_after = words(path, text_after)
     new = counts(text_after)
     before.update(old)
     after.update(new)

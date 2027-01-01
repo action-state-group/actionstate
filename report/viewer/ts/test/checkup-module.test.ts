@@ -5,6 +5,7 @@
 // summed as Other, and counts are drawn only from a bundle that checked. It
 // runs in Node, which verifies the signatures; the page is drawn into a jsdom
 // document.
+import { wordingNotes } from "./helpers/wording-notes.js";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -537,5 +538,14 @@ describe("what the period could not count (actionstate#732)", () => {
     expect(
       readCheckupRecord({ ...RECORD, uncounted: { seller_amounts: 1 } }),
     ).toBeUndefined();
+  });
+});
+
+describe("the pack's notes", () => {
+  it("are nowhere on the page", () => {
+    const notes = wordingNotes("checkup");
+    expect(notes.length).toBeGreaterThan(0);
+    const page = draw(RECORD).L0.outerHTML;
+    for (const note of notes) expect(page).not.toContain(note);
   });
 });

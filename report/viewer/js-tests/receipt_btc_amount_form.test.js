@@ -1,5 +1,5 @@
-// The ruled form of every bitcoin amount a receipt says (capsule-viewer#844, Sherlock2's ruling; coordinator's decision
-// company-internal-all#268, comment 7717711143): "N sat" for a whole sat, "N msat" otherwise, never a second unit beside it and
+// The ruled form of every bitcoin amount a receipt says (capsule-viewer#844, Sherlock2's ruling; coordinator's ruling
+// on the BTC amount form): "N sat" for a whole sat, "N msat" otherwise, never a second unit beside it and
 // never "sats". The frozen Python twin says every amount in msat, so js-tests/receipt_parity.test.js reads both sides with
 // btcAmountsAsMsat for the BTC amount strings only (one named exception); this test pins the ruled form on every receipt
 // fixture the oracle holds, in the model (the strings the script builds) and in the page it draws at every depth.

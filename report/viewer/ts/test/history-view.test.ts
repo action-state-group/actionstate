@@ -6,6 +6,7 @@
 //
 // UPDATE_GOLDENS=1 npx vitest run test/history-view.test.ts
 import { unmarkHtml } from "./helpers/unmark-html.js";
+import { wordingNotes } from "./helpers/wording-notes.js";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -2045,5 +2046,16 @@ describe("an entry count on a padded log, and the earlier witness line (#3634)",
       )["status"] = "fail";
     });
     expect(failed).not.toContain(EARLIER);
+  });
+});
+
+describe("the pack's notes", () => {
+  it("are on no History view page", () => {
+    const notes = wordingNotes("history-view");
+    expect(notes.length).toBeGreaterThan(0);
+    for (const [name, input] of Object.entries(vectors.cases)) {
+      const page = textOf(historyViewHtml(input, overlayFor(name)));
+      for (const note of notes) expect(page, name).not.toContain(note);
+    }
   });
 });

@@ -3,7 +3,7 @@
   "id": "capsuleviewer.report.checkup.wording/v0",
   "locale": "en",
   "provenance": {
-    "_comment": "Carried over from actionstate-muse's wording/checkup.json (the plugin's Checkup page, actionstate#3187). Changed for the shared report: the eyebrow and private line, no tool name above the trust section, and the window is stated by its own dates instead of 'the last 7 days'. Changed and new sentences go to Sherlock."
+    "_comment": "Carried over from the plugin's wording/checkup.json (the plugin's Checkup page, actionstate#3187). Changed for the shared report: the eyebrow and private line, no tool name above the trust section, and the window is stated by its own dates instead of 'the last 7 days'. Changed and new sentences go to Sherlock."
   },
   "entries": {
     "header.kind": "Report · Checkup",

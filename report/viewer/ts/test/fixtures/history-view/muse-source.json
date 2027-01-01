@@ -1,5 +1,5 @@
 {
-  "_comment": "A snapshot of the actionstate-muse wording entries the History view's pack copies (pack provenance.sources), at the commit below. actionstate-muse is private, so CI reads this snapshot. Drop it once Muse's migration deletes these keys and the view's pack is the source.",
+  "_comment": "A snapshot of the Muse plugin wording entries the History view's pack copies (pack provenance.sources), at the commit below. The Muse plugin is private, so CI reads this snapshot. Drop it once Muse's migration deletes these keys and the view's pack is the source.",
   "muse_commit": "79cc01cfbae59536e690fd6c8e68192b6cf7a12a",
   "entries": {
     "plugin.json history.page.title": "Your History",

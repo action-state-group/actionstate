@@ -3,7 +3,7 @@
   "id": "capsuleviewer.history-view.wording/v0",
   "locale": "en",
   "provenance": {
-    "_comment": "Entries copied from actionstate-muse's packs name their source key; the snapshot test (test/history-view.test.ts) holds them to test/fixtures/history-view/muse-source.json. Once actionstate-muse deletes its history.page.* words, this pack is the source.",
+    "_comment": "Entries copied from the plugin's packs name their source key; the snapshot test (test/history-view.test.ts) holds them to test/fixtures/history-view/muse-source.json. Once the plugin deletes its history.page.* words, this pack is the source.",
     "muse_commit": "79cc01cfbae59536e690fd6c8e68192b6cf7a12a",
     "sources": {
       "header.title.owner": "plugin.json history.page.title",

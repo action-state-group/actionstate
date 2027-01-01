@@ -102,7 +102,7 @@ phase "git fetch origin main"
 git fetch -q origin main
 base="$(git merge-base HEAD origin/main)"
 # asg-local-check sets ASG_CHECK_BASE to the last commit of this branch that
-# passed: only what changed since then selects tests (asg-agent-team-ethan#1183).
+# passed: only what changed since then selects tests.
 # The checks that judge the whole branch (pageruntime.sh --pr, the downstream
 # wording check) find their own base.
 if [ -n "${ASG_CHECK_BASE:-}" ]; then
