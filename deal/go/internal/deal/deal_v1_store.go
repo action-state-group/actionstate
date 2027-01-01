@@ -257,6 +257,28 @@ func (s *dealSession) sentOfferPair(ctx context.Context, offerDigest string) ([]
 	return st.OfferPair(ctx, offerDigest)
 }
 
+// statusProvider reads the profile's x-deal-v1 books: what a report, a status
+// and a checkpoint's facts are computed with.
+func (s *dealSession) statusProvider() *xdealv1.StatusProvider {
+	return &xdealv1.StatusProvider{Shelf: s.shelf, NamedWereHeld: true, OfferPair: func(ctx context.Context, offerDigest string) ([]byte, error) {
+		st, err := s.dealStore(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return st.OfferPairAsKept(ctx, offerDigest)
+	}}
+}
+
+// offerAsKept refuses (xdealv1.UnmatchedError) a received offer whose kept copy
+// is another than the one received.
+func (s *dealSession) offerAsKept(ctx context.Context, offerDigest string) error {
+	st, err := s.dealStore(ctx)
+	if err != nil {
+		return err
+	}
+	return st.ReceivedOfferAsKept(ctx, offerDigest)
+}
+
 // writeSent writes a sent record's pair to path, or to the command's output
 // with no path, and records it delivered. A file already at path holding the
 // same pair is the earlier run's: it counts as written.

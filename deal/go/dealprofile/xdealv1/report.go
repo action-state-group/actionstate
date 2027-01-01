@@ -983,32 +983,10 @@ const localNonce = "000000000000000000000000000000000000000000000000000000000000
 
 // ReadLocal is the reading ReportSnapshot makes of the holder's deal book
 // logID as of asOf, without the checkpoint a report rests on: a count made on
-// this device proves nothing to a reader. It writes nothing. A received record
-// that is no longer as it was received is an error here and not left out: the
-// rules that read the count refuse on what such a record says.
+// this device proves nothing to a reader. It writes nothing.
 func (p *StatusProvider) ReadLocal(ctx context.Context, logID, asOf string) (LocalReading, error) {
 	s, err := p.snapshot(ctx, logID, ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: localNonce, AsOf: asOf}, false)
 	return LocalReading{Agreement: s.Book.Agreement, Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
-}
-
-// ErrReceivedChanged is a received record that is no longer as it was received.
-var ErrReceivedChanged = errors.New("xdealv1: a received record was changed after it was received")
-
-// asReceived is nil when every held record still is the signed record it was
-// checked as when it was received, held where that places it.
-func asReceived(held []evidencebook.HeldRecord) error {
-	for _, h := range held {
-		rd, err := readPair(h.Record)
-		if err != nil {
-			return fmt.Errorf("%w: %s: %w", ErrReceivedChanged, h.Digest, err)
-		}
-		placed := rd.placed()
-		placed.Offer = h.Offer // the store takes the mark off an answered offer
-		if placed != h.ReceivedRecord {
-			return fmt.Errorf("%w: %s is not held where its content places it", ErrReceivedChanged, h.Digest)
-		}
-	}
-	return nil
 }
 
 // snapshot reads the deal book for a report, or, with atCheckpoint false, for
@@ -1034,15 +1012,6 @@ func (p *StatusProvider) snapshot(ctx context.Context, logID string, c ReportCop
 		return ReportSnapshot{}, err
 	} else if a, ok := asAgree(rec.Body); kind != payloadV1 || !ok || a.Kind != KindAgreement {
 		return ReportSnapshot{}, notV1
-	}
-	if !atCheckpoint { // first, since what follows passes over a record that doesn't check
-		held, err := p.Shelf.HeldByDeal(ctx, rec.Block.DealID)
-		if err != nil {
-			return ReportSnapshot{}, err
-		}
-		if err := asReceived(held); err != nil {
-			return ReportSnapshot{}, err
-		}
 	}
 	journal, err := p.Shelf.ExistingJournalView(ctx)
 	if err != nil {
@@ -1156,6 +1125,14 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 		return ReportBooks{}, nil, false, err
 	}
 	size := book.Size()
+	b, _, counterpart, pairs, ok, err := p.statusBooks(ctx, evidencebook.StatusInput{BookID: bookID, LogID: logID, Book: book, Journals: journal})
+	if err == nil && ok {
+		err = p.ownOfferSigned(ctx, journal, b, pairs[b.Own[0].RecordID])
+	}
+	// Before the checkpoint: none helps such a deal.
+	if own := (*OwnRecordError)(nil); errors.Is(err, ErrReceivedChanged) || errors.As(err, &own) {
+		return ReportBooks{}, nil, false, err
+	}
 	if atCheckpoint {
 		if len(cps) == 0 || cps[len(cps)-1].Entries != size {
 			return ReportBooks{}, nil, false, fmt.Errorf("xdealv1: report: book %s has no checkpoint at its size %d; a stamp checkpoints it", logID, size)
@@ -1163,7 +1140,6 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 		cp := cps[len(cps)-1]
 		at = dealprofile.Checkpoint{LogID: logID, MMRSize: cp.TreeSize, Root: cp.Root}
 	}
-	b, _, counterpart, pairs, ok, err := p.statusBooks(ctx, evidencebook.StatusInput{BookID: bookID, LogID: logID, Book: book, Journals: journal})
 	if err != nil {
 		return ReportBooks{}, nil, false, err
 	}

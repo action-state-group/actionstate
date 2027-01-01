@@ -77,6 +77,7 @@ func readV1Settlement(c *cobra.Command, cp checkpointing) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, s.close()) }()
+	defer func() { err = s.ownRecordStop(ctx, dealID, err) }()
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {
 		return err
@@ -92,13 +93,13 @@ func readV1Settlement(c *cobra.Command, cp checkpointing) (err error) {
 		return err
 	}
 	asOf := cli.Clock().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z")
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	prov := s.statusProvider()
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
 		if cp == mayCheckpoint && notCheckpointed(err) {
 			return s.ownCheckpointFor(d.OwnLogID)
 		}
-		return v1ReportError(dealID, p, err)
+		return s.reportError(ctx, d, p, err)
 	}
 	var ids []string
 	for _, r := range snap.Report.Rows {

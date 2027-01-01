@@ -53,7 +53,7 @@ func statusFactCurrent(t *testing.T, dealID string) (current bool) {
 		d, err := s.v1DealOf(t.Context(), dealID)
 		require.NoError(t, err)
 		require.NotNil(t, d)
-		snap, err := (&xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}).ReportSnapshot(t.Context(), d.OwnLogID,
+		snap, err := s.statusProvider().ReportSnapshot(t.Context(), d.OwnLogID,
 			xdealv1.ReportCopy{Audience: dealprofile.AudienceAdjudicator, Full: true, Referee: "r", Nonce: strings.Repeat("0", 64),
 				AsOf: time.Date(2026, 11, 5, 0, 0, 0, 0, time.UTC).Format(time.RFC3339)})
 		require.NoError(t, err)

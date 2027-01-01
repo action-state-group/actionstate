@@ -543,7 +543,7 @@ func copyThatSays(t *testing.T, dealID string, text map[string]any) (copied []by
 		d, err := s.v1DealOf(ctx, dealID)
 		require.NoError(t, err)
 		at := evidencecli.Clock().UTC().Truncate(time.Second)
-		prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+		prov := s.statusProvider()
 		snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceCounterparty, Nonce: strings.Repeat("ab", 32),
 			AsOf: at.Format("2006-01-02T15:04:05Z")})
 		require.NoError(t, err)

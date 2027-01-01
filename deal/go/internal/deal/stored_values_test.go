@@ -15,7 +15,6 @@ import (
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/stretchr/testify/assert"
@@ -284,8 +283,8 @@ func TestANewDealPaysAfterARemovedRecord(t *testing.T) {
 }
 
 // Where the record was lost outside the store, leaving no trace of who removed
-// it, a deal agreed before is still checked and answered. Everything that reads
-// past the payment's own journal refuses as it did.
+// it, a deal agreed before is still checked, answered and read. What is received
+// or admitted after it refuses as it did.
 func TestAnAgreedDealIsCheckedAfterALostRecord(t *testing.T) {
 	h, _ := checkedStore(t)
 	other := secondDeal(t, h, 4000)
@@ -307,8 +306,8 @@ func TestAnAgreedDealIsCheckedAfterALostRecord(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		d, err := s.v1DealOf(t.Context(), other)
 		require.NoError(t, err)
-		_, err = (&xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}).Status(t.Context(), d.OwnLogID)
-		require.ErrorIs(t, err, evidencebook.ErrCorrupt, "the status read")
+		_, err = s.statusProvider().Status(t.Context(), d.OwnLogID)
+		require.NoError(t, err, "the lost record is another deal's")
 	})
 	for name, args := range map[string][]string{
 		"receive":       {"receive", agreement},

@@ -258,7 +258,7 @@ func TestV1OwnIDsReadsAFullCopy(t *testing.T) {
 	withSession(t, func(s *dealSession) {
 		d, err := s.v1DealOf(t.Context(), h.dealID)
 		require.NoError(t, err)
-		prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+		prov := s.statusProvider()
 		snap, err := prov.ReportSnapshot(t.Context(), d.OwnLogID, xdealv1.ReportCopy{Audience: "adjudicator", Referee: "r", Nonce: strings.Repeat("0", 64), AsOf: cli.Clock().UTC().Format("2006-01-02T15:04:05Z"), Full: true})
 		require.NoError(t, err)
 		require.NotNil(t, snap.Book.Received)

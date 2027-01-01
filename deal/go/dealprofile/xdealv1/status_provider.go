@@ -30,6 +30,11 @@ type StatusProvider struct {
 	// Capsule (SealSent hands it to the host). Nil, or a nil pair, leaves a
 	// payment row's check not run.
 	OfferPair func(ctx context.Context, offerDigest string) ([]byte, error)
+	// NamedWereHeld is that the holder's books name only received records that
+	// were held when they were sealed, as the deal tool writes them. One of them
+	// that is no longer held then refuses the deal (UnmatchedError). Left false,
+	// a name of a record never held reads as it always did.
+	NamedWereHeld bool
 }
 
 var (
@@ -105,7 +110,16 @@ func (p *StatusProvider) statusBooks(ctx context.Context, in evidencebook.Status
 	}
 	ag, _ := asAgree(own[0].rec.Record.Body)
 	deal := own[0].rec.Record.Block.DealID
+	if err := p.receivedAsKept(ctx, own); err != nil {
+		return fail(err)
+	}
 	offer, err := p.offer(ctx, journalOf(in), ag.Offer.Digest)
+	if err == nil && ag.Side == SideAcceptor && p.OfferPair != nil {
+		err = p.offerPairAsKept(ctx, ag.Offer.Digest)
+	}
+	if missing := (errOfferNotHeld{}); errors.As(err, &missing) && ag.Side == SideAcceptor {
+		err = &UnmatchedError{Records: []UnmatchedRecord{{ID: missing.digest, NotHeld: true}}}
+	}
 	if err != nil {
 		return fail(err)
 	}
@@ -243,7 +257,7 @@ func (p *StatusProvider) ownBook(ctx context.Context, in evidencebook.StatusInpu
 	for i, r := range recs {
 		rec, kind, err := v1Payload(ctx, in.Book, r)
 		if err != nil {
-			return nil, err
+			return nil, ownRecordErr(r.RecordID, err)
 		}
 		if kind != payloadV1 {
 			if i == 0 {
@@ -258,7 +272,7 @@ func (p *StatusProvider) ownBook(ctx context.Context, in evidencebook.StatusInpu
 		}
 		sealed, err := in.Book.Sealed(ctx, r.RecordID)
 		if err != nil {
-			return nil, err
+			return nil, ownRecordErr(r.RecordID, err)
 		}
 		payload, _, err := Encode(rec)
 		if err != nil {
@@ -266,7 +280,7 @@ func (p *StatusProvider) ownBook(ctx context.Context, in evidencebook.StatusInpu
 		}
 		pair, err := BookPair(sealed, payload, SignerKeys(p.Shelf)...)
 		if err != nil {
-			return nil, err
+			return nil, &OwnRecordError{ID: r.RecordID, Err: err}
 		}
 		out = append(out, ownRecord{rec: StatusRecord{Record: rec, RecordID: r.RecordID}, pair: pair})
 	}
@@ -281,9 +295,12 @@ func (p *StatusProvider) offer(ctx context.Context, journal evidencebook.Journal
 		return Record{}, err
 	}
 	for _, r := range recs {
+		if !slices.Contains(r.Header.PayloadCommitments, digest) {
+			continue // another deal's, damaged or not
+		}
 		rec, kind, err := v1Payload(ctx, journal, r)
 		if err != nil {
-			return Record{}, err
+			return Record{}, ownRecordErr(r.RecordID, err)
 		}
 		if _, ok := asPropose(rec.Body); kind == payloadV1 && ok {
 			if d, err := Digest(rec); err == nil && d == digest {
@@ -297,10 +314,13 @@ func (p *StatusProvider) offer(ctx context.Context, journal evidencebook.Journal
 	}
 	for _, h := range held {
 		if s, err := VerifySent(h.Record, nil); err == nil && s.Digest == digest {
+			if _, r, ok := heldAsReceived(h); !ok { // held for another deal, where receivedAsKept doesn't look
+				return Record{}, &UnmatchedError{Records: []UnmatchedRecord{r}}
+			}
 			return s.Record, nil
 		}
 	}
-	return Record{}, fmt.Errorf("xdealv1: status: the deal's offer %s is not held", digest)
+	return Record{}, errOfferNotHeld{digest}
 }
 
 // ownTime is the time of the holder's record at seq: its record time from a
@@ -613,7 +633,7 @@ func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logI
 	}
 	rec, kind, err := v1Payload(ctx, book, first[0])
 	if err != nil || kind != payloadV1 {
-		return false, err
+		return false, ownRecordErr(first[0].RecordID, err)
 	}
 	ag, ok := asAgree(rec.Body)
 	if !ok || ag.CounterpartyKey.V == nil {
@@ -621,7 +641,7 @@ func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logI
 	}
 	sealed, err := book.Sealed(ctx, first[0].RecordID)
 	if err != nil {
-		return false, err
+		return false, ownRecordErr(first[0].RecordID, err)
 	}
 	payload, _, err := Encode(rec)
 	if err != nil {
@@ -629,7 +649,7 @@ func CounterpartyRefusedNow(ctx context.Context, shelf *evidencebook.Shelf, logI
 	}
 	pair, err := BookPair(sealed, payload, SignerKeys(shelf)...)
 	if err != nil {
-		return false, err
+		return false, &OwnRecordError{ID: first[0].RecordID, Err: err}
 	}
 	mine, err := VerifyBook(pair)
 	if err != nil {
@@ -1219,12 +1239,15 @@ func (p *StatusProvider) Status(ctx context.Context, logID string) (StatusValue,
 	var last []byte
 	for attempt := 0; attempt < 5; attempt++ {
 		size := book.Size()
-		b, _, _, _, ok, err := p.statusBooks(ctx, evidencebook.StatusInput{BookID: first[0].RecordID, LogID: logID, Book: book, Journals: journal})
+		b, _, _, pairs, ok, err := p.statusBooks(ctx, evidencebook.StatusInput{BookID: first[0].RecordID, LogID: logID, Book: book, Journals: journal})
 		if err != nil {
 			return StatusValue{}, err
 		}
 		if !ok {
 			return StatusValue{}, notV1
+		}
+		if err := p.ownOfferSigned(ctx, journal, b, pairs[b.Own[0].RecordID]); err != nil {
+			return StatusValue{}, err
 		}
 		if book.Size() != size {
 			last = nil

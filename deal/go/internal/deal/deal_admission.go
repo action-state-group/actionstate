@@ -1127,7 +1127,7 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 	asOf := cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
 	readLocal, ok := ctx.Value(localReaderKey{}).(localReader)
 	if !ok {
-		readLocal = (&xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}).ReadLocal
+		readLocal = s.statusProvider().ReadLocal
 	}
 	read, err := readLocal(ctx, d.OwnLogID, asOf)
 	if err != nil {

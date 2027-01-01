@@ -367,6 +367,7 @@ func dealListInRange(logs []dealLog, v1 []dealListing, b dealListBounds) (dealLi
 			r.Totals.Outcomes.Bought++
 		case v1CalledOff(l.State):
 			r.Totals.Outcomes.CalledOff++
+		case l.State == v1ListUnmatched: // V1Uncounted counts it
 		default:
 			r.Totals.Outcomes.Open++
 		}

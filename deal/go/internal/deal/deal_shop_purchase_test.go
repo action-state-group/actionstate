@@ -216,7 +216,7 @@ func TestTheLocalCountReadsWhatAReportReads(t *testing.T) {
 		d, err := s.v1DealOf(t.Context(), h.dealID)
 		require.NoError(t, err)
 		asOf := evidencecli.Clock().UTC().Format("2006-01-02T15:04:05Z")
-		prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+		prov := s.statusProvider()
 		read, err := prov.ReadLocal(t.Context(), d.OwnLogID, asOf)
 		require.NoError(t, err)
 		snap, err := prov.ReportSnapshot(t.Context(), d.OwnLogID, xdealv1.ReportCopy{Audience: "keep", Nonce: strings.Repeat("a", 64), AsOf: asOf})

@@ -119,6 +119,7 @@ func runReadiness(c *cobra.Command) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, s.close()) }()
+	defer func() { err = s.ownRecordStop(ctx, dealID, err) }()
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {
 		return err
@@ -133,7 +134,7 @@ func runReadiness(c *cobra.Command) (err error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return err
 	}
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	prov := s.statusProvider()
 	// A report's own copy carries only the records its rows rest on, and the
 	// question here is what you hold: the full book is every record of yours
 	// and every one of the other side's you have. Only its book is used, in
@@ -141,7 +142,7 @@ func runReadiness(c *cobra.Command) (err error) {
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceAdjudicator, Full: true,
 		Referee: "readiness", Nonce: hex.EncodeToString(nonce), AsOf: cli.Clock().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z")})
 	if err != nil {
-		failed := v1ReportError(dealID, p, err)
+		failed := s.reportError(ctx, d, p, err)
 		if !notCheckpointed(err) {
 			return failed
 		}
