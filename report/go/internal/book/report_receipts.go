@@ -216,7 +216,7 @@ func besidesEarlierForm(findings []string) []string {
 // that a claim's checkpoint is in the earlier claims form does not count: it
 // changes no status. A Mesh node's receipt is one by design (the log is not
 // shown whole); the report admits it on the page's own verdict
-// (report.receiptPageGate, evidencebook#870), and this is the deal plugin's
+// (report.receiptPageVerdict, evidencebook#870), and this is the deal plugin's
 // half of the same narrow exception. Any other INCOMPLETE stays refused.
 func (r dealVerifyResult) producerSelection() bool {
 	if r.Verdict != "INCOMPLETE" {

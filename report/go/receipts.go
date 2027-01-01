@@ -12,7 +12,6 @@ import (
 	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
@@ -114,7 +113,7 @@ type Receipt struct {
 	Exchange string
 	// Bundle is the receipt bundle as the node served it (JSON text, kept
 	// exactly as given). It must pass the verdict of the page that opens it
-	// (receiptPageGate), with every record signed by its producer, be one
+	// (receiptPageVerdict), with every record signed by its producer, be one
 	// that one of the page's receipt modules takes, and name Exchange: as its
 	// root record, or in the steps of a line of its sealed report. The name
 	// may also be the claims' record id of the exchange, or that record's
@@ -162,7 +161,7 @@ type UncarriedReceipt struct {
 // caller's check covers is the caller's to know.
 const cannotCarry = "this older receipt cannot be carried in a report"
 
-// checkedReceipts are Receipts that passed checkReceipts, in the emitter's
+// checkedReceipts are Receipts that passed checkReceiptsWithKeys, in the emitter's
 // terms.
 type checkedReceipts struct {
 	texts map[string]string
@@ -284,20 +283,15 @@ var noDealReasons = []string{"missed", "paid", "served", "", "no_invoice"}
 // records hold its terms or payment but not the exchange.
 const recordsOnly = "records_only"
 
-// checkReceipts judges receipts against the Result's claims before anything
-// is rendered: each module is a receipt module, a receipt's exchange capsule is
-// cited by the claims of at most one deal (one no deal cites is ignored), a
-// deal has one receipt (entries for several of its exchange records that agree,
-// by state or bundle digest, are one; ones that differ, or that name one
-// exchange record twice, are refused), and each carried bundle of a deal on the page
-// passes the page gate and is one that one of the page's receipt modules takes.
-// records are the bundle's records as evidencebook.VerifyBundle read them.
-func checkReceipts(receipts *Receipts, claims []evidenceresult.Claim, records []evidencebook.PeerRecord) (checkedReceipts, error) {
-	return checkReceiptsWithKeys(receipts, claims, records, nil, nil, nil)
-}
-
-// checkReceiptsWithKeys is checkReceipts with the caller's ML-DSA keys
-// (View.ProducerKeys) and the payload capsule ids of the exchange records the
+// checkReceiptsWithKeys judges receipts against the Result's claims before
+// anything is rendered: each module is a receipt module, a receipt's exchange
+// capsule is cited by the claims of at most one deal (one no deal cites is
+// ignored), a deal has one receipt (entries for several of its exchange records
+// that agree, by state or bundle digest, are one; ones that differ, or that name
+// one exchange record twice, are refused), and each carried bundle of a deal on
+// the page passes the page gate and is one that one of the page's receipt modules
+// takes. records are the bundle's records as evidencebook.VerifyBundle read them.
+// It takes the caller's ML-DSA keys (View.ProducerKeys) and the payload capsule ids of the exchange records the
 // bundle discloses (exchangePayloadIDs): a receipt keyed by the node's own
 // capsule id, which is the payload of the book record a claim cites, pairs
 // with that record's deal as a receipt keyed by the record id does.
@@ -579,15 +573,6 @@ func isReceiptModule(id string) bool {
 	return false
 }
 
-// checkReceiptBundle holds one carried receipt to what the page then shows:
-// it passes the page gate (the verdict a deal page is written under) and a
-// module the page carries takes it. checkReceipts also holds it to the
-// exchange it is given for (receiptNames).
-func checkReceiptBundle(deal string, r Receipt, modules []presentation.Manifest) error {
-	_, err := checkReceiptBundleWithKeys("deal "+strconv.Quote(deal), r, modules, nil)
-	return err
-}
-
 // verifiedReceipt is a receipt that passed checkReceiptBundleWithKeys: its
 // decoded bundle and the verification it passed under.
 type verifiedReceipt struct {
@@ -656,7 +641,10 @@ func sealedSteps(r verifiedReceipt) (steps []string) {
 	return steps
 }
 
-// checkReceiptBundleWithKeys is checkReceiptBundle with the caller's ML-DSA keys;
+// checkReceiptBundleWithKeys holds one carried receipt to what the page then
+// shows: it passes the page gate (the verdict a deal page is written under) and a
+// module the page carries takes it. checkReceiptsWithKeys also holds it to the
+// exchange it is given for (receiptNames). It takes the caller's ML-DSA keys;
 // deal is the deal as a refusal names it.
 func checkReceiptBundleWithKeys(deal string, r Receipt, modules []presentation.Manifest, keys []cosekey.Key) (checked verifiedReceipt, _ error) {
 	value, err := cli.DecodeBundleJSON([]byte(r.Bundle))
@@ -815,7 +803,7 @@ func scanReceipt(raw []byte) (receiptScan, error) {
 	}
 }
 
-// receiptPageGate is the verdict of the page that opens a carried receipt:
+// receiptPageVerdict is the verdict of the page that opens a carried receipt:
 // capsule-cli's page gate, or, for a producer-selected bundle only (a Mesh
 // node's receipt: its interval coverage is withheld as
 // selection_not_checkable, by design), agent-action-capsule's page verdict,
@@ -823,12 +811,7 @@ func scanReceipt(raw []byte) (receiptScan, error) {
 // (bundle.VerifyBundleForPage and bundle.Verified; capsule-viewer#386), when
 // every record's producer signature also verifies (evidencebook#1543). Any
 // other bundle the page gate refuses stays refused, with its reason.
-func receiptPageGate(value map[string]interface{}) error {
-	_, err := receiptPageVerdict(value, nil)
-	return err
-}
-
-// receiptPageVerdict is receiptPageGate that also returns a verification of
+// It also returns a verification of
 // value for the receipt's root profile to be read under: VerifyBundle when
 // the page gate passes, and the page verdict's (VerifyBundleForPage) when it
 // is needed to admit a selection. The profile reads only the per-record
@@ -858,15 +841,11 @@ type unsignedRecordError struct{ record, why string }
 
 func (e unsignedRecordError) Error() string { return "record " + e.record + " " + e.why }
 
-// producerSigned requires every record of value to carry a producer signature
-// that verifies: the page verdict rejects an invalid one but admits a record
-// with none, or one whose key is not available (evidencebook#1543). Such a
-// record is named; anything else is gate, the page gate's own refusal.
-func producerSigned(value map[string]interface{}, gate error) error {
-	return producerSignedWithKeys(value, gate, nil)
-}
-
-// producerSignedWithKeys is producerSigned with the caller's ML-DSA keys.
+// producerSignedWithKeys requires every record of value to carry a producer
+// signature that verifies, with the caller's ML-DSA keys: the page verdict
+// rejects an invalid one but admits a record with none, or one whose key is not
+// available (evidencebook#1543). Such a record is named; anything else is gate,
+// the page gate's own refusal.
 func producerSignedWithKeys(value map[string]interface{}, gate error, keys []cosekey.Key) error {
 	records, _ := value["records"].([]interface{})
 	if len(records) == 0 {
