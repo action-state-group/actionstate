@@ -20,5 +20,5 @@ checkpoint:
     trusted_keys:
         - 92e91fa6c207033686e3556dcf491a2b95f912d3f73ee2d8b327d89f407cf599
 materiality:
-    predicate: /private/tmp/claude-501/s/588883706997/scratchpad/wt-fix0522/deal/go/dealprofile/x-deal-v0/materiality-predicate/neutral.json
+    predicate: @PREDICATE@
     digest: 53af8695f236e1351c36c7996efadcc8665c7185862f95d9ac8acf070ad6b6d1

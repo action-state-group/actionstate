@@ -29,7 +29,9 @@ func releasedStore(t *testing.T, name string) string {
 	}
 	profiles := filepath.Join(home, "capsule", "profiles")
 	require.NoError(t, os.MkdirAll(profiles, 0o700))
-	written := strings.ReplaceAll(string(mustRead(t, filepath.Join(dir, "deal.yaml"))), "@STORE@", store)
+	predicate, err := filepath.Abs("../../dealprofile/x-deal-v0/materiality-predicate/neutral.json")
+	require.NoError(t, err)
+	written := strings.NewReplacer("@STORE@", store, "@PREDICATE@", predicate).Replace(string(mustRead(t, filepath.Join(dir, "deal.yaml"))))
 	require.NoError(t, os.WriteFile(filepath.Join(profiles, "deal.yaml"), []byte(written), 0o600))
 	var ids struct{ Deal string }
 	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, "ids.json")), &ids))
