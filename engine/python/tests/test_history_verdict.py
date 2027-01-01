@@ -4,14 +4,13 @@
 from __future__ import annotations
 
 import pytest
+from test_caps_money_classes import CATALOG_DIR, _action, _caps, _caps_v2_config, _engine
 
 from capsule_engine.folds.engine import evaluate_one
 from capsule_engine.folds.loader import load_definition_file
 from capsule_engine.guards.capsule import outcome_from_disposition
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.report.live_history import history_ledger
-
-from test_caps_money_classes import CATALOG_DIR, _action, _caps, _caps_v2_config, _engine
 
 LIMIT_MINOR = 1_000_000
 REFUSED = ("blocked", "denied")

@@ -73,7 +73,6 @@ from ..guards.capsule import act_payload
 from ..guards.checks.caps import counts_executed_acts, in_window_count
 from ..guards.classes import ENGINE_TAXONOMY, same_classes
 from ..guards.history import History
-from ..guards.history_verdict import refused_as_accepted
 from ..guards.history_state import (
     DISPOSITION,
     INCOMPLETE,
@@ -86,6 +85,7 @@ from ..guards.history_state import (
     WINDOW_HELD,
     ThreadCounterparty,
 )
+from ..guards.history_verdict import refused_as_accepted
 from ..guards.statements import StatementRecord, claim_of
 from .replay import (
     MONEY_IN,

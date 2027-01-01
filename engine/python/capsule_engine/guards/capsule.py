@@ -59,8 +59,8 @@ from agent_action_capsule import (
 )
 from agent_action_capsule.canonical import CANONICALIZATION_JCS
 
-from .history_verdict import refused_as_accepted
 from .action import Action
+from .history_verdict import refused_as_accepted
 from .signing import Signer
 from .stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, sealed_report, sealed_site, sealed_terms
 
