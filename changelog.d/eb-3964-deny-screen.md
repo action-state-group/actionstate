@@ -1,1 +1,0 @@
-- At a terminal, a denied `deal check` names the limit that refused once and leaves out the one that passed (actionstate#3964).
