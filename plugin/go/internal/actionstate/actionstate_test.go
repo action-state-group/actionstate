@@ -236,6 +236,34 @@ func TestReadyMessage(t *testing.T) {
 	assert.NotContains(t, bare, "spending limits?")
 }
 
+// The closing message states the limits only while a pinned rules check applies
+// them (actionstate#4576): without the step it says they are not checked.
+func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
+	packs, err := LoadPacks()
+	require.NoError(t, err)
+	limits, err := spendingLimitsLine(packs.Buyer)
+	require.NoError(t, err)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	exe := filepath.Join(home, "capsulectl-actionstate")
+
+	assert.Equal(t, "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check.",
+		statedLimits(exe, packs, limits), "without the rules step")
+
+	pin := cli.Profile{Name: dealProfile, Type: "jsonl", Namespace: "deal"}
+	pin.Connection.Database = filepath.Join(home, "store")
+	pin.RulesChecker.Command = []string{exe, "check", "--emit", "external-check-result/v0"}
+	pin.RulesChecker.DefinitionDigest = packs.Buyer.DefinitionDigest
+	require.NoError(t, cli.SaveProfile(pin, false))
+	assert.Equal(t, limits, statedLimits(exe, packs, limits), "with the rules step")
+
+	// a check told to leave the caps out applies none
+	pin.RulesChecker.Command = append(pin.RulesChecker.Command, "--unchecked-caps", "per_action,window")
+	require.NoError(t, cli.SaveProfile(pin, true))
+	assert.Equal(t, limitsNotChecked, statedLimits(exe, packs, limits))
+}
+
 func TestCheckWordsFollowTheAgreedOrder(t *testing.T) {
 	packs, err := LoadPacks()
 	require.NoError(t, err)

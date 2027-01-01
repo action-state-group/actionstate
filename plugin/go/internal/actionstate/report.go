@@ -114,6 +114,15 @@ func readyMessage(cmp comparison, p pack.Pack, limits string, receipts bool) str
 	return b.String()
 }
 
+// statedLimits is the closing message's line about spending limits: the limits
+// themselves only while the pinned rules check applies them.
+func statedLimits(exe string, packs Packs, limits string) string {
+	if rulesCheckerPin(exe, packs).holdsBuyersLimits() {
+		return limits
+	}
+	return limitsNotChecked
+}
+
 func reportCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "report",
@@ -197,6 +206,7 @@ func runReport(c *cobra.Command, _ []string) error {
 	if err != nil {
 		return cli.InputError("the installed rules set no spending limit to state: " + err.Error())
 	}
+	limits = statedLimits(ownExecutable(), packs, limits)
 	if err = os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}

@@ -695,6 +695,7 @@
     "say.list.sale": "{item}: listed for sale, {date}.",
     "say.list.sale.closed": "{item}: listing ended, {date}.",
     "say.list.untitled": "An errand",
+    "say.list.whose": "As recorded by you and your agent; payments are not checked with a bank or on chain.",
     "say.open.confirmed": "Recorded.",
     "say.open.first": "I'll keep our receipt for this, from your ask to the end.",
     "say.payment_received": "Payment received; it's on our receipt.",

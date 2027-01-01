@@ -149,6 +149,15 @@ func TestShowMyReceiptsSaysOneLinePerDeal(t *testing.T) {
 	closed, open, sale, thread := stickerStore(t)
 	for _, args := range [][]string{{"--json"}, {"--json", "--since", "2000-01-01"}} {
 		byID := listings(t, args...)
+		// whose word the list's payments are, once, under the last line (actionstate#4576)
+		var closing int
+		for id, say := range byID {
+			line, found := strings.CutSuffix(say, "\nAs recorded by you and your agent; payments are not checked with a bank or on chain.")
+			if found {
+				byID[id], closing = line, closing+1
+			}
+		}
+		assert.Equal(t, 1, closing, args)
 		assert.Regexp(t, `^[^:]+: bought( for \$[0-9.,]+)?, [A-Z][a-z]{2} \d{1,2}\.$`, byID[closed], args)
 		assert.Regexp(t, `^[^:]+: open since [A-Z][a-z]{2} \d{1,2}\.$`, byID[open], args)
 		assert.Regexp(t, `^[^:]+: open since `, byID[thread], args)

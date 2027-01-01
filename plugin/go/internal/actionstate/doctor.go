@@ -118,41 +118,76 @@ func doctorChecks(skillsDir, wantVersion, wantSkillSHA string, packs Packs) doct
 	ic.RulesProfile = rp
 
 	// The deal profile's rules checker: this plugin, current, both packs.
+	pin := rulesCheckerPin(ownExecutable(), packs)
+	ic.RulesChecker.Pinned, ic.RulesChecker.Covers = pin.pinned, pin.covers
+	if pin.code != "" {
+		issue(pin.code, pin.msg)
+	}
+	res.OK = len(res.Issues) == 0
+	return res
+}
+
+// ownExecutable is this plugin's own file, as the rules checker pin names it.
+func ownExecutable() string {
 	exe, _ := os.Executable()
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	if p, err := cli.LoadProfile(dealProfile); err != nil {
-		issue("rules-checker-not-pinned", "no "+dealProfile+" profile to pin the rules checker on")
-	} else if rc := p.RulesChecker; len(rc.Command) == 0 {
-		issue("rules-checker-not-pinned", "the "+dealProfile+" profile pins no rules checker")
-	} else {
-		ic.RulesChecker.Pinned = true
-		digests := rc.DefinitionDigests
-		if len(digests) == 0 && rc.DefinitionDigest != "" {
-			digests = []string{rc.DefinitionDigest}
-		}
-		if packs.Buyer.DefinitionDigest != "" && slices.Contains(digests, packs.Buyer.DefinitionDigest) {
-			ic.RulesChecker.Covers = append(ic.RulesChecker.Covers, "buyer")
-		}
-		if slices.Contains(digests, packs.Seller.DefinitionDigest) {
-			ic.RulesChecker.Covers = append(ic.RulesChecker.Covers, "seller")
-		}
-		switch {
-		case len(rc.Command) < 4 || filepath.Base(rc.Command[0]) != "capsulectl-actionstate" ||
-			!slices.Equal(rc.Command[1:], []string{"check", "--emit", "external-check-result/v0"}):
-			issue("rules-checker-wrong-command", "the "+dealProfile+" profile pins a different rules checker command")
-		case rc.Command[0] != exe:
-			issue("rules-checker-wrong-command", "the pinned checker is not this plugin's launcher")
-		case !slices.Contains(digests, packs.Buyer.DefinitionDigest):
-			issue("rules-checker-wrong-digest", "the pin does not hold the installed rules' digest")
-		case rc.SHA256 != "" && fileSHA(exe) != rc.SHA256:
-			issue("rules-checker-stale", "the pinned checker's SHA-256 is not this plugin's: pinned by an earlier install")
-		case !slices.Contains(ic.RulesChecker.Covers, "seller"):
-			issue("rules-checker-role-not-covered", "the pin does not cover a seller's deals")
-		}
+	return exe
+}
+
+// checkerPin is what the deal profile's rules checker pin says: whether there
+// is one, which sides it covers, and the first thing wrong with it.
+type checkerPin struct {
+	pinned    bool
+	covers    []string
+	code, msg string
+}
+
+// holdsBuyersLimits says whether the pinned check applies the buyer's spending
+// limits: this plugin, current, with the installed rules and no cap left out. A
+// pin that does not cover a seller's deals still holds a buyer to them.
+func (c checkerPin) holdsBuyersLimits() bool {
+	return c.code == "" || c.code == "rules-checker-role-not-covered"
+}
+
+// rulesCheckerPin reads the deal profile's rules checker pin; exe is this
+// plugin's own file.
+func rulesCheckerPin(exe string, packs Packs) checkerPin {
+	res := checkerPin{covers: []string{}}
+	wrong := func(code, msg string) checkerPin { res.code, res.msg = code, msg; return res }
+	p, err := cli.LoadProfile(dealProfile)
+	if err != nil {
+		return wrong("rules-checker-not-pinned", "no "+dealProfile+" profile to pin the rules checker on")
 	}
-	res.OK = len(res.Issues) == 0
+	rc := p.RulesChecker
+	if len(rc.Command) == 0 {
+		return wrong("rules-checker-not-pinned", "the "+dealProfile+" profile pins no rules checker")
+	}
+	res.pinned = true
+	digests := rc.DefinitionDigests
+	if len(digests) == 0 && rc.DefinitionDigest != "" {
+		digests = []string{rc.DefinitionDigest}
+	}
+	if packs.Buyer.DefinitionDigest != "" && slices.Contains(digests, packs.Buyer.DefinitionDigest) {
+		res.covers = append(res.covers, "buyer")
+	}
+	if slices.Contains(digests, packs.Seller.DefinitionDigest) {
+		res.covers = append(res.covers, "seller")
+	}
+	switch {
+	case len(rc.Command) < 4 || filepath.Base(rc.Command[0]) != "capsulectl-actionstate" ||
+		!slices.Equal(rc.Command[1:], []string{"check", "--emit", "external-check-result/v0"}):
+		return wrong("rules-checker-wrong-command", "the "+dealProfile+" profile pins a different rules checker command")
+	case rc.Command[0] != exe:
+		return wrong("rules-checker-wrong-command", "the pinned checker is not this plugin's launcher")
+	case !slices.Contains(digests, packs.Buyer.DefinitionDigest):
+		return wrong("rules-checker-wrong-digest", "the pin does not hold the installed rules' digest")
+	case rc.SHA256 != "" && fileSHA(exe) != rc.SHA256:
+		return wrong("rules-checker-stale", "the pinned checker's SHA-256 is not this plugin's: pinned by an earlier install")
+	case !slices.Contains(res.covers, "seller"):
+		return wrong("rules-checker-role-not-covered", "the pin does not cover a seller's deals")
+	}
 	return res
 }
 
