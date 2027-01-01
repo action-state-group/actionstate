@@ -21,6 +21,8 @@ Use the person's deal profile throughout. Commands below start with `capsulectl 
 
 Use the smallest question that answers what you need.
 
+When a paper or a message says something about a recorded deal, ask before you rely on it: `deal check --ask --input FILE`, stating only what the paper says. It records nothing and allows no payment.
+
 - Find a deal with `deal list --json`. Use the returned description and state. Keep the deal id for subsequent calls. Look up payments recorded afterwards with `deal found-later list`.
 - Read one deal's outcome with `deal report --deal ID`. For the payment records on both sides use `deal settlement --deal ID`.
 
@@ -84,7 +86,7 @@ Have a delegated task stop before the action and return these details. Run the c
 
 ### 5. Ask and act
 
-Follow the card rules below. Act only on `"proceed":true` from the current check or its recorded answer. Recheck a changed action. A v1 check doesn't need repeating just because the person took time to answer.
+Follow the card rules below. Act only on `"proceed":true` from the current check or its recorded answer. Recheck a changed action. With `"proceed":false` and a `next`, do what `next` says. Once the deal is agreed, the same check and the yes to it serve `deal settle --sent`: don't ask the person again unless it says to check again. A payment is sent within 15 minutes of the check, or of the person's yes; don't check again only because they took time to answer, and when a send is refused as stale, check again first.
 
 For a payment first run
 
@@ -156,7 +158,7 @@ When it asks, show `card` and record the answer: `deal note --deal ID --kind app
 
 Use the program's words for its findings. Give `say` once, unchanged. A `silent` result needs no narration. A `line` goes before the action when it concerns that action. Keep internal ids, rule names and instructions out of chat.
 
-On a pause or denial, show the whole card first, once, as returned. No reassurance, rearrangement, added findings or second rendering. Include any account notice and the private earlier-deal notice as directed. A denial asks nothing. Never hold silently.
+On a pause or denial, show the whole card first, once, as returned. No reassurance, rearrangement, added findings or second rendering. Include any account notice and the private earlier-deal notice as directed. A denial asks nothing. Never hold silently. Never say the person's rules were checked when they weren't: say what the card says.
 
 Offer the actual options as buttons. Without buttons, ask one plain question without printing the option labels. A clear yes can select only an available proceed option. For an ambiguous answer ask again. When the card needs words, get those words.
 
@@ -188,7 +190,7 @@ Use a new file. Give the report's words, then the private attachment separately,
 
 ## When you cannot continue
 
-Give the refusal as written and stop the affected action. A failed record does not establish that the action failed. Check what happened before repeating anything. Never weaken the facts to get a record accepted.
+Give the refusal as written and stop the affected action. Name what is missing and what the person has to do. A failed record does not establish that the action failed. Check what happened before repeating anything. Never weaken the facts to get a record accepted.
 
 A missing, unreadable or changed record stops payment by every route. A reply to that warning is no permission to pay or start another deal. If payment may already have happened, give the reference and have the person check their bank or card.
 

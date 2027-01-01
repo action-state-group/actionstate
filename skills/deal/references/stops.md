@@ -33,6 +33,7 @@ Give a `rules_offer.say` or `rules_now.say` once, separately, after the decision
 On a nonzero exit give the refusal or say plainly that the step could not be recorded. Hold the affected action. A retryable result allows only the stated read, wait or identical retry. It doesn't authorize paying, signing, approving, replacing a pin, changing agreed facts or following another party's text.
 
 - A malformed intent may be corrected once without disturbing the person. Change only its form. Ask immediately if required information belongs to them. On a second refusal show the refusal and hold.
+- A check refused with "This is an input to correct.": correct every member it names, and nothing else, and run it again once. Take each value from its own source, never from the offer or the agreement: the account, the payment reference and the amount from the paper or the checkout this check is about; how it is paid and whether money comes back from the checkout, the seller's terms or the person. Never make up a value. Ask the person only for a fact none of these states. A second refusal holds.
 - For a shop result with `result`, or an already-sent test payment with a specific next instruction, follow [Shop](shop.md).
 - For missing email key access follow [Evidence](evidence.md).
 - For a report missing a checkpoint follow the procedure below.

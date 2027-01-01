@@ -10,6 +10,8 @@ A shop's History card still needs its Ed25519 signer listed among the published 
 
 ## Checkpoints
 
+A report that writes makes a missing checkpoint itself, on this computer, and sends nothing. Its `witnessed` says whether a witness has signed: only `"status": "verified"` means yes; otherwise pass on `say` and never call the report witnessed. With `--read-only` or `--dispute-readiness` a missing checkpoint is refused.
+
 `deal checkpoint status` reads the latest checkpoint and stored witness state. `deal checkpoint proof` reads the proof. Neither contacts the witness.
 
 For a report blocked by newer records, use [Stops and answers](stops.md). The special `tick --unless-scheduled` path is for advancing the record with consent, not a test for whether a scheduled tick is due.
