@@ -529,9 +529,8 @@ func dealVerifyNarration(c *cobra.Command, result map[string]any, err error) cli
 // those of the members of a composed bundle, said of a member.
 func unknownReportNotes(result map[string]any) []string { //nolint:antislop // the report as cli.NarrateByOutcome hands it over
 	var notes []string
-	var walk func(report map[string]any, of string)
-	walk = func(report map[string]any, of string) {
-		entries, _ := report["extensions"].([]any)
+	var walk func(entries []any, of string)
+	walk = func(entries []any, of string) {
 		for _, raw := range entries {
 			entry, _ := raw.(map[string]any)
 			findings, _ := entry["findings"].([]any)
@@ -550,13 +549,14 @@ func unknownReportNotes(result map[string]any) []string { //nolint:antislop // t
 			members, _ := composed["members"].([]any)
 			for _, m := range members {
 				member, _ := m.(map[string]any)
-				if bundle, ok := member["bundle"].(map[string]any); ok {
-					walk(bundle, "One of the copies in this file: ")
-				}
+				bundle, _ := member["bundle"].(map[string]any)
+				inner, _ := bundle["extensions"].([]any)
+				walk(inner, "One of the copies in this file: ")
 			}
 		}
 	}
-	walk(result, "")
+	entries, _ := result["extensions"].([]any)
+	walk(entries, "")
 	return notes
 }
 
