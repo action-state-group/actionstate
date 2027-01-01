@@ -146,7 +146,7 @@ On an x-deal-v1 deal, the `external-check-input/v0` that `deal check` writes to 
 
 ### Changed: a check pauses when a rule could not be evaluated, even if the rules checker allows (#982)
 
-- `deal check`: when the pinned rules checker answers `allow` but could not evaluate one of your measured rules (a `not_evaluable` finding), the check now adds a `rules_not_evaluable` difference ("Your rules were not fully checked: ...") and pauses for your answer. A standing intent no longer approves such a check on its own (u503; Sherlock2's ruling u249, ops evidence-network/inbox.md:703, 2026-11-26). After you go ahead, the receipt still names the rule that could not be checked. Rules the ruleset only declares (`declared, not measured`, naming no check) stay quiet as before. A finding that names a check is read as measured whatever reason the checker gives.
+- `deal check`: when the pinned rules checker answers `allow` but could not evaluate one of your measured rules (a `not_evaluable` finding), the check now adds a `rules_not_evaluable` difference ("Your rules were not fully checked: ...") and pauses for your answer. A standing intent no longer approves such a check on its own (u503; Sherlock2's ruling u249, 2026-11-26). After you go ahead, the receipt still names the rule that could not be checked. Rules the ruleset only declares (`declared, not measured`, naming no check) stay quiet as before. A finding that names a check is read as measured whatever reason the checker gives.
 
 ### Added: `deal offer cancel --unsent` keeps a never-sent draft out of the counterparty memory (evidencebook#1331)
 
@@ -210,7 +210,7 @@ On an x-deal-v1 deal, the `external-check-input/v0` that `deal check` writes to 
 
 - **What changed.** `deal standard-history card`, in both copies, now carries the receipt a `cll` witness gave for the checkpoint the card is as of. The default hosted witness `https://witness.agentactioncapsule.org` is such a witness. Until now its card carried no receipt, and `deal verify` reported the card's witness as `withheld`.
 - **Where the receipt goes.** It rides in a new extension, `x-standard-history-anchor-witness/v0`: `{"witnesses": [one checkpoint.witnesses entry]}`.
-  - The card carries exactly that one receipt, over that one checkpoint. There is no stamp proof and nothing about any other checkpoint (Sherlock2's ruling u220, ops evidence-network/inbox.md:632, 2026-11-25).
+  - The card carries exactly that one receipt, over that one checkpoint. There is no stamp proof and nothing about any other checkpoint (Sherlock2's ruling u220, 2026-11-25).
   - It does not go in `as_of.receipts`. That member holds only receipts whose leaf is the anchor itself (interop profile v1 §6.2.2), and a `cll` receipt's leaf is not.
   - It is interim: a witness that answers SCRAPI gives the anchor receipt `as_of.receipts` already carries.
 - **The writer checks it first.** The receipt is checked again under the profile's pinned witness before it is written. One that does not check is left out, the verb prints `witness receipt left out: ...` on stderr, and the card is still written.
@@ -418,7 +418,7 @@ A rules checker's finding may now carry `matched_capsule_id` (`external-check-re
 
 ### Changed: x-deal-v0 copies and node bundles carry no witness chain (u225, u230, evidencebook#958)
 
-The witnessed cadence chain (`parent-log-witness/v1`) shows the holder's shelf position and cadence, which no copy or published bundle discloses (Sherlock2's rulings u219, u225 and u230, ops evidence-network/inbox.md, 2026-11-25).
+The witnessed cadence chain (`parent-log-witness/v1`) shows the holder's shelf position and cadence, which no copy or published bundle discloses (Sherlock2's rulings u219, u225 and u230, 2026-11-25).
 
 - **Copies no longer carry the chain.** A new deal report (own, and the `--share counterparty` and `--share adjudicator` copies), a History's deal members, a sale's bundle and a terms result's share no longer carry the chain. Nor does `deal node bundle` (u230): a node may still attach a receipt over its own `--at` checkpoint with `--witness-receipt`, and `deal node checkpoint --list` still says which checkpoints a tick carries, as the node's own reading. This retires the earlier "five bundle builders" entry: no builder writes the chain.
 - **Copies no longer carry `witness_coverage`.** Its "steps 1 to k witnessed" came from that chain.
@@ -517,7 +517,7 @@ This release carries what merged since `v0.1.0-rc41`: `deal outcome-note seal`, 
 
 - TEMPORARY: `deal outcome-note seal --deal ID --reason dispute_lost|settled_against|not_delivered|other` seals the holder's own `outcome_note` record after a deal's final close (evidencebook#462; the target design's computed row status, evidencebook#461, supersedes it). The History card counts a deal holding one `did_not_hold`; it is in no shared copy and a deal takes one. A verifier built before the evidencebook release that carries `outcome_note` refuses such a deal. Per Ethan and Steven's phone agreement (relayed by Ethan, evidencebook#462) for the 2026-11-19 Goose ARD demo.
 
-- `deal sale unpost --sale ID --platform SITE` records that a sale's live listing was taken down: a sealed `sale_unpost` (evidencebook v0.14.1) on the sale's log. It needs no check or approval and is refused for a site with no live listing; the site no longer counts toward a thread's `listing_classes` (absent when no listing is live), and a later post on it makes it live again. `deal sale close` now requires each live listing's takedown first and names the sites still up, per Steven's ruling "requires, not seals": it never seals a takedown itself, since that would record one that may not have happened. A sold thread's close leaves the sale open while a listing is up and prints `sale_open_listings`. `deal open --sale` refuses a new buyer on a sale whose item is already sold, closed or not. A verifier or capsulectl built before evidencebook v0.14.1 refuses a sale that holds a `sale_unpost`. Sales sealed before this verify unchanged. Door: Steven, non-stop decision of 2026-10-24 (company-internal-all#13); ruling (Buzz 2497bf0b; evidencebook-deal#201, capsule-cli#384).
+- `deal sale unpost --sale ID --platform SITE` records that a sale's live listing was taken down: a sealed `sale_unpost` (evidencebook v0.14.1) on the sale's log. It needs no check or approval and is refused for a site with no live listing; the site no longer counts toward a thread's `listing_classes` (absent when no listing is live), and a later post on it makes it live again. `deal sale close` now requires each live listing's takedown first and names the sites still up, per Steven's ruling "requires, not seals": it never seals a takedown itself, since that would record one that may not have happened. A sold thread's close leaves the sale open while a listing is up and prints `sale_open_listings`. `deal open --sale` refuses a new buyer on a sale whose item is already sold, closed or not. A verifier or capsulectl built before evidencebook v0.14.1 refuses a sale that holds a `sale_unpost`. Sales sealed before this verify unchanged. Door: Steven, non-stop decision of 2026-10-24; ruling (Buzz 2497bf0b; evidencebook-deal#201, capsule-cli#384).
 
 - The seller's own receipt lists each claim their agent made to the buyer with no authority (sealed unchecked, `deal_representations.go`) in its anomalies, agent side: "Your agent said this without your authority: “<words>” (<why>)", with the reason for each of the eight rules in plain words ("you hadn't approved it", "your approval had expired", …). Shared copies carry no such item (evidencebook-deal#200, capsule-cli#333).
 
@@ -535,9 +535,9 @@ This release pairs with capsulectl `v0.1.0-rc41` (go.mod requires it).
 
 This release carries what merged since `v0.1.0-rc40`: the party's own rules verdict (#194), the wording fixes (#186, #188), the `agent-action-capsule/go` v0.21.0 pin (#192) and a longer timeout for the nightly race run (#189).
 
-- `deal rules-verdict seal --word met|not_met|unknown|out_of_scope` seals the party's own overall rules word as a `rules_verdict` record (evidencebook v0.14.0) after the final close, bound to the deal and to the digest of the pack its checks ran under; the pack is named by its digest alone, never by a name. `deal rules-verdict policy [--share|--no-share]` is the holder's choice of whether a counterparty copy (`deal report --share counterparty`, `deal respond`) carries it: a node shares by default, a person does not, a profile with no declared holder kind shares none; otherwise the copy lists the record as withheld, says nothing of what it is, and the other side's receipt has no verdict to read and says "not shared" (the receipt wording is the reader's, actionstate-muse#192). Never on a History card or an adjudicator's copy. This repository derives, re-runs, counts and combines nothing. Carries Steven's ruling (Buzz 8b6aaecf; evidencebook-deal#191); the module now requires evidencebook v0.14.0, which also makes `uniform` the default refusal policy (evidencebook#433).
+- `deal rules-verdict seal --word met|not_met|unknown|out_of_scope` seals the party's own overall rules word as a `rules_verdict` record (evidencebook v0.14.0) after the final close, bound to the deal and to the digest of the pack its checks ran under; the pack is named by its digest alone, never by a name. `deal rules-verdict policy [--share|--no-share]` is the holder's choice of whether a counterparty copy (`deal report --share counterparty`, `deal respond`) carries it: a node shares by default, a person does not, a profile with no declared holder kind shares none; otherwise the copy lists the record as withheld, says nothing of what it is, and the other side's receipt has no verdict to read and says "not shared" (the receipt wording is the reader's). Never on a History card or an adjudicator's copy. This repository derives, re-runs, counts and combines nothing. Carries Steven's ruling (Buzz 8b6aaecf; evidencebook-deal#191); the module now requires evidencebook v0.14.0, which also makes `uniform` the default refusal policy (evidencebook#433).
 - Wording: the witness's record is called the witness signature, not a receipt, in the email text (`Witnessed: … signed this receipt's checkpoint`, "no witness signature has come back yet") and in the countersignature line ("Its log signature verifies"); "receipt" no longer stands for the exchange in `page.card.with_unchecked`, `page.close.not_closed`, `page.own.note`, `page.same.deal`, `page.detail.points_exchange`, the obligation state label (`OPEN`), the closed-exchange and calendar lines, the skill-instructions lines, the changed-rules lines and the opened-exchange lines. Per Sherlock2's re-review of #179 (#187).
-- Wording: `say.close.open` no longer says a receipt "stays open until it arrives" (now "this stays open until it arrives"); `page.asked.exact` says the words were "sealed when the exchange began"; `page.detail.same_deal` says "the same exchange". Per Sherlock2's review of actionstate-muse#371 (#185).
+- Wording: `say.close.open` no longer says a receipt "stays open until it arrives" (now "this stays open until it arrives"); `page.asked.exact` says the words were "sealed when the exchange began"; `page.detail.same_deal` says "the same exchange". Per Sherlock2's review (#185).
 
 ## v0.1.0-rc40
 
@@ -549,7 +549,7 @@ This release carries what merged since `v0.1.0-rc39`: the held-request tier in `
 
 - `deal respond` holds a request for a derivation it does not serve automatically (anything but `standard_history/1`) instead of refusing it with `derivation_unsupported`: the F4.10 "ask me" tier, per Steven's 2026-11-01 ruling. It records one pending `evidence_request_held` item (the same request twice is one item), writes no reply file, and prints outcome `held`. No wire change: the requester sees pending until its window closes, then a recorded absence. Contract scope stays deferred (evidencebook-deal#96).
 - `deal held` lists the held requests you have not decided (request digest, requester, derivation, subject kind, receipt, time held, state `held, can be declined`). `deal decline --request-digest D --output FILE` answers one with a signed `policy_declined` refusal (a deal-shaped request gets the deal reply, an evidence-interop one its own reply) and records it as the request's answer, so it leaves the list; `deal respond` on a declined request says so instead of holding it again. No wire change. Serving a held request is not built: a held item keeps no request octets and no held derivation is servable (evidencebook-deal#178).
-- The wording pack no longer shows the word "deal" to a person: report and receipt pages say "receipt" (side unknown), per Sherlock2's ruling (actionstate-muse#363). Message ids and the `deal` verb, `--profile deal` and `x-deal-v0` are unchanged (evidencebook-deal#175, #179).
+- The wording pack no longer shows the word "deal" to a person: report and receipt pages say "receipt" (side unknown), per Sherlock2's ruling. Message ids and the `deal` verb, `--profile deal` and `x-deal-v0` are unchanged (evidencebook-deal#175, #179).
 
 ## v0.1.0-rc39
 
@@ -706,7 +706,7 @@ and #128 (the sale close, fixes #127).
   (evidencebook-deal#122): a failed check is not a witness still to come.
 
 - A witness check that failed reads as such (evidencebook-deal#113,
-  actionstate-muse#311 §3.3): a held witness receipt that does not verify under the
+  the buyer's design §3.3): a held witness receipt that does not verify under the
   profile's witness (a tampered receipt, one signed by another key, a rotated witness key or a changed
   endpoint) gives the witness state `unverified` in `assurance.witness_state`,
   `grade.witness.state` and `deal checkpoint status`, with the assurance line saying
@@ -766,7 +766,7 @@ and #128 (the sale close, fixes #127).
   capsule-cli#522; rc32 changes nothing in this plugin's go.mod beyond the require), which pins capsule-viewer `v0.10.0`.
 
 - The owner's report states its grade, keeps countersignatures, and has a read that
-  writes nothing (evidencebook-deal#64, actionstate-muse#311 §3.1, §3.3, §4):
+  writes nothing (evidencebook-deal#64, the buyer's design §3.1, §3.3, §4):
   - `deal report` (the user's own copy) carries `grade`: the rung reached
     (`self_attested`, `witnessed`, `witnessed_in_part`, `countersigned` or
     `countersigned_in_part`), the
