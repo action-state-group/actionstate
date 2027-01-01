@@ -136,7 +136,7 @@
     "No outside witness has vouched for this log",
     "How this page was checked",
     "This checkpoint is in the earlier form of draft -01. Its signature, its claims and any consistency proof it carries are valid, but it is not verified under the current checkpoint format.",
-    "Checked by this page Dec 31, 2026, 4:41 PM UTC: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    "Checked by this page Jan 1, 2027, 6:32 AM UTC: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
     "32 rule checks of 4 requirements in force",
     "·",
     "0 not applicable, no verdict",
@@ -698,7 +698,7 @@
     "Witness",
     "self-witnessed: no transparency-service receipt",
     "Verified by",
-    "this page's code: @action-state-group/capsule-viewer 0.54.0 at 03291eeb690b, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated.",
+    "this page's code: @action-state-group/capsule-viewer 0.54.1 at cb473ba7ba1d, verifier @action-state-group/agent-action-capsule 0.29.0 with cll 0.18.0. The bundle's own report, which this page does not check, names the tool that built it as \"evidencebook\", version not stated.",
     "Result 0d84…f301 · judge pin 5af8…902a"
   ]
 }
