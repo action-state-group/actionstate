@@ -62,7 +62,7 @@ capsulectl verify --bundle bundle.json | jq '{verdict, say}'
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@v0.19.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.21.1
 ```
 
 `go run .`

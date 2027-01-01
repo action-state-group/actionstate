@@ -163,7 +163,7 @@ wheels = [
 
 [[package]]
 name = "capsule-evidence"
-version = "0.31.0"
+version = "0.32.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agent-action-capsule", extra = ["anchor", "bundle", "envelope"] },
@@ -171,9 +171,9 @@ dependencies = [
     { name = "cryptography" },
     { name = "scitt-cose" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cb/f7/0833a2515bd99ef62e77d596218776fdc6ba4ea978b62fb6bf19005dccff/capsule_evidence-0.31.0.tar.gz", hash = "sha256:80870385851c92e3a72b322b9d934bcdf74ba560f444fd8c453970f048d438e6", size = 1278272, upload-time = "2026-12-29T08:51:33.488Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/d5/0554a53cbc3598cea219889a3a6d3194adcfa3083123383fb725d7ce7547/capsule_evidence-0.32.0.tar.gz", hash = "sha256:7c24bcf5ccb1c2653b790863bc90db2900f1f54817929c7d8795e792e339d01e", size = 1296003, upload-time = "2026-12-31T03:42:31.783Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/31/fe/e5cbcac6522c9e9df3593bd95ee5ac8b93fe6834b590b014cc5b2531579f/capsule_evidence-0.31.0-py3-none-any.whl", hash = "sha256:1d30576d5dc6f029fbb9c48aad1c587caefbfadbf78b020b2aa6fc00605888ac", size = 703930, upload-time = "2026-12-29T08:51:31.8Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/b3/0b9d8893c89049dfb6649ac6e476020ab3368080e15f15618c20a754f862/capsule_evidence-0.32.0-py3-none-any.whl", hash = "sha256:2790d69973406bfcdbdd8e46c535355a50cd7299a062c00d3b767d0eb36a8d5d", size = 712536, upload-time = "2026-12-31T03:42:29.1Z" },
 ]
 
 [package.optional-dependencies]
@@ -183,7 +183,7 @@ otel = [
 
 [[package]]
 name = "capsule-evidence-store"
-version = "0.0.16"
+version = "0.0.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "agent-action-capsule" },
@@ -192,9 +192,9 @@ dependencies = [
     { name = "checkpointed-local-log" },
     { name = "cryptography" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1d/38/62ae5892f571ca27bd5350f74c589634bb436c43496a7e9e9e7b648adc2a/capsule_evidence_store-0.0.16.tar.gz", hash = "sha256:2c1d2d6116b1de61318c3fff0bdfaf5961ab5a6d22e7da45b236812f448ec383", size = 300536, upload-time = "2026-12-29T09:32:35.745Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0c/02/21f9a3f53c01b45e5a8c4b24e7db2e92f2dd97b830a5ee84bb22e1be8190/capsule_evidence_store-0.0.18.tar.gz", hash = "sha256:4bd860b0884d84adf20a0c0850301556ea3b1efbd945057de20176a2a8b52417", size = 301437, upload-time = "2027-01-01T14:59:42.36Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/15/c2/8fd6e98149a40f758c656212e8926a73a60dd79d51840a22807f3b028d3a/capsule_evidence_store-0.0.16-py3-none-any.whl", hash = "sha256:74f4a9bc888ca93a99293a29e62251f33b277a7455a245d620f285f66eedc66c", size = 214913, upload-time = "2026-12-29T09:32:34.321Z" },
+    { url = "https://files.pythonhosted.org/packages/48/0f/f1cea9cd1010313d5e487d2f579a51ba650a80b7223e401733c33989a3b5/capsule_evidence_store-0.0.18-py3-none-any.whl", hash = "sha256:ef36909b12849ee2faa21f5d54be66ff7062505375ccb7d88eaa1c31c9cf0943", size = 215380, upload-time = "2027-01-01T14:59:40.729Z" },
 ]
 
 [[package]]
@@ -213,7 +213,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "agent-action-capsule", specifier = ">=0.29,<0.31" },
-    { name = "capsule-evidence", specifier = ">=0.30,<0.32" },
+    { name = "capsule-evidence", specifier = ">=0.30,<0.33" },
     { name = "capsule-evidence-store", specifier = ">=0.0.15,<0.1" },
     { name = "cbor2", specifier = ">=6.1.5,<6.2" },
     { name = "checkpointed-local-log", specifier = ">=0.23,<0.25" },
