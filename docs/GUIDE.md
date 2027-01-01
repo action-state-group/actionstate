@@ -39,7 +39,7 @@ the same files.
 Requires Go 1.27.5 or newer. In an existing Go module, or a new one (`go mod init example.com/demo`):
 
 ```bash
-go get github.com/action-state-group/capsule-evidence/go/store@v0.19.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.21.1
 ```
 
 The report builder is its own module, so the store module does not depend on

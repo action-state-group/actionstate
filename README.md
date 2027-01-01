@@ -68,7 +68,7 @@ Requires Go 1.27 or newer. In a new directory:
 
 ```bash
 go mod init example.com/demo
-go get github.com/action-state-group/capsule-evidence/go/store@v0.19.0
+go get github.com/action-state-group/capsule-evidence/go/store@v0.21.1
 ```
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written

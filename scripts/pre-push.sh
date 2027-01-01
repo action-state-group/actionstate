@@ -349,7 +349,7 @@ core_py=$(grep -E '^python/' "$changed" | grep -vE '^python/examples/goose/|\.md
 # derivation into deal/python/tests.
 deal_py=$(grep -E '^(deal/python/|python/scripts/generate_standard_history_(v0|reader)_vectors\.py$)' "$changed" | grep -vE '\.md$' || true)
 # the versions .github/workflows/ci.yml installs
-pins=" agent-action-capsule==0.30.0 checkpointed-local-log==0.24.0 capsule-evidence==0.31.0 capsule-evidence-store==0.0.16 cbor2==6.1.5"
+pins=" agent-action-capsule==0.30.0 checkpointed-local-log==0.24.0 capsule-evidence==0.32.0 capsule-evidence-store==0.0.18 cbor2==6.1.5"
 if [[ -n "$core_py" || -n "$deal_py" ]]; then
   installs=""
   tests=""

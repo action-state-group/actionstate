@@ -3,7 +3,7 @@ module github.com/action-state-group/actionstate/judge/go
 go 1.27.5
 
 require (
-	github.com/action-state-group/agent-action-capsule/go v0.39.0
+	github.com/action-state-group/agent-action-capsule/go v0.40.0
 	github.com/action-state-group/capsule-evidence/capsulectl v0.1.33
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
@@ -11,7 +11,7 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/action-state-group/capsule-evidence/go v0.19.0 // indirect
+	github.com/action-state-group/capsule-evidence/go v0.21.1 // indirect
 	github.com/action-state-group/checkpointed-local-log/go v0.18.0 // indirect
 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
