@@ -19,6 +19,7 @@ import party as pt
 import seed
 import wire
 import link
+import seller_mcp
 
 ROOT = Path(__file__).resolve().parents[3]
 PACK = "ard-demo-deal-terms"
@@ -120,15 +121,18 @@ def test_an_offer_at_another_price_is_refused_and_the_buyer_reads_why(tmp_path, 
     offer["agent_input"]["body"]["terms_rows"]["rows"][0]["owed"]["amount_minor"] = 1
     wire.store(tmp_path, "kestrel", DEAL, "offer", json.dumps(offer).encode())
     monkeypatch.setattr(flow.screens, "amounts", lambda *m: words)
+    monkeypatch.setenv("ARD_TRANSPORT", "mcp")  # handed to the seller's outbox: the buyer has it only through the endpoint
+    me = agent.buyer_of(DEAL)
     agent._offers()
-    assert agent.party.sealed == []
-    # the buyer over MCP: its wait ends on the refusal, not at its time limit (actionstate#4634)
-    buyer = link.SellerLink.__new__(link.SellerLink)
-    buyer.home, buyer.me = tmp_path, agent.buyer_of(DEAL)
-    buyer.sync = lambda seller: None
-    with pytest.raises(wire.NotTaken) as refused:
-        buyer.wait("kestrel", DEAL, "agree", 60)
-    assert str(refused.value) == f"the seller did not take the offer: {said}"
+    assert agent.party.sealed == [] and not wire.path(tmp_path, me, DEAL, "refused").exists()
+    endpoint = seller_mcp.SellerEndpoint(tmp_path, "kestrel", require_signature=False).start()
+    try:
+        buyer = link.SellerLink(tmp_path, me, lambda seller: endpoint.url)
+        with pytest.raises(wire.NotTaken) as refused:  # its wait ends on the refusal, not at its time limit (actionstate#4634)
+            buyer.wait("kestrel", DEAL, "agree", 60)
+        assert str(refused.value) == f"the seller did not take the offer: {said}"
+    finally:
+        endpoint.close()
 
 
 @pytest.mark.parametrize("lost", ["agreed", "hand-over"])
