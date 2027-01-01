@@ -507,7 +507,7 @@ func (s *dealSession) load(ctx context.Context, dealID string) (_ []sealedEvent,
 	case len(entries) > len(index), len(index) > len(entries)+1:
 		return nil, cli.ErrConflict
 	case len(index) == 0:
-		return nil, cli.InputError("unknown deal: " + dealID)
+		return nil, cli.InputError("unknown deal: " + dealID + ". `deal list` lists this profile's deals; use that deal_id.")
 	}
 	events := make([]sealedEvent, 0, len(index))
 	for i, r := range index {

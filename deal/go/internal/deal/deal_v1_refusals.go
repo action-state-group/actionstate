@@ -63,7 +63,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		return " " + a[0] + " is not this deal's admission decision: `deal admit` sealed " + a[1] + " for deal " + a[2] + ", and the agreement cites that one"
 	}},
 	dealapi.CodeAgreeAdmitOtherDeal: {3, func(a []string) string {
-		return " " + a[0] + " is the admission decision `deal admit` sealed for deal " + a[1] + ", not for deal " + a[2] + ". Leave --admit out so `deal agree` uses this deal's own admission decision."
+		return " " + a[0] + " is the admission decision `deal admit` sealed for deal " + a[1] + ", not for deal " + a[2] + ". Run `deal admit` for this deal first, then `deal agree`."
 	}},
 	dealapi.CodeAgreeFirst: {1, func(a []string) string {
 		return "deal " + a[0] + " has no deal book yet: it opens at your agreement (`deal agree`)"
@@ -132,7 +132,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		if a[0] == "refund" {
 			return "a refund you receive is a payee leg, which cites no --check: give --received, --receive-fee and --status"
 		}
-		return "you do not owe row " + a[1] + " of deal " + a[2] + ": what you received is a payee leg, which cites no --check. To record money you received, leave out --check and --sent and give --received, --receive-fee, --status, --payment-ref-type and --out."
+		return "you do not owe row " + a[1] + " of deal " + a[2] + ": what you received is a payee leg, which cites no --check. To record money you received, leave out --check and --sent and give --received, --receive-fee, --status, --payment-ref-type, --payment-ref and --out."
 	}},
 	dealapi.CodeCheckAction: {3, func(a []string) string {
 		if a[0] == "refund" {
