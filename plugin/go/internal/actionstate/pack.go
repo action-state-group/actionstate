@@ -84,9 +84,14 @@ func spendingLimitsLine(p pack.Pack) (string, error) {
 		money(l.PerActionMinor), money(l.WindowMinor), window), nil
 }
 
-// limitsNotChecked stands in the closing message for the limits line while no
-// rules check applies the limits, with the one step that turns them on.
-const limitsNotChecked = "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check."
+// The sentences that stand in the closing message for the limits line while
+// the rules check does not apply the limits that line states.
+const (
+	limitsNotChecked    = "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check."
+	rulesLeaveLimitsOut = "Your rules check is set up to leave the spending limits out. To have them checked, ask me to set it up again with them."
+	rulesOwnLimits      = "Your rules check uses limits of its own, not the ones in these rules."
+	rulesWouldNotRun    = "Your rules check is set up but would not run as it is, so your spending limits are not being checked. Ask me to set it up again."
+)
 
 // money is an amount in minor units as dollars, with cents only when there are some.
 func money(minor int64) string {

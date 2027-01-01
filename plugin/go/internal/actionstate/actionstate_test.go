@@ -238,7 +238,17 @@ func TestReadyMessage(t *testing.T) {
 
 // The closing message states the limits only while a pinned rules check applies
 // them (actionstate#4576): without the step it says they are not checked.
-func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
+// rulesSetup is a deal profile in a home of its own: pin writes it with this
+// plugin's check as the rules step, changed as the caller says, and answers
+// with what the report states for the limits.
+type rulesSetup struct {
+	home, exe, limits string
+	packs             Packs
+	pin               func(change func(*cli.Profile)) string
+}
+
+func newRulesSetup(t *testing.T) rulesSetup {
+	t.Helper()
 	packs, err := LoadPacks()
 	require.NoError(t, err)
 	limits, err := spendingLimitsLine(packs.Buyer)
@@ -248,13 +258,8 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	exe := filepath.Join(home, "capsulectl-actionstate")
 	require.NoError(t, os.WriteFile(exe, []byte("the checker"), 0o700))
-
-	assert.Equal(t, "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check.",
-		statedLimits(exe, packs, limits), "without the rules step")
-
-	// the rules step: this plugin's check at its own hash, with the buyer's role
-	// pinned to the installed rules
-	pinned := func(change func(p *cli.Profile)) string {
+	r := rulesSetup{home: home, exe: exe, limits: limits, packs: packs}
+	r.pin = func(change func(*cli.Profile)) string {
 		pin := cli.Profile{Name: dealProfile, Type: "jsonl", Namespace: "deal"}
 		pin.Connection.Database = filepath.Join(home, "store")
 		pin.RulesChecker.Command = []string{exe, "check", "--emit", "external-check-result/v0"}
@@ -269,55 +274,104 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 		require.NoError(t, cli.SaveProfile(pin, false))
 		return statedLimits(exe, packs, limits)
 	}
-	command := func(more ...string) func(*cli.Profile) {
-		return func(p *cli.Profile) { p.RulesChecker.Command = append(p.RulesChecker.Command, more...) }
-	}
-	assert.Equal(t, limits, pinned(func(*cli.Profile) {}), "with the rules step")
-	assert.Equal(t, limits, pinned(command("--matched-capsule-id")), "a flag that leaves the limits as they are")
-	assert.Equal(t, limits, pinned(command("--pack", packs.Buyer.ID)), "the installed rules named")
-	assert.Equal(t, limitsNotChecked, pinned(command("--unchecked-caps", "per_action,window")), "a check told to leave the caps out applies none")
-	for _, form := range [][]string{{"--pack=" + packs.Buyer.ID}, {"-pack=" + packs.Buyer.ID}, {"-pack", packs.Buyer.ID}} {
-		assert.Equal(t, limits, pinned(command(form...)), form)
-	}
-	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.Timeout = "61s" }), "a timeout the deal check refuses")
-	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.SHA256 = "" }), "a pin with no hash runs nothing")
-	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) {
-		p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
-	}), "a buyer pinned to other rules")
-	// a check-adapter contract pin runs the checker its inner pin file names
-	adapter := filepath.Join(home, "capsulectl-deal")
-	require.NoError(t, os.WriteFile(adapter, []byte("the adapter"), 0o700))
-	adapted := func(more ...string) func(*cli.Profile) {
-		inner, err := json.Marshal(map[string]any{
-			"command": append([]string{exe, "check", "--emit", "external-check-result/v0"}, more...),
-			"sha256":  sha256Hex([]byte("the checker")),
-			"roles":   map[string]any{"buyer": map[string]any{"pack": packs.Buyer.ID, "definition_digest": packs.Buyer.DefinitionDigest}},
-		})
-		require.NoError(t, err)
-		file := filepath.Join(home, "inner-pin.json")
-		require.NoError(t, os.WriteFile(file, inner, 0o600))
-		return func(p *cli.Profile) {
-			p.RulesChecker = cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, SHA256: sha256Hex([]byte("the adapter")),
-				Command: []string{adapter, "check-adapter", "--inner-pin", file, "--inner-pin-sha256", sha256Hex(inner)}}
-		}
-	}
-	assert.Equal(t, limits, pinned(adapted()), "an adapter around the capping check")
-	assert.Equal(t, limitsNotChecked, pinned(adapted("--unchecked-caps", "per_action,window")), "an adapter around a check with no caps")
-	withPin := func(change func(p *cli.Profile)) func(*cli.Profile) {
-		base := adapted()
-		return func(p *cli.Profile) { base(p); change(p) }
-	}
-	assert.Equal(t, limits, pinned(withPin(func(p *cli.Profile) { p.RulesChecker.SHA256 = strings.Repeat("0", 64) })), "the adapter's own file changed: the inner check still runs")
-	assert.Equal(t, limitsNotChecked, pinned(withPin(func(p *cli.Profile) {
-		p.RulesChecker.Command[2] = "-inner-pin"
-	})), "flags the deal check refuses")
-	stale := adapted()
-	require.NoError(t, os.WriteFile(filepath.Join(home, "inner-pin.json"), []byte("{}"), 0o600))
-	assert.Equal(t, limitsNotChecked, pinned(stale), "an inner pin file that changed")
+	return r
+}
 
-	// with no role pinned the check chooses its own default, which a pin
-	// holding only the installed rules' digest never accepts
-	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.Roles = nil }), "a flat pin of the installed rules")
+func withFlags(more ...string) func(*cli.Profile) {
+	return func(p *cli.Profile) { p.RulesChecker.Command = append(p.RulesChecker.Command, more...) }
+}
+
+// adapted puts the check behind a check-adapter pin, which names it in a file.
+func (r rulesSetup) adapted(t *testing.T, more ...string) func(*cli.Profile) {
+	t.Helper()
+	adapter := filepath.Join(r.home, "capsulectl-deal")
+	require.NoError(t, os.WriteFile(adapter, []byte("the adapter"), 0o700))
+	inner, err := json.Marshal(map[string]any{
+		"command": append([]string{r.exe, "check", "--emit", "external-check-result/v0"}, more...),
+		"sha256":  sha256Hex([]byte("the checker")),
+		"roles":   map[string]any{"buyer": map[string]any{"pack": r.packs.Buyer.ID, "definition_digest": r.packs.Buyer.DefinitionDigest}},
+	})
+	require.NoError(t, err)
+	file := filepath.Join(r.home, "inner-pin.json")
+	require.NoError(t, os.WriteFile(file, inner, 0o600))
+	return func(p *cli.Profile) {
+		p.RulesChecker = cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, SHA256: sha256Hex([]byte("the adapter")),
+			Command: []string{adapter, "check-adapter", "--inner-pin", file, "--inner-pin-sha256", sha256Hex(inner)}}
+	}
+}
+
+func TestReportStatesTheLimitsWhenTheyAreChecked(t *testing.T) {
+	r := newRulesSetup(t)
+	assert.Equal(t, r.limits, r.pin(func(*cli.Profile) {}))
+	assert.Equal(t, r.limits, r.pin(withFlags("--matched-capsule-id")))
+	for _, form := range [][]string{{"--pack", r.packs.Buyer.ID}, {"--pack=" + r.packs.Buyer.ID}, {"-pack=" + r.packs.Buyer.ID}, {"-pack", r.packs.Buyer.ID}} {
+		assert.Equal(t, r.limits, r.pin(withFlags(form...)), form)
+	}
+	assert.Equal(t, r.limits, r.pin(func(p *cli.Profile) {
+		p.RulesChecker.Command = []string{r.exe, "guard", "check"}
+	}))
+	assert.Equal(t, r.limits, r.pin(r.adapted(t)))
+	adapted := r.adapted(t)
+	assert.Equal(t, r.limits, r.pin(func(p *cli.Profile) {
+		adapted(p)
+		p.RulesChecker.SHA256 = strings.Repeat("0", 64)
+	}), "the adapter's own file changed: the inner check still runs")
+}
+
+func TestReportSaysTheRulesCheckIsNotSetUp(t *testing.T) {
+	r := newRulesSetup(t)
+	const words = "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check."
+	assert.Equal(t, words, statedLimits(r.exe, r.packs, r.limits), "no profile")
+	assert.Equal(t, words, r.pin(func(p *cli.Profile) { p.RulesChecker = cli.ProfileRulesChecker{} }))
+}
+
+func TestReportSaysTheRulesCheckLeavesTheLimitsOut(t *testing.T) {
+	r := newRulesSetup(t)
+	const words = "Your rules check is set up to leave the spending limits out. To have them checked, ask me to set it up again with them."
+	assert.Equal(t, words, r.pin(withFlags("--unchecked-caps", "per_action,window")))
+	assert.Equal(t, words, r.pin(withFlags("--unchecked-caps=window")))
+	assert.Equal(t, words, r.pin(r.adapted(t, "--unchecked-caps", "per_action,window")))
+}
+
+func TestReportSaysTheRulesCheckUsesItsOwnLimits(t *testing.T) {
+	r := newRulesSetup(t)
+	const words = "Your rules check uses limits of its own, not the ones in these rules."
+	file := filepath.Join(r.home, "limits.json")
+	require.NoError(t, os.WriteFile(file, []byte("{}"), 0o600))
+	assert.Equal(t, words, r.pin(withFlags("--limits", file)))
+	other := filepath.Join(r.home, "other-check")
+	require.NoError(t, os.WriteFile(other, []byte("another checker"), 0o700))
+	assert.Equal(t, words, r.pin(func(p *cli.Profile) {
+		p.RulesChecker.Command, p.RulesChecker.SHA256 = []string{other}, sha256Hex([]byte("another checker"))
+	}))
+}
+
+func TestReportSaysTheRulesCheckWouldNotRun(t *testing.T) {
+	r := newRulesSetup(t)
+	const words = "Your rules check is set up but would not run as it is, so your spending limits are not being checked. Ask me to set it up again."
+	for name, change := range map[string]func(*cli.Profile){
+		"another hash":   func(p *cli.Profile) { p.RulesChecker.SHA256 = strings.Repeat("0", 64) },
+		"no hash":        func(p *cli.Profile) { p.RulesChecker.SHA256 = "" },
+		"timeout":        func(p *cli.Profile) { p.RulesChecker.Timeout = "61s" },
+		"flag":           withFlags("--no-such-flag"),
+		"caps period":    withFlags("--unchecked-caps", "sometimes"),
+		"no limits file": withFlags("--limits", filepath.Join(r.home, "absent.json")),
+		"pack":           withFlags("--pack", "asg/none/0.0.0"),
+		"other rules": func(p *cli.Profile) {
+			p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
+		},
+		"no role pinned": func(p *cli.Profile) { p.RulesChecker.Roles = nil },
+	} {
+		assert.Equal(t, words, r.pin(change), name)
+	}
+	adapted := r.adapted(t)
+	assert.Equal(t, words, r.pin(func(p *cli.Profile) {
+		adapted(p)
+		p.RulesChecker.Command[2] = "-inner-pin"
+	}))
+	stale := r.adapted(t)
+	require.NoError(t, os.WriteFile(filepath.Join(r.home, "inner-pin.json"), []byte("{}"), 0o600))
+	assert.Equal(t, words, r.pin(stale))
 }
 
 func TestCheckWordsFollowTheAgreedOrder(t *testing.T) {

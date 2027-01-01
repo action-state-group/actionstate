@@ -121,10 +121,10 @@ func readyMessage(cmp comparison, p pack.Pack, limits string, receipts bool) str
 // statedLimits is the closing message's line about spending limits: the limits
 // themselves only while the pinned rules check applies them.
 func statedLimits(exe string, packs Packs, limits string) string {
-	if limitsChecked(exe, packs) {
-		return limits
+	if state := rulesState(exe, packs); state != "" {
+		return state
 	}
-	return limitsNotChecked
+	return limits
 }
 
 // ownExecutable is this plugin's own file, as the rules checker pin names it.
@@ -136,43 +136,62 @@ func ownExecutable() string {
 	return exe
 }
 
-// limitsChecked says whether a buyer's purchase would be checked against the
-// spending limits the closing message states: the deal profile pins this
-// plugin's check, at its own hash (a deal check runs no other), the pack that
-// check would choose is one the buyer's pin accepts, and it holds the same
-// limits. exe is this plugin's own file. It is stricter than the install
-// check's pin test, which asks only whether the pin is the install's.
-func limitsChecked(exe string, packs Packs) bool {
+// rulesState says what stands for the spending limits the closing message
+// states: "" while a buyer's purchase is checked against them, else the one
+// sentence for the state the deal profile's rules check is in. exe is this
+// plugin's own file. It is stricter than the install check's pin test, which
+// asks only whether the pin is the install's.
+func rulesState(exe string, packs Packs) string {
 	p, err := cli.LoadProfile(dealProfile)
 	if err != nil {
-		return false
+		if path, perr := cli.ProfilePath(dealProfile); perr == nil {
+			if _, serr := os.Lstat(path); serr == nil {
+				return rulesWouldNotRun
+			}
+		}
+		return limitsNotChecked
 	}
 	rc := p.RulesChecker
-	if rc.Protocol != "" {
+	if len(rc.Command) == 0 {
+		return limitsNotChecked
+	}
+	if rc.Protocol == cli.CheckProtocol {
+		// A contract pin other than check-adapter configures no rules checker.
+		if len(rc.Command) < 2 || rc.Command[1] != "check-adapter" {
+			return limitsNotChecked
+		}
 		var ok bool
 		if rc, ok = adaptedChecker(rc); !ok {
-			return false
+			return rulesWouldNotRun
 		}
 	}
-	if len(rc.Command) < 4 || rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" ||
-		!slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}) ||
-		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
-		return false
+	if len(rc.Command) == 0 || rc.SHA256 == "" || rc.SHA256 != fileSHA(rc.Command[0]) {
+		return rulesWouldNotRun
 	}
-	// A deal check runs no checker whose timeout it refuses.
 	if _, err := cli.RulesTimeout(rc.Timeout); err != nil {
-		return false
+		return rulesWouldNotRun
 	}
-	// The flags are read as `guard check` reads them. One that leaves a cap out,
-	// or puts other limits in, means these limits are not the ones checked.
+	if rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" {
+		return rulesOwnLimits
+	}
+	var args []string
+	switch {
+	case len(rc.Command) >= 4 && slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}):
+		args = rc.Command[4:]
+	case len(rc.Command) >= 3 && slices.Equal(rc.Command[1:3], []string{"guard", "check"}):
+		args = rc.Command[3:]
+	default:
+		return rulesWouldNotRun
+	}
+	// The flags are read as `guard check` reads them.
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	named := fs.String("pack", "", "")
 	limitsFile := fs.String("limits", "", "")
 	unchecked := fs.String("unchecked-caps", "", "")
 	fs.Bool("matched-capsule-id", false, "")
-	if fs.Parse(rc.Command[4:]) != nil || fs.NArg() > 0 || *limitsFile != "" || *unchecked != "" {
-		return false
+	if fs.Parse(args) != nil || fs.NArg() > 0 {
+		return rulesWouldNotRun
 	}
 	var rolePack string
 	var roleDigests []string
@@ -183,17 +202,37 @@ func limitsChecked(exe string, packs Packs) bool {
 	}
 	chosen, ok := checkersPack(*named, rolePack, roleDigests)
 	if !ok {
-		return false
+		return rulesWouldNotRun
 	}
 	buyer := rc.ForRole("buyer")
 	if accepted := buyer.PinnedDigests(); len(accepted) > 0 && !slices.Contains(accepted, chosen.DefinitionDigest) {
-		return false
+		return rulesWouldNotRun
+	}
+	if *unchecked != "" {
+		for _, period := range strings.Split(*unchecked, ",") {
+			if period != "per_action" && period != "window" {
+				return rulesWouldNotRun
+			}
+		}
+		return rulesLeaveLimitsOut
+	}
+	if *limitsFile != "" {
+		if fileSHA(*limitsFile) == "" {
+			return rulesWouldNotRun
+		}
+		return rulesOwnLimits
 	}
 	theirs, terr := guard.PurchaseLimits(chosen)
 	stated, serr := guard.PurchaseLimits(packs.Buyer)
-	return terr == nil && serr == nil && theirs == stated
+	if terr != nil || serr != nil || theirs != stated {
+		return rulesOwnLimits
+	}
+	return ""
 }
 
+// checkersPack is the pack the check would choose for a buyer, as the engine
+// chooses it: the --pack named, else the pack the buyer role's pin names, else
+// the engine's own buyer default (kept when the pin's digests allow it).
 // adaptedChecker is the rules checker a `check-adapter` contract pin runs, read
 // as the deal check reads it (deal/go, check_plugin.go adapterInnerPin, which
 // this module cannot import): the inner pin file, held to the SHA-256 the
