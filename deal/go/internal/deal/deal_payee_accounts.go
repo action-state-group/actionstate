@@ -125,6 +125,15 @@ func mailDomain(m *merchantEmail) string {
 	return domain
 }
 
+// mailSender is whom a mail says it is from, the shown name included.
+func mailSender(raw []byte) string {
+	msg, _ := emailText(raw)
+	if msg == nil {
+		return ""
+	}
+	return decodedHeader(msg.Header.Get("From"))
+}
+
 // decodedHeader is a header's value as a person reads it.
 func decodedHeader(v string) string {
 	if decoded, err := new(mime.WordDecoder).DecodeHeader(v); err == nil {
@@ -156,7 +165,7 @@ func mailSays(raw []byte) []string {
 // another domain than all of the payee's, and neither names the payee nor is
 // kept on this purchase's errand: a seller's invoices often come from a second
 // domain. Words with no sender count.
-func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, name, errand string) (_ []paperAccount, err error) {
+func (s *dealSession) payeeAccounts(ctx context.Context, domains, names []string, errand string) (_ []paperAccount, err error) {
 	// Errands are written in the profile's own store, whichever store the
 	// deal is in.
 	rows, err := s.root().db.QueryContext(ctx, `SELECT deal_id, local FROM deal_v1_events WHERE deal_id LIKE ? ORDER BY deal_id, n`, dealapi.ErrandPrefix+"%")
@@ -185,7 +194,8 @@ func (s *dealSession) payeeAccounts(ctx context.Context, domains []string, name,
 		if ev.Evidence != nil && ev.Evidence.Email != nil {
 			from = mailDomain(ev.Evidence.Email)
 			texts = mailSays(ev.Evidence.Email.Raw)
-			if from != "" && len(domains) > 0 && id != errand && !underAny(from, domains) && !namesPayee(texts, domains, name) {
+			said := append(slices.Clone(texts), mailSender(ev.Evidence.Email.Raw))
+			if from != "" && len(domains) > 0 && id != errand && !underAny(from, domains) && !namesPayee(said, domains, names) {
 				continue
 			}
 		}
@@ -210,11 +220,13 @@ func underAny(domain string, domains []string) bool {
 	})
 }
 
-// namesPayee says one of texts writes the payee's name or one of its domains.
-func namesPayee(texts, domains []string, name string) bool {
-	wanted := domains
-	if name = strings.TrimSpace(name); name != "" {
-		wanted = append([]string{name}, domains...)
+// namesPayee says one of texts writes one of the payee's names or domains.
+func namesPayee(texts, domains, names []string) bool {
+	wanted := slices.Clone(domains)
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			wanted = append(wanted, n)
+		}
 	}
 	return slices.ContainsFunc(texts, func(text string) bool {
 		text = strings.ToLower(text)
@@ -222,8 +234,17 @@ func namesPayee(texts, domains []string, name string) bool {
 	})
 }
 
-// accountPairKey is the store's key, no deal's, under which an account paid
-// and an account asked about are known again.
+// payeeNames are the names the deal and the check give the payee.
+func payeeNames(state dealState, snap dealSnapshot) []string {
+	names := []string{state.who.Name, state.who.Payee}
+	if snap.Who != nil {
+		names = append(names, snap.Who.Name, snap.Who.Payee)
+	}
+	return names
+}
+
+// accountPair is an account under the store's own key, no deal's, under which
+// an account paid and one asked about are known again.
 func (s *dealSession) accountPair(ctx context.Context, number string) (string, error) {
 	key, err := s.root().accountKey(ctx, "account-pairs", nil)
 	if err != nil {
@@ -249,6 +270,27 @@ func (s *dealSession) keepAccountPaid(ctx context.Context, dealID, form, number 
 	return err
 }
 
+// paidAccount is the recorded form of the account a check pays, "" for none,
+// and the number itself where the deal still holds it. A check that names none
+// is paid to the agreed one: the send holds --paid-account to it.
+func (s *dealSession) paidAccount(ctx context.Context, dealID string, events []sealedEvent, state dealState, snap dealSnapshot) (form, number string, err error) {
+	if snap.Terms != nil && snap.Terms.Conditions[bankAccountCondition] != "" {
+		return snap.Terms.Conditions[bankAccountCondition], "", nil
+	}
+	if !accountNotCompared(state, snap) {
+		return "", "", nil
+	}
+	agreed := &dealTerms{Conditions: map[string]string{bankAccountCondition: state.agreed.Conditions[bankAccountCondition]}}
+	number = statedAccount(agreed)
+	if err := s.fingerprintAccount(ctx, dealID, events, agreed); err != nil {
+		return "", "", err
+	}
+	if _, ok := normalizedAccount(number); !ok {
+		number = ""
+	}
+	return agreed.Conditions[bankAccountCondition], number, nil
+}
+
 // pairAnswered says the person already said yes to a check that asked about
 // these two accounts.
 func (s *dealSession) pairAnswered(ctx context.Context, paid, other string) (bool, error) {
@@ -260,6 +302,10 @@ func (s *dealSession) pairAnswered(ctx context.Context, paid, other string) (boo
 // keepAccountAnswer keeps the answer to a check that asked about accounts on
 // a paper: a yes in the person's own words, until an answer takes it back.
 func (s *dealSession) keepAccountAnswer(ctx context.Context, dealID string, events []sealedEvent, a dealApproval) error {
+	state, err := foldDeal(events)
+	if err != nil {
+		return err
+	}
 	answered := 0
 	if a.Proceed && a.Reason == "" && a.Approver == "user" {
 		answered = 1
@@ -268,12 +314,20 @@ func (s *dealSession) keepAccountAnswer(ctx context.Context, dealID string, even
 		if se.Event.Check == nil || se.CapsuleID != a.Check {
 			continue
 		}
+		snap := slices.IndexFunc(events, func(o sealedEvent) bool { return o.CapsuleID == se.Event.Check.Snapshot && o.Event.Snapshot != nil })
+		if snap < 0 {
+			continue
+		}
+		paid, _, err := s.paidAccount(ctx, dealID, events, state, *events[snap].Event.Snapshot)
+		if err != nil {
+			return err
+		}
 		for _, d := range se.Event.Check.Differences {
 			if d.Rule != ruleOtherAccountOnPaper {
 				continue
 			}
 			for _, form := range d.Seen {
-				if _, err := s.root().db.ExecContext(ctx, `UPDATE deal_account_asked SET answered=? WHERE deal_id=? AND form=?`, answered, dealID, form); err != nil {
+				if _, err := s.root().db.ExecContext(ctx, `UPDATE deal_account_asked SET answered=? WHERE deal_id=? AND form=? AND paid_form=?`, answered, dealID, form, paid); err != nil {
 					return err
 				}
 			}
@@ -291,20 +345,12 @@ const ruleOtherAccountOnPaper = "other_account_on_paper"
 // account. A number that only ends like the paid one is another account.
 func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, events []sealedEvent, state dealState, snap dealSnapshot) (string, []string, error) {
 
-	var paid string
-	if snap.Terms != nil {
-		paid = snap.Terms.Conditions[bankAccountCondition]
+	paid, number, err := s.paidAccount(ctx, dealID, events, state, snap)
+	if err != nil {
+		return "", nil, err
 	}
-	if paid == "" {
-		// A check that names none is paid to the agreed one: the send holds
-		// --paid-account to it.
-		agreed := &dealTerms{Conditions: map[string]string{bankAccountCondition: state.agreed.Conditions[bankAccountCondition]}}
-		if accountNotCompared(state, snap) {
-			if err := s.fingerprintAccount(ctx, dealID, events, agreed); err != nil {
-				return "", nil, err
-			}
-			paid = agreed.Conditions[bankAccountCondition]
-		}
+	if err := s.keepAccountPaid(ctx, dealID, paid, number); err != nil {
+		return "", nil, err
 	}
 	if paid == "" {
 		return "", nil, nil
@@ -319,11 +365,7 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 	if err != nil {
 		return "", nil, err
 	}
-	name := state.who.Name
-	if snap.Who != nil && snap.Who.Name != "" {
-		name = snap.Who.Name
-	}
-	papers, err := s.payeeAccounts(ctx, domains, name, errand)
+	papers, err := s.payeeAccounts(ctx, domains, payeeNames(state, snap), errand)
 	if err != nil {
 		return "", nil, err
 	}
@@ -331,6 +373,11 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 	err = s.root().db.QueryRowContext(ctx, `SELECT pair FROM deal_account_paid WHERE deal_id=? AND form=?`, dealID, paid).Scan(&paidPair)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", nil, err
+	}
+	// An agreed account whose number the deal no longer holds is known again
+	// in this deal alone.
+	if paidPair == "" {
+		paidPair = dealID + " " + paid
 	}
 	var named, forms []string
 	for _, p := range papers {
@@ -342,21 +389,19 @@ func (s *dealSession) otherPaperAccounts(ctx context.Context, dealID string, eve
 		if form == paid || slices.Contains(forms, form) {
 			continue
 		}
-		if paidPair != "" {
-			other, err := s.accountPair(ctx, p.Number)
-			if err != nil {
-				return "", nil, err
-			}
-			answered, err := s.pairAnswered(ctx, paidPair, other)
-			if err != nil {
-				return "", nil, err
-			}
-			if answered {
-				continue
-			}
-			if _, err := s.root().db.ExecContext(ctx, `INSERT INTO deal_account_asked (paid, other, deal_id, form) VALUES (?, ?, ?, ?) ON CONFLICT(paid, other, deal_id) DO NOTHING`, paidPair, other, dealID, form); err != nil {
-				return "", nil, err
-			}
+		other, err := s.accountPair(ctx, p.Number)
+		if err != nil {
+			return "", nil, err
+		}
+		answered, err := s.pairAnswered(ctx, paidPair, other)
+		if err != nil {
+			return "", nil, err
+		}
+		if answered {
+			continue
+		}
+		if _, err := s.root().db.ExecContext(ctx, `INSERT INTO deal_account_asked (paid, other, deal_id, form, paid_form) VALUES (?, ?, ?, ?, ?) ON CONFLICT(paid, other, deal_id) DO NOTHING`, paidPair, other, dealID, form, paid); err != nil {
+			return "", nil, err
 		}
 		forms = append(forms, form)
 		day, _, _ := strings.Cut(p.At, "T")

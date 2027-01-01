@@ -50,18 +50,18 @@ func TestEveryErrandsPaperIsReadForAnotherAccount(t *testing.T) {
 	dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account 87654321.", "--deal", chair)
 	dealRun(t, "note", "--from", "shop", "--words", "Remit to account 55554444.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "", "")
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, nil, "")
 		require.NoError(t, err)
 		var numbers []string
 		for _, a := range got {
 			numbers = append(numbers, a.Number)
 		}
 		assert.ElementsMatch(t, []string{"87654321", "55554444"}, numbers)
-		got, err = s.payeeAccounts(t.Context(), nil, "", "")
+		got, err = s.payeeAccounts(t.Context(), nil, nil, "")
 		require.NoError(t, err)
 		require.Len(t, got, 2)
 		// A seller's store reads the errands of the profile's own.
-		of, err := (&dealSession{home: s}).payeeAccounts(t.Context(), nil, "", "")
+		of, err := (&dealSession{home: s}).payeeAccounts(t.Context(), nil, nil, "")
 		require.NoError(t, err)
 		assert.Equal(t, got, of)
 		assert.Contains(t, []string{got[0].Errand, got[1].Errand}, unattachedID)
@@ -78,22 +78,29 @@ func TestAMailsOwnWordsAndSenderDecideWhatItNames(t *testing.T) {
 	mailed("billing@shop.example", "Pay to account 87654321.")
 	mailed("billing@other.example", "Pay to account 66665555.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "", "")
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, nil, "")
 		require.NoError(t, err)
 		require.Len(t, got, 1, "%v", got)
 		assert.Equal(t, "87654321", got[0].Number)
 	})
+	// The shown name of the sender names the payee too.
+	mailed("Kettle Shop <invoice@billing.example>", "Pay to account 33334444.")
+	withSession(t, func(s *dealSession) {
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, []string{"", "Kettle Shop"}, "")
+		require.NoError(t, err)
+		require.Len(t, got, 2, "%v", got)
+	})
 	// The payee's billing service writes from its own domain.
 	mailed("invoices@billing.example", "Invoice for Kettle Shop. Pay to account 11112222.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "Kettle Shop", "")
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, []string{"Kettle Shop"}, "")
 		require.NoError(t, err)
-		require.Len(t, got, 2, "%v", got)
-		assert.Equal(t, "billing.example", got[1].From)
+		require.Len(t, got, 3, "%v", got)
+		assert.Equal(t, "billing.example", got[2].From)
 		// Every paper kept on this purchase counts.
-		got, err = s.payeeAccounts(t.Context(), []string{"shop.example"}, "", lamp)
+		got, err = s.payeeAccounts(t.Context(), []string{"shop.example"}, nil, lamp)
 		require.NoError(t, err)
-		assert.Len(t, got, 3, "%v", got)
+		assert.Len(t, got, 4, "%v", got)
 	})
 }
 
@@ -198,4 +205,35 @@ func TestAnAnsweredPairOfAccountsIsNotAskedAgain(t *testing.T) {
 	third := dealRun(t, "check", "--deal", dealID, "--input", withAccount)
 	assert.Contains(t, third["card"], "account ending 6666")
 	assert.NotContains(t, third["card"], "account ending 4321")
+}
+
+// A yes to one pair of accounts is not a yes to another: the same second
+// account beside another paid one asks on, and an agreed account is
+// remembered when the check names none.
+func TestAnAnswerIsForThePairOfAccounts(t *testing.T) {
+	dealID := placeDealOffering(t, offerTo).dealID
+	errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account 87654321.", "--deal", errand)
+	paying := func(account string) map[string]any {
+		return dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1"`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"`+account+`"}}`, 1)))
+	}
+	yes := func(check map[string]any) {
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it", "--shown-card", shownCard(t, check["card"].(string)))
+	}
+	paying("12345678")
+	yes(paying("99990000"))
+	assert.Contains(t, paying("12345678")["card"], "account ending 4321")
+	assert.NotContains(t, fmt.Sprint(paying("99990000")["card"]), "account ending 4321")
+}
+
+func TestAnAnswerToAnAgreedAccountsPairIsKept(t *testing.T) {
+	dealID := placeDealOffering(t, offerWithConditions(`{"bank_account": "GB29NWBK60161331926819"}`)).dealID
+	errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	dealRun(t, "note", "--from", "shop", "--words", "Pay to account 87654321.", "--deal", errand)
+	in := fmt.Sprintf(payInput, `,"payment_ref":"R-1","recourse":{"rail":"bank_transfer","refundable":false}`)
+	in = writeJSON(t, strings.Replace(in, `"terms":{`, `"terms":{"conditions":{"bank_account":""},`, 1))
+	check := dealRun(t, "check", "--deal", dealID, "--input", in)
+	require.Contains(t, check["card"], "account ending 4321")
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", shownCard(t, check["card"].(string)))
+	assert.NotContains(t, fmt.Sprint(dealRun(t, "check", "--deal", dealID, "--input", in)["card"]), "account ending 4321")
 }

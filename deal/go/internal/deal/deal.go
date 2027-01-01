@@ -64,7 +64,7 @@ var dealIndexSchema = []string{
 	`CREATE TABLE IF NOT EXISTS deal_store (id INTEGER PRIMARY KEY CHECK (id = 1), secret BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_account_keys (deal_id TEXT PRIMARY KEY, account_key BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_account_paid (deal_id TEXT, form TEXT, pair TEXT NOT NULL, PRIMARY KEY(deal_id, form))`,
-	`CREATE TABLE IF NOT EXISTS deal_account_asked (paid TEXT, other TEXT, deal_id TEXT, form TEXT NOT NULL, answered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(paid, other, deal_id))`,
+	`CREATE TABLE IF NOT EXISTS deal_account_asked (paid TEXT, other TEXT, deal_id TEXT, form TEXT NOT NULL, paid_form TEXT NOT NULL, answered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(paid, other, deal_id))`,
 	dealCadenceSchema,
 	dealDeferredEmailSchema,
 	dealRequestsSchema,
