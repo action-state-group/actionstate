@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import pytest
 
+from capsule_engine.folds.engine import evaluate_one
 from capsule_engine.folds.loader import load_definition_file
+from capsule_engine.guards.capsule import outcome_from_disposition
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.report.live_history import history_ledger
 
@@ -74,3 +76,24 @@ def test_a_refused_refund_frees_nothing(signer, verdict_class, freed):
     caps_minor = dict.fromkeys(_caps_v2_config()["caps_minor"], LIMIT_MINOR)
     decision = _engine(store, signer, caps_minor, _fold_executed()).check(_action(2, "money.purchase", 200))
     assert _caps(decision).evidence["weekly_spend_minor"] == (0 if freed else 500)
+
+
+@pytest.mark.parametrize("verdict_class", REFUSED)
+def test_no_fold_reads_a_refused_call_as_accepted(signer, verdict_class):
+    capsule = {**_record(signer, {"verdict_class": verdict_class}), "capsule_id": "r"}
+    trace = evaluate_one(_fold_executed(), [capsule], key_value=capsule["operator"], as_of="2026-10-02T00:00:00Z")
+    assert (trace.result or 0) == 0
+
+
+@pytest.mark.parametrize("verdict_class", REFUSED)
+def test_a_refused_call_written_as_accepted_reads_as_deny(verdict_class):
+    assert outcome_from_disposition({"decision": "accept", "verdict_class": verdict_class}) == "deny"
+    assert outcome_from_disposition({"decision": "accept", "verdict_class": "executed"}) == "allow"
+
+
+def test_a_refused_record_without_an_id_keeps_its_own_identity(signer):
+    capsule = _record(signer, {"verdict_class": "blocked"})
+    last = load_definition_file(CATALOG_DIR / "actions.last_decision.yaml")
+    trace = evaluate_one(last, [capsule], key_value=capsule["developer"], as_of="2026-10-02T00:00:00Z")
+    assert trace.matched_capsule_ids
+    assert set(trace.matched_capsule_ids) <= set(trace.input_capsule_ids)

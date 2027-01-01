@@ -281,7 +281,8 @@ def _compute_groups(definition: FoldDefinition, records: list[dict], as_of: str 
 
     for record in records:  # ledger order only (spec §3 rule 3) — never re-sorted
         considered += 1
-        values = _resolve_reads(definition, record)
+        # The read view only: the record's identity stays the stored one's.
+        values = _resolve_reads(definition, _as_read(record))
         if values is None:
             skipped += 1
             continue
@@ -379,6 +380,18 @@ def evaluate_all(
         )
         for group_key, acc in computed.accumulators.items()
     }
+
+
+def _as_read(record: dict) -> dict:
+    """``record`` as every fold reads it: a refused call written as accepted
+    is read as ``reject`` (actionstate#4624), so no filter counts it and no
+    reversal takes anything back for it."""
+    # Imported here: ``guards`` imports this module.
+    from ..guards.history_verdict import refused_as_accepted
+
+    if not refused_as_accepted(record):
+        return record
+    return {**record, "disposition": {**record["disposition"], "decision": "reject"}}
 
 
 def evaluate_one(
