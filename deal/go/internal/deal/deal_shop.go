@@ -369,8 +369,9 @@ const shopFollows = 5
 // address it names, each as a read of its own. before are the answers kept on
 // the way.
 func (s *dealSession) follow(ctx context.Context, h *shopHold, ds *dealSession, steps []sealedEvent, address string) (last *shopAnswer, before []int, err error) {
+	found := ""
 	for n := 0; ; n++ {
-		found, err := s.shopFound(ctx, h, ds, steps, address, n > 0)
+		found, err = s.shopFound(ctx, h, ds, steps, address, found)
 		if err != nil {
 			return nil, before, err
 		}

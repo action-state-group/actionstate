@@ -664,7 +664,7 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 		page = c.address
 	}
 	switch c.found {
-	case shopFoundOn:
+	case shopFoundOn, shopFoundAskedOn:
 		shown = h.Origin
 		asked = shown + ", where the shop sent the reader on"
 	case shopFoundAsked:
