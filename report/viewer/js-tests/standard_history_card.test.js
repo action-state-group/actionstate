@@ -374,6 +374,21 @@ describe("negative: deal entries never travel as the card to send", () => {
   });
 });
 
+describe("a record the seller never sent (actionstate#4630)", () => {
+  const l = load();
+  const line = (name) => renderAll(l, modelOf(l, contextOf(name))).L0.querySelectorAll("[data-sh-unsent]");
+  it("the own page says 'you', the sent copy says 'the holder', once each", () => {
+    for (const [name, text] of [
+      ["person-own", "A record the seller holds and never sent you does not appear here."],
+      ["person-shared", "A record the seller holds and never sent the holder does not appear here."],
+    ]) {
+      const found = line(name);
+      expect(found.length, name).toBe(1);
+      expect(found[0].textContent, name).toBe(text);
+    }
+  });
+});
+
 describe("the counts recount from the deal entries (the holder's own copy)", () => {
   const l = load();
   it("person-own and node-own recount, and say so; a shared card says its counts are the holder's statement", () => {
