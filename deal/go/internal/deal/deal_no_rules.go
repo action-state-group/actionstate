@@ -313,8 +313,11 @@ func owesMoney(rows xdealv1.TermsRows, side string) bool {
 	})
 }
 
-// errNoBook is that the book of an agreed deal can't be read, or is empty.
-var errNoBook = errors.New("the deal's book can't be read")
+// noBookError is that the book of an agreed deal can't be read, or is empty. It
+// says what the error it marks says.
+type noBookError struct{ error }
+
+func (e noBookError) Unwrap() error { return e.error }
 
 // ownAgreement is the holder's agreement to this deal, nil before one; one that
 // can't be read, or is another deal's, is an error.
@@ -324,10 +327,10 @@ func (s *dealSession) ownAgreement(ctx context.Context, d *v1Deal) (*xdealv1.Agr
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return nil, errors.Join(errNoBook, err)
+		return nil, noBookError{err}
 	}
 	if len(book) == 0 {
-		return nil, errors.Join(errNoBook, unreadSide(d.DealID, "agreement"))
+		return nil, noBookError{unreadSide(d.DealID, "agreement")}
 	}
 	if book[0].Block.DealID == d.DealID {
 		if ag, ok := agreeOf(book[0]); ok && ag.Kind == xdealv1.KindAgreement {
@@ -410,7 +413,7 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 
 // refuseSellersPay refuses to pay on a deal where the holder sells and owes no
 // money by its terms: it would be a purchase that no rules looked at. An error
-// with errNoBook is that it couldn't be asked; v1PayHold holds the payment then.
+// that is a noBookError says that it couldn't be asked; v1PayHold holds the payment then.
 func (s *dealSession) refuseSellersPay(ctx context.Context, dealID string) error {
 	sells, owes, err := s.sellsOn(ctx, dealID)
 	if err != nil || !sells || owes {

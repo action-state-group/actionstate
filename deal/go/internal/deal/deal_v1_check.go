@@ -77,7 +77,8 @@ func (s *dealSession) v1PayHold(ctx context.Context, dealID, action, check strin
 		return nil, nil
 	}
 	err := s.refuseSellersPay(ctx, dealID)
-	unread := errors.Is(err, errNoBook)
+	var lost noBookError
+	unread := errors.As(err, &lost)
 	if err != nil && !unread {
 		return nil, err
 	}
