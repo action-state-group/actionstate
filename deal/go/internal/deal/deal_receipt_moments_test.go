@@ -119,7 +119,9 @@ func TestASellersCalledOffThreadClaimsNothingAboutPayment(t *testing.T) {
 	assert.NotContains(t, closed["say"], words("say.close.nothing_paid"))
 }
 
-// listings reads `deal list` with args into each deal's say line by id.
+// listings reads `deal list` with args into each deal's say line by id. The
+// list's closing line, which says whose record this is (actionstate#4576),
+// follows one of them, once; it is checked here and taken off.
 func listings(t *testing.T, args ...string) map[string]string {
 	t.Helper()
 	raw := dealListOf(t, args...)
@@ -134,11 +136,20 @@ func listings(t *testing.T, args ...string) map[string]string {
 		deals = r.Deals
 	}
 	byID := map[string]string{}
+	said, closing := 0, 0
 	for _, d := range deals {
 		say, _ := d["say"].(string)
-		byID[d["deal_id"].(string)] = say
 		plainSay(t, "listing", map[string]any{"say": say})
+		if say != "" {
+			said++
+		}
+		line, found := strings.CutSuffix(say, "\nAs recorded by you and your agent; payments are not checked with a bank or on chain.")
+		if found {
+			closing++
+		}
+		byID[d["deal_id"].(string)] = line
 	}
+	assert.Equal(t, min(said, 1), closing, args)
 	return byID
 }
 
@@ -149,15 +160,6 @@ func TestShowMyReceiptsSaysOneLinePerDeal(t *testing.T) {
 	closed, open, sale, thread := stickerStore(t)
 	for _, args := range [][]string{{"--json"}, {"--json", "--since", "2000-01-01"}} {
 		byID := listings(t, args...)
-		// whose word the list's payments are, once, under the last line (actionstate#4576)
-		var closing int
-		for id, say := range byID {
-			line, found := strings.CutSuffix(say, "\nAs recorded by you and your agent; payments are not checked with a bank or on chain.")
-			if found {
-				byID[id], closing = line, closing+1
-			}
-		}
-		assert.Equal(t, 1, closing, args)
 		assert.Regexp(t, `^[^:]+: bought( for \$[0-9.,]+)?, [A-Z][a-z]{2} \d{1,2}\.$`, byID[closed], args)
 		assert.Regexp(t, `^[^:]+: open since [A-Z][a-z]{2} \d{1,2}\.$`, byID[open], args)
 		assert.Regexp(t, `^[^:]+: open since `, byID[thread], args)
@@ -217,10 +219,7 @@ func TestASellersFirstReceiptIsTheThreadsClose(t *testing.T) {
 	assert.True(t, strings.HasSuffix(closed["say"].(string), "\n"+words("say.receipt.first.keep.sold")), closed["say"])
 	assert.NotContains(t, closed["say"], words("say.receipt.first.keep")+"\n")
 
-	// the one listing carries the list's closing line, which says whose record this is
-	line, whose := strings.CutSuffix(listings(t, "--json")[id], "\n"+words("say.list.whose"))
-	assert.True(t, whose)
-	assert.Regexp(t, `^example bicycle \(demo\): sold, [A-Z][a-z]{2} \d{1,2}\.$`, line)
+	assert.Regexp(t, `^example bicycle \(demo\): sold, [A-Z][a-z]{2} \d{1,2}\.$`, listings(t, "--json")[id])
 }
 
 // A seller's open offer in one deal does not take the first receipt from a
