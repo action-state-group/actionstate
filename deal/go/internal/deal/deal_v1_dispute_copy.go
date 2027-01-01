@@ -758,7 +758,10 @@ func (s *dealSession) disputeBundle(ctx context.Context, logID string, report xd
 	if i < 0 {
 		return nil, cli.Hint(cli.ErrConflict, "the checkpoint the report rests on is not one of the deal book's. The person decides what to do.")
 	}
-	b, err := log.Bundle(ctx, evidencebook.BundleRequest{Root: include[len(include)-1], Include: include, At: &cps[i],
+	// The root is your agreement, include's first: a bundle also carries what
+	// its root links to, and any other root would differ from run to run and
+	// could bring a record the yes does not name.
+	b, err := log.Bundle(ctx, evidencebook.BundleRequest{Root: include[0], Include: include, At: &cps[i],
 		DisclosureRecordedElsewhere: true, Extensions: map[string]json.RawMessage{xdealv1.Profile: ext, dealprofile.ReportExtension: reportExt}})
 	if err != nil {
 		return nil, err
