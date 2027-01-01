@@ -63,9 +63,14 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
 	rested := usedAuthorizations(events)
 	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
+	opened := map[string]string{} // when a checkout was opened with it, the agent's own notes among them
 	for _, se := range events {
 		if e := se.Event.Evidence; e != nil && (e.Gave != "" || orderAnswer(e)) {
-			answered[se.Event.Evidence.Gave] = true
+			answered[e.Gave] = true
+			if !orderAnswer(e) {
+				// When the answer came: a stopped run's is sealed later.
+				_, opened[e.Gave], _ = strings.Cut(e.About, ", received ")
+			}
 		}
 	}
 	shopAnswers, ordered := map[string]int{}, len(answered) > 0
@@ -116,16 +121,21 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			for i, f := range d.Fields {
 				classes[i] = f.Class
 			}
-			words := w
-			if d.Order == toldCheckout {
+			words, checkout := w, d.Order == toldCheckout || opened[se.CapsuleID] != ""
+			if checkout {
 				words = deliveryWords(w)
 			}
 			v["kinds"] = disclosureWords(words, classes)
-			key := "papers.given.noted"
+			key, at := "papers.given.noted", ev.At
+			if sent := opened[se.CapsuleID]; sent != "" {
+				// The note says when it was written, which can be long before.
+				at = sent
+				v["at"] = paperTime(at)
+			}
 			switch {
-			case d.Order == toldCheckout && answered[se.CapsuleID]:
+			case checkout && answered[se.CapsuleID]:
 				key = "papers.given.checkout"
-			case d.Order == toldCheckout:
+			case checkout:
 				key = "papers.given.checkout.open"
 			case answered[se.CapsuleID]:
 				key = "papers.given.order"
@@ -142,7 +152,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			if d.AuthorizedBy == "" {
 				say += " " + w.Line("papers.given.unapproved", nil)
 			}
-			add("disclosure", ev.At, say)
+			add("disclosure", at, say)
 			papers[len(papers)-1].warns = strings.HasSuffix(key, ".open") || d.AuthorizedBy == ""
 		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
 			// A yes to giving details, apart from what was given: it can cover more.

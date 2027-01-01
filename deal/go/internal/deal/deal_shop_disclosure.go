@@ -150,10 +150,17 @@ func (b *shopBuy) openDisclosure() (*sealedEvent, error) {
 	if err != nil {
 		return nil, err
 	}
+	opened, err := b.h.newest()
+	if err != nil {
+		return nil, err
+	}
 	used := map[string]bool{}
 	from := 0 // an attempt of an older version names no disclosure: none from before it is open
 	for i, se := range b.events {
 		if !orderAnswer(se.Event.Evidence) {
+			if e := se.Event.Evidence; e != nil && e.Gave != "" {
+				used[e.Gave] = true // a checkout was opened with it
+			}
 			continue
 		}
 		if gave := se.Event.Evidence.Gave; gave != "" {
@@ -178,6 +185,12 @@ func (b *shopBuy) openDisclosure() (*sealedEvent, error) {
 		d := se.Event.Disclosure
 		if i < from {
 			break
+		}
+		// A checkout may have been opened with the agent's own note and its answer
+		// lost: none up to the newest checkout's is open, nor one from before this
+		// folder was the deal's.
+		if d != nil && d.Order == "" && se.Event.N <= max(opened.Step, b.h.TiedAt) {
+			continue
 		}
 		if d == nil || d.Order == toldCheckout || d.AuthorizedBy == "" || used[se.CapsuleID] || !b.in.notes(d) {
 			continue

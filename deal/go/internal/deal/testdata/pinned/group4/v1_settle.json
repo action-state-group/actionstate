@@ -165,14 +165,14 @@
     {
       "name": "pay_after_payment_wrong_type_refused",
       "error_kind": "ErrInput",
-      "error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN",
-      "safe_error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN"
+      "error": "this check records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN",
+      "safe_error": "this check records no payment_ref (the checkout showed no reference before paying), so the payment is sent as x-deal-v1.merchant_order: give --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin ORIGIN"
     },
     {
       "name": "pay_after_payment_value_given_refused",
       "error_kind": "ErrInput",
-      "error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status",
-      "safe_error": "check 2458eadbe3b5accb230a8a16457de800634ca58038a0e7cf2df15adafb126aaf records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status"
+      "error": "this check records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status",
+      "safe_error": "this check records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status"
     },
     {
       "name": "pay_after_payment_merchant_order_ok",

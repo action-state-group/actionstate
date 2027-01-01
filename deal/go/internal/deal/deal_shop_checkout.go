@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -227,7 +228,7 @@ func shopAsksWay(ctx context.Context, h *shopHold) (*shopWay, error) {
 	silent := ucpNoAnswer{}
 	switch {
 	case err == nil:
-		next := "this shop announces an interface for agents. Search it with deal shop search, before the offer, and open the purchase with deal shop checkout, after the disclosure check. " +
+		next := "this shop announces an interface for agents. Search it with deal shop search, before the offer, and open the purchase with deal shop checkout, after the disclosure check; it writes the disclosure note itself. " +
 			"Order this way and not through the shop's pages: the shop's signature on an answer is kept only on this way. "
 		if h.test() {
 			return &shopWay{shopWayUCP, next + "deal shop link then places the order or gives the shop's payment link"}, nil
@@ -406,15 +407,21 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 // item's own.
 func (u *ucpTalk) print(c *cobra.Command, out any, done bool) error {
 	hide := append([]string{u.last.Link, u.last.ID, u.last.Order.Page}, u.hide...)
+	now, err := u.h.newest()
+	if err != nil {
+		return err
+	}
+	details := now.Sent
 	for _, se := range u.events {
 		if told := se.Event.Disclosure; told != nil {
-			for _, f := range told.Fields {
-				hide = append(hide, f.Value)
-				for part := range strings.SplitSeq(f.Value, ", ") {
-					if strings.ContainsAny(part, "0123456789") {
-						hide = append(hide, part)
-					}
-				}
+			details = append(details, told.Fields...)
+		}
+	}
+	for _, f := range details {
+		hide = append(hide, f.Value)
+		for part := range strings.SplitSeq(f.Value, ", ") {
+			if strings.ContainsAny(part, "0123456789") {
+				hide = append(hide, part)
 			}
 		}
 	}
@@ -432,6 +439,10 @@ func (u *ucpTalk) print(c *cobra.Command, out any, done bool) error {
 	if o, ok := out.(*shopOutcome); ok && o.Link != "" {
 		// A shopOutcome is a struct, so its JSON always decodes to an object.
 		clean.(map[string]any)["payment_link"] = o.Link
+	}
+	if o, ok := out.(*ucpCheckoutOut); ok && o.Result == "same" {
+		// Wholly this tool's words, with a command to run as it stands.
+		clean.(map[string]any)["next"] = o.Next
 	}
 	return shopPrinted(c, clean, done)
 }
@@ -479,12 +490,15 @@ func (u *ucpTalk) disclose(ctx context.Context, in *ucpInput) (told *sealedEvent
 		return nil, nil, err
 	}
 	d := &dealDisclosure{To: "counterparty", Fields: in.disclosed(), Order: toldCheckout}
+	if told, err = u.noted(ctx, *d); err != nil || told != nil {
+		return told, nil, err
+	}
 	if held, err = u.s.authorizeDisclosure(ctx, u.h.Deal, u.events, d); err != nil || held != nil {
 		return nil, held, err
 	}
 	if d.AuthorizedBy == "" {
 		return nil, map[string]any{"deal_id": u.h.Deal, "proceed": false, "verdict": "pause", "reason": d.Reason, "rule": d.Rule,
-			"next": `nothing was sent and nothing was recorded. Run deal check with "disclosing" naming ` + d.classNames() + ", and run this command again only once it is approved"}, nil
+			"next": `nothing was sent and nothing was recorded. This command writes the disclosure note itself: write none before it. Run deal check with "disclosing" naming ` + d.classNames() + ", and run this command again only once it is approved"}, nil
 	}
 	se, err := u.s.seal(ctx, u.h.Deal, u.events, dealEvent{Kind: "disclosure", Disclosure: d})
 	if err != nil {
@@ -495,6 +509,45 @@ func (u *ucpTalk) disclose(ctx context.Context, in *ucpInput) (told *sealedEvent
 	return &se, nil, nil
 }
 
+// noted is a note of this very telling that was written before this command and
+// covers it: the deal's last step, under a yes that would cover the telling
+// without it, written since this folder was tied to the deal (an earlier folder
+// may have sent an older one), and no checkout here was opened with it. An
+// order's own note is none. nil when there is none (actionstate#4653).
+func (u *ucpTalk) noted(ctx context.Context, d dealDisclosure) (*sealedEvent, error) {
+	last := u.events[len(u.events)-1]
+	note, n := last.Event.Disclosure, last.Event.N
+	if last.Event.Kind != "disclosure" || note == nil || note.AuthorizedBy == "" || note.To != d.To || note.Order != "" && note.Order != toldCheckout || n <= u.h.TiedAt || note.Who != nil || !sameTold(note.Fields, d.Fields) {
+		return nil, nil
+	}
+	if now, err := u.h.newest(); err != nil || now.Step == n {
+		return nil, err
+	}
+	held, err := u.s.authorizeDisclosure(ctx, u.h.Deal, u.events[:len(u.events)-1], &d)
+	if err != nil || held != nil || d.AuthorizedBy != note.AuthorizedBy {
+		return nil, err
+	}
+	return &last, nil
+}
+
+// sameTold is whether two notes name the same details: an email exactly, any
+// other word by word, whatever its capitals, commas and spacing.
+func sameTold(a, b []dealDisclosureField) bool {
+	words := func(f dealDisclosureField) string {
+		if f.Class == "email" {
+			return f.Value
+		}
+		return strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(f.Value, ",", " ")), " "))
+	}
+	return len(a) == len(b) && !slices.ContainsFunc(b, func(want dealDisclosureField) bool {
+		return !slices.ContainsFunc(a, func(f dealDisclosureField) bool { return f.Class == want.Class && words(f) == words(want) })
+	})
+}
+
+// shopRefFixed refuses a check that no order can be made on. It doesn't repeat
+// the reference, which may hold anything the assistant put there.
+const shopRefFixed = "the check holds a payment_ref, and deal shop link gives a payment link only on a check without one"
+
 // open opens the checkout and, when one is asked for, chooses its delivery.
 // The folder forgets the checkout before it first: that one was opened with
 // what an earlier note says.
@@ -503,8 +556,15 @@ func (u *ucpTalk) open(ctx context.Context, in *ucpInput, told *sealedEvent) (*u
 	if err != nil {
 		return nil, err
 	}
-	step := told.Event.N
-	if err := writeShopState(ctx, u.h.openedFile(), ucpOpened{Step: step, N: n, Gave: told.CapsuleID}); err != nil {
+	before, err := u.h.newest()
+	if err != nil {
+		return nil, err
+	}
+	now := ucpOpened{Step: told.Event.N, N: n, Gave: told.CapsuleID, Sent: before.Sent}
+	if sent := in.disclosed(); !slices.Equal(sent, told.Event.Disclosure.Fields) {
+		now.Sent = append(now.Sent, sent...)
+	}
+	if err := writeShopState(ctx, u.h.openedFile(), now); err != nil {
 		return nil, err
 	}
 	d, err := u.checkout(ctx, shopTypeCheckout, ucpDoCreate, "", in.payload(u.way), "")
@@ -523,7 +583,7 @@ func (u *ucpTalk) open(ctx context.Context, in *ucpInput, told *sealedEvent) (*u
 			return nil, shopFailed("the shop did not take the delivery_option asked for. This checkout cannot be used")
 		}
 	}
-	return d, writeShopState(ctx, u.h.openedFile(), ucpOpened{ID: d.ID, Step: step, Delivery: d.delivery()})
+	return d, writeShopState(ctx, u.h.openedFile(), ucpOpened{ID: d.ID, Step: now.Step, Delivery: d.delivery(), Sent: now.Sent})
 }
 
 func shopCheckoutCompare(ctx context.Context, c *cobra.Command, h *shopHold, ds *dealSession, events []sealedEvent, check string) error {
@@ -534,9 +594,12 @@ func shopCheckoutCompare(ctx context.Context, c *cobra.Command, h *shopHold, ds 
 	if err := h.mayHavePaid(digest, noCompare); err != nil {
 		return err
 	}
-	_, want, err := ds.shopApproved(ctx, h.Deal, digest, ucpItemCondition)
+	cb, want, err := ds.shopApproved(ctx, h.Deal, digest, ucpItemCondition)
 	if err != nil {
 		return err
+	}
+	if cb.PaymentRef != "" {
+		return noCompare(shopRefFixed + `. Run deal check again with "payment_ref_after_payment": true and no payment_ref`)
 	}
 	opened, err := h.opened()
 	if err != nil {
@@ -564,7 +627,7 @@ func shopCheckoutCompare(ctx context.Context, c *cobra.Command, h *shopHold, ds 
 		if err := h.pair(ctx, digest, stepOf(events, digest)); err != nil {
 			return ucpSay(err)
 		}
-		out.Result, out.Next = "same", "the checkout is what was approved: run deal settle --sent, and then deal shop link --hold "+h.id+" --check "+check
+		out.Result, out.Next = "same", "the checkout is what was approved: run deal settle --deal "+h.Deal+" --sent --check "+check+" --payment-ref-type "+merchantOrderType+" --payment-ref-origin "+h.Origin+", and then deal shop link --hold "+h.id+" --check "+check
 	}
 	return u.print(c, out, out.Result == "same")
 }

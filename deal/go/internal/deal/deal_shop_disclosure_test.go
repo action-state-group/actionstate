@@ -5,6 +5,7 @@ package deal
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -456,8 +457,20 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 		told.Order = ""
 		open, err = buy.openDisclosure()
 		require.NoError(t, err)
+		assert.Nil(t, open, "a checkout was opened with it, its answer lost")
+		require.NoError(t, os.Remove(h.openedFile()))
+		open, err = buy.openDisclosure()
+		require.NoError(t, err)
 		require.NotNil(t, open, "the mark alone keeps it from the order")
 		assert.Equal(t, events[i].CapsuleID, open.CapsuleID)
+		buy.events = append(slices.Clone(events), sealedEvent{Event: dealEvent{Kind: "evidence", Evidence: &dealEvidence{Gave: open.CapsuleID}}})
+		open, err = buy.openDisclosure()
+		require.NoError(t, err)
+		assert.Nil(t, open, "a checkout was opened with it, in any folder")
+		buy.events, h.TiedAt = events, events[i].Event.N
+		open, err = buy.openDisclosure()
+		require.NoError(t, err)
+		assert.Nil(t, open, "written before this folder was the deal's")
 	})
 }
 

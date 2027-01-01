@@ -1329,3 +1329,227 @@ func TestShopOpenSaysHowAnOrderIsPaid(t *testing.T) {
 	newTestShop(t)
 	assert.Equal(t, simulated, dealRun(t, "shop", "open", "--origin", storeA)["order"].(map[string]any)["payment"])
 }
+
+// A disclosure noted before the checkout is the checkout's own note: nobody is
+// asked twice, and the deal holds one (actionstate#4653).
+func TestCheckoutUsesTheNoteWrittenFirst(t *testing.T) {
+	const told = `{"channel":"web_form","fields":[{"class":"name","value":"NAME"},{"class":"email","value":"EMAIL"},{"class":"address","value":"WHERE"}]}`
+	name, where := "", ""
+	in, err := readUCPInput(writeJSON(t, ucpPeople))
+	require.NoError(t, err)
+	for _, f := range in.disclosed() {
+		switch f.Class {
+		case "name":
+			name = f.Value
+		case "address":
+			where = f.Value
+		}
+	}
+	note := func(b *ucpBuy, replace ...string) {
+		b.must("note", "--deal", b.dealID, "--kind", "disclosure", "--input", writeJSON(t, strings.NewReplacer(append(replace, "NAME", name, "EMAIL", shopBuyerEmail, "WHERE", where)...).Replace(told)))
+	}
+	notes := func(b *ucpBuy) (n int) {
+		for _, se := range withSessionEvents(t, b.dealID) {
+			if se.Event.Kind == "disclosure" {
+				n++
+			}
+		}
+		return n
+	}
+	asked := func(t *testing.T, b *ucpBuy) {
+		t.Helper()
+		before, opened := notes(b), b.w.count(ucpDoCreate)
+		got, _ := b.open(ucpPeople)
+		require.Equal(t, false, got["proceed"], "%v", got)
+		assert.Equal(t, before, notes(b))
+		assert.Equal(t, opened, b.w.count(ucpDoCreate), "nothing was sent")
+	}
+	buy := func(t *testing.T) *ucpBuy {
+		b := ucpAgreed(t, newUCPShop(t, ucpMCP, false), storeA)
+		b.tell()
+		return b
+	}
+
+	t.Run("used once", func(t *testing.T) {
+		b := buy(t)
+		note(b, "WHERE", strings.ToUpper(strings.ReplaceAll(where, ", ", "  ")))
+		got, err := b.open(ucpPeople)
+		require.NoError(t, err)
+		assert.Equal(t, 1, notes(b))
+		assert.NotZero(t, got["disclosure_step"])
+		given := papersOf(t, b.dealID, "disclosure")
+		require.Len(t, given, 1)
+		assert.Contains(t, given[0], "given to the seller to open a checkout: name, email and delivery address.")
+		asked(t, b)
+		got, _ = b.open(ucpPeople)
+		assert.Contains(t, got["next"], "This command writes the disclosure note itself: write none before it")
+	})
+	for name, replace := range map[string][]string{
+		"another email":   {"EMAIL", strings.Replace(shopBuyerEmail, "@", ".x@", 1)},
+		"another address": {"WHERE", where + " 2"},
+		"fewer details":   {`,{"class":"address","value":"WHERE"}`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := buy(t)
+			note(b, replace...)
+			asked(t, b)
+		})
+	}
+	// A note written first, by the agent or by a run that stopped before it
+	// sent, and spelled otherwise than what is sent ten minutes later.
+	rough := strings.NewReplacer(ucpStreet, strings.ToUpper(ucpStreet)).Replace(ucpPeople)
+	for name, first := range map[string]func(*ucpBuy){
+		"the agent's":     func(b *ucpBuy) { note(b, "WHERE", strings.ToUpper(strings.ReplaceAll(where, ", ", "  "))) },
+		"a stopped run's": func(b *ucpBuy) { stopAt(t, "details recorded", 1, func() { _, _ = b.open(rough) }) },
+	} {
+		t.Run("sent later and spelled otherwise, "+name, func(t *testing.T) {
+			b := buy(t)
+			first(b)
+			sent := cli.Clock().Add(10 * time.Minute)
+			setClock(t, frozenAt(sent))
+			b.w.edits = []string{`"title":"Fast"`, `"title":"Fast to ` + ucpStreet + `"`, storeA + `/refunds/"`, storeA + `/refunds/62701"`}
+			got, err := b.open(ucpPeople)
+			require.NoError(t, err)
+			assert.Equal(t, 1, notes(b))
+			given := papersOf(t, b.dealID, "disclosure")
+			require.Len(t, given, 1)
+			assert.True(t, strings.HasPrefix(given[0], sent.UTC().Format("2006-01-02 15:04 UTC")+": given to"), given[0])
+			assert.Contains(t, fmt.Sprint(got["delivery_options"]), "Fast to [left out]")
+			b.pay()
+			again, err := b.compare()
+			require.NoError(t, err)
+			// Another address next; the shop still writes the first one.
+			b.tell()
+			moved, err := b.open(strings.ReplaceAll(ucpPeople, ucpStreet, "9 Otter Lane"))
+			require.NoError(t, err)
+			for _, out := range []map[string]any{got, again, moved} {
+				assert.NotContains(t, fmt.Sprint(out), ucpStreet)
+				assert.NotContains(t, fmt.Sprint(out), "62701")
+			}
+		})
+	}
+	t.Run("its answer sealed later", func(t *testing.T) {
+		b := buy(t)
+		note(b)
+		sent := cli.Clock().Add(10 * time.Minute)
+		setClock(t, frozenAt(sent))
+		stopAt(t, "answer kept", 1, func() { _, _ = b.open(ucpPeople) })
+		setClock(t, frozenAt(sent.Add(10*time.Minute)))
+		b.must("shop", "search", "--hold", b.hold, "a", "lamp")
+		given := papersOf(t, b.dealID, "disclosure")
+		require.Len(t, given, 1)
+		assert.True(t, strings.HasPrefix(given[0], sent.UTC().Format("2006-01-02 15:04 UTC")+": given to"), given[0])
+	})
+	t.Run("its own note, of a run that stopped before it sent", func(t *testing.T) {
+		b := buy(t)
+		stopAt(t, "details recorded", 1, func() { _, _ = b.open(ucpPeople) })
+		require.Zero(t, b.w.count(ucpDoCreate))
+		_, err := b.open(ucpPeople)
+		require.NoError(t, err)
+		assert.Equal(t, 1, notes(b))
+	})
+	t.Run("an order's own note is none", func(t *testing.T) {
+		b := buy(t)
+		note(b)
+		withSession(t, func(s *dealSession) {
+			h, err := s.shopHoldOf(b.hold)
+			require.NoError(t, err)
+			ds, events, err := s.shopDeal(testContext(t), b.dealID)
+			require.NoError(t, err)
+			u := &ucpTalk{s: ds, h: h, events: events}
+			for _, order := range []string{"", toldCheckout, "a check"} {
+				events[len(events)-1].Event.Disclosure.Order = order
+				told, err := u.noted(testContext(t), dealDisclosure{To: "counterparty", Fields: in.disclosed()})
+				require.NoError(t, err)
+				assert.Equal(t, order != "a check", told != nil, order)
+			}
+		})
+	})
+	t.Run("a step in between", func(t *testing.T) {
+		b := buy(t)
+		note(b)
+		b.must("note", "--deal", b.dealID, "--kind", "message", "--input", writeJSON(t, `{"from":"user","text":"wait"}`))
+		asked(t, b)
+	})
+	t.Run("sent with no answer", func(t *testing.T) {
+		b := buy(t)
+		note(b)
+		b.w.silent = true
+		_, err := b.open(ucpPeople)
+		require.Error(t, err)
+		b.w.silent = false
+		require.Equal(t, 1, b.w.count(ucpDoCreate), "it was sent")
+		asked(t, b)
+	})
+	t.Run("noted before this folder was tied to the deal", func(t *testing.T) {
+		b := buy(t)
+		note(b)
+		events := withSessionEvents(t, b.dealID)
+		withSession(t, func(s *dealSession) {
+			h, err := s.shopHoldOf(b.hold)
+			require.NoError(t, err)
+			h.TiedAt = events[len(events)-1].Event.N
+			require.NoError(t, h.save(testContext(t)))
+		})
+		asked(t, b)
+	})
+	t.Run("no yes", func(t *testing.T) {
+		b := ucpAgreed(t, newUCPShop(t, ucpMCP, false), storeA)
+		_, err := b.run("note", "--deal", b.dealID, "--kind", "disclosure", "--input", writeJSON(t, strings.NewReplacer("NAME", name, "EMAIL", shopBuyerEmail, "WHERE", where).Replace(told)))
+		require.Error(t, err)
+		asked(t, b)
+	})
+}
+
+func TestSameTold(t *testing.T) {
+	field := func(class, value string) []dealDisclosureField {
+		return []dealDisclosureField{{Class: class, Value: value}}
+	}
+	for _, c := range []struct {
+		class, a, b string
+		same        bool
+	}{
+		{"address", "12 Main St, Springfield, US", "12 main st  springfield us", true}, {"name", "Pat Smith", "PAT SMITH", true},
+		{"address", "Apt 1-2", "Apt 12", false}, {"address", "1 23rd Street", "12 3rd Street", false}, {"address", "12 Main St", "12 Main St US", false},
+		{"email", "a.b@example.com", "ab@example.com", false}, {"email", "A@example.com", "a@example.com", false}, {"email", "a@example.com", "a@example.com", true},
+	} {
+		assert.Equal(t, c.same, sameTold(field(c.class, c.a), field(c.class, c.b)), "%s beside %s", c.a, c.b)
+	}
+	assert.False(t, sameTold(field("address", "x"), field("name", "x")))
+	assert.False(t, sameTold(append(field("name", "x"), field("email", "y")...), field("name", "x")))
+}
+
+// The settle command the comparison prints leads to the link as printed, and a
+// check that no link can be given for is refused before any payment is recorded
+// (actionstate#4654).
+func TestTheSettleCommandOfAComparison(t *testing.T) {
+	b := ucpAgreed(t, newUCPShop(t, ucpMCP, true), ucpRealShop)
+	// An id that is a word of the command must leave no hole in it.
+	b.w.edits = []string{`"id":"` + ucpSecret + `1"`, `"id":"order"`}
+	b.tell()
+	_, err := b.open(ucpPeople)
+	require.NoError(t, err)
+	b.pay()
+	got, err := b.compare()
+	require.NoError(t, err)
+	_, command, ok := strings.Cut(got["next"].(string), "run deal settle ")
+	require.True(t, ok, "%v", got)
+	command, _, ok = strings.Cut(command, ", and then deal shop link")
+	require.True(t, ok)
+	b.must(append([]string{"settle"}, strings.Fields(command)...)...)
+	_, err = b.link()
+	require.NoError(t, err)
+
+	b = ucpAgreed(t, newUCPShop(t, ucpMCP, false), storeA)
+	b.tell()
+	_, err = b.open(ucpPeople)
+	require.NoError(t, err)
+	check, _ := b.run("check", "--deal", b.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500,`+
+		b.terms()+`},"payment_ref":"739142","recourse":{"rail":"`+b.rail()+`","refundable":true},"who":{"name":"Kettle Shop","domain":"`+shopHost(b.origin)+`"}}`))
+	require.NotNil(t, check["check_id"], "%v", check)
+	b.check = check["check_id"].(string)
+	b.yes(check)
+	_, err = b.compare()
+	require.ErrorContains(t, err, shopRefFixed)
+	assert.NotContains(t, b.said, "739142")
+}
