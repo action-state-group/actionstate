@@ -295,12 +295,6 @@ A retail checkout is almost always the second shape.
    `reason`, which names every rule that stopped the order and says that nothing was
    ordered or paid.
 
-   An order that has to wait (an earlier order from this shop has records
-   that are not in a checkpoint yet) is not a refusal: tell the person the
-   output's `say`, and run the same `deal admit` again after the time it
-   gives. When it says that the record schedule doesn't seem to be running,
-   check the checkpoint cadence first ([Setup](setup.md)).
-
 6. **The agreement exchange.** The side the offer was sent to agrees first:
    1. the seller runs `deal agree OFFER --out seller-agreement.json`, and the
       user sends the file;
@@ -429,6 +423,10 @@ A retail checkout is almost always the second shape.
    says the statement is lost, tell the user what it says and ask them before
    you do anything more about the payment: never retry it yourself.
 
+   When the offer lists the same payment twice (a deposit and a balance of
+   $40), check each one before paying it and name its row with `--row` on both
+   `settle` calls. If the card says "I won't pay", pay nothing and show the card.
+
    A test payment (step 1) has no button and no payment tool: after this
    succeeds, do exactly what its `next` says: place the order when it names
    `deal shop order` ([An ordinary web shop](shop.md)), stop when it says to
@@ -497,10 +495,15 @@ A retail checkout is almost always the second shape.
     `met`, `not_met` or `cannot_tell`. The user sends the file (with no
     layer on the other side, there is no one to send it to).
 11. **Reading the deal.** `deal report --deal ID` reads your book only up
-    to its last checkpoint, and refuses a book with records after it: then
-    wait for that checkpoint as
+    to its last checkpoint. With no witness and no host it makes that
+    checkpoint itself, on this computer. Otherwise it refuses a book with
+    records after it: then do what
     [references/expert.md](expert.md#reading-at-the-last-checkpoint)
-    says, and run it again. Then:
+    says, and run it again. A row's `not_due` is about its date, not about
+    money: when `row_notes` says that the payment is recorded as settled, tell
+    the user that the agent's records show it as settled, never that it isn't
+    due yet. Where the note calls it a test payment, say that it was one and
+    that no money moved. Then:
     - `deal report --deal ID`: each row's status; `--bundle FILE` writes your
       own copy as an Evidence Bundle;
     - when the user wants to send it to the other side, make a shared copy,

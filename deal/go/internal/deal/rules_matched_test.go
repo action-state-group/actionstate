@@ -159,12 +159,12 @@ func TestTheEarlierDealLine(t *testing.T) {
 	at := time.Date(2026, 10, 21, 12, 0, 0, 0, time.Local)
 	amount := int64(6000)
 	paid := dealAct{Action: "pay", AmountMinor: &amount}
-	assert.Equal(t, "The earlier one, in another deal: $60 to Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, now))
-	assert.Equal(t, "The earlier one, in another deal: $60 to Lamp Shop, Oct 21, 2025.", earlierDealLine(paid, "Lamp Shop", "USD", at.AddDate(-1, 0, 0), now))
-	assert.Equal(t, "The earlier one, in another deal: $60, Oct 21.", earlierDealLine(paid, "", "USD", at, now))
-	assert.Equal(t, "The earlier one, in another deal: confirming a commitment with Lamp Shop, Oct 21.", earlierDealLine(dealAct{Action: "commit"}, "Lamp Shop", "USD", at, now))
-	assert.Equal(t, "The earlier one, in another deal: paying Lamp Shop, Oct 21.", earlierDealLine(dealAct{Action: "pay"}, "Lamp Shop", "USD", at, now))
-	assert.Empty(t, earlierDealLine(dealAct{Action: "commit"}, "", "USD", at, now), "an act with no amount and nobody named is dropped")
+	assert.Equal(t, "The earlier one, in another deal: $60 to Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, now, ", in another deal"))
+	assert.Equal(t, "The earlier one, in another deal: $60 to Lamp Shop, Oct 21, 2025.", earlierDealLine(paid, "Lamp Shop", "USD", at.AddDate(-1, 0, 0), now, ", in another deal"))
+	assert.Equal(t, "The earlier one, in another deal: $60, Oct 21.", earlierDealLine(paid, "", "USD", at, now, ", in another deal"))
+	assert.Equal(t, "The earlier one, in another deal: confirming a commitment with Lamp Shop, Oct 21.", earlierDealLine(dealAct{Action: "commit"}, "Lamp Shop", "USD", at, now, ", in another deal"))
+	assert.Equal(t, "The earlier one, in another deal: paying Lamp Shop, Oct 21.", earlierDealLine(dealAct{Action: "pay"}, "Lamp Shop", "USD", at, now, ", in another deal"))
+	assert.Empty(t, earlierDealLine(dealAct{Action: "commit"}, "", "USD", at, now, ", in another deal"), "an act with no amount and nobody named is dropped")
 }
 
 // An x-deal-v1 act is sent under a capsule_id of its own, and resolves.
@@ -210,4 +210,12 @@ func TestAKeptRunDoesNotAskForTheMatch(t *testing.T) {
 	require.NotNil(t, rules.Input)
 	assert.Equal(t, input, rules.Input.Input)
 	assert.Equal(t, []string{"guard", "check"}, rules.Input.Arguments)
+}
+
+func TestAnEarlierActOfThisDealIsNotCalledAnothers(t *testing.T) {
+	at := time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
+	paid := dealAct{Action: "pay"}
+	assert.Equal(t, "The earlier one, in this deal: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("deal-a", "deal-a")))
+	assert.Equal(t, "The earlier one, in another deal: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("deal-b", "deal-a")))
+	assert.Equal(t, "The earlier one: paying Lamp Shop, Oct 21.", earlierDealLine(paid, "Lamp Shop", "USD", at, at, earlierWhere("", "deal-a")))
 }

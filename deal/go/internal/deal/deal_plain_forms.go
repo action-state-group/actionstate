@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -21,8 +22,22 @@ import (
 // generic form. Captured output is the JSON as it was; cli.PlainForm sees to
 // that, and adds every refusal's reason.
 
+// plainFormsForNextTree is set by the plugin binary and taken by the next tree
+// built. The core keeps every command it is given a form for, and so the whole
+// tree, for the life of the process (cli.PlainForm), so only the tree a person
+// reads gets forms: not the ones canary and sample build to read JSON, and not a
+// test's (actionstate#4550).
+var plainFormsForNextTree atomic.Bool
+
+// EnablePlainForms gives the next command tree built its terminal forms. The
+// plugin binary calls it just before it builds the tree it runs.
+func EnablePlainForms() { plainFormsForNextTree.Store(true) }
+
 // registerDealPlainForms gives deal's subcommands their forms.
 func registerDealPlainForms(deal *cobra.Command) {
+	if !plainFormsForNextTree.CompareAndSwap(true, false) {
+		return
+	}
 	forms := map[string]func([]byte, string) string{
 		"init": plainInit, "check": plainCheck, "report": plainReport, "offer": plainOffer, "doctor": plainDoctor, "note": plainNote,
 	}

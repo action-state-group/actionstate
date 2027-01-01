@@ -206,7 +206,7 @@ checkpoint; a deal both sides closed with `received` reads `not_checkpointed` un
 ## Run the scripted run
 
 `scripted_run.py` runs that table (except step 09) with two nodes, each a `loop_server.py` process spoken to
-over MCP stdio, as Goose speaks to it. It takes about six minutes: a report rests on a cadence checkpoint, and a tick is due
+over MCP stdio, as Goose speaks to it. It takes about six minutes: the cards rest on a cadence checkpoint, and a tick is due
 about every five.
 
 ```bash

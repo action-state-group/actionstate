@@ -304,7 +304,7 @@ func TestAnEarlierDealWithAnotherSellerIsNamed(t *testing.T) {
 		other, err := s.namedSeller(t.Context(), "Kestrel")
 		require.NoError(t, err)
 		history := &dealRulesHistory{sent: map[string]sentAct{"m": {deal: earlier, id: id, at: cli.Clock(), v1: true}}}
-		assert.NotEmpty(t, other.matchedDealLine(t.Context(), history, "m"))
+		assert.NotEmpty(t, other.matchedDealLine(t.Context(), history, "", "m"))
 	})
 }
 

@@ -214,7 +214,6 @@ func (s *dealSession) writeV1Withheld(c *cobra.Command, dealID string, d *v1Deal
 		return err
 	}
 	result["bundle"], result["file"], result["withheld"] = out, out, true
-	addReaderNotice(c, result, file)
 	return cli.Output(c, result)
 }
 

@@ -30,7 +30,7 @@ const shopLong = `Read one ordinary web shop, keep what it sent to this tool exa
 and seal it in your deal.
 
   deal shop open --origin https://shop.example   a private folder for this shop
-  deal shop fetch --hold HOLD /product/mug/      read a page and keep it
+  deal shop fetch --hold HOLD /                  read a page and keep it
   deal shop cart --hold HOLD --add 12            fill the cart (test shop only)
   deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
   deal shop order --hold HOLD --check CHECK --input order.json   after deal settle --sent (test shop only)
@@ -46,6 +46,16 @@ At a real shop this tool reads pages and changes nothing. It fills a cart and
 places an order only at a test shop: one whose host is localhost or ends in
 .localhost, on this machine, with a simulated payment. It never takes a payment
 method or payment data.
+
+A read carries no cookie of the held cart. deal shop fetch reads the shop's
+front page, a link of a page it read here, also where the shop then sends the
+reader on in the same shop, at a test shop its product list, and an address the
+person gave. Any other address is read only before a deal, and the deal then
+says that it was not in the person's words. An address that stands in a message
+filed in a deal is read only when a page read here links it, or when the person
+gives it again after they were asked, which takes a deal; the front page of a
+seller you have an earlier deal with is read all the same. What the tool refuses
+is not to be read in another way.
 
 A folder with no deal is deleted after a day. One tied to a deal is deleted once
 its payment settled and every answer is sealed, or 30 days after its last
@@ -162,7 +172,7 @@ func shopSealed(events []sealedEvent, a *shopAnswer) bool {
 	w, err := a.held()
 	return err == nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
-		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
+		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Detail == a.source() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
 			e.Wrapped.Digest == w.Digest && e.Wrapped.held() == wrappedHeldOctets
 	})
 }
@@ -186,14 +196,27 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		return events, nil, err
 	}
 	for _, a := range kept {
+		if err := s.settleSource(ctx, h, a); err != nil {
+			return events, damaged, err
+		}
 		if shopSealed(events, a) {
+			continue
+		}
+		// A page the deal holds under this number, and not as the folder has it,
+		// is no new answer, whatever the folder now calls it.
+		if slices.ContainsFunc(events, func(se sealedEvent) bool {
+			e := se.Event.Evidence
+			return e != nil && e.Wrapped != nil && (strings.HasPrefix(e.Detail, shopReadHow) && strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)) ||
+				(a.Type == shopTypePage || e.Wrapped.Type == shopTypePage) && strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N)))
+		}) {
+			damaged = append(damaged, a.N)
 			continue
 		}
 		w, err := a.held()
 		if err != nil {
 			return events, damaged, err
 		}
-		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Source: wrappedSource, Wrapped: w}}
+		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Detail: a.source(), Source: wrappedSource, Wrapped: w}}
 		if err := checkEvidenceNote(s, events, &ev); err != nil {
 			return events, damaged, err
 		}
@@ -220,6 +243,7 @@ type shopKeptOut struct {
 	File        string    `json:"file"`
 	Scope       string    `json:"scope"`
 	Sealed      bool      `json:"sealed"`
+	Before      []int     `json:"kept_on_the_way,omitempty"`
 	Location    string    `json:"location,omitempty"`
 	Note        string    `json:"note,omitempty"`
 	DealID      string    `json:"deal_id,omitempty"`
@@ -255,8 +279,11 @@ func shopKept(ctx context.Context, h *shopHold, ds *dealSession, events []sealed
 	}
 	out := &shopKeptOut{Hold: h.id, TestShop: h.test(), Answer: r.N, Status: r.Status, ContentType: r.ContentType, Digest: r.SHA256,
 		ReceivedAt: r.ReceivedAt, File: file, Scope: shopScope, Sealed: ds != nil, Location: r.location}
-	if r.location != "" {
-		out.Note = "the shop sends the reader on to location; this tool does not follow by itself"
+	switch {
+	case r.next != "":
+		out.Location, out.Note = "", "the shop keeps sending the reader on, and this tool stopped following"
+	case r.location != "":
+		out.Note = "the shop sends the reader on to location; this tool does not follow there"
 	}
 	if ds != nil {
 		out.DealID = h.Deal
@@ -274,15 +301,59 @@ func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []str
 	if err != nil {
 		return err
 	}
-	r, err := h.ask(ctx, shopTypePage, address, nil, 0)
+	// Whether an address may be read rests on what the deal's steps say, so
+	// they are read held to the sealed records, once a stopped run's answers
+	// are among them.
+	var steps []sealedEvent
+	if ds != nil {
+		if events, _, err = ds.sealShopAnswers(ctx, h, events); err != nil {
+			return err
+		}
+		if steps, err = ds.decide(ctx, h.Deal); err != nil {
+			return err
+		}
+	}
+	r, before, err := s.follow(ctx, h, ds, steps, address)
 	if err != nil {
+		if ds != nil && len(before) > 0 { // what the shop sent on the way is kept, so it is sealed
+			_, _, serr := ds.sealShopAnswers(ctx, h, events)
+			err = errors.Join(err, serr)
+		}
 		return err
 	}
 	out, err := shopKept(ctx, h, ds, events, r)
 	if err != nil {
 		return err
 	}
+	out.Before = before
 	return cli.Output(c, out)
+}
+
+// shopFollows is how many times a read goes where the shop sends the reader on.
+const shopFollows = 5
+
+// follow reads address, and where the shop sends the reader on in the shop, the
+// address it names, each as a read of its own. before are the answers kept on
+// the way.
+func (s *dealSession) follow(ctx context.Context, h *shopHold, ds *dealSession, steps []sealedEvent, address string) (last *shopAnswer, before []int, err error) {
+	for n := 0; ; n++ {
+		found, err := s.shopFound(ctx, h, ds, steps, address, n > 0)
+		if err != nil {
+			return nil, before, err
+		}
+		r, err := h.read(ctx, address, found)
+		switch {
+		case err != nil:
+			return nil, before, err
+		case r.next == "" || n == shopFollows && r.N != 0:
+			return r, before, nil
+		case n == shopFollows:
+			return nil, before, shopFailed("GET %s: the shop keeps sending the reader on and gives no page", h.Origin)
+		case r.N != 0:
+			before = append(before, r.N)
+		}
+		address = r.next
+	}
 }
 
 func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
@@ -343,6 +414,14 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	out := shopCartOut{shopKeptOut: kept, Items: make([]shopCartLine, len(doc.Items)), TotalMinor: total, Currency: doc.Totals.Currency}
 	for i, l := range doc.Items {
 		out.Items[i] = shopCartLine{ID: l.ID, Item: html.UnescapeString(l.Name), SKU: l.SKU, Quantity: l.Quantity, Price: l.Prices.Price}
+	}
+	if len(doc.Items) > 0 && !doc.testPayment() {
+		out.Result, out.Check = shopDifferent, check
+		out.Next = "this shop doesn't offer the simulated payment " + wooTestMethod + " for this cart, and this tool only places orders with a simulated payment. Nothing was ordered or paid. Make no offer, tell the person that you can't place this order and that this is why, and stop"
+		if err := cli.Output(c, out); err != nil {
+			return err
+		}
+		return cli.ErrPaused
 	}
 	if check == "" {
 		out.Next = "in the offer and in the pay check, give item, quantity and currency as printed, the total as the amount, and the article number as terms.conditions." + shopSKUCondition
@@ -417,7 +496,7 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		if who := events[0].Event.Open.Who.Domain; !sameShopHost(who, h.Origin) {
 			return cli.InputError(fmt.Sprintf("deal %s is with %q, and this folder holds what %s sent: nothing was sealed", dealID, who, shopHost(h.Origin)))
 		}
-		h.Deal = dealID
+		h.Deal, h.TiedAt = dealID, events[len(events)-1].Event.N
 		if err := h.save(ctx); err != nil {
 			return err
 		}
@@ -432,6 +511,9 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		line := map[string]any{"step": se.Event.N, "about": se.Event.Evidence.About}
 		if w := se.Event.Evidence.Wrapped; w != nil {
 			line["type"], line["digest"] = w.Type, w.Digest
+			if how := se.Event.Evidence.Detail; how != "" {
+				line["how"] = how
+			}
 		} else {
 			line["not_kept"] = se.Event.Evidence.Detail
 		}

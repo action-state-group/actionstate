@@ -165,6 +165,11 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			l.CheckpointNote = v1CheckpointNote(p)
 		}
 	}
+	if l.State != v1ListSettled {
+		if l.PaymentsSent, err = s.paymentsSent(ctx, dealID, false); err != nil {
+			return dealListing{}, false, err
+		}
+	}
 	var name string
 	if named {
 		if name, err = s.v1CounterpartyName(ctx, dealID); err != nil {

@@ -18,6 +18,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	deal.InstallDealHooks()
+	deal.EnablePlainForms()
 	// The error line on stderr, and an error object on stdout when the
 	// command printed nothing (capsule-cli#345).
 	code := cli.Run(ctx, deal.VerbsFirst(deal.WithDealVerify(cli.NewPluginCommand(deal.DealMetadata, deal.DealCommands()...))), "capsulectl-deal")

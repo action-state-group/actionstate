@@ -264,6 +264,17 @@ func (rd read) record() Record {
 	return rd.sent.Record
 }
 
+// placed is where the store holds a verified pair.
+func (rd read) placed() evidencebook.ReceivedRecord {
+	if b := rd.book; b != nil {
+		return evidencebook.ReceivedRecord{Digest: b.RecordID, SenderKey: b.KeyID, LogID: b.LogID, Position: b.Seq,
+			Prev: b.Prev, DealID: b.Record.Block.DealID}
+	}
+	s := rd.sent
+	return evidencebook.ReceivedRecord{Digest: s.CapsuleID, SenderKey: s.KeyID, LogID: SentLogPrefix + s.Digest, Position: 1,
+		DealID: s.Record.Block.DealID, Offer: s.Record.Block.RecordType == TypePropose}
+}
+
 func readPair(record []byte) (read, error) {
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(record, &members); err != nil {
@@ -288,19 +299,10 @@ func (p *ReceiveProfile) Read(_ context.Context, record []byte) (evidencebook.Re
 	}
 	p.mu.Lock()
 	p.last.rec = rd.record()
-	if rd.book != nil {
-		p.last.digest = rd.book.RecordID
-	} else {
-		p.last.digest = rd.sent.CapsuleID
-	}
+	placed := rd.placed()
+	p.last.digest = placed.Digest
 	p.mu.Unlock()
-	if b := rd.book; b != nil {
-		return evidencebook.ReceivedRecord{Digest: b.RecordID, SenderKey: b.KeyID, LogID: b.LogID, Position: b.Seq,
-			Prev: b.Prev, DealID: b.Record.Block.DealID}, nil
-	}
-	s := rd.sent
-	return evidencebook.ReceivedRecord{Digest: s.CapsuleID, SenderKey: s.KeyID, LogID: SentLogPrefix + s.Digest, Position: 1,
-		DealID: s.Record.Block.DealID, Offer: s.Record.Block.RecordType == TypePropose}, nil
+	return placed, nil
 }
 
 // ours is the holder's own x-deal-v1 records: its journal's, in order, and

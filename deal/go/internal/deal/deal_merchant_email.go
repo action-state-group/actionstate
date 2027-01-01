@@ -1297,7 +1297,7 @@ func emailNamedUnsigned(v merchantEmailVerdict, shop dealWho) string {
 func sentenceStart(s string) string {
 	for _, article := range []string{"the ", "an ", "a ", "another "} {
 		if strings.HasPrefix(s, article) {
-			return strings.ToUpper(s[:1]) + s[1:]
+			return capitalize(s)
 		}
 	}
 	return s

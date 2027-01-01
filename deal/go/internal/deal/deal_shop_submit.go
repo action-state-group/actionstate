@@ -673,7 +673,7 @@ func (r *pageRun) take(ctx context.Context, a *pageAnswer, call string, n int) (
 		}
 		shopSeamsOf(ctx).stop("answer dropped")
 	} else {
-		got.kept = &shopAnswer{N: got.n, Type: shopTypePageTool, Address: origin, ReceivedAt: at, ContentType: "application/json", Length: len(a.Object),
+		got.kept = &shopAnswer{N: got.n, Own: true, Type: shopTypePageTool, Address: origin, ReceivedAt: at, ContentType: "application/json", Length: len(a.Object),
 			SHA256: digestBytesHex(a.Object), Tool: a.Tool, Page: a.URL, body: a.Object}
 		if err := r.h.keep(ctx, got.kept); err != nil {
 			return nil, err

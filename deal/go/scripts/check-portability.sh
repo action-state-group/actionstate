@@ -10,10 +10,13 @@
 #   3. delete the session: the profile, its keys, the deal store and the
 #      plugins;
 #   4. with capsulectl alone (no plugin, no profile, no network), check both
-#      layers:
+#      layers. What `capsulectl verify --bundle` says of the deal's copy
+#      depends on the core: one before capsule-evidence#1599 says VALID, a
+#      later one says INCOMPLETE (exit 11) and names the deal parts it did not
+#      read. With the deal plugin, both say VALID.
 #        the page: opened offline in headless Chrome it renders the deal,
 #          says none of its bundle's checks failed and its text is sealed, and
-#          `capsulectl verify --bundle` calls it VALID;
+#          `capsulectl verify --bundle` answers as above;
 #        the records: each exported typed record is the exact payload a
 #          bundle record commits to, the chain links, and the facts they
 #          carry (what was authorized, checked and done, for how much) are
@@ -74,6 +77,29 @@ else
 fi
 export PATH="$work/bin:$PATH"
 
+# core_is_new VERSION: the capsulectl module at VERSION has capsule-evidence#1599, whose verify --bundle answers
+# for the whole file. A pseudo-version has it from that commit's time on; a release version above v0.1.33, the
+# last tagged without it.
+core_is_new() {
+  local at
+  at=$(printf '%s' "$1" | sed -nE 's/^.*[-.]([0-9]{14})-[0-9a-f]{12}$/\1/p')
+  if [[ -n "$at" ]]; then
+    [[ "$at" -ge 20261231092932 ]]
+  else
+    [[ "$(printf '%s\n' "$1" v0.1.33 | sort -V | tail -n 1)" != v0.1.33 ]]
+  fi
+}
+core_is_old() { ! core_is_new "$1"; }
+check "a core before capsule-evidence#1599 is told from one after it" core_is_old v0.1.33
+check "and by a pseudo-version's time: before" core_is_old v0.1.34-0.20261231063735-2162c8bf46c4
+check "and after" core_is_new v0.1.34-0.20261231092932-e3a59d66440d
+check "and a release after v0.1.33" core_is_new v0.1.34
+core_version=$(go version -m "$work/bin/capsulectl" |
+  awk '($1 == "mod" || $1 == "dep") && $2 == "github.com/action-state-group/capsule-evidence/capsulectl" { print $3; exit }')
+[[ "$core_version" == v[0-9]* ]] || { echo "check-portability: cannot read the capsulectl module version of the core (${core_version:-none})" >&2; exit 2; }
+if core_is_new "$core_version"; then new_core=true; else new_core=false; fi
+echo "     the core is capsulectl $core_version (answers for the whole file: $new_core)"
+
 # The session: its own home, config, plugin root and deal store.
 session="$work/session"
 mkdir -p "$session/home" "$session/config"
@@ -113,6 +139,10 @@ demo="$root/../../skills/deal/demo/retail-checkout"
 echo "ok   the deal flow ran: open (v0.1.4), check, act, share, export"
 deal_id=$(cat "$work/out/deal-id")
 
+# The deal and presentation plugins, kept apart for the one check of step 4 that has them.
+mkdir -m 0700 "$work/reader-plugins"
+cp "$session/plugins/capsulectl-deal" "$session/plugins/capsulectl-presentation" "$work/reader-plugins/"
+
 # 3. Delete the session.
 rm -rf "$session"
 check "the session is deleted (profile, keys, deal store, plugins)" test ! -e "$session"
@@ -144,7 +174,7 @@ portable() {
 portable_checks() {
   # The page layer.
   capsulectl verify --bundle page.html >verify.json 2>/dev/null && verdict=0 || verdict=$?
-  check "verify --bundle: VALID, exit 0" test "$verdict" -eq 0
+  check "verify --bundle: says what this core can of the copy" core_says "$verdict" verify.json
   check "the page loads nothing from the network" no_remote page.html
   render page.html
   check "the page ran offline with no console.error, uncaught error or unhandled rejection" no_render_errors page.html.dom
@@ -191,6 +221,31 @@ portable_checks() {
   check "the page's line for the act says what the action record says ($line)" contains_text "$did" "$line "
   line=$(record_line records.json action-record/v0 '" on the \(.rail) rail"')
   check "and says how it was paid ($line)" contains_text "$did" "$line"
+}
+
+# core_says STATUS VERIFY_JSON: without the deal plugin, an older core passes the copy; a newer one passes what it
+# reads and names the two parts it did not.
+core_says() {
+  if "$new_core"; then
+    [[ "$1" -eq 11 ]] && jq -e '.verdict == "INCOMPLETE" and ([.not_read[].kind] | sort) == ["x-deal-report/v0", "x-deal-v0"]
+      and (.say | contains("x-deal-report/v0") and contains("x-deal-v0"))' "$2" >/dev/null
+  else
+    [[ "$1" -eq 0 ]] && jq -e '.verdict == "VALID"' "$2" >/dev/null
+  fi
+}
+
+# invalid PAGE: verify --bundle calls it INVALID, exit 1.
+invalid() {
+  local status out="$1.verify.json"
+  capsulectl verify --bundle "$1" >"$out" 2>/dev/null && status=0 || status=$?
+  [[ "$status" -eq 1 ]] && jq -e '.verdict == "INVALID"' "$out" >/dev/null
+}
+
+# with_the_plugin PAGE: with the deal plugin the copy is VALID, exit 0, and a newer core leaves nothing unread.
+with_the_plugin() {
+  local status out="$1.plugin.json"
+  CAPSULECTL_PLUGIN_ROOTS="$work/reader-plugins" capsulectl verify --bundle "$1" >"$out" 2>/dev/null && status=0 || status=$?
+  [[ "$status" -eq 0 ]] && jq -e --argjson new "$new_core" '.verdict == "VALID" and (($new | not) or ((.not_read // []) | length) == 0)' "$out" >/dev/null
 }
 
 # contains_text TEXT PART: TEXT holds PART.
@@ -301,6 +356,7 @@ refused() {
   contains "$1.dom" 'class="cv-pill" data-verify="failed"' && lacks "$1.dom" 'class="cv-pill" data-verify="verified"'
 }
 cd "$work/out"
+check "with the deal plugin, the copy is VALID" with_the_plugin recipient.html
 page_bundle recipient.html >bundle.json
 
 # broken-bundle: the action record's payload commitment edited in the page's
@@ -309,14 +365,16 @@ jq -c --arg last "$(jq -r '.records | max_by(.evidence_record_header.seq) | .cap
   '(.records[] | select(.capsule_id == $last)).evidence_record_header.payload_commitments[0] |= (if startswith("0") then "1" else "0" end + .[1:])' bundle.json>broken-bundle.json
 replace_bundle recipient.html broken-bundle.json >broken-bundle.html
 check "broken-bundle: the copy differs" differs recipient.html broken-bundle.html
-broken broken-bundle broken-bundle.html records.json "verify --bundle: VALID, exit 0" "the page says its unwitnessed bundle is incomplete"
+broken broken-bundle broken-bundle.html records.json "verify --bundle: says what this core can of the copy" "the page says its unwitnessed bundle is incomplete"
 check "broken-bundle: the page says its bundle failed" refused broken-bundle.html
+check "broken-bundle: verify --bundle: INVALID, exit 1" invalid broken-bundle.html
 
 # dropped-record: the bundle without its last record (the action taken).
 jq -c '.records |= (sort_by(.evidence_record_header.seq) | .[:-1])' bundle.json >dropped-record.json
 replace_bundle recipient.html dropped-record.json >dropped-record.html
-broken dropped-record dropped-record.html records.json "verify --bundle: VALID, exit 0" "the page says its unwitnessed bundle is incomplete"
+broken dropped-record dropped-record.html records.json "verify --bundle: says what this core can of the copy" "the page says its unwitnessed bundle is incomplete"
 check "dropped-record: the page says its bundle failed" refused dropped-record.html
+check "dropped-record: verify --bundle: INVALID, exit 1" invalid dropped-record.html
 
 # forged-checkpoint: a byte of the log checkpoint's signature changed. The
 # records still verify, so only the checkpoint check can catch it: the page,
@@ -328,8 +386,7 @@ check "forged-checkpoint: the copy differs" differs recipient.html forged-checkp
 check "forged-checkpoint: the page says its bundle failed" refused forged-checkpoint.html
 check "forged-checkpoint: and names the checkpoint as the invalid part" contains forged-checkpoint.html.dom ' data-checkpoint="invalid"'
 check "the unforged page's checkpoint is not invalid" lacks page.html.dom ' data-checkpoint="invalid"'
-capsulectl verify --bundle forged-checkpoint.html >/dev/null 2>&1 && verdict=0 || verdict=$?
-check "forged-checkpoint: verify --bundle: INVALID, exit 1" test "$verdict" -eq 1
+check "forged-checkpoint: verify --bundle: INVALID, exit 1" invalid forged-checkpoint.html
 
 # broken-records: the exported action record says $62.70 was paid.
 jq -c '(.[] | select(.type == "action-record/v0") | .body.amount_minor) |= 6270' records.json | tr -d '\n' >broken-records.json

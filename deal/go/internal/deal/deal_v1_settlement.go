@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
@@ -54,7 +55,12 @@ var v1NotRunNotes = map[string]string{
 // v1SettlementFlags are v0's flags that a v1 deal does not take.
 var v1SettlementFlags = []string{"leg", "object", "payer-key", "payee-key"}
 
-func runV1Settlement(c *cobra.Command) (err error) {
+func runV1Settlement(c *cobra.Command) error {
+	return overOwnCheckpoint(c, readV1Settlement)
+}
+
+// readV1Settlement is runV1Settlement; mayCheckpoint as in writeV1Report.
+func readV1Settlement(c *cobra.Command, mayCheckpoint bool) (err error) {
 	for _, name := range v1SettlementFlags {
 		if c.Flags().Changed(name) {
 			return cli.InputError("--" + name + " names an x-deal-v0 deal's legs; an x-deal-v1 deal reads the other side's legs from the records you have received (`deal receive`)")
@@ -89,6 +95,11 @@ func runV1Settlement(c *cobra.Command) (err error) {
 	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
+		if mayCheckpoint && notCheckpointed(err) {
+			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
+				return need
+			}
+		}
 		return v1ReportError(dealID, p, err)
 	}
 	var ids []string
@@ -120,6 +131,17 @@ func runV1Settlement(c *cobra.Command) (err error) {
 		// Before the deal starts the report lists no rows: say so, rather
 		// than an empty list that reads as no payment rows.
 		out["rows_note"] = "the deal has not started (" + snap.Report.Start.State + "), so its rows are not listed yet"
+	}
+	// Listed rows carry a recorded result; without them every send is said.
+	sent, err := s.paymentsSent(ctx, dealID, snap.Report.RowsState == xdealv1.RowsListed)
+	if err != nil {
+		return err
+	}
+	if len(sent) > 0 {
+		out["payments_sent"] = sent
+		if note, ok := out["rows_note"].(string); ok {
+			out["rows_note"] = strings.Join(sent, " ") + " " + note
+		}
 	}
 	return cli.Output(c, out)
 }

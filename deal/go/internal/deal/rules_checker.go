@@ -375,10 +375,10 @@ func matchedCapsuleID(out []byte) string {
 	return ""
 }
 
-// matchedDealLine names the person's own earlier deal behind a matched id,
-// from the history that was sent: "" when the id was not sent or nothing but
+// matchedDealLine names the person's own earlier act behind a matched id, in
+// this deal (dealID) or another, from the history that was sent: "" when the id was not sent or nothing but
 // the date can be said. It is shown, never sealed or shared.
-func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHistory, matched string) string {
+func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHistory, dealID, matched string) string {
 	if history == nil || matched == "" {
 		return ""
 	}
@@ -424,7 +424,7 @@ func (s *dealSession) matchedDealLine(ctx context.Context, history *dealRulesHis
 			if currency == "" {
 				currency = open.Terms.Currency
 			}
-			return earlierDealLine(*act, actPayee(events, sent.id), currency, sent.at, cli.Clock())
+			return earlierDealLine(*act, actPayee(events, sent.id), currency, sent.at, cli.Clock(), earlierWhere(sent.deal, dealID))
 		}
 	}
 	return ""
@@ -464,8 +464,9 @@ func actPayee(events []sealedEvent, actID string) string {
 }
 
 // earlierDealLine is the words Sherlock2 approved for it (evidencebook#1474):
-// "The earlier one, in another deal: $60 to Lamp Shop, Oct 21."
-func earlierDealLine(act dealAct, payee, currency string, at, now time.Time) string {
+// "The earlier one, in another deal: $60 to Lamp Shop, Oct 21." An act of this
+// deal is not said to be another's (actionstate#4564).
+func earlierDealLine(act dealAct, payee, currency string, at, now time.Time, where string) string {
 	var what string
 	if act.AmountMinor != nil {
 		what = spokenMoney(*act.AmountMinor, currency)
@@ -484,7 +485,19 @@ func earlierDealLine(act dealAct, payee, currency string, at, now time.Time) str
 	if at.Year() != now.Local().Year() {
 		layout = "Jan 2, 2006"
 	}
-	return "The earlier one, in another deal: " + what + ", " + at.Format(layout) + "."
+	return "The earlier one" + where + ": " + what + ", " + at.Format(layout) + "."
+}
+
+// earlierWhere says which deal the earlier act is in, "" where the two can't
+// be told apart.
+func earlierWhere(sent, dealID string) string {
+	switch {
+	case sent == "" || dealID == "":
+		return ""
+	case sent == dealID:
+		return ", in this deal"
+	}
+	return ", in another deal"
 }
 
 var privateCopyBufPool = sync.Pool{New: func() any { b := make([]byte, 256*1024); return &b }}
@@ -1244,7 +1257,8 @@ func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, 
 }
 
 // v1OfferInput is the external-check input's `offer` on the check of an
-// x-deal-v1 seller's commit: {"digest", "record"}, the offer this deal was
+// x-deal-v1 seller's commit, and of a buyer's payment that the offer they
+// agreed to lists two or more times: {"digest", "record"}, the offer this deal was
 // opened on, as sealed. The record is the whole sealed propose record, and
 // digest is its record digest (xdealv1.Digest), so a checker recomputes the
 // digest before it reads the terms at record.body.terms and compares the
@@ -1255,38 +1269,40 @@ func withAgreedRecourse(capsuleID string, events []sealedEvent) ([]sealedEvent, 
 // the holder's own agreement cites, else the deal's offer_digest. A deal id
 // can hold two received offers (deal_v1 keeps the first, deal_v1_offers
 // both), and `deal agree` may cite the second, so the agreement decides.
-// nil on an x-deal-v0 deal, a buyer's deal, any other action, and when the
+// nil on an x-deal-v0 deal, any other buyer's payment or action, and when the
 // offer is not held (the rule then reads not_evaluable).
 func (s *dealSession) v1OfferInput(ctx context.Context, checked string, events []sealedEvent) (map[string]interface{}, error) {
-	if !s.v1 || dealRole(events) != dealRoleSeller {
-		return nil, nil
+	role, action := dealRole(events), "commit"
+	if role == dealRoleBuyer {
+		action = "pay"
 	}
 	dealID := ""
+	var snap *dealSnapshot
 	for _, se := range events {
-		if se.CapsuleID == checked && se.Event.Snapshot != nil && se.Event.Snapshot.Action == "commit" {
-			dealID = se.Event.DealID
+		if se.CapsuleID == checked && se.Event.Snapshot != nil && se.Event.Snapshot.Action == action {
+			dealID, snap = se.Event.DealID, se.Event.Snapshot
 		}
 	}
-	if dealID == "" {
+	if !s.v1 || dealID == "" || role != dealRoleSeller && role != dealRoleBuyer {
 		return nil, nil
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil {
 		return nil, err
 	}
-	digest := d.OfferDigest
+	digest, agreed := d.OfferDigest, false
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
 		return nil, err
 	}
 	for _, r := range book {
 		if ag, ok := agreeOf(r); ok && ag.Kind == xdealv1.KindAgreement && ag.Offer.Digest != "" {
-			if ag.Role != xdealv1.RoleSeller {
-				// The agreement made the holder the buyer: the deal opened
-				// as a seller's is not the one this agreement is to.
+			if ag.Role != role {
+				// The agreement made the holder the other side: the deal opened
+				// is not the one this agreement is to.
 				return nil, nil
 			}
-			digest = ag.Offer.Digest
+			digest, agreed = ag.Offer.Digest, true
 			break
 		}
 	}
@@ -1304,6 +1320,13 @@ func (s *dealSession) v1OfferInput(ctx context.Context, checked string, events [
 		return nil, err
 	} else if got != digest {
 		return nil, fmt.Errorf("%w: the held offer %s does not hash to its digest", evidencebook.ErrCorrupt, digest)
+	}
+	// A buyer's only where it lists this payment twice: the one rule that reads it.
+	if role == dealRoleBuyer {
+		prop, ok := proposeOf(held.Record)
+		if !ok || !agreed || snap.AmountMinor == nil || !listsTwice(listedRows(prop), *snap.AmountMinor, paidCurrency(events, snap)) {
+			return nil, nil
+		}
 	}
 	return map[string]interface{}{"digest": digest, "record": held.Record}, nil
 }

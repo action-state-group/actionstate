@@ -1697,6 +1697,9 @@ func dealNoteCommand() *cobra.Command {
 		}
 		path, _ := c.Flags().GetString("input")
 		settlementKind, disputeKind := "", ""
+		if wrapped != nil && slices.Contains(shopTypes, wrapped.Type) {
+			return cli.InputError("--object-type " + wrapped.Type + " is for the answers deal shop keeps itself: name this object's type in your own words")
+		}
 		// The intent note's derived move, once it is checked against the deal.
 		var journeyMove *dealIntentMove
 		switch {
@@ -1795,9 +1798,9 @@ func dealNoteCommand() *cobra.Command {
 				if ev.Evidence.About == "" {
 					ev.Evidence.About = wrappedAbout(wrapped)
 				}
-				if shopAbout.MatchString(ev.Evidence.About) {
-					return cli.InputError("these words are how deal shop names an answer it kept itself: say in about what this object is, in your own words")
-				}
+			}
+			if ev.Evidence != nil && (shopAbout.MatchString(ev.Evidence.About) || strings.HasPrefix(ev.Evidence.Detail, shopReadHow) || strings.HasPrefix(ev.Evidence.Detail, shopKeptBy)) {
+				return cli.InputError("these words are how deal shop names an answer it kept itself: say in about and detail what this evidence is, in your own words")
 			}
 		case kind == "approval":
 			check, _ := c.Flags().GetString("check")
@@ -2255,7 +2258,7 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			if deferred != nil && s.v1 {
-				return cli.InputError("the email's sender check could not reach DNS: on an x-deal-v1 deal the email is not held for the tick; note it again when DNS answers")
+				return cli.InputError("the email's sender check could not reach DNS, so nothing was sealed and the email was not filed: on an x-deal-v1 deal it is not held for the tick. Note it again when DNS answers.")
 			}
 			if deferred != nil {
 				// Nothing is sealed yet, so the receipt has not changed: the
@@ -2848,6 +2851,11 @@ func dealCheckCommand() *cobra.Command {
 				return err
 			}
 			snap.ComparedAccounts = accountsOf(before)
+			// Which of the offer's equal payments this is, or that none is left (actionstate#3898).
+			listed, stop, err := s.listedPayment(ctx, dealID, events, snap, "")
+			if err != nil {
+				return err
+			}
 			// snapshot -> seal
 			snapped, err := s.seal(ctx, dealID, events, dealEvent{Kind: "snapshot", Snapshot: &snap})
 			if err != nil {
@@ -2925,7 +2933,7 @@ func dealCheckCommand() *cobra.Command {
 				} else {
 					rules = runPinnedChecker(ctx, s.p, dealRole(events), input, history, s.v1, true)
 				}
-				earlier = s.matchedDealLine(ctx, history, rules.Matched)
+				earlier = s.matchedDealLine(ctx, history, dealID, rules.Matched)
 				rules.Notice = ""
 				if len(received) > 0 {
 					// The sealed rules above come from a run given no cards.
@@ -2962,6 +2970,9 @@ func dealCheckCommand() *cobra.Command {
 			if d := coverage.notCovering(words); d != nil {
 				result.Differences = append(result.Differences, *d)
 			}
+			if result.Listed = listed; stop != "" {
+				result.Differences = append(result.Differences, dealDifference{Question: "asked", Rule: ruleListedPaymentNone, Text: stop})
+			}
 			// A payment to this seller recorded as failed may still have
 			// gone through: any new one asks (actionstate#3587).
 			failedBefore := ""
@@ -2984,6 +2995,7 @@ func dealCheckCommand() *cobra.Command {
 			cardState := state
 			cardState.offerConditions = s.offerConditions(ctx, dealID)
 			cardState.shopSaysTest = s.v1 && s.shopSaysTest(ctx, dealID)
+			cardState.shopReads = readsNotGiven(events)
 			cardState.accepted, cardState.acceptedFrom = s.acceptedCounter(ctx, dealID)
 			if cardState.sellerTerms, err = s.sellerTerms(ctx, dealID, events); err != nil {
 				return err
@@ -3562,11 +3574,6 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				shared := map[string]any{"deal_id": dealID, "scope": dealScopeLine, "html": htmlPath, "assurance": assurance, "countersign": countersign, "share": share}
-				raw, err := json.Marshal(b)
-				if err != nil {
-					return err
-				}
-				addReaderNotice(c, shared, raw)
 				// A copy for someone else is sent by the user, not narrated.
 				return cli.Output(c, cli.Narrate(shared, cli.Narration{Voice: cli.VoiceSilent}))
 			}
@@ -3585,14 +3592,12 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				out["html"] = htmlPath
-				addReaderNotice(c, out, bundle)
 			}
 			if bundlePath != "" {
 				if err = cli.AtomicFile(bundlePath, bundle, false); err != nil {
 					return err
 				}
 				out["bundle"] = bundlePath
-				addReaderNotice(c, out, bundle)
 			}
 			if emailPath != "" {
 				// A report off the deal's log is as of its checkpoint; the email
@@ -3634,7 +3639,6 @@ func dealReportCommand() *cobra.Command {
 					return err
 				}
 				out["email"] = map[string]any{"eml": emailPath, "subject": subject, "text": text, "html": htmlBody, "attachments": []string{"receipt.html", "bundle.json"}}
-				addReaderNotice(c, out, bundle)
 			}
 			return cli.Output(c, reportSay(out, s.p, events, htmlPath))
 		})

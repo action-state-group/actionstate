@@ -486,6 +486,10 @@ type dealCheckResult struct {
 	// (digest "none": no predicate, every pick paused). Absent on checks
 	// sealed before it was recorded.
 	Materiality dealcheck.DealMateriality `json:"materiality,omitzero"`
+	// Listed is what a pay check said of a payment the offer lists twice
+	// (listedPayment); the payment is sent only while it still holds. Absent on
+	// other deals and on checks of an earlier version.
+	Listed *string `json:"listed_payment,omitempty"`
 }
 
 // dealReceiving is the receiving address of an x402 pay check beside what the payments already
@@ -1263,6 +1267,8 @@ type dealState struct {
 	// shopSaysTest is whether the shop signed that this deal's payment is a test; set when a card
 	// is drawn, display only.
 	shopSaysTest bool
+	// shopReads is readsNotGiven of the deal's steps, set when a card is drawn.
+	shopReads int
 	// sellerTerms are the conditions of the offer the seller signed (sellerTerms); set when a card
 	// is drawn, display only.
 	sellerTerms map[string]string
@@ -2387,6 +2393,10 @@ func settleCheck(r *dealCheckResult, s dealState) {
 	// A checkout the retail admission does not cover cannot be approved
 	// past: the agent starts a new offer (design section 8).
 	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleAdmissionNotCovering }) {
+		return
+	}
+	// Nor can a payment the offer does not list, or lists as paid (actionstate#3898).
+	if slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == ruleListedPaymentNone }) {
 		return
 	}
 	// The user's own switch to that website is what starts it there (#2789).

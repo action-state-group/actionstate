@@ -1113,7 +1113,6 @@ func (s *dealSession) compose(c *cobra.Command, dealID string, members []compose
 		return err
 	}
 	result := map[string]any{"deal_id": dealID, "output": path, "composed_digest": digest, "members": len(blockMembers)}
-	addReaderNotice(c, result, encoded)
 	return cli.Output(c, result)
 }
 

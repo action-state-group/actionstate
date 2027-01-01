@@ -1,1 +1,0 @@
-- The otel-capsules skill stops and asks before sealing a new ledger where there is a sign one was there before (a key file beside a missing ledger), and seals without asking on a first run; recovery seed otel/01 is now a decline (actionstate#4277).

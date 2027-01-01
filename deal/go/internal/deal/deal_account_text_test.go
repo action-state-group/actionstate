@@ -92,7 +92,7 @@ func TestAnUnreadAccountStaysPrivateAndUncompared(t *testing.T) {
 	refuseNamedOfferAccounts = false
 	t.Cleanup(func() { refuseNamedOfferAccounts = true })
 	h := placeDealOffering(t, offerWithConditions(`{"bank_account": "123456 AB"}`))
-	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","payment_ref_after_payment":true,"recourse":{"rail":"bank_transfer","refundable":false},"terms":{"conditions":{"bank_account":""}}}`))
+	out := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":6000,"payment_ref_after_payment":true,"recourse":{"rail":"bank_transfer","refundable":false},"terms":{"conditions":{"bank_account":""}}}`))
 	card, _ := out["card"].(string)
 	assert.Contains(t, card, "isn't written as one account number")
 	assert.NotContains(t, card, "56AB")

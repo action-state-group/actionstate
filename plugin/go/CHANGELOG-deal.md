@@ -474,6 +474,8 @@ The witnessed cadence chain (`parent-log-witness/v1`) shows the holder's shelf p
   recorded refund and the shop's copy; simulated money, and each step says what it did not record (#3587).
 - `capsulectl deal sample never-arrived` also plays the shop refusing: what it wrote is kept as your note, which the sample says the shop did not sign (#3587).
 
+- Deal: the bank account notice reads only records that verify (actionstate#4496).
+
 ## v0.1.0-rc45
 
 This release pairs with capsulectl `v0.1.0-rc45` (go.mod requires it), and is the first release with the x-deal-v1 write path: `deal offer` (and `offer cancel`), `receive`, `agree` and `dispute` on the new store layout (`deal set-version x-deal-v1 --migrate`). `deal agree` cites the holder's admission decision, the x-deal-v1 `admit` that capsule-engine `admission evaluate --admit` (go/v0.5.0) emits for the host to seal, and refuses one that is ASK or NO.

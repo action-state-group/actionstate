@@ -470,7 +470,6 @@ func (s *dealSession) shareTermsResult(c *cobra.Command, dealID string, events [
 		return err
 	}
 	result := map[string]any{"deal_id": dealID, "record_id": chosen.RecordID, "bundle": out, "share": share}
-	addReaderNotice(c, result, encoded)
 	if result["state"], err = s.termsStateOf(ctx, cadence); err != nil {
 		return err
 	}
