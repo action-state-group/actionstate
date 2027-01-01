@@ -1307,6 +1307,11 @@ func TestShopOpenSaysHowAnOrderIsPaid(t *testing.T) {
 			assert.Equal(t, 1, asked)
 		}
 	}
+	two := payment(t, ucpRealShop, func(rw http.ResponseWriter, _ *http.Request) {
+		_, _ = rw.Write(profile(ucpRealShop, `,"payment_handlers":{"com.google.pay":[{"id":"g"}],"com.old.pay":[{"id":"o"}]}`))
+	})
+	assert.Equal(t, "com.google.pay, com.old.pay", two["names"])
+	assert.Contains(t, two["next"], "don't ask. Else, if the shop takes more than one way and they named none, ask which, don't put one on the card for them.")
 	older := payment(t, ucpRealShop, func(rw http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == ucpProfilePath {
 			_, _ = rw.Write(ucpProfileOf("2099-01-01", "", "", `,"payment_handlers":{"com.new.pay":[{"id":"n"}]},"supported_versions":{"`+ucpVersion+`":"`+ucpRealShop+`/older.json"}`))

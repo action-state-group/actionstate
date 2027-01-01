@@ -1073,6 +1073,12 @@ func TestFormGives(t *testing.T) {
 		assert.Equal(t, c.gives, page(shopFoundFront, c.body).formGives(h, storeA+c.asked), name)
 	}
 	body := `<form action=/checkout>` + hidden + `</form>`
+	// Only a page read without the held cart's cookies gives one.
+	for _, kind := range []string{shopTypeCart, shopTypeOrder, shopTypeCheckout, shopTypePageTool} {
+		a := page(shopFoundFront, body)
+		a.Type = kind
+		assert.False(t, a.formGives(h, storeA+"/checkout?item=0"), kind)
+	}
 	for _, found := range []string{"", shopFoundAsked, shopFoundSaid, shopFoundAskedOn, shopFoundStatus} {
 		assert.False(t, page(found, body).formGives(h, storeA+"/checkout?item=0"), found)
 	}
