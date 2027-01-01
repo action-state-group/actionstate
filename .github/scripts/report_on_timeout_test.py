@@ -18,6 +18,9 @@ WAITING = set()
 # false in a dependent job (run 53078239469), so the red result job is what makes failure() true, and the result
 # job's own time limit is read from needs.result.result. ci-scripts_test.sh holds that condition.
 THROUGH_RESULT = {"skills.yml"}
+# A job the reporter does not need is one it cannot see fail or run out of time. The one exception: skills.yml's
+# obligations-report (always(), needed by the reporter) turns red for a part that failed, timed out or was skipped.
+UNSEEN = {"skills.yml": {"obligations-report-part"}}
 
 
 def jobs(text):
@@ -47,10 +50,10 @@ def problems(files):
         reporting = report_jobs(text)
         if "report-failure.sh" in text and not reporting:
             found.append(f"{name}: runs report-failure.sh but has no report job")
-        if "result" in jobs(text):
-            blind = sorted(job for job, body in reporting.items() if "result" not in needs(body))
-            if blind:
-                found.append(f"{name}: {', '.join(blind)} does not need result, so its time limit is not reported")
+        for job, body in sorted(reporting.items()):
+            missing = set(jobs(text)) - set(reporting) - set(needs(body)) - UNSEEN.get(name, set())
+            if missing:
+                found.append(f"{name}: {job} does not need {', '.join(sorted(missing))}")
         if name in THROUGH_RESULT:
             continue
         silent = sorted(job for job, body in reporting.items() if not handles_timeout(body))
@@ -68,7 +71,7 @@ def main():
     assert problems({"x.yml": old}), "a report job on failure() alone passed"
     blind = ("jobs:\n  result:\n    run: x\n  report-failure:\n    needs: [a]\n    if: " + NEEDED
              + " && x\n    run: report-failure.sh\n")
-    assert problems({"x.yml": blind}), "a report job that does not need result passed"
+    assert problems({"x.yml": blind}), "a report job that does not need every job passed"
     found = problems(files)
     for line in found:
         print("FAIL", line)
