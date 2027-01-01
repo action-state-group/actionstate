@@ -102,7 +102,7 @@ the output paths you gave to see what was done.
 | 06 | `loop_deal_reconcile` (keeps the payee leg), then `loop_settlement_disclosure` (your signed count of settlements on the rail) | `loop_settlement_disclosure` |
 | 06 | | `loop_deal_deliver` (a commit review that pauses the same way when there is something to ask, then the act): the delivery file |
 | 06 | `loop_deal_reconcile` (keeps the delivery), `loop_deal_close` (`received` or `not_received`: the statement) | `loop_deal_close` |
-| 06 | `loop_deal_reconcile` (keeps the seller's statement), then `loop_deal_report` (waits for the tick that covers the deal) | the same for the buyer's |
+| 06 | `loop_deal_reconcile` (keeps the seller's statement), then `loop_deal_report` (with `wait_seconds`, it then waits for the tick that covers the deal, which the cards rest on) | the same for the buyer's |
 | 09 | not built on x-deal-v1 yet: [#830](https://github.com/action-state-group/evidencebook/issues/830) | |
 | 02 | `loop_tick`, then `loop_book_bundle` (a record of a node book, e.g. the one `loop_seal` returned) | `loop_tick` |
 | cards | `loop_standard_history`, `loop_history_card` | the same |

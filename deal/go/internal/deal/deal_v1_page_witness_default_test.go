@@ -92,8 +92,9 @@ func TestV1ReportPageDefaultsToThePinnedWitness(t *testing.T) {
 // The pinned witness is an addition to the page, not a condition of it: when
 // the pins cannot be read (here a profile whose host directory is gone, the
 // same lookup that needs a joined host's seed), the report still writes its
-// page as before and says on stderr that the witness check was skipped; an
-// explicit --witness-directory still fails loudly.
+// page as before and says on stderr that the witness check was skipped, with an
+// explicit --witness-directory too (actionstate#4585): that file reads, and only
+// what this store holds does not.
 func TestV1ReportPageKeepsItsAnswerWhenThePinnedWitnessCannotBeRead(t *testing.T) {
 	usePluginVerify(t)
 	dealFixture(t)
@@ -114,6 +115,9 @@ func TestV1ReportPageKeepsItsAnswerWhenThePinnedWitnessCannotBeRead(t *testing.T
 	assert.Nil(t, witnessedStatusOf(t, raw), "the page keeps its answer from before the default")
 
 	w := filepath.Join(witnessedVectors, "witnesses.json")
-	_, err = invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", filepath.Join(t.TempDir(), "p2.html"), "--witness-directory", w)
-	assert.Error(t, err, "an explicit directory is still checked, and its failure still stops the report")
+	file = filepath.Join(t.TempDir(), "p2.html")
+	out, err = invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--html", file, "--witness-directory", w)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "the page's witness check was skipped")
+	assert.FileExists(t, file)
 }

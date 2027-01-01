@@ -401,7 +401,8 @@ capsulectl. Follow them; never make up your own narration of a step.
   The hold is not for a pay check refused because it cannot also ask about
   details, which asked nothing: check the two apart
   ([Disclosure](references/disclosure.md)).
-  **One more: a report refused for a missing checkpoint.** Ask your
+  **One more: a report refused for a missing checkpoint**, which
+  happens only where it may write nothing (`--read-only`, `--dispute-readiness`). Ask your
   person before you run the checkpoint command that refusal names, and tell
   them who it may contact, as the refusal says. On a yes, run that command
   once, then the same report command once, with nothing changed: same file,

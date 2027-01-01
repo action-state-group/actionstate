@@ -14,9 +14,15 @@ This one is yours to run when Purchase step 11
 ([references/purchase.md](purchase.md#purchase)) sends you here.
 
 `deal settlement --deal ID` and `deal report --deal ID` read your book only up
-to its last checkpoint. With no witness set up and no host joined, they make
-that checkpoint themselves, on this computer, and there is nothing to ask.
-Otherwise they refuse a book with records after it. When that happens, ask your
+to its last checkpoint. Where one is missing they make it themselves, on this
+computer, and send nothing to anyone, so there is nothing to ask and nothing to
+run first. The output's `witnessed` says whether a witness has signed for that
+checkpoint: only `"status": "verified"` means yes. With any other status, pass
+on the sentence in `say` and never call the report witnessed. A later scheduled
+send can cover the checkpoint; a report made after that says so.
+
+With `--read-only` or `--dispute-readiness` nothing is written, so a book with
+records after its last checkpoint is refused. When that happens, ask your
 person first: with no schedule running the next command contacts the witness,
 if one is set up. On a yes, run `deal tick --unless-scheduled` once, then the report again. It never prints `not_due`: while the schedule runs it
 checkpoints your books on this computer and contacts no one, except that a

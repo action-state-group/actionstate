@@ -301,18 +301,18 @@ func TestStampProofOfCopy(t *testing.T) {
 	require.NoError(t, err)
 	v, err := evidencebook.VerifyStampProof(*pr.StampProof)
 	require.NoError(t, err)
-	assert.Empty(t, stampProofOfCopy(vb, v))
+	assert.Empty(t, stampProofOf(checkpointOfCopy(vb), v))
 
 	otherKey := v
 	otherKey.KeyID = strings.Repeat("ab", 32)
-	assert.Contains(t, stampProofOfCopy(vb, otherKey), "another key")
+	assert.Contains(t, stampProofOf(checkpointOfCopy(vb), otherKey), "another key")
 	otherLog := v
 	otherLog.BookCheckpoint.LogID = "deal/other"
-	assert.Contains(t, stampProofOfCopy(vb, otherLog), "another log")
+	assert.Contains(t, stampProofOf(checkpointOfCopy(vb), otherLog), "another log")
 	otherSize := v
 	otherSize.BookCheckpoint.TreeSize++
-	assert.Contains(t, stampProofOfCopy(vb, otherSize), "not of this copy's checkpoint")
+	assert.Contains(t, stampProofOf(checkpointOfCopy(vb), otherSize), "not of this copy's checkpoint")
 	unsigned := vb
 	unsigned.AnchorAuthenticated = false
-	assert.Contains(t, stampProofOfCopy(unsigned, v), "not signed")
+	assert.Contains(t, stampProofOf(checkpointOfCopy(unsigned), v), "not signed")
 }

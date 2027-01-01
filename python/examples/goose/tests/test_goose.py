@@ -732,3 +732,25 @@ def test_a_listing_without_own_legs_is_refused_never_signed_as_zero(node, monkey
         st.disclosure(node, "lightning", 1)
     assert not node.notes(gn.SETTLEMENT_DISCLOSURE)
 
+
+@pytest.mark.parametrize("wait, polls, want", [
+    (0, [Refused("the store is busy")], {"tick": "failed", "tick_error": "the store is busy"}),
+    (0, [{"state": "waiting"}], {"tick": "waiting"}),
+    (60, [Refused("the store is busy"), {"state": "waiting"}, {"state": "ticked"}], {"tick": "ticked"})])
+def test_a_written_report_is_returned_whatever_the_tick_after_it_says(monkeypatch, wait, polls, want):
+    """The file is there once the report ran, and its path can't be written again, so a failed poll is not a failed
+    report (actionstate#4585)."""
+    ran, left = [], list(polls)
+
+    def tick(self):
+        answer = left.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(gn.Node, "_run", lambda self, *args: ran.append(args[0]) or {})
+    monkeypatch.setattr(gn.Node, "tick", tick)
+    monkeypatch.setattr(gn.time, "sleep", lambda s: None)
+    done = object.__new__(gn.Node).report("deal-1", "r.json", wait)
+    assert done == {"deal_id": "deal-1", "file": "r.json", **want}
+    assert ran == ["report"] and not left
