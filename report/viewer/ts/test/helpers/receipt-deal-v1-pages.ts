@@ -195,6 +195,7 @@ export async function editedDealPage(
   fixture: Fixture,
   edit: (model: Obj) => void,
   trust?: Obj,
+  assured?: Obj,
 ): Promise<HTMLElement> {
   const bundle = fixture.bundle();
   const mod = (
@@ -215,6 +216,7 @@ export async function editedDealPage(
       witnesses: "withheld",
       countersignatures: [],
       report_checked: "pass",
+      ...assured,
     }),
   });
   const model = await mod.buildModel({

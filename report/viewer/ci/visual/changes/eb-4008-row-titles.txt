@@ -1,0 +1,6 @@
+# #4008: the three stamps are named for what they check and say what was found, and a check that did not run is
+# headed by its question and says why.
+receipt-deal-393-light
+receipt-deal-393-dark
+receipt-deal-1280-light
+receipt-deal-1280-dark

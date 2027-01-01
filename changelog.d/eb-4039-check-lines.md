@@ -1,0 +1,1 @@
+- On a phone, each check line under "Deal agreed" wraps as one column beside its mark (#4039).

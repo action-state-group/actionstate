@@ -1,0 +1,1 @@
+- A paused deal page says a delivery time as its day, and no longer lists the source of the delivery date as a reason of its own (#4442).

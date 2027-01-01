@@ -101,6 +101,45 @@ func TestTheOwnReportCarriesTheHeldOrderAndTheAnswer(t *testing.T) {
 	assert.Equal(t, map[string]any{"choice": "hold", "label": "Don't buy"}, held(t, dealID)[0].(map[string]any)["answer"], "a second answer is not applied")
 }
 
+// An answer given without the person's own words is sealed agent_card: the
+// report carries it, marked, so the page never reads "No answer recorded" for a
+// payment that was approved (#2645).
+func TestAnAnswerWithoutTheUsersWordsIsReportedAsTheAgentsRecord(t *testing.T) {
+	dealID, first, card := heldDeal(t, "allow", uncheckedFinding)
+	decideByCard(t, dealID, first, "hold", card)
+	// A check takes one answer: a later yes in words is sealed and not applied.
+	decide(t, dealID, first, "proceed", card, "")
+	_, second, card2 := holdPay(t, dealID, "allow", uncheckedFinding)
+	decide(t, dealID, second, "proceed", card2, "")
+
+	list := held(t, dealID)
+	require.Len(t, list, 2)
+	assert.Equal(t, map[string]any{"choice": "hold", "label": "Hold", "by": "agent_card"}, list[0].(map[string]any)["answer"])
+	assert.Equal(t, map[string]any{"choice": "proceed", "label": "Pay $60 anyway"}, list[1].(map[string]any)["answer"])
+
+	_, third, card3 := holdPay(t, dealID, "allow", uncheckedFinding)
+	decideByCard(t, dealID, third, "proceed", card3)
+	assert.Equal(t, map[string]any{"choice": "proceed", "label": "Pay $60 anyway", "by": "agent_card"}, held(t, dealID)[2].(map[string]any)["answer"])
+}
+
+func TestBothKindsOfAnswerOnOneCheckAreBothReported(t *testing.T) {
+	dealID, check, card := heldDeal(t, "allow", uncheckedFinding)
+	decide(t, dealID, check, "proceed", card, "")
+	// A no is always the current answer: it does not hide the person's own yes.
+	decideByCard(t, dealID, check, "hold", card)
+	o := held(t, dealID)[0].(map[string]any)
+	assert.Equal(t, map[string]any{"choice": "hold", "label": "Hold", "by": "agent_card"}, o["answer"])
+	assert.Equal(t, []any{map[string]any{"choice": "proceed", "label": "Pay $60 anyway"}}, o["earlier_answers"])
+}
+
+// decideByCard is decide with none of the user's own words.
+func decideByCard(t *testing.T, dealID, check, choice, card string) {
+	t.Helper()
+	out, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "approval", "--check", check, "--choice", choice, "--shown-card", card)
+	require.NoError(t, err, out)
+	require.Equal(t, "ticked", dealRun(t, "tick", "--now")["state"])
+}
+
 // A rule that could not be checked is a pause of its own, and an answer the host
 // gave no label for says the choice only.
 func TestAnUncheckedOnlyHoldAndAnAnswerWithNoLabel(t *testing.T) {

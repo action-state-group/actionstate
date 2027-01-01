@@ -1592,6 +1592,10 @@ type v1HeldOrder struct {
 	// Answer is the person's own applied answer to this check, null when they
 	// have given none.
 	Answer *v1HeldAnswer `json:"answer"`
+	// EarlierAnswers are applied answers given before Answer, where one of
+	// them was recorded the other way (by the person's words, or by the card
+	// alone): neither hides the other.
+	EarlierAnswers []v1HeldAnswer `json:"earlier_answers,omitempty"`
 }
 
 // v1HeldLimit is a failing finding's figures as the checker sealed them; ID and
@@ -1607,6 +1611,9 @@ type v1HeldLimit struct {
 type v1HeldAnswer struct {
 	Choice string `json:"choice"`
 	Label  string `json:"label,omitempty"`
+	// By is "agent_card" for an answer the agent recorded without the person's
+	// own words: the page never says "You chose" for it. Empty for the person's.
+	By string `json:"by,omitempty"`
 }
 
 // v1HeldOrders is one v1HeldOrder for each paused check, in the order they were
@@ -1638,12 +1645,24 @@ func v1HeldOrders(w cli.Wording, events []sealedEvent) ([]v1HeldOrder, error) {
 				}
 			}
 		}
+		var applied []v1HeldAnswer
 		for _, later := range events[i+1:] {
 			a := later.Event.Approval
-			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || a.Approver != "user" {
+			if later.Event.Kind != "approval" || a == nil || a.Check != se.CapsuleID || a.Reason != "" || (a.Approver != "user" && a.Approver != "agent_card") {
 				continue
 			}
-			h.Answer = &v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
+			answer := v1HeldAnswer{Choice: a.Choice, Label: heldLabel(ck, a)}
+			if a.Approver == "agent_card" {
+				answer.By = a.Approver
+			}
+			applied = append(applied, answer)
+		}
+		if n := len(applied); n > 0 {
+			last := applied[n-1]
+			h.Answer = &last
+			if slices.ContainsFunc(applied, func(a v1HeldAnswer) bool { return a.By != last.By }) {
+				h.EarlierAnswers = applied[:n-1]
+			}
 		}
 		held = append(held, h)
 	}
@@ -1665,6 +1684,21 @@ func heldLabel(ck *dealCheckResult, a *dealApproval) string {
 	return ""
 }
 
+// quotedTime is a time of day as a delivery difference quotes it.
+var quotedTime = regexp.MustCompile(`"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})"`)
+
+// heldDay says each quoted time in a held reason as its UTC day: the page may
+// be read anywhere, and the sealed difference keeps the time as it was given.
+func heldDay(text string) string {
+	return quotedTime.ReplaceAllStringFunc(text, func(q string) string {
+		t, err := time.Parse(time.RFC3339, strings.Trim(q, `"`))
+		if err != nil {
+			return q
+		}
+		return t.UTC().Format("Jan 2, 2006") + " UTC"
+	})
+}
+
 // v1HeldReasons is every reason a paused check was held: what the deal's own
 // checks found, then each rule that failed (the same sentence once), then each
 // rule that could not be checked, each in the check's own words.
@@ -1683,7 +1717,16 @@ func v1HeldReasons(w cli.Wording, ck *dealCheckResult, state dealState, snap dea
 			ofRules = append(ofRules, d.Text)
 			continue
 		}
-		reasons = append(reasons, d.Text)
+		// Where the delivery date came from is said only beside the date, as on
+		// the card: on its own it reads as a raw source name (actionstate#4442).
+		if d.Field == fieldDeliveryDateFrom && slices.ContainsFunc(ck.Differences, func(o dealDifference) bool { return o.Rule == d.Rule && o.Field == fieldDeliveryBy }) {
+			continue
+		}
+		text := d.Text
+		if d.Field == fieldDeliveryBy {
+			text = heldDay(text)
+		}
+		reasons = append(reasons, text)
 	}
 	if !evaluated {
 		mask := accountMask(w, state, snap, events)

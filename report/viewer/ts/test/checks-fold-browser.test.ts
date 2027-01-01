@@ -31,12 +31,14 @@ function chromePath(): string | undefined {
 const executablePath = chromePath();
 
 // In the page: the fold's rules, closed and then open.
+// Only the holder's own capsulectl's reports fold: a row the page checked in part (#4040) is "reported" by the page, and
+// stays a visible row, since part of what it names is not checked.
 const READ = `(() => {
   const problems = [];
   const trust = document.querySelector('[data-section="trust"]');
   if (trust === null) return { passed: 0, problems };
   const rows = [...trust.querySelectorAll("[data-trust-row]")];
-  const kindOf = (r) => { const st = r.getAttribute("data-check-state"); const k = r.getAttribute("data-trust-row"); return st === "passed" ? "passed" : st === "reported" && k !== "counterparty_half" && k !== "witnesses" ? "reported" : null; };
+  const kindOf = (r) => { const st = r.getAttribute("data-check-state"); const k = r.getAttribute("data-trust-row"); return st === "passed" ? "passed" : st === "reported" && r.getAttribute("data-by") === "capsulectl" && k !== "counterparty_half" && k !== "witnesses" ? "reported" : null; };
   const passed = rows.filter((r) => kindOf(r) === "passed");
   if (trust.querySelector(".cv-rcpt-pill, [data-pill]:not([data-trust-fold] [data-pill])") !== null) problems.push("a tally pill is drawn");
   // The legend says a \u2713 is a test this page ran: a passed row is the page's own (by "page", or one it ran beside the verifier).

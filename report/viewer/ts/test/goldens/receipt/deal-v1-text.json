@@ -100,11 +100,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -131,11 +131,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by your verifier"
+    "text": "Your verifier checked: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -158,7 +158,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -440,7 +440,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -651,7 +651,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -869,7 +869,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said delivery was not met and payment as agreed was met"
+    "text": "Your agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": "data-time=2026-11-27T14:49:49Z",
@@ -1276,7 +1276,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -1914,7 +1914,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said delivery was not met and payment as agreed was met "
+    "text": "Your agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -2384,7 +2384,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2609,11 +2609,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2640,11 +2640,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2671,11 +2671,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -2902,7 +2902,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -3113,7 +3113,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -3307,7 +3307,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said delivery was not met and payment as agreed was met"
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -3604,7 +3604,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -4242,7 +4242,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said delivery was not met and payment as agreed was met "
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -4668,7 +4668,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4893,11 +4893,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4924,11 +4924,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -4955,11 +4955,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -5186,7 +5186,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -5397,7 +5397,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -5591,7 +5591,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said delivery was not met and payment as agreed was met"
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -5888,7 +5888,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -6526,7 +6526,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said delivery was not met and payment as agreed was met "
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -6952,7 +6952,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7200,7 +7200,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7227,11 +7227,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -7254,7 +7254,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -7512,7 +7512,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -8495,7 +8495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8635,7 +8635,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8662,11 +8662,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8693,11 +8693,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -8951,7 +8951,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -9824,7 +9824,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9968,7 +9968,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -9995,11 +9995,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -10026,11 +10026,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -10284,7 +10284,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -11157,7 +11157,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11313,7 +11313,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11340,11 +11340,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11371,11 +11371,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -11629,7 +11629,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -11961,7 +11961,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said delivery and payment as agreed were met"
+    "text": "The holder's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -12034,7 +12034,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said delivery and payment as agreed were met"
+    "text": "The other side's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -12731,7 +12731,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said delivery and payment as agreed were met "
+    "text": "The holder's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -12777,7 +12777,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said delivery and payment as agreed were met "
+    "text": "The other side's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -13034,7 +13034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13194,7 +13194,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13221,11 +13221,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13252,11 +13252,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -13510,7 +13510,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -13842,7 +13842,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The seller said delivery and payment as agreed were met"
+    "text": "The seller's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -13915,7 +13915,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said delivery and payment as agreed were met"
+    "text": "The other side's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -14612,7 +14612,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The seller said delivery and payment as agreed were met "
+    "text": "The seller's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -14658,7 +14658,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said delivery and payment as agreed were met "
+    "text": "The other side's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -14915,7 +14915,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15075,7 +15075,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -15102,11 +15102,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -15133,11 +15133,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -15391,7 +15391,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -15723,7 +15723,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The seller said delivery and payment as agreed were met"
+    "text": "The seller's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -15796,7 +15796,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said delivery and payment as agreed were met"
+    "text": "The other side's agent recorded that delivery and payment as agreed were met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -16493,7 +16493,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The seller said delivery and payment as agreed were met "
+    "text": "The seller's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -16539,7 +16539,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said delivery and payment as agreed were met "
+    "text": "The other side's agent recorded that delivery and payment as agreed were met "
    },
    {
     "at": ".cv-mono",
@@ -16796,7 +16796,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16963,11 +16963,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -16994,11 +16994,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -17021,7 +17021,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -17252,7 +17252,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -17459,7 +17459,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -17709,7 +17709,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -18439,7 +18439,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -18656,11 +18656,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18687,11 +18687,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18718,11 +18718,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -18949,7 +18949,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -19156,7 +19156,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -19300,7 +19300,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -20018,7 +20018,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20235,11 +20235,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20266,11 +20266,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20297,11 +20297,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -20528,7 +20528,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -20735,7 +20735,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -20879,7 +20879,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -21597,7 +21597,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -21849,11 +21849,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21880,11 +21880,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -21907,7 +21907,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -22138,7 +22138,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -22345,7 +22345,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -22603,7 +22603,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -23333,7 +23333,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23550,11 +23550,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23581,11 +23581,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23612,11 +23612,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -23843,7 +23843,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -24050,7 +24050,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -24194,7 +24194,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -24912,7 +24912,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25129,11 +25129,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -25160,11 +25160,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -25191,11 +25191,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -25422,7 +25422,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -25629,7 +25629,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -25773,7 +25773,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -26491,7 +26491,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26731,11 +26731,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26762,11 +26762,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -26789,7 +26789,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -27020,7 +27020,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -27227,7 +27227,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -27477,7 +27477,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -28207,7 +28207,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28424,11 +28424,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28455,11 +28455,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28486,11 +28486,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -28717,7 +28717,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -28924,7 +28924,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -29068,7 +29068,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -29786,7 +29786,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30003,11 +30003,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30034,11 +30034,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30065,11 +30065,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -30296,7 +30296,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -30503,7 +30503,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -30647,7 +30647,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -31365,7 +31365,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31597,11 +31597,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31628,11 +31628,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -31655,7 +31655,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -31886,7 +31886,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -32093,7 +32093,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -32252,7 +32252,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -32405,7 +32405,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -32977,7 +32977,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -33205,7 +33205,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33422,11 +33422,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33453,11 +33453,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33484,11 +33484,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -33715,7 +33715,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -33922,7 +33922,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -34069,7 +34069,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -34124,7 +34124,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -34700,7 +34700,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -34908,7 +34908,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35125,11 +35125,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -35156,11 +35156,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -35187,11 +35187,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -35418,7 +35418,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -35625,7 +35625,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35772,7 +35772,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -35827,7 +35827,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -36403,7 +36403,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -36611,7 +36611,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36875,11 +36875,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36906,11 +36906,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -36933,7 +36933,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -37164,7 +37164,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -37581,7 +37581,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -37643,7 +37643,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -37749,7 +37749,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -38395,7 +38395,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -38441,7 +38441,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -38682,7 +38682,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38911,11 +38911,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -38942,11 +38942,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -38973,11 +38973,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -39204,7 +39204,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -39601,7 +39601,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -39659,7 +39659,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -39714,7 +39714,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -40364,7 +40364,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -40410,7 +40410,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -40627,7 +40627,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40856,11 +40856,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -40887,11 +40887,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -40918,11 +40918,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -41149,7 +41149,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -41546,7 +41546,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -41604,7 +41604,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -41659,7 +41659,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -42309,7 +42309,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -42355,7 +42355,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -42572,7 +42572,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42804,7 +42804,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42831,11 +42831,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -42862,11 +42862,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -43120,7 +43120,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -43436,7 +43436,11 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "This side's records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -44073,7 +44077,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44232,7 +44236,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44259,11 +44263,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44290,11 +44294,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -44548,7 +44552,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -44864,7 +44868,11 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "This side's records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -45501,7 +45509,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -45660,7 +45668,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45687,11 +45695,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45718,11 +45726,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -45976,7 +45984,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -46292,7 +46300,11 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+    "text": "This side's records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -46929,7 +46941,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47084,11 +47096,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47115,11 +47127,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47146,11 +47158,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -47158,11 +47170,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -47204,12 +47216,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -47217,7 +47229,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -47408,7 +47420,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -47772,6 +47784,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -48451,7 +48467,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -48602,11 +48618,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48633,11 +48649,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48664,11 +48680,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -48676,11 +48692,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -48722,12 +48738,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -48735,7 +48751,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -48926,7 +48942,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -49290,6 +49306,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -49969,7 +49989,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50120,11 +50140,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50151,11 +50171,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50182,11 +50202,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -50194,11 +50214,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
-    "text": "The seller's half matches the buyer's"
+    "text": "Whether the two halves match"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
@@ -50240,12 +50260,12 @@
     "text": "○"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
+    "text": "Whether the two halves match"
    },
    {
-    "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "The seller's half matches the buyer's"
+    "at": ".cv-rcpt-proof__note",
+    "text": "Not checked here: this page has no comparison of the two halves."
    },
    {
     "at": ".cv-muted",
@@ -50253,7 +50273,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "Both sides signed the agreement, not its outcome."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=9",
@@ -50444,7 +50464,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -50808,6 +50828,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "Both books' records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether what they say is true, when each record was made, or who owns each key. This copy leaves out names, payees, contact and record times."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -51487,7 +51511,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51674,11 +51698,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -51705,11 +51729,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -51732,7 +51756,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -51963,7 +51987,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -52380,7 +52404,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -52442,7 +52466,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -52548,7 +52572,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -53182,7 +53206,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -53228,7 +53252,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -53469,7 +53493,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53698,11 +53722,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53729,11 +53753,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53760,11 +53784,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -53991,7 +54015,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -54388,7 +54412,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -54446,7 +54470,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -54501,7 +54525,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -55139,7 +55163,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -55185,7 +55209,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -55402,7 +55426,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55631,11 +55655,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -55662,11 +55686,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -55693,11 +55717,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -55924,7 +55948,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -56321,7 +56345,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -56379,7 +56403,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -56434,7 +56458,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -57072,7 +57096,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -57118,7 +57142,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -57335,7 +57359,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -57599,11 +57623,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -57630,11 +57654,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -57657,7 +57681,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -57888,7 +57912,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -58305,7 +58329,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -58367,7 +58391,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -58473,7 +58497,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -59107,7 +59131,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -59153,7 +59177,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -59394,7 +59418,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -59623,11 +59647,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -59654,11 +59678,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -59685,11 +59709,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -59916,7 +59940,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -60313,7 +60337,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -60371,7 +60395,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -60426,7 +60450,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -61064,7 +61088,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -61110,7 +61134,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -61327,7 +61351,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -61556,11 +61580,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -61587,11 +61611,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -61618,11 +61642,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -61849,7 +61873,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -62246,7 +62270,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -62304,7 +62328,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -62359,7 +62383,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -62997,7 +63021,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -63043,7 +63067,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -63260,7 +63284,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63524,11 +63548,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -63555,11 +63579,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -63582,7 +63606,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -63813,7 +63837,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -64230,7 +64254,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -64292,7 +64316,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -64398,7 +64422,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -65032,7 +65056,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -65078,7 +65102,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -65319,7 +65343,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65548,11 +65572,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -65579,11 +65603,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -65610,11 +65634,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -65841,7 +65865,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -66238,7 +66262,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -66296,7 +66320,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -66351,7 +66375,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -66989,7 +67013,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -67035,7 +67059,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -67252,7 +67276,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67481,11 +67505,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -67512,11 +67536,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -67543,11 +67567,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -67774,7 +67798,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -68171,7 +68195,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -68229,7 +68253,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -68284,7 +68308,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -68922,7 +68946,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -68968,7 +68992,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -69185,7 +69209,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69421,11 +69445,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -69452,11 +69476,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -69479,7 +69503,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -69710,7 +69734,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -69921,7 +69945,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -70395,7 +70419,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -71300,7 +71324,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71509,11 +71533,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -71540,11 +71564,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -71571,11 +71595,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -71802,7 +71826,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -72013,7 +72037,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -72369,7 +72393,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -73254,7 +73278,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73463,11 +73487,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -73494,11 +73518,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -73525,11 +73549,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -73756,7 +73780,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -73967,7 +73991,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -74323,7 +74347,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -75208,7 +75232,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75444,11 +75468,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -75475,11 +75499,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -75502,7 +75526,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -75733,7 +75757,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -75944,7 +75968,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76418,7 +76442,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -77323,7 +77347,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77532,11 +77556,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -77563,11 +77587,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -77594,11 +77618,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -77825,7 +77849,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -78036,7 +78060,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78392,7 +78416,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -79277,7 +79301,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79486,11 +79510,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -79517,11 +79541,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -79548,11 +79572,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -79779,7 +79803,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -79990,7 +80014,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80346,7 +80370,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -81231,7 +81255,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81499,11 +81523,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -81530,11 +81554,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -81557,7 +81581,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr data-fact-words=countersigned",
@@ -81788,7 +81812,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -82209,7 +82233,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "You said payment as agreed was met"
+    "text": "Your agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -82271,7 +82295,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": "data-time=2026-09-27T18:00:00Z",
@@ -82377,7 +82401,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    },
    {
     "at": "data-surface=payment-note",
@@ -83011,7 +83035,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "You said payment as agreed was met "
+    "text": "Your agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -83057,7 +83081,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -83302,7 +83326,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83531,11 +83555,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -83562,11 +83586,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -83593,11 +83617,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -83824,7 +83848,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -84221,7 +84245,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -84279,7 +84303,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -84334,7 +84358,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -84972,7 +84996,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -85018,7 +85042,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -85239,7 +85263,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85468,11 +85492,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -85499,11 +85523,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -85530,11 +85554,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -85761,7 +85785,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -86158,7 +86182,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -86216,7 +86240,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -86271,7 +86295,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    },
    {
     "at": "data-surface=payment-note",
@@ -86909,7 +86933,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -86955,7 +86979,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -87176,7 +87200,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87440,7 +87464,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87467,11 +87491,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87498,11 +87522,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -87783,7 +87807,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -88033,7 +88057,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said payment as agreed was met"
+    "text": "The holder's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -88091,7 +88115,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -88147,6 +88171,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -88665,7 +88693,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said payment as agreed was met "
+    "text": "The holder's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -88711,7 +88739,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -88897,7 +88925,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89100,7 +89128,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89127,11 +89155,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89158,11 +89186,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -89443,7 +89471,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -89693,7 +89721,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -89751,7 +89779,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -89807,6 +89835,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -90325,7 +90357,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -90371,7 +90403,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -90557,7 +90589,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90760,7 +90792,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -90787,11 +90819,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -90818,11 +90850,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -91103,7 +91135,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -91353,7 +91385,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -91411,7 +91443,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -91467,6 +91499,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -91985,7 +92021,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -92031,7 +92067,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -92217,7 +92253,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92412,7 +92448,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92439,11 +92475,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92470,11 +92506,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -92755,7 +92791,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -92997,7 +93033,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said payment as agreed was met"
+    "text": "The holder's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -93055,7 +93091,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -93111,6 +93147,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -93629,7 +93669,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said payment as agreed was met "
+    "text": "The holder's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -93675,7 +93715,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -93861,7 +93901,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94056,7 +94096,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94083,11 +94123,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94114,11 +94154,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -94399,7 +94439,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -94641,7 +94681,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -94699,7 +94739,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -94755,6 +94795,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -95273,7 +95317,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -95319,7 +95363,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -95505,7 +95549,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95700,7 +95744,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -95727,11 +95771,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -95758,11 +95802,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -96043,7 +96087,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -96285,7 +96329,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said payment as agreed was met"
+    "text": "The buyer's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -96343,7 +96387,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Said payment as agreed was met"
+    "text": "The other side's agent recorded that payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -96399,6 +96443,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -96917,7 +96965,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said payment as agreed was met "
+    "text": "The buyer's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -96963,7 +97011,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Said payment as agreed was met "
+    "text": "The other side's agent recorded that payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -97149,7 +97197,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97351,7 +97399,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97378,11 +97426,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97409,11 +97457,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -97694,7 +97742,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -98158,6 +98206,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -98954,7 +99006,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99160,7 +99212,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99187,11 +99239,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99218,11 +99270,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -99503,7 +99555,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -99967,6 +100019,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -100763,7 +100819,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -100969,7 +101025,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -100996,11 +101052,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101027,11 +101083,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -101312,7 +101368,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -101776,6 +101832,10 @@
    {
     "at": ".cv-rcpt-closing data-surface=closing",
     "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -102572,7 +102632,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102794,7 +102854,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -102821,11 +102881,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -102852,11 +102912,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -103137,7 +103197,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -103523,7 +103583,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The holder said delivery was not met and payment as agreed was met"
+    "text": "The holder's agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -103825,6 +103885,10 @@
    {
     "at": "data-surface=payment-note",
     "text": " The payment is recorded as settled; this page checks no payment proof."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -104444,7 +104508,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The holder said delivery was not met and payment as agreed was met "
+    "text": "The holder's agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -104851,7 +104915,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105069,7 +105133,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105096,11 +105160,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105127,11 +105191,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -105412,7 +105476,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -105798,7 +105862,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said delivery was not met and payment as agreed was met"
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -106100,6 +106164,10 @@
    {
     "at": "data-surface=payment-note",
     "text": " The payment is recorded as settled; this page checks no payment proof."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -106719,7 +106787,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said delivery was not met and payment as agreed was met "
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -107126,7 +107194,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107344,7 +107412,7 @@
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -107371,11 +107439,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -107402,11 +107470,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -107687,7 +107755,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -108073,7 +108141,7 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "The buyer said delivery was not met and payment as agreed was met"
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met"
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
@@ -108375,6 +108443,10 @@
    {
     "at": "data-surface=payment-note",
     "text": " The payment is recorded as settled; this page checks no payment proof."
+   },
+   {
+    "at": ".cv-rcpt-closing data-surface=replacement",
+    "text": "This copy does not show whether this agreement was later replaced."
    }
   ],
   [],
@@ -108994,7 +109066,7 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "The buyer said delivery was not met and payment as agreed was met "
+    "text": "The buyer's agent recorded that delivery was not met and payment as agreed was met "
    },
    {
     "at": ".cv-mono",
@@ -109401,7 +109473,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109580,11 +109652,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109611,11 +109683,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109642,11 +109714,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ checked by this page"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -109920,7 +109992,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -110127,7 +110199,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -110377,7 +110449,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key."
    }
   ],
   [],
@@ -111111,7 +111183,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111332,11 +111404,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111363,11 +111435,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111394,11 +111466,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111672,7 +111744,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -111879,7 +111951,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -112023,7 +112095,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -112745,7 +112817,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -112966,11 +113038,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Both sides signed"
+    "text": "Signatures of both sides"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: both verify."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -112997,11 +113069,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Witnessed"
+    "text": "Witness time-stamp"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "text": "Not checked here."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -113028,11 +113100,11 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersigned"
+    "text": "Countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "✓ passed"
+    "text": "Checked here: it verifies."
    },
    {
     "at": ".cv-rcpt-sr",
@@ -113306,7 +113378,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Doesn't prove: who owns a key. That needs a key-owner check (below)."
+    "text": "Doesn't prove: who owns a key. That needs a key-owner check (see \"Who owns each key\")."
    },
    {
     "at": "data-command=row",
@@ -113513,7 +113585,7 @@
    },
    {
     "at": ".cv-muted data-one-book=",
-    "text": "This file holds one side's records only."
+    "text": "This file holds one side's records, and the other side's signed agreement."
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -113657,7 +113729,7 @@
    },
    {
     "at": ".cv-rcpt-closing data-surface=closing",
-    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its own copy, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
+    "text": "These records are unchanged since sealed and each is signed by a key the deal names. It does not cover whether the other side signed its other records, whether what they say is true, whether the goods arrived, or who owns each key. This copy leaves out names, payees and contact."
    }
   ],
   [],
@@ -114379,7 +114451,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 9d772d25… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 1b90bf5d… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

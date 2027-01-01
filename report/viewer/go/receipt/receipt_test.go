@@ -233,19 +233,21 @@ func TestResolutionPicksTheReceiptModule(t *testing.T) {
 // Python pack's id, capsuleviewer.receipt.wording.en/v1 like this package's
 // (evidencebook#956, #439), so the scripts and manifests the Python writer
 // made from it changed with it. The pins keep an edit to the frozen copies,
-// or a rerun of the Python writer, from passing unseen.
+// or a rerun of the Python writer, from passing unseen. The email headings and
+// sentences changed here too (actionstate#3568, Sherlock's words): no page
+// calls a sender "the merchant".
 func TestFrozenPythonCopiesStayFrozen(t *testing.T) {
 	pins := map[string]string{
 		"static/receipt_core.js":                "1e0f98f27a36f8dbf4dfcc4f1dbbc6f98396704add1cba33634bd349baa455d8",
-		"static/receipt_unilateral.js":          "5225f66098230e37712e013cb22a907c86eb568bf7bce5dd3eeb721f9d361d7c",
-		"static/receipt_seller.js":              "14f3dad1cb6ec001ad70964cca0083028c81a2995ebf95eba44e00ea3996f2d7",
-		"static/receipt_bilateral.js":           "9bec207187635a3067ec973eb4b4576e5742befa6e154c42d477f75e368d0c2d",
-		"static/receipt_deal.js":                "60af368098441f0adf85d946fa84ae4572e0d1764f03d84b485b7e961b141a6e",
-		"receipt_slot/manifest-unilateral.json": "5f2c5995318d91a93fbcee0fc934cf8ff89f1d925dc24451032717377b249134",
-		"receipt_slot/manifest-seller.json":     "9c16aeb5993532366287788e2ab6cbdae538b70323c1a14ca0885842b60683c9",
-		"receipt_slot/manifest-bilateral.json":  "13cb177a06d999ad82cdff217795dac2c5a2cb0cbbc048f2c578c16b4d691663",
-		"receipt_slot/manifest-deal.json":       "d0cbd150b56d31c62ff9b9e2436d3bd3a5984b74843fd543c3a640de9bbae7b2",
-		"receipt_slot/wording-en.json":          "30c6e0d4afb71d3caebe0154a1682e84c4738bdb95fe251be83b60e55d5459cb",
+		"static/receipt_unilateral.js":          "0455258ae61abf38679206a4ef64f235eef440a656c69fbaef346d761c8758c7",
+		"static/receipt_seller.js":              "eb8f8f29b0f7a13a7d3f488ac59b67d35f4682a456ed21597428cff6151657e5",
+		"static/receipt_bilateral.js":           "a40e3bf069b7c710ad862e71d7b01a5d58be001ae75567d98c2984df7f342329",
+		"static/receipt_deal.js":                "942afe5df8f70d2b3994c2faf93c3883735df2a7488b6f9669fab65000ab99ba",
+		"receipt_slot/manifest-unilateral.json": "7afcc05a14a3b04f9ab115eb06ab52e7126fef7aabf86a669bb37cc187fe55c6",
+		"receipt_slot/manifest-seller.json":     "d2605e9e8a2315bd5afe8b48452acdefa6e8406a833ab4382d9a68ea8905b9f5",
+		"receipt_slot/manifest-bilateral.json":  "f086b5d77ad75299d8f79a5391a96d8631863919ecc9c59732a66038af2e5884",
+		"receipt_slot/manifest-deal.json":       "e5ded67e7224a85401811f7328d0784b6e85dc0b680e21a639be99a9057f3f08",
+		"receipt_slot/wording-en.json":          "66c1840e9fefc658aa26d30792789ec36a56c506e18c8389f9364c6565c6bbb2",
 	}
 	for name, pin := range pins {
 		b, err := os.ReadFile(filepath.Join("..", "..", "src", "capsule_viewer", filepath.FromSlash(name)))

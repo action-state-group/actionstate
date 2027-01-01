@@ -41,7 +41,7 @@ async function draw(p: Page, extra: object = {}): Promise<HTMLElement> {
 }
 
 const SAYS =
-  "This is your own record. The shop did not sign it or agree to its dates. You can't raise a dispute on this purchase from here yet. Contact the shop directly.";
+  "This is your own record. The shop did not sign this record or agree to its dates. You can't raise a dispute on this purchase from here yet. Contact the shop directly.";
 const WINDOW = /can dispute|can challenge|Dispute window ends|Dispute a term/iu;
 
 /** The page's bundle with the report saying the other side signed. The same flag in the book is sealed: changing it there fails the page (#4117). */
