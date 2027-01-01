@@ -442,8 +442,7 @@ func TestAnAdjudicatorsCopyCarriesNoFiledPaper(t *testing.T) {
 
 // Each outcome of a filed paper says only what was compared.
 func TestAFiledPapersOutcomeSaysOnlyWhatWasCompared(t *testing.T) {
-	w, err := cli.ActiveWording(cli.Profile{})
-	require.NoError(t, err)
+	w := cli.BuiltinWording()
 	for want, p := range map[string]dealPaper{
 		"it states $999.00 where you agreed $5.00":                                           {Answer: paperDiffers, Says: "$999.00", Agreed: "$5.00"},
 		"it differs from what you agreed":                                                    {Answer: paperDiffers},
