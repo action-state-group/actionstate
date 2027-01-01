@@ -95,7 +95,7 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
     ).toBe("paid_as_agreed");
     const style = document.getElementById("cv-receipt-css");
     expect(style?.textContent).toContain(
-      "[data-receipt-module] .cv-receipt-word { overflow-wrap: normal; }",
+      "[data-receipt-module] .cv-receipt-word{overflow-wrap:normal}",
     );
     const manifest = (
       RECEIPT_MANIFESTS as unknown as Record<
