@@ -103,6 +103,14 @@ func disputeDestination(path string) (string, error) {
 	return filepath.Join(dir, filepath.Base(abs)), nil
 }
 
+// sameDirectory is whether a and b are one directory on disk, however each is
+// spelled.
+func sameDirectory(a, b string) bool {
+	x, errA := os.Stat(a)
+	y, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(x, y)
+}
+
 // disputeFileName is the kept proposal of one deal. A deal has one at a time:
 // a new proposal replaces the one shown before.
 func disputeFileName(p cli.Profile, dealID string) (string, error) {
@@ -132,7 +140,7 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 		return none, err
 	}
 	// The proposal is kept before the yes: never at the file the yes writes.
-	if keptDir, err := filepath.EvalSymlinks(filepath.Dir(kept)); err == nil && filepath.Dir(out) == keptDir {
+	if sameDirectory(filepath.Dir(out), filepath.Dir(kept)) {
 		return none, cli.InputError("the copy is not written among the kept proposals: name another --bundle file")
 	}
 	d, err := s.v1DealOf(ctx, req.DealID)

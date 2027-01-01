@@ -277,6 +277,11 @@ func TestDisputeCopyKeepsTheProposalApartAndAsksAgain(t *testing.T) {
 		require.NoError(t, err)
 	})
 	assert.ErrorContains(t, dealRunErr(t, append(args, filepath.Join(filepath.Dir(kept), "x.json"))...), "among the kept proposals")
+	// Another spelling of the same directory, where the file system has one.
+	other := filepath.Join(filepath.Dir(filepath.Dir(kept)), strings.ToUpper(filepath.Base(filepath.Dir(kept))))
+	if _, err := os.Stat(other); err == nil {
+		assert.ErrorContains(t, dealRunErr(t, append(args, filepath.Join(other, "x.json"))...), "among the kept proposals")
+	}
 	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", filepath.Join(t.TempDir(), "s.json"))
 	assert.ErrorContains(t, dealRunErr(t, append(args, out, "--confirm", id)...), "what would be written is not what was shown")
 	assert.NoFileExists(t, out)
