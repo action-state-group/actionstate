@@ -2001,7 +2001,7 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 				// The card shows the line the person says yes to.
 				seen := p.Name
 				if p.ReadAs != nil && p.ReadAs.Line != "" {
-					seen += ", which says “" + p.ReadAs.Line + "”,"
+					seen += ", which says “" + strings.Join(sentences(p.ReadAs.Line), " ") + "”,"
 				}
 				r.Differences[len(r.Differences)-1].Seen = []string{seen}
 			}

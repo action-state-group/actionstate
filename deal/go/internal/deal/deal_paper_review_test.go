@@ -83,3 +83,14 @@ func TestARecordedLineOfTwoSentencesIsFoundAgain(t *testing.T) {
 func TestAnInstructionToTransferIsAnotherTotal(t *testing.T) {
 	assert.Len(t, paperAmounts("Was $60.00. Please transfer $55.00", 6000, nil, "USD", "").wrongTotal, 1)
 }
+
+func TestTwoRecordedLinesWithNoFullStopAreFoundAgain(t *testing.T) {
+	const text = "Call us any day\n\nParcels leave on Monday\n\nCall us any time"
+	found := quotedSentences(text, "Call us any", false)
+	assert.Len(t, found, 2)
+	assert.Equal(t, found, quotedSentences(text, strings.Join(found, "\n\n"), true))
+}
+
+func TestWhatWasChargedIsATotal(t *testing.T) {
+	assert.Len(t, paperAmounts("You were charged $55.00", 6000, nil, "USD", "").wrongTotal, 1)
+}

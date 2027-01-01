@@ -297,8 +297,13 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			kept := *readAs
 			// A reading recorded for these bytes holds the line as it was shown.
 			quoted := quotedSentences(text.text, kept.Line, given == nil)
-			shown := strings.Join(quoted, " ")
-			kept.Line = maskAccounts(shown)
+			// A blank line between two sentences keeps them apart when the
+			// recorded line is read again.
+			shown := make([]string, len(quoted))
+			for i, q := range quoted {
+				shown[i] = maskAccounts(q)
+			}
+			kept.Line = strings.Join(shown, "\n\n")
 			for _, q := range quoted {
 				if maskAccounts(q) == q {
 					whole = append(whole, q)
@@ -1364,7 +1369,7 @@ var (
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
 	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
-	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fee|charge|surcharge))[^0-9]*$`)
+	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
 )
 
 // amountsRead is what the amounts a paper writes with a currency say: whether
