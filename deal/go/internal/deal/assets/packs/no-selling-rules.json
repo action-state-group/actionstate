@@ -1,0 +1,1 @@
+{"accept":{},"budget":{"deadline_s":86400,"max_asks":0},"format":"admission-pack/v0","missing":"NO","outcomes":["GO","NO"],"pack_id":"asg/no-selling-rules/1.0.0","pack_version":"1.0.0","rows":[],"source":"actionstate#4589","tiers":[{"id":"no-rules","max_decade":{}}]}

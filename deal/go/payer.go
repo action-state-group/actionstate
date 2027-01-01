@@ -260,6 +260,12 @@ func (s *Store) payGate(ctx context.Context, d *Deal, book []xdealv1.Record, can
 	return gate, nil
 }
 
+// UnreadAgreement is why nothing is paid on an agreed deal whose own agreement
+// can't be read.
+func UnreadAgreement(dealID string) string {
+	return "Your signed agreement on deal " + dealID + " can't be read here, so it can't be checked against the other side's. I haven't paid."
+}
+
 // PayRefusal asks what SendPayment would of the two agreements, before a
 // pay check answers, so a check never says to go ahead on a payment the send
 // would refuse. An error refuses the check itself: the other side's
@@ -284,7 +290,7 @@ func (s *Store) PayRefusal(ctx context.Context, dealID string) (notYet string, e
 	}
 	_, book, err := s.agreedDeal(ctx, dealID)
 	if err != nil || len(book) == 0 {
-		return "Your signed agreement on deal " + dealID + " can't be read here, so it can't be checked against the other side's. I haven't paid.", nil
+		return UnreadAgreement(dealID), nil
 	}
 	cand := xdealv1.Record{Block: xdealv1.Block{Profile: xdealv1.Profile, Canonicalization: xdealv1.Canonicalization, DealID: dealID,
 		RecordType: xdealv1.TypeSettle, At: s.nowText(), Seq: int64(len(book)) + 1}, Body: &xdealv1.SettleBody{Leg: xdealv1.LegPayer}}

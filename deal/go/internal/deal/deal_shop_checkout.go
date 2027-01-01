@@ -240,6 +240,9 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 	case ds == nil:
 		return cli.InputError("nothing was sent: this folder is tied to no deal yet (deal shop seal ties it)")
 	}
+	if err := ds.refuseSalesShop(ctx, h.Deal); err != nil {
+		return err
+	}
 	if err := h.readOnly(noCheckout); err != nil {
 		return err
 	}
@@ -448,6 +451,9 @@ func shopLink(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	if ds == nil {
 		return cli.InputError("no payment link was given: this folder is tied to no deal yet (deal shop seal ties it)")
+	}
+	if err := ds.refuseSalesShop(ctx, h.Deal); err != nil {
+		return err
 	}
 	b := &shopBuy{s: ds, h: h, events: events}
 	check, _ := c.Flags().GetString("check")

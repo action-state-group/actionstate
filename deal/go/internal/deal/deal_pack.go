@@ -518,7 +518,7 @@ func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]p
 		err = bad
 	}
 	if err != nil {
-		return nil, fmt.Errorf("the check log cannot be read, so your retail approvals and deny list are unknown: %w", err)
+		return nil, fmt.Errorf("the check log cannot be read, so your approvals of rules and your deny list are unknown: %w", err)
 	}
 	return out, nil
 }
@@ -805,10 +805,10 @@ func payablePinFault(pin cli.ProfileRulesChecker) string {
 
 // unpayablePinStop is what a profile with a pin that can never pay is told, before the person is asked
 // (approved false) and at the admit of an order (approved true: the rules are approved already).
-func unpayablePinStop(fault string, approved bool) string {
-	what := "The retail rules were not approved and no order can be paid. "
+func unpayablePinStop(fault string, side rulesSide, approved bool) string {
+	what := "The " + side.rules + " rules were not approved and no " + side.order + " can be " + side.done + ". "
 	if approved {
-		what = "The retail rules were approved earlier, but no order can be paid. "
+		what = "The " + side.rules + " rules were approved earlier, but no " + side.order + " can be " + side.done + ". "
 	}
 	return "this profile's check plugin pin can never send a payment: " + fault + ". " + what +
 		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, \"The retail rules: the person's approver key\", step 3: \"Pin the check that runs before each payment, with their key as its approver\"; a step the person runs on their own machine, never the agent), then run `deal pack approve` again"
@@ -816,8 +816,10 @@ func unpayablePinStop(fault string, approved bool) string {
 
 // noApproverStop is what a profile with no approver key is told: the agent
 // cannot approve the pack itself, so retail admission stays off.
-const noApproverStop = "this profile has no approver key pinned for its check plugin, so the person cannot approve the retail rules and no retail order can be admitted: " +
-	"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+func noApproverStop(side rulesSide) string {
+	return "this profile has no approver key pinned for its check plugin, so the person cannot approve the " + side.rules + " rules and no " + side.rules + " order can be admitted: " +
+		"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+}
 
 func dealPackApproveCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -871,7 +873,7 @@ of a pack that already has one standing prints it and seals nothing.`,
 	}
 	cmd.Flags().String("pack", "", "The compiled retail rules `PACK` (pack-definition.json)")
 	cmd.Flags().String("approval", "", "The person's signed `ANSWER` (written by capsulectl record answer --out)")
-	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): seals nothing")
+	cmd.Flags().Bool("show-card", false, "Only show the card the person approves, and whether a yes in chat can approve it here (chat_yes): approves nothing. That selling rules were shown is noted on this computer")
 	cmd.Flags().String("chat-yes", "", "Only where no approver key is pinned: the person's own `WORDS` saying yes in chat to the card, recorded by the agent (not a signature)")
 	addSellerAmountFlags(cmd)
 	return cmd
@@ -913,17 +915,19 @@ func chatYesDay(own bool, at time.Time) string {
 // chatYesReceipt is the sentence a receipt shows for an approval that rests on a
 // yes in chat (Sherlock 241d5cfe; the own copy's words cfdeacae): it says what the agent recorded, never that the
 // person signed. own is the person's own copy; the other is for anyone else.
-func chatYesReceipt(own bool, date string) string {
+func chatYesReceipt(own bool, side rulesSide, date string) string {
 	if own {
 		return "You approved these rules in chat on " + date + ", and your agent recorded it. It isn't signed with a key of your own."
 	}
-	return "The buyer's agent recorded that the buyer approved these rules in chat on " + date + ". The buyer did not sign this approval."
+	return "The " + side.holder + "'s agent recorded that the " + side.holder + " approved these rules in chat on " + date + ". The " + side.holder + " did not sign this approval."
 }
 
 // chatYesRefusal is what a profile with an approver key pinned is told: the
 // signed way exists, so a yes in chat is not accepted.
-const chatYesRefusal = "this profile has an approver key pinned, so the retail rules are approved with the person's signed answer, not a yes in chat: " +
-	"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+func chatYesRefusal(side rulesSide) string {
+	return "this profile has an approver key pinned, so the " + side.rules + " rules are approved with the person's signed answer, not a yes in chat: " +
+		"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+}
 
 // chatWitnesses are the witnesses a yes in chat approves: the one this build
 // ships and no other. Nothing signed ties that yes to the page that was shown,
@@ -934,7 +938,9 @@ func chatWitnesses() [][2]string {
 
 // packShowCard prints the card the person approves and says whether a yes in chat can approve it on
 // this profile (no approver key of the person pinned). It seals nothing; the agent shows the card,
-// and only the person's own yes to that text goes to --chat-yes.
+// and only the person's own yes to that text goes to --chat-yes. Of a selling
+// pack it notes once that it was shown: such rules, answered or not, end the
+// sales that run none (admitWithoutRules).
 func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts) error {
 	checker, err := s.packChecker(ctx)
 	if err != nil {
@@ -953,6 +959,11 @@ func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *adm
 			out["approval"], out["note"], terms = id, "this pack is already approved", standing
 		}
 	}
+	if out["approval"] == nil {
+		if err := s.noteShown(ctx, checker, p); err != nil {
+			return err
+		}
+	}
 	out["card"] = approvalRequestAt(p, terms).Card
 	return cli.Output(c, out)
 }
@@ -967,7 +978,7 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		return err
 	}
 	if personKeyPinned(checker) {
-		return cli.Hint(cli.ErrRefused, chatYesRefusal)
+		return cli.Hint(cli.ErrRefused, chatYesRefusal(sideOf(isSellerPack(p))))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -1001,19 +1012,20 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		return err
 	}
 	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID,
-		"note": chatYesReceipt(true, chatYesDay(true, at))})
+		"note": chatYesReceipt(true, sideOf(isSellerPack(p)), chatYesDay(true, at))})
 }
 
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, approvalPath string) error {
+	side := sideOf(isSellerPack(p))
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop)
+		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop(side))
 	}
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, false))
+		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, side, false))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -1065,7 +1077,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
 			return err
 		}
-		return s.refusedByRules(packKey(p, "retail.refused.answered_no"), "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
+		return s.refusedByRules(packKey(p, "retail.refused.answered_no"), "the person refused the "+side.rules+" rules: no approval was sealed, and no "+side.rules+" order can be admitted")
 	}
 	// Checked before anything is sealed as run, so a stale answer leaves no
 	// record of an approval.
@@ -1073,7 +1085,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
-		return s.refusedByRules(packKey(p, "retail.refused.old_answer"), "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+		return s.refusedByRules(packKey(p, "retail.refused.old_answer"), "this answer was asked for before the approval was withdrawn, so it does not approve the "+side.rules+" rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)
@@ -1152,7 +1164,11 @@ refuses under that approval; deals already admitted keep their record.`,
 				if err != nil {
 					return err
 				}
-				return cli.Output(c, map[string]any{"pack_id": p.ID, "withdrawn": id, "withdrawal": pub.CapsuleID})
+				out := map[string]any{"pack_id": p.ID, "withdrawn": id, "withdrawal": pub.CapsuleID}
+				if isSellerPack(p) {
+					out = cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("selling.withdrawn", nil)) })
+				}
+				return cli.Output(c, out)
 			})
 		},
 	}

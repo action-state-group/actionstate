@@ -33,8 +33,8 @@ func TestOnlyACheckAdapterPinWithSendPayloadCanPay(t *testing.T) {
 	} {
 		assert.Equal(t, c.fault, payablePinFault(c.pin), c.name)
 	}
-	assert.Contains(t, unpayablePinStop("send_payload is not true", false), "The retail rules were not approved")
-	assert.Contains(t, unpayablePinStop("x", true), "references/setup.md")
+	assert.Contains(t, unpayablePinStop("send_payload is not true", sideOf(false), false), "The retail rules were not approved")
+	assert.Contains(t, unpayablePinStop("x", sideOf(false), true), "references/setup.md")
 }
 
 // The refusal comes before the person is asked: `deal pack approve` with each pin that can never pay seals

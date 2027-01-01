@@ -56,8 +56,9 @@ func refundTakesNoMark(payload []byte) error {
 	return nil
 }
 
-// owedCurrency is the currency of a row whose owed carries an amount.
-func owedCurrency(r *xdealv1.Row) (string, bool) {
+// OwedCurrency is the currency of a row whose owed carries an amount: a payment
+// row, which a leg can settle.
+func OwedCurrency(r *xdealv1.Row) (string, bool) {
 	var owed struct {
 		AmountMinor *int64 `json:"amount_minor"`
 		Currency    string `json:"currency"`
@@ -76,7 +77,7 @@ func (a *actDeal) paymentRow(id string) (*xdealv1.Row, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		cur, ok := owedCurrency(r)
+		cur, ok := OwedCurrency(r)
 		if !ok {
 			return nil, "", inputError("row " + id + " owes no amount: a leg settles a payment row")
 		}
@@ -86,7 +87,7 @@ func (a *actDeal) paymentRow(id string) (*xdealv1.Row, string, error) {
 	var cur string
 	for i := range a.offer.TermsRows.Rows {
 		r := &a.offer.TermsRows.Rows[i]
-		if c, ok := owedCurrency(r); ok {
+		if c, ok := OwedCurrency(r); ok {
 			if found != nil {
 				return nil, "", coded(CodeSettleWhichRow, "", "the offer has more than one payment row: name it in the call's Row")
 			}

@@ -117,16 +117,33 @@ func dealAdmitCommand() *cobra.Command {
 				return err
 			}
 			if slices.ContainsFunc(packs, func(p namedPack) bool { return isRetailDigest(p.Digest) }) {
-				// With no profile selected, the built-in words are used.
-				p, _ := cli.Selected(c)
-				s := &dealSession{p: p}
-				prefix := ""
+				prefix, rules := "", "retail"
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
 					prefix = businessKeyPrefix
 				}
-				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
+				if slices.ContainsFunc(packs, func(n namedPack) bool { return isSellerDigest(n.Digest) }) {
+					prefix, rules = sellingKeyPrefix, "selling"
+				}
+				p, unselected := cli.Selected(c)
+				wrong := (&dealSession{p: p}).refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the "+rules+" rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead")
+				// That nothing was decided is said to the person only of a deal that
+				// was read and is not agreed.
+				if unselected != nil {
+					return errors.Unwrap(wrong)
+				}
+				return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+					if agreed, err := s.agreed(ctx, dealID); err != nil {
+						return err
+					} else if agreed {
+						return agreedAlready(dealID)
+					}
+					return wrong
+				})
 			}
 			for _, p := range packs {
+				if p.Digest == noRulesDigest {
+					return cli.InputError("--input says that no selling rules were run: `deal agree` alone makes that decision, for a sale by a person who has none")
+				}
 				if digest, ok := publishedAdmissionPacks[p.ID]; strings.HasPrefix(p.ID, "asg/") && (!ok || digest != p.Digest) {
 					return cli.InputError("--input was decided under " + p.ID + " at digest " + p.Digest + ", which this plugin knows no published pack by: " +
 						"an edited copy takes a name of its own: change its pack_id to one that does not start with asg/; a newer published pack needs a newer capsulectl-deal")
@@ -147,10 +164,17 @@ func dealAdmitCommand() *cobra.Command {
 				}
 				// A retail admission under way names the admit to seal: no
 				// other decision takes its place (deal admit --pack finishes it).
-				if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
+				ev, err := s.retailAdmissionUnderWay(ctx, dealID)
+				if err != nil {
 					return err
-				} else if ev != nil {
-					return cli.InputError("deal " + dealID + " was admitted under the retail rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
+				}
+				if ev != nil {
+					if agreed, err := s.agreed(ctx, dealID); err != nil {
+						return err
+					} else if agreed {
+						return agreedAlready(dealID)
+					}
+					return cli.InputError("deal " + dealID + " was admitted under the " + rulesName(ev.PackDigest) + " rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
 				}
 				digest, err := s.store.Admit(ctx, dealID, admission)
 				if err != nil {

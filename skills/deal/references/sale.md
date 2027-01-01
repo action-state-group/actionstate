@@ -26,6 +26,33 @@ send each its file. A sale's listings and buyer threads were x-deal-v0 only,
 and no new one starts: a sale opened before goes on only through its buyer
 threads already open (see [LEGACY-X-DEAL-V0.md](../LEGACY-X-DEAL-V0.md)).
 
+### A buyer who keeps no records
+
+Such a sale is recorded from the user's side alone. The type in the opening is
+what is sold, such as `"purchase"`; that the user sells is the offer's
+`"role": "seller"`, with `"to": null`:
+
+```sh
+capsulectl --profile deal deal offer --input OFFER.json --out offer.sent.json
+capsulectl --profile deal deal note --deal ID --kind intent --input SAID.json --opening OPENING.json
+capsulectl --profile deal deal admit --deal ID --pack PACK
+capsulectl --profile deal deal agree OFFER --out agreement.json
+```
+
+`SAID.json` is `{"verbatim": "THE USER'S WORDS"}`. `OPENING.json` names the buyer
+in `who`, with an identifier (a domain, an email, a phone or a profile id), and how
+the money comes in `recourse`. `PACK` is the selling rules (next section).
+
+A user who was never shown any selling rules needs none for such a sale, unless
+they owe the buyer money by its terms too: leave `deal admit` out. `deal agree`
+then records that no selling rules were run, and every copy of the report says
+so. It decides that itself. If it says that the user has seen selling rules, ask
+them about those rules. Never offer this as a way around rules they have.
+
+Run the commit check above before `deal agree` when the sale has an item
+reference. The file of `deal agree` is the user's own copy. When they ask for a
+report, see [What you say](../SKILL.md#what-you-say-voice-and-say).
+
 ## Deciding on the buyer's History card
 
 A seller can weigh a buyer with the published selling rules

@@ -100,6 +100,8 @@ func TestAnOffersPlainForm(t *testing.T) {
 		plainOffer([]byte(`{"offer":"d","file":"o.json"}`), run))
 	assert.Equal(t, "The offer is written to o.json. It stays with you: the other side keeps no signed records of its own. Once your admission decision and intent are sealed, agree to it yourself:\n    "+run+" agree d",
 		plainOffer([]byte(`{"offer":"d","file":"o.json","note":"this offer names no key"}`), run))
+	assert.Equal(t, "The offer is written to o.json. It stays with you: the buyer keeps no signed records. If you have approved selling rules, or owe money by this offer too, `deal admit` comes first. Once your intent is sealed, agree to it yourself:\n    "+run+" agree d",
+		plainOffer([]byte(`{"offer":"d","file":"o.json","role":"seller","note":"this offer names no key"}`), run))
 }
 
 func TestADoctorsPlainForm(t *testing.T) {

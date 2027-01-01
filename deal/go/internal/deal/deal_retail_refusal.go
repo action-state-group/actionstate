@@ -39,13 +39,29 @@ func (r *rulesRefusal) Unwrap() error { return r.error }
 // businessKeyPrefix marks a wording key said under the business rules.
 const businessKeyPrefix = "business."
 
+// sellingKeyPrefix marks one said under the selling rules.
+const sellingKeyPrefix = "selling."
+
 // packKey is key as said under p: refusedByRules and refusedOrder read the
 // mark, so their callers name the pack once.
 func packKey(p *admission.Pack, key string) string {
-	if isBusinessPack(p) {
+	switch {
+	case isBusinessPack(p):
 		return businessKeyPrefix + key
+	case isSellerPack(p):
+		return sellingKeyPrefix + key
 	}
 	return key
+}
+
+// keyWords is the key without its pack's mark, and w as said under that pack.
+func keyWords(w cli.Wording, key string) (string, cli.Wording) {
+	for _, prefix := range []string{businessKeyPrefix, sellingKeyPrefix} {
+		if plain, ok := strings.CutPrefix(key, prefix); ok {
+			return plain, prefixWords(w, prefix)
+		}
+	}
+	return key, w
 }
 
 // admissionKey is packKey for the pack an admission ran under.
@@ -56,10 +72,24 @@ func admissionKey(ev *dealAdmission, key string) string {
 	return key
 }
 
+// rulesSide is how an error for the agent names the rules, who holds them, the other side,
+// what is decided and what a stop keeps from it: a sale's own words on the seller's side.
+type rulesSide struct{ rules, holder, party, order, done string }
+
+func sideOf(sale bool) rulesSide {
+	if sale {
+		return rulesSide{"selling", "seller", "buyer", "sale", "admitted"}
+	}
+	return rulesSide{"retail", "buyer", "shop", "order", "paid"}
+}
+
 // rulesName names the rules in an error for the agent.
-func rulesName(business bool) string {
-	if business {
+func rulesName(digest string) string {
+	switch {
+	case isBusinessDigest(digest):
 		return "business"
+	case isSellerDigest(digest):
+		return "selling"
 	}
 	return "retail"
 }
@@ -70,9 +100,15 @@ func packWords(w cli.Wording, business bool) cli.Wording {
 	if !business {
 		return w
 	}
+	return prefixWords(w, businessKeyPrefix)
+}
+
+// prefixWords is w with each entry marked prefix in place of the entry it is
+// named after.
+func prefixWords(w cli.Wording, prefix string) cli.Wording {
 	entries := maps.Clone(w.Entries)
 	for key, text := range w.Entries {
-		if plain, ok := strings.CutPrefix(key, businessKeyPrefix); ok {
+		if plain, ok := strings.CutPrefix(key, prefix); ok {
 			entries[plain] = text
 		}
 	}
@@ -84,8 +120,8 @@ func packWords(w cli.Wording, business bool) cli.Wording {
 // the wording entry of the sentence for the person.
 func (s *dealSession) refusedByRules(key, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
-	key, business := strings.CutPrefix(key, businessKeyPrefix)
-	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: packWords(w, business).Line(key, nil)}
+	key, w = keyWords(w, key)
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: w.Line(key, nil)}
 }
 
 // refusedOrder is refusedByRules for an order, with what the person needs to
@@ -93,11 +129,14 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 // agreed, and nothing was paid after it while no payment was sent. Once one
 // was, or when that cannot be read, it says neither.
 func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: s.orderReason(ctx, d, key)}
+}
+
+// orderReason is what the person hears of an order refused for key.
+func (s *dealSession) orderReason(ctx context.Context, d *v1Deal, key string) string {
 	w, _ := cli.ActiveWording(s.p)
-	key, business := strings.CutPrefix(key, businessKeyPrefix)
-	w = packWords(w, business)
-	reason := w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
-	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: reason}
+	key, w = keyWords(w, key)
+	return w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
 }
 
 // moneyLine is refusedOrder's sentence about the person's money, with a space
@@ -106,6 +145,9 @@ func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg stri
 func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, nothing, unpaid string) string {
 	if d.OwnAgreementID == "" {
 		return " " + w.Line(nothing, nil)
+	}
+	if d.Role == dealRoleSeller {
+		return "" // whether the buyer paid isn't this side's to say
 	}
 	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paid(events) {
 		return " " + w.Line(unpaid, nil)

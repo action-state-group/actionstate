@@ -94,7 +94,7 @@ func (s *dealSession) agreementWithinLimits(ctx context.Context, offerDigest str
 			m, cur := then.limits().MaxTotalMinor, strings.ToUpper(cli.FirstNonEmpty(then.limits().Currency, then.open.Terms.Currency, priceCur))
 			if m != nil && cur == priceCur && *price > *m {
 				return s.notAgreed(admissionKey(se.Event.Admission, "agree.refused.over_admitted"), cli.V{"limit": spokenMoney(*m, cur), "price": spokenMoney(*price, priceCur)},
-					fmt.Sprintf("not agreed: the offer is %s, over %s the %s rules admitted this deal against, %s. Ask the person. A new limit does not change this deal: ask for an offer within it, on a new deal", formatMoney(*price, priceCur), bound, rulesName(isBusinessDigest(se.Event.Admission.PackDigest)), formatMoney(*m, cur)))
+					fmt.Sprintf("not agreed: the offer is %s, over %s the %s rules admitted this deal against, %s. Ask the person. A new limit does not change this deal: ask for an offer within it, on a new deal", formatMoney(*price, priceCur), bound, rulesName(se.Event.Admission.PackDigest), formatMoney(*m, cur)))
 			}
 			break
 		}

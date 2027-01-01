@@ -1169,6 +1169,9 @@ type sealedEvent struct {
 
 func (o dealOpen) validate() error {
 	if _, ok := dealPointsOfNoReturn[o.Type]; !ok {
+		if o.Type == "sale" || o.Type == "sell" || o.Type == "selling" {
+			return cli.InputError(`open.type is what is sold (purchase, rental, booking or service), on a sale too: that the user sells goes in the offer, as "role": "seller"`)
+		}
 		return cli.InputError("open.type must be purchase, rental, booking or service")
 	}
 	if strings.TrimSpace(o.Intent.Verbatim) == "" {
