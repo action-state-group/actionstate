@@ -102,7 +102,8 @@ jobs:
   # A red nightly run opens or comments on one ci-red issue.
   report-failure:
     needs: [viewer-ts, viewer-visual]
-    if: failure() && github.event_name == 'schedule'
+    # A job stopped by its time limit ends "cancelled", which failure() does not see.
+    if: always() && (failure() || contains(needs.*.result, 'cancelled')) && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
