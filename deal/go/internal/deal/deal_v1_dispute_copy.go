@@ -127,6 +127,14 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 	if err != nil {
 		return none, err
 	}
+	kept, err := disputeFileName(s.p, req.DealID)
+	if err != nil {
+		return none, err
+	}
+	// The proposal is kept before the yes: never at the file the yes writes.
+	if keptDir, err := filepath.EvalSymlinks(filepath.Dir(kept)); err == nil && filepath.Dir(out) == keptDir {
+		return none, cli.InputError("the copy is not written among the kept proposals: name another --bundle file")
+	}
 	d, err := s.v1DealOf(ctx, req.DealID)
 	if err != nil {
 		return none, err
@@ -494,7 +502,7 @@ func (s *dealSession) checkpointDisclosures(ctx context.Context, dealID string) 
 		return err
 	}
 	defer func() { _ = t.Close() }()
-	_, err = cutCheckpoint(ctx, lp, t.Log)
+	_, err = cutCheckpoint(ctx, localOnly(lp), t.Log)
 	return err
 }
 

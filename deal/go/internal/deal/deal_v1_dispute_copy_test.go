@@ -263,6 +263,25 @@ func TestDisputeCopyAsksBeforeATrackingNumber(t *testing.T) {
 	assert.FileExists(t, out)
 }
 
+// The kept proposals are never the destination, and a record added after the
+// proposal, checkpointed here or not, needs a new yes.
+func TestDisputeCopyKeepsTheProposalApartAndAsksAgain(t *testing.T) {
+	dealID := paidByCard(t)
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle"}
+	out := filepath.Join(t.TempDir(), "d.json")
+	id := dealRun(t, append(args, out)...)["proposal_id"].(string)
+	var kept string
+	withSession(t, func(s *dealSession) {
+		var err error
+		kept, err = disputeFileName(s.p, dealID)
+		require.NoError(t, err)
+	})
+	assert.ErrorContains(t, dealRunErr(t, append(args, filepath.Join(filepath.Dir(kept), "x.json"))...), "among the kept proposals")
+	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", filepath.Join(t.TempDir(), "s.json"))
+	assert.ErrorContains(t, dealRunErr(t, append(args, out, "--confirm", id)...), "what would be written is not what was shown")
+	assert.NoFileExists(t, out)
+}
+
 // A book past its checkpoint gets one here where nobody is sent it, as for
 // any other copy (actionstate#4560).
 func TestDisputeCopyMakesItsOwnCheckpoint(t *testing.T) {
