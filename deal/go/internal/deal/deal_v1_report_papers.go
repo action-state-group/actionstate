@@ -9,11 +9,11 @@ import (
 	"errors"
 	"mime"
 	"net/mail"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -57,12 +57,10 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 		return nil, err
 	}
 	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
-	rested := usedAuthorizations(events)
-	answered, unlinked := map[string]bool{}, false
+	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
 	for _, se := range events {
 		if orderAnswer(se.Event.Evidence) {
 			answered[se.Event.Evidence.Gave] = true
-			unlinked = unlinked || se.Event.Evidence.Gave == ""
 		}
 	}
 	shopAnswers, ordered := 0, len(answered) > 0
@@ -90,6 +88,9 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 				add("email", ev.At, emailPaper(w, v, e.Email, short))
 			case e.Wrapped != nil && shopAbout.MatchString(e.About):
 				shopAnswers++
+				if orderAnswer(e) && e.Gave == "" {
+					add("shop_order", ev.At, w.Line("papers.order.unlinked", v))
+				}
 			case slices.Contains([]string{shopCompareSource, reviewYesSource, noOrderSource}, e.Source), strings.HasSuffix(e.Detail, paymentDataNote):
 				// What deal shop itself noted of an order is said with the order.
 			default:
@@ -114,8 +115,6 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			switch {
 			case answered[se.CapsuleID]:
 				key = "papers.given.order"
-			case d.Order != "" && unlinked:
-				key = "papers.given.order.unlinked"
 			case d.Order != "":
 				key = "papers.given.order.open"
 			default:
@@ -123,12 +122,15 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			}
 			ordered = ordered || d.Order != ""
 			say := w.Line(key, v)
+			if key == "papers.given.order.open" && !answered[""] {
+				say += " " + w.Line("papers.given.order.unanswered", nil)
+			}
 			if d.AuthorizedBy == "" {
 				say += " " + w.Line("papers.given.unapproved", nil)
 			}
 			add("disclosure", ev.At, say)
-		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "" && !rested[se.CapsuleID]:
-			// A yes to giving details that no record says were given.
+		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
+			// A yes to giving details, apart from what was given: it can cover more.
 			snap := approvingSnapshot(events[:i+1], se.CapsuleID)
 			if snap == nil || len(snap.Disclosing) == 0 {
 				continue
@@ -342,46 +344,37 @@ func (s *dealSession) accountsShortened(ctx context.Context, dealID string, even
 	return func(text string) string { return shortenAccounts(text, account) }, nil
 }
 
-// accountSpans is how many words apart the parts of one account number are
-// looked for.
-const accountSpans = 9
+// An account number is looked for in up to accountParts runs of letters and
+// digits beside each other, accountLength characters at most.
+const (
+	accountParts  = 9
+	accountLength = 64
+)
 
-// shortenAccounts writes each run of words that is an account as its ending.
-// The rest of the text stays as written, its spaces included.
+var (
+	accountPart   = regexp.MustCompile(`[\p{L}\p{N}]+`)
+	accountBeside = regexp.MustCompile(`^[\s./-]+$`)
+)
+
+// shortenAccounts writes each account number in text as its ending. The rest
+// stays as written, its spaces included.
 func shortenAccounts(text string, account func(string) bool) string {
-	type word struct{ from, to int }
-	var words []word
-	from := -1
-	for i, r := range text + " " {
-		switch {
-		case unicode.IsSpace(r) && from >= 0:
-			words, from = append(words, word{from, i}), -1
-		case !unicode.IsSpace(r) && from < 0:
-			from = i
-		}
-	}
-	digits := func(s string) (out string) {
-		for _, r := range s {
-			if r >= '0' && r <= '9' {
-				out += string(r)
-			}
-		}
-		return out
-	}
+	parts := accountPart.FindAllStringIndex(text, -1)
 	var out strings.Builder
 	done := 0
-	for i := 0; i < len(words); i++ {
+	for i := 0; i < len(parts); i++ {
 		// The shortest run that is an account, so that no word after it goes.
-		for j := i; j < len(words) && j < i+accountSpans; j++ {
-			span := text[words[i].from:words[j].to]
-			core := strings.TrimFunc(span, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
-			d := digits(core)
-			if len(d) < 6 || !account(core) {
+		for j := i; j < min(len(parts), i+accountParts); j++ {
+			from, to := parts[i][0], parts[j][1]
+			if to-from > accountLength || j > i && !accountBeside.MatchString(text[parts[j-1][1]:parts[j][0]]) {
+				break
+			}
+			digits := nonDigit.ReplaceAllString(text[from:to], "")
+			if len(digits) < 6 || !account(text[from:to]) {
 				continue
 			}
-			at := words[i].from + strings.Index(span, core)
-			out.WriteString(text[done:at] + "ending " + d[len(d)-4:])
-			done, i = at+len(core), j
+			out.WriteString(text[done:from] + "ending " + digits[len(digits)-4:])
+			done, i = to, j
 			break
 		}
 	}

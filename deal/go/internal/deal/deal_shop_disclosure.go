@@ -64,16 +64,32 @@ func disclosedKinds(fields []dealDisclosureField) (kinds []string) {
 	return slices.Compact(kinds)
 }
 
-// notes is whether the disclosure d says just what the order gives: the same
-// kinds, and every detail of it. A note is in the agent's own words, which may
-// leave out the state and the country.
+// notes is whether the disclosure d says just what the order gives. One this
+// tool sealed has the order's own fields. A note is in the agent's own words: it
+// may leave out the state and the country, and any other word of it is a word of
+// the order, as every other detail of the order is in it.
 func (in *shopOrderInput) notes(d *dealDisclosure) bool {
-	if d.To != "counterparty" || !slices.Equal(disclosedKinds(d.Fields), disclosedKinds(in.given("address"))) {
+	if d.To != "counterparty" {
 		return false
 	}
-	plain := func(s string) string {
-		return " " + strings.Join(strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " "))), " ") + " "
+	if d.Order != "" {
+		return slices.Equal(d.Fields, in.given("address")) || slices.Equal(d.Fields, in.given("home_address"))
 	}
+	if !slices.Equal(disclosedKinds(d.Fields), disclosedKinds(in.given("address"))) {
+		return false
+	}
+	words := func(s string) []string { return strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " "))) }
+	given := map[string][]string{}
+	for _, f := range in.given("address") {
+		given[f.Class] = append(given[f.Class], words(f.Value)...)
+	}
+	for _, f := range d.Fields {
+		kind := disclosedKinds([]dealDisclosureField{f})[0]
+		if slices.ContainsFunc(words(f.Value), func(w string) bool { return !slices.Contains(given[kind], w) }) {
+			return false
+		}
+	}
+	plain := func(s string) string { return " " + strings.Join(words(s), " ") + " " }
 	for _, a := range []shopPostal{in.Billing, in.Shipping} {
 		for name, v := range a {
 			if strings.TrimSpace(v) == "" || name == "state" || name == "country" {

@@ -212,13 +212,15 @@ func TestShopOrderUsesTheAgentsNote(t *testing.T) {
 		assert.Equal(t, shopAskDetails, ordered(t, hold, check)["result"])
 		assert.Equal(t, []string{askCart}, w.since(asked))
 	})
-	t.Run("other details", func(t *testing.T) {
-		_, hold, dealID, check := noted(t)
-		out, err := invoke(t, "", orderArgs(t, hold, check, strings.ReplaceAll(shopPeople, "12 Made Up", "14 Made Up"))...)
-		require.ErrorIs(t, err, cli.ErrPaused)
-		assert.Equal(t, shopAskDetails, decodeOut(t, out)["result"])
-		assert.Len(t, disclosuresOf(t, dealID), 1)
-	})
+	for name, change := range map[string][2]string{"another number": {"12 Made Up", "14 Made Up"}, "no number": {"12 Made Up", "Made Up"}, "another name": {"Pat", "Sam"}} {
+		t.Run(name, func(t *testing.T) {
+			_, hold, dealID, check := noted(t)
+			out, err := invoke(t, "", orderArgs(t, hold, check, strings.ReplaceAll(shopPeople, change[0], change[1]))...)
+			require.ErrorIs(t, err, cli.ErrPaused)
+			assert.Equal(t, shopAskDetails, decodeOut(t, out)["result"])
+			assert.Len(t, disclosuresOf(t, dealID), 1)
+		})
+	}
 }
 
 // A run that stops after the record and before the order state leaves a record
@@ -274,9 +276,43 @@ func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
 		papers, err := s.v1Papers(t.Context(), w, d, "buyer", b.events)
 		require.NoError(t, err)
 		said := strings.Join(paperLines(papers), "\n")
-		assert.Contains(t, said, "which details it got isn't")
+		assert.Contains(t, said, "an answer of the shop to an order is on record; which details the shop got isn't.")
 		assert.NotContains(t, said, "No answer to that order")
+
+		// As that version left them: the agent's own note and the unlinked answer.
+		older := slices.Clone(b.events)
+		for i, se := range older {
+			if d := se.Event.Disclosure; d != nil {
+				noted := *d
+				noted.Order = ""
+				older[i].Event.Disclosure = &noted
+			}
+		}
+		papers, err = s.v1Papers(t.Context(), w, d, "buyer", older)
+		require.NoError(t, err)
+		said = strings.Join(paperLines(papers), "\n")
+		assert.Contains(t, said, "your agent noted that it gave the seller, web: ")
+		assert.Contains(t, said, "which details the shop got isn't.")
+		assert.NotContains(t, said, "with the order")
 	})
+}
+
+// What an open record of this tool covers is that order's details to the letter.
+func TestShopOrderMatchesItsOwnRecordExactly(t *testing.T) {
+	read := func(s string) *shopOrderInput {
+		in := &shopOrderInput{}
+		require.NoError(t, json.Unmarshal([]byte(s), in))
+		return in
+	}
+	own := &dealDisclosure{To: "counterparty", Order: "check", Fields: read(shopPeople).given("home_address")}
+	note := &dealDisclosure{To: "counterparty", Fields: own.Fields}
+	assert.True(t, read(shopPeople).notes(own))
+	assert.True(t, read(shopPeople).notes(note))
+	for name, change := range map[string][2]string{"country": {`"US"`, `"CA"`}, "state": {`"IL"`, `"MA"`}, "no number": {"12 Made", "Made"}, "email": {shopBuyerEmail, "b@buyer.example"}} {
+		other := read(strings.ReplaceAll(shopPeople, change[0], change[1]))
+		assert.False(t, other.notes(own), name)
+		assert.False(t, other.notes(note), name+", noted")
+	}
 }
 
 func TestShopOrderGivesEachDetailOnce(t *testing.T) {

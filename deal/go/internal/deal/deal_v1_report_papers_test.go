@@ -3,8 +3,11 @@
 package deal
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -41,7 +44,6 @@ func TestReportShowsThePapers(t *testing.T) {
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml"))
 	dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"the shade has no cracks","source":"seller's photo","detail":"seen at noon"}`))
 	approveCheck(t, dealID, dealCheckOf(t, dealID, shopDetails))
-	assert.Len(t, papersOf(t, dealID, "allowed"), 1, "allowed, and no record that it was given")
 	dealRun(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, detailsNoted))
 	now := clockAt(t, cli.Clock())
 	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
@@ -72,7 +74,8 @@ func TestReportShowsThePapers(t *testing.T) {
 	require.Len(t, kinds["disclosure"], 1)
 	assert.Contains(t, kinds["disclosure"][0], "your agent noted that it gave the seller, web: ")
 	assert.NotContains(t, kinds["disclosure"][0], "You had not approved it")
-	assert.Empty(t, kinds["allowed"], "said with what was given")
+	require.Len(t, kinds["allowed"], 1, "what was allowed stands beside what was given")
+	assert.Contains(t, kinds["allowed"][0], "you allowed your agent to give the seller: ")
 	require.Len(t, kinds["card"], 1)
 	assert.Contains(t, kinds["card"][0], "a History card was made for Kettle Works.")
 	require.Len(t, kinds["outside"], 1)
@@ -104,7 +107,11 @@ func TestReportShowsThePapers(t *testing.T) {
 		for _, line := range all {
 			assert.NotContains(t, string(mustRead(t, c.file)), line, "%v", c.args)
 		}
-		assert.NotContains(t, string(mustRead(t, c.file)), "hold the lamp", "%v", c.args)
+		for _, text := range everyText(t, mustRead(t, c.file), 3) {
+			for _, word := range []string{"papers", "gave", "hold the lamp", "Held for you", "no cracks", "Kettle Works"} {
+				assert.NotContains(t, text, word, "%v", c.args)
+			}
+		}
 	}
 
 	// `deal disclosures` lists the card, with the digest of its file.
@@ -117,6 +124,29 @@ func listedRecords(t *testing.T, out map[string]any) string {
 	raw, err := json.Marshal(out)
 	require.NoError(t, err)
 	return string(raw)
+}
+
+// everyText is each key and string of a JSON file, and of the JSON its strings
+// hold in base64.
+func everyText(t *testing.T, raw []byte, depth int) (texts []string) {
+	t.Helper()
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return texts
+		}
+		s, ok := tok.(string)
+		if !ok {
+			continue
+		}
+		texts = append(texts, s)
+		for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawURLEncoding} {
+			if inner, err := enc.DecodeString(s); err == nil && depth > 0 && bytes.HasPrefix(inner, []byte("{")) {
+				texts = append(texts, everyText(t, inner, depth-1)...)
+			}
+		}
+	}
 }
 
 func TestReportWithNothingNoted(t *testing.T) {
@@ -179,6 +209,18 @@ func TestStandardHistoryCardForADeal(t *testing.T) {
 	}
 	assert.Empty(t, papersOf(t, dealID, "card"))
 
+	// The deal's account number for a name.
+	dealRun(t, "note", "--deal", dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp","asked":{"conditions":{"bank_account":"`+papersIBAN+`"}}}`))
+	assert.Contains(t, v1Err(t, append(append([]string{}, base...), "--shared", "--deal", dealID, "--to", "Kettle "+papersIBAN)...), "bank account number")
+	assert.NoFileExists(t, out)
+
+	// A file already there is never replaced, and nothing goes on record.
+	require.NoError(t, os.WriteFile(out, []byte("theirs"), 0o600))
+	assert.Contains(t, v1Err(t, append(append([]string{}, base...), "--shared", "--deal", dealID, "--to", "Kettle Works")...), "exists")
+	assert.Equal(t, "theirs", string(mustRead(t, out)))
+	require.NoError(t, os.Remove(out))
+	assert.Empty(t, papersOf(t, dealID, "card"))
+
 	got := sharedCard(t)
 	assert.Contains(t, got["record"], "on no deal's record")
 	assert.Empty(t, papersOf(t, dealID, "card"))
@@ -205,6 +247,9 @@ func TestShortenAccounts(t *testing.T) {
 		"(GB29 NWBK 6016 1331 9268 19), ok": "(ending 6819), ok",
 		papersIBAN + " or " + papersIBAN:    "ending 6819 or ending 6819",
 		"call  +1 555 010 7788\nby noon":    "call  +1 555 010 7788\nby noon",
+		"IBAN:" + papersIBAN + ".":          "IBAN:ending 6819.",
+		"to=" + papersIBAN + ",ref=4471":    "to=ending 6819,ref=4471",
+		strings.Repeat("7", 200000):         strings.Repeat("7", 200000),
 		"order 4471":                        "order 4471",
 	} {
 		assert.Equal(t, want, short(in), in)
