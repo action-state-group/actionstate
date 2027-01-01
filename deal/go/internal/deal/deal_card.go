@@ -154,6 +154,9 @@ var cardReasons = []cardReason{
 		return f.acceptanceOld && !hasRule(r, "rules_deny") && hasRule(r, "rules_not_evaluable")
 	}},
 	{key: "card.why.paper_differs", rules: []string{rulePaperDiffers}},
+	// A PDF nobody read is said, so that the card never reads as if it agreed.
+	{key: "card.why.paper_pdf", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return unreadPDF(r, "file") }},
+	{key: "card.why.paper_pdf_mail", when: func(r dealCheckResult, _ dealSnapshot, _ cardFacts) bool { return unreadPDF(r, "mail") }},
 	{key: "card.why.over_limit_asked", when: func(r dealCheckResult, _ dealSnapshot, f cardFacts) bool {
 		return f.askedOver && hasRule(r, "over_limit")
 	}},

@@ -306,6 +306,8 @@
     "card.why.over_limit_asked": "you asked for this one, but it's over {whose} {limit}",
     "card.why.paid_other_payee": "You have paid this seller before, but to a different payee. Check that this one is right before you pay.",
     "card.why.paper_differs": "what they sent in {paper} differs from what you agreed, or couldn't be compared with it",
+    "card.why.paper_pdf": "not compared: I can't read a PDF, so nothing written in it was checked. Read it yourself before you pay",
+    "card.why.paper_pdf_mail": "the mail's text was compared, the PDF was not: I can't read a PDF, so nothing written in it was checked. Read it yourself before you pay",
     "card.why.pay_before_seeing": "you haven't seen the item yet",
     "card.why.payee_changed": "the payee or contact changed since you first talked",
     "card.why.payee_was": "the payee was {old} when you first talked, and is {new} now",

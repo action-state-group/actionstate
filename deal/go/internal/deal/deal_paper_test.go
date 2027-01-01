@@ -131,9 +131,10 @@ func TestAPaperWithNoFigureAsksNothing(t *testing.T) {
 	}
 	picture := ask("agree", "%PDF-1.7 ...", `{"seller":"shop.example"}`) // an invoice as a picture: nothing can be searched
 	assert.Equal(t, "reading_fits_paper_not_checked", picture["answer"], "%v", picture)
-	assert.Contains(t, fmt.Sprint(picture["why"]), "I can't read a PDF yet", "%v", picture)
+	assert.Contains(t, fmt.Sprint(picture["why"]), "I can't read a PDF, so nothing written in it was checked", "%v", picture)
 	asked := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, pay))
 	assert.Equal(t, "pause", asked["verdict"], "%v", asked)
+	assert.Contains(t, asked["card"], "I can't read a PDF", "%v", asked)
 }
 
 // Only a note of thanks or delivery, with no number, is said to state neither.

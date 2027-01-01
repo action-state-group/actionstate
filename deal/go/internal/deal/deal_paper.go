@@ -76,6 +76,12 @@ func differingPapers(r dealCheckResult) []string {
 	return slices.Compact(names)
 }
 
+// unreadPDF says a check asks about a paper whose PDF of that kind was not
+// read.
+func unreadPDF(r dealCheckResult, kind string) bool {
+	return slices.ContainsFunc(r.Differences, func(d dealDifference) bool { return d.Rule == rulePaperDiffers && d.PDF == kind })
+}
+
 // canonicalJSON is raw with its members in one order; nothing stays nothing.
 func canonicalJSON(raw []byte) ([]byte, error) {
 	if len(raw) == 0 {
@@ -101,6 +107,12 @@ type dealPaper struct {
 	Answer  string          `json:"answer"`
 	// Open are the fields the next payment asks the person about.
 	Open []string `json:"open,omitempty"`
+	// Says are the amounts the paper writes that are not the agreed one: the
+	// card names them.
+	Says string `json:"says,omitempty"`
+	// PDF says a PDF was not read: "file" for the paper itself, "mail" for
+	// one a mail carries, whose own text was compared.
+	PDF string `json:"pdf,omitempty"`
 	// ReadAs is the agent's reading of a noted mail.
 	ReadAs *noteReading `json:"read_as,omitempty"`
 	Bytes  []byte       `json:"bytes,omitempty"`
@@ -121,11 +133,13 @@ type paperAnswer struct {
 	// account and the amount.
 	Line string `json:"line"`
 	// Reading is what the agent read, never a fact of the paper.
-	Reading        json.RawMessage `json:"reading,omitempty"`
-	Why            []string        `json:"why"`
-	Fields         []paperField    `json:"fields"`
-	Next           []string        `json:"next"`
-	FollowsDiffers bool            `json:"follows_differs,omitempty"`
+	Reading json.RawMessage `json:"reading,omitempty"`
+	Why     []string        `json:"why"`
+	// pdf is the record's PDF.
+	pdf            string
+	Fields         []paperField `json:"fields"`
+	Next           []string     `json:"next"`
+	FollowsDiffers bool         `json:"follows_differs,omitempty"`
 	// amountUnsure is that the paper states an amount that could not be told
 	// apart from the agreed total: the mail is asked about.
 	amountUnsure bool
@@ -352,7 +366,13 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			}
 		}
 	}
-	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
+	says := ""
+	for _, f := range answer.Fields {
+		if f.Field == "amount" && f.Result != fieldSame {
+			says = f.Mail
+		}
+	}
+	record := &dealPaper{Says: says, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence
@@ -611,7 +631,12 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		}
 	}
 	if text.pdf {
-		a.Why = append(a.Why, "not compared: I can't read a PDF yet, so nothing written in the PDF was checked")
+		a.pdf = "file"
+		why := "Not compared: I can't read a PDF, so nothing written in it was checked. Read it yourself before you pay."
+		if text.readable {
+			a.pdf, why = "mail", "The mail's text was compared, the PDF was not: I can't read a PDF, so nothing written in it was checked. Read it yourself before you pay."
+		}
+		a.Why = append(a.Why, why)
 	}
 	// A file not wholly read, or a mail whose two versions disagree, shows
 	// nothing to be the same.
@@ -670,6 +695,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				// cannot be told.
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed unit price and another one beside it")
+				shown["amount"] = paperField{Mail: strings.Join(read.wrongUnit, ", ")}
 			case len(read.wrongUnit) > 0:
 				differ("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
 			case len(read.wrongTotal) > 0 && !read.equal:
@@ -679,9 +705,11 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				// and never passed without asking.
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states an amount that is not the agreed total, and does not say clearly what it is an amount of")
+				shown["amount"] = paperField{Mail: strings.Join(read.unsure, ", ")}
 			case read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced):
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed total and another amount beside it")
+				shown["amount"] = paperField{Mail: strings.Join(slices.Concat(read.wrongTotal, read.unsure), ", ")}
 			case whole && read.equal && len(read.unsure) == 0 && !read.loose:
 				same("amount")
 			}

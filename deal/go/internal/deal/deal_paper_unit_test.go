@@ -3,9 +3,11 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // An "each" that follows an amount belongs to that amount, never to the one
@@ -94,5 +96,33 @@ func TestAnUnplacedPaymentAsksBesideTheAgreedTotal(t *testing.T) {
 	} {
 		read := paperAmounts(text, 4000000, &unit, "USD", "")
 		assert.True(t, read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced), text)
+	}
+}
+
+// A filed invoice with another price is named on the payment's card and asked
+// about, though the payment is stated at the agreed amount, and whether the
+// invoice was handed to the check or noted.
+func TestThePaymentNamesTheFiledPapersPrice(t *testing.T) {
+	for _, way := range []string{"paper", "note"} {
+		for body, named := range map[string]string{
+			"50 x Laptop at $880.00 each\r\nTotal: $44,000.00\r\n": "$ 880.00",
+			"Laptop $880 each\r\n":                                 "$ 880",
+			"50 x Laptop at $880.00 each: $40,000.00\r\n":          "$ 880.00",
+			"The laptops: USD 44,000.00\r\n":                       "USD 44,000.00",
+		} {
+			h := placeDealOffering(t, func(key string) string {
+				offer := strings.Replace(offerWithConditions(`{"quantity": "50"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 80000`, 1)
+				return strings.Replace(offer, `"amount_minor": 6000`, `"amount_minor": 4000000`, 1)
+			})
+			file := paperFile(t, "From: a@kettle.example\r\nSubject: invoice\r\n\r\n"+body)
+			if way == "paper" {
+				dealRun(t, "check", "--paper", file, "--about-to", "pay", "--deal", h.dealID)
+			} else {
+				dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--email", file)
+			}
+			paid := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4000000,"authorized_max_minor":4000000,"payment_ref":"`+v1LnHash+`"}`))
+			require.Equal(t, "pause", paid["verdict"], "%s %q: %v", way, body, paid)
+			assert.Contains(t, paid["card"], named, "%s %q", way, body)
+		}
 	}
 }

@@ -439,6 +439,8 @@ type dealDifference struct {
 	// Seen is, on failed_payment_before, the failed payments the check asked
 	// about, kept locally: differencesBody seals none of it.
 	Seen []string `json:"seen,omitempty"`
+	// PDF is, on paper_differs, the paper's unread PDF, kept locally too.
+	PDF string `json:"pdf,omitempty"`
 }
 
 type dealOption struct {
@@ -2026,14 +2028,19 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 			if slices.ContainsFunc(s.paperOpen, func(o dealPaper) bool { return o.Name == p.Name && o.Digest != p.Digest }) {
 				p.Name += " (" + p.Digest[len("sha256:"):len("sha256:")+8] + ")"
 			}
+			// The card shows the amounts the paper states, and the line the
+			// person says yes to.
+			seen := p.Name
+			if p.Says != "" {
+				seen += ", which states " + p.Says + ","
+			}
+			if p.ReadAs != nil && p.ReadAs.Line != "" {
+				seen = strings.TrimSuffix(seen, ",") + ", which says “" + strings.Join(sentences(p.ReadAs.Line), " ") + "”,"
+			}
 			for _, field := range p.Open {
 				add("asked", rulePaperDiffers, field, "The paper "+p.Name+" does not show the "+strings.ReplaceAll(field, "_", " ")+" you agreed")
-				// The card shows the line the person says yes to.
-				seen := p.Name
-				if p.ReadAs != nil && p.ReadAs.Line != "" {
-					seen += ", which says “" + strings.Join(sentences(p.ReadAs.Line), " ") + "”,"
-				}
 				r.Differences[len(r.Differences)-1].Seen = []string{seen}
+				r.Differences[len(r.Differences)-1].PDF = p.PDF
 			}
 		}
 	}
