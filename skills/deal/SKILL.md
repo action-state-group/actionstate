@@ -387,8 +387,9 @@ capsulectl. Follow them; never make up your own narration of a step.
     checkout, the wallet or the approval shows;
   - `payment_ref`: from the checkout or the invoice;
   - `rail`, how it is paid: from the checkout or what your person said. When
-    neither says it, ask them: never fill it in from an earlier order or a
-    bare "Pay" button;
+    neither says it, or the page offers several ways and they named none, ask
+    them: never fill it in from an earlier order or a bare "Pay" button. Say who
+    said it in `rail_by` ([Purchase](references/purchase.md) step 4);
   - `refundable`: from the checkout or the seller's terms, left out only when
     neither says. For an order by invoice, don't ask about it.
 

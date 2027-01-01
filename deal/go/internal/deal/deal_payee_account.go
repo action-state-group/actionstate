@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
@@ -63,32 +64,15 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 	if err != nil || len(unread) > 0 {
 		return ""
 	}
-	defer func() {
-		for _, store := range stores {
-			store.journalRead, store.namedRead = nil, nil
-		}
-	}()
+	defer forgetReads(stores)
 	compared := 0
 	for _, store := range stores {
-		// From the sends, the payments' own rows, so a deal whose local acts
-		// are gone is still read.
-		deals, err := store.dealsThatSent(ctx)
+		deals, err := store.settledDeals(ctx)
 		if err != nil {
 			return ""
 		}
-		// The journal is read once for all the store's deals, not once each.
-		if store.journalRead, err = store.sealedJournal(ctx); err != nil {
-			return ""
-		}
-		if store.namedRead, err = store.namedRecords(ctx); err != nil {
-			return ""
-		}
-		for _, deal := range deals {
-			// A test payment moved no money (v1RulesActs).
-			if store.shopSaysTest(ctx, deal) {
-				continue
-			}
-			accounts, err := store.settledAccounts(ctx, deal, keys, paying)
+		for _, deal := range slices.Sorted(maps.Keys(deals)) {
+			accounts, err := store.settledAccounts(ctx, deal, deals[deal], keys, paying)
 			if err != nil {
 				return ""
 			}
@@ -125,6 +109,45 @@ func (s *dealSession) accountNotice(ctx context.Context, w cli.Wording, state de
 	})
 }
 
+// forgetReads drops what settledDeals read of the stores' journals.
+func forgetReads(stores []*dealSession) {
+	for _, store := range stores {
+		store.journalRead, store.namedRead = nil, nil
+	}
+}
+
+// settledDeals are this store's deals with a settled payment, and those
+// payments. The journal is read once for all of them, until forgetReads.
+func (s *dealSession) settledDeals(ctx context.Context) (map[string]map[string]settledCheck, error) {
+	// From the sends, the payments' own rows, so a deal whose local acts
+	// are gone is still read.
+	deals, err := s.dealsThatSent(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if s.journalRead, err = s.sealedJournal(ctx); err != nil {
+		return nil, err
+	}
+	if s.namedRead, err = s.namedRecords(ctx); err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]settledCheck{}
+	for _, deal := range deals {
+		// A test payment moved no money (v1RulesActs).
+		if s.shopSaysTest(ctx, deal) {
+			continue
+		}
+		checks, err := s.settledChecks(ctx, deal)
+		if err != nil {
+			return nil, err
+		}
+		if len(checks) > 0 {
+			out[deal] = checks
+		}
+	}
+	return out, nil
+}
+
 // dealsThatSent are the deals of this store that sent a payment.
 func (s *dealSession) dealsThatSent(ctx context.Context) (deals []string, err error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT deal_id FROM deal_v1_sends ORDER BY deal_id`)
@@ -142,10 +165,16 @@ func (s *dealSession) dealsThatSent(ctx context.Context) (deals []string, err er
 	return deals, rows.Err()
 }
 
-// settledAccounts is, for each settled payment of a deal to the party that
-// keys and paying name, the account its check sealed: "" when the payment went
-// to no bank account, accountUnnamed when a bank transfer's check named none.
-func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys []string, paying dealWho) ([]string, error) {
+// settledCheck is a settled payment: when its leg says it settled, and whether
+// it went by bank transfer.
+type settledCheck struct {
+	at   string
+	bank bool
+}
+
+// settledChecks are the settled payments of a deal, by the digest of the check
+// each was made on.
+func (s *dealSession) settledChecks(ctx context.Context, dealID string) (map[string]settledCheck, error) {
 	d, err := s.v1DealOf(ctx, dealID)
 	if err == nil && d == nil {
 		err = fmt.Errorf("deal %s sent a payment and has no record here", dealID)
@@ -158,8 +187,7 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 		return nil, err
 	}
 	// The last leg of a check says where its payment stands.
-	settled := map[string]bool{}
-	bank := map[string]bool{}
+	settled := map[string]settledCheck{}
 	for i, r := range book {
 		body, ok := settleOf(r)
 		if !ok || body.Leg != xdealv1.LegPayer || body.Check == nil || body.Reverses != nil {
@@ -171,6 +199,7 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 		}
 		var m struct {
 			Status     string `json:"status"`
+			ObservedAt string `json:"observed_at"`
 			PaymentRef struct {
 				Type string `json:"type"`
 			} `json:"payment_ref"`
@@ -178,11 +207,11 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return nil, err
 		}
-		settled[body.Check.Digest] = m.Status == legSettled
-		bank[body.Check.Digest] = strings.HasPrefix(m.PaymentRef.Type, "iso20022.")
+		// Failed and pending payments are no payment to this seller.
+		if delete(settled, body.Check.Digest); m.Status == legSettled {
+			settled[body.Check.Digest] = settledCheck{at: m.ObservedAt, bank: strings.HasPrefix(m.PaymentRef.Type, "iso20022.")}
+		}
 	}
-	// Failed and pending payments are no payment to this seller.
-	maps.DeleteFunc(settled, func(_ string, paid bool) bool { return !paid })
 	if len(settled) == 0 {
 		return nil, nil
 	}
@@ -191,22 +220,33 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 	if offer, err := s.offerByDigest(ctx, d.OfferDigest); err != nil || offer == nil {
 		return nil, cmp.Or(err, fmt.Errorf("deal %s: its offer is not held", dealID))
 	}
-	// Only records that verify are read (actionstate#4496). What the read
-	// finds of an earlier deal is not the deciding deal's to keep.
+	return settled, nil
+}
+
+// earlierEvents are the events of an earlier deal. Only records that verify are
+// read (actionstate#4496), and what the read finds of that deal is not the
+// deciding deal's to keep. An earlier deal whose sends do not match still says
+// where and how it was paid, so that comparison is not given up.
+func (s *dealSession) earlierEvents(ctx context.Context, dealID string) ([]sealedEvent, error) {
 	bad, uncompared := s.badRecords, s.uncompared
-	// This read is for accounts only: an earlier deal whose sends do not match
-	// still says where it was paid, so that comparison is not given up.
 	s.sendsNotRead = true
-	events, err := s.verifiedEvents(ctx, dealID)
-	s.sendsNotRead = false
-	s.badRecords, s.uncompared = bad, uncompared
+	defer func() { s.sendsNotRead, s.badRecords, s.uncompared = false, bad, uncompared }()
+	return s.verifiedEvents(ctx, dealID)
+}
+
+// settledAccounts is, for each settled payment of a deal to the party that
+// keys and paying name, the account its check sealed: "" when the payment went
+// to no bank account, accountUnnamed when a bank transfer's check named none.
+func (s *dealSession) settledAccounts(ctx context.Context, dealID string, settled map[string]settledCheck, keys []string, paying dealWho) ([]string, error) {
+	events, err := s.earlierEvents(ctx, dealID)
 	if err != nil {
 		return nil, err
 	}
 	var accounts []string
 	for i, se := range events {
 		snap := se.Event.Snapshot
-		if snap == nil || !settled[se.Digest] {
+		leg, paidHere := settled[se.Digest]
+		if snap == nil || !paidHere {
 			continue
 		}
 		delete(settled, se.Digest)
@@ -230,7 +270,7 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 		if snap.Terms != nil {
 			account = snap.Terms.Conditions[bankAccountCondition]
 		}
-		if account == "" && bank[se.Digest] {
+		if account == "" && leg.bank {
 			account = accountUnnamed
 		}
 		accounts = append(accounts, account)

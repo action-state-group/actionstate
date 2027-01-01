@@ -211,7 +211,7 @@ A retail checkout is almost always the second shape.
    capsulectl --profile deal deal note --deal ID --kind intent --input intent.json --opening opening.json
    # intent.json:  {"verbatim":"buy the desk lamp, at most 70 dollars","max_total_minor":7000}
    # opening.json: {"type":"purchase","who":{"name":"Lamp Shop","domain":"lamp.example"},
-   #                "recourse":{"rail":"card","refundable":true}}
+   #                "recourse":{"rail":"card","rail_by":"shop","refundable":true}}
    ```
 
    On the buyer's side, if you know the seller's full DNS-AID name, also set
@@ -234,6 +234,18 @@ A retail checkout is almost always the second shape.
    `card` rail when the checkout shows that a refundable card pays through
    it; otherwise record the wallet's own rail. Record it the same way in the
    opening and in the pay check (step 7).
+
+   **Who chose the way to pay.** Beside `rail`, in the opening, in a change and in
+   every check, `rail_by` says who said it: `"person"` only when the user named
+   that way in their own words, `"shop"` when you read it on the shop's page.
+   Leave it out when you can't tell. When the page offers more than one way and the
+   user named none, record no `rail` and ask them. A payment on a way the user
+   hasn't named shows its card once, and their yes covers the amount and the way.
+   In the checks of an order and a payment, `"rails_offered"` lists every way to
+   pay the page names now, `["card"]` or `["card","paypal"]`. With exactly one, the
+   way the user said yes to at their last purchase on this website can hold again.
+   Where it does, the check says "You pay by card, as last time at ...": say that
+   line. Where it doesn't, the check asks.
 5. **Admission, on each side.** Each side runs its admission pack on the
    other and seals the decision:
 
@@ -357,7 +369,8 @@ A retail checkout is almost always the second shape.
    capsulectl --profile deal deal check --deal ID --input pay.json --summary
    # pay.json: {"action":"pay","amount_minor":6000,"authorized_max_minor":6000,
    #            "terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},
-   #            "recourse":{"rail":"card","refundable":true},"payment_ref":"..."}
+   #            "recourse":{"rail":"card","rail_by":"shop","refundable":true},
+   #            "rails_offered":["card"],"payment_ref":"..."}
    ```
 
    **Under the retail rules**, the check evaluates the checkout again. A
@@ -531,9 +544,9 @@ A retail checkout is almost always the second shape.
 Give these the first time. Take each value from what the shop, checkout or person states. Never make one up to get past a refusal.
 
 - `deal note --kind intent`, in the `--opening` file: `recourse.rail`, how the order is paid, only as the shop's page
-  or the user said it (step 1), and `recourse.refundable`, only as the shop states it. Give the one you know and leave
+  or the user said it (step 1), with `recourse.rail_by`, who said it (step 4), and `recourse.refundable`, only as the shop states it. Give the one you know and leave
   the other out.
-- `deal check`, pay: `recourse.rail`, as the checkout shows it, or as the user said when it shows none; when neither, ask. Give `recourse.refundable` only as the shop states it, else leave it out.
+- `deal check`, pay: `recourse.rail`, as the checkout shows it, or as the user said when it shows none; when neither, or when the page offers several ways and the user named none, ask. With it `recourse.rail_by` and `rails_offered` (step 4). Give `recourse.refundable` only as the shop states it, else leave it out.
 - `deal check`, pay (x-deal-v1): `payment_ref`, the reference the checkout shows before you pay; if it shows none,
   `"payment_ref_after_payment": true`.
 - `deal check`, pay by a card, a wallet, an invoice, a test payment (`simulated`) or any other rail that can take more

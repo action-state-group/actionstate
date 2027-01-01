@@ -134,6 +134,8 @@ type dealClaim struct {
 type dealRecourse struct {
 	Rail       string `json:"rail,omitempty"`
 	Refundable *bool  `json:"refundable,omitempty"`
+	// RailBy is who said Rail (deal_rail_yes.go); no record holds it.
+	RailBy string `json:"rail_by,omitempty"`
 	// refundableOn is the rail Refundable was said of, when an overlay knows
 	// it. It is never sealed, and changes no value an overlay gives.
 	refundableOn string
@@ -375,6 +377,9 @@ type dealSnapshot struct {
 	Who      *dealWho      `json:"who,omitempty"`
 	Terms    *dealTerms    `json:"terms,omitempty"`
 	Recourse *dealRecourse `json:"recourse,omitempty"`
+	// RailsOffered are, on an order or a payment, the ways to pay the shop's
+	// page names now; no record holds them (deal_rail_yes.go).
+	RailsOffered []string `json:"rails_offered,omitempty"`
 	// Disclosing names, for a share, the classes of the user's data about to
 	// be given (phone, address, ...): the check pauses on the first time a
 	// class goes to this counterparty, never on a repeat.
@@ -472,6 +477,9 @@ type dealCheckResult struct {
 	Card        string           `json:"card"`
 	Options     []dealOption     `json:"options"`
 	Remote      dealRemoteResult `json:"remote"`
+	// WayAgain is the earlier yes this check relied on for the way to pay, on
+	// this device alone (deal_rail_yes.go).
+	WayAgain *wayAgain `json:"way_again,omitempty"`
 	// Rules is what the profile's external rules checker said (evaluated,
 	// not evaluated and why, or not configured): absent on checks sealed
 	// before there was one.
@@ -1386,6 +1394,10 @@ type dealState struct {
 	accountOpen bool
 	// accountsAsked is, by check, the account its card named.
 	accountsAsked map[string]string
+	// waysAsked is, by check, the way to pay its card named, and wayYes the one
+	// the person said yes to (deal_rail_yes.go).
+	waysAsked map[string]wayYes
+	wayYes    wayYes
 	// historySince is the cutoff of the history the rules checker was
 	// given on this check; zero when no checker ran.
 	historySince time.Time
@@ -1412,6 +1424,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		// (actionstate#2969): the next check asks again.
 		if a := e.Approval; e.Kind == "approval" && a != nil && a.Proceed && a.Limits == nil {
 			if _, no := laterNo(events[i+2:], a.Check); no {
+				s.wayYesBetween(a.Check)
 				continue
 			}
 		}
@@ -1479,6 +1492,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			}
 			if e.Change.Recourse != nil {
 				s.recourse = overlayRecourse(s.recourse, *e.Change.Recourse)
+				s.wayMoved(e.Change.Recourse)
 			}
 		case "snapshot":
 			lastSnapshot, lastRuleInputs = e.Snapshot, e.RuleInputs
@@ -1498,6 +1512,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.checked[se.CapsuleID] = c
 			}
 			s.noteAccount(se, lastSnapshot)
+			s.noteWay(se, lastSnapshot)
 			if s.switched != "" && lastSnapshot != nil && isPointOfPayment(lastSnapshot.Action) {
 				s.switchedCheck = se.CapsuleID
 			}
@@ -1542,6 +1557,7 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 				s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool { return slices.Contains(asked, o.step) })
 				s.paperAsked = nil
 			}
+			s.noteWayYes(se)
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
 				s.switched, s.switchedCheck = "", ""
 			}
@@ -1789,7 +1805,7 @@ func overlayRecourse(base, top dealRecourse) dealRecourse {
 		base.refundableOn = base.Rail
 	}
 	if top.Rail != "" {
-		base.Rail = top.Rail
+		base.Rail, base.RailBy = top.Rail, railByOver(base, top)
 	}
 	if top.Refundable != nil {
 		base.Refundable = top.Refundable
@@ -3690,7 +3706,7 @@ func pauseCauseKind(rule string) (side, kind string) {
 		return "counterparty", "code_request"
 	case "off_platform_early":
 		return "counterparty", "channel_hop"
-	case "pay_before_seeing", "credentials_requested", ruleAgentPicked, ruleUnattributedPick, "first_disclosure", "materiality_changed",
+	case "pay_before_seeing", "credentials_requested", ruleAgentPicked, ruleUnattributedPick, ruleWayNotNamed, "first_disclosure", "materiality_changed",
 		"rules_deny", "rules_escalate", "rules_not_evaluable", "rules_not_checked", ruleRecordUnplaced:
 		// The user's rules judged what the agent proposed, or what it was
 		// checked against was missing: nothing the other side did.

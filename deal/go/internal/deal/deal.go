@@ -3075,6 +3075,13 @@ func dealCheckCommand() *cobra.Command {
 						result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleTotalUnknown, Text: totalUnknown, Seen: ids})
 					}
 				}
+				// A way to pay the person hasn't named asks, once with the rest.
+				wayAsk := ""
+				if dealRole(events) == dealRoleBuyer {
+					if wayAsk, result.WayAgain = s.wayAsked(ctx, words, dealID, state, snap); wayAsk != "" {
+						result.Differences = append(result.Differences, dealDifference{Question: "recourse", Rule: ruleWayNotNamed, Field: "recourse.rail", Text: wayAsk})
+					}
+				}
 				settleCheck(&result, state)
 				result.Snapshot = snapped.CapsuleID
 				// The card, in the profile's words (capsule-cli#344): one tag,
@@ -3109,6 +3116,17 @@ func dealCheckCommand() *cobra.Command {
 						sep = "\n" // no word follows a link on its line
 					}
 					card.GoodToKnow = strings.TrimSpace(card.GoodToKnow + sep + coverage.rulesLine(words))
+				}
+				// A card that takes no yes says nothing of what one pays by.
+				takesYes := slices.ContainsFunc(result.Options, func(o dealOption) bool { return o.ID == "proceed" })
+				if wayAsk != "" && takesYes {
+					card.Why = append(card.Why, wayAsk)
+				}
+				if !takesYes && result.Verdict != "pass" {
+					result.WayAgain = nil
+				}
+				if result.WayAgain != nil {
+					card.Why = append(card.Why, result.WayAgain.Say)
 				}
 				if failedBefore != "" {
 					card.Why = append([]string{failedBefore}, card.Why...)
@@ -3273,6 +3291,9 @@ func dealCheckCommand() *cobra.Command {
 						}
 						if accountNotice != "" {
 							lines = append(lines, accountNotice)
+						}
+						if result.WayAgain != nil {
+							lines = append(lines, result.WayAgain.Say)
 						}
 						if len(lines) > 0 {
 							return line(lines...)

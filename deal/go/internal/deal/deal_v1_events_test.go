@@ -14,7 +14,7 @@ import (
 // v1Opening is the first intent note's input on a v1 deal: v0's opening
 // without terms, which come from the offer.
 const (
-	v1Opening = `{"type": "purchase", "who": {"name": "Kettle Shop", "domain": "kettle.example"}, "recourse": {"rail": "card", "refundable": true}}`
+	v1Opening = `{"type": "purchase", "who": {"name": "Kettle Shop", "domain": "kettle.example"}, "recourse": {"rail": "card", "rail_by": "person", "refundable": true}}`
 	v1Intent  = `{"verbatim": "sell the kettle, at least 40 dollars"}`
 )
 
@@ -170,7 +170,7 @@ func TestAV1NoteSealsEvidenceClaimsAndDisclosures(t *testing.T) {
 // opening's own contact never goes into a journal record.
 func TestAV1NoteRefusesALocalIdentifier(t *testing.T) {
 	h := receivedOffer(t)
-	opening := `{"type": "purchase", "who": {"name": "Kettle Shop", "email": "shop@kettle.example"}, "recourse": {"rail": "card", "refundable": true}}`
+	opening := `{"type": "purchase", "who": {"name": "Kettle Shop", "email": "shop@kettle.example"}, "recourse": {"rail": "card", "rail_by": "person", "refundable": true}}`
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, opening))
 	_, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", h.dealID, "--kind", "change", "--input", writeJSON(t, `{"source":"counterparty","terms":{"place":"write to shop@kettle.example"}}`))
 	require.Error(t, err)
