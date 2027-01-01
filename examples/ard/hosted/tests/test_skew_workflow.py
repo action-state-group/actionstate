@@ -32,8 +32,10 @@ def test_it_is_scheduled_through_the_day_and_never_runs_on_a_pull_request():
 
 
 def test_only_a_red_run_on_main_or_the_schedule_reports_with_what_the_script_needs():
-    assert REPORT["needs"] == ["hosted-skew"]
-    assert REPORT["if"] == "failure() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')"
+    assert REPORT["needs"] == ["hosted-skew", "redeploy"]
+    # a job stopped by its time limit ends "cancelled", which failure() does not see
+    assert REPORT["if"] == ("always() && (failure() || contains(needs.*.result, 'cancelled')) && "
+                            "(github.event_name == 'schedule' || github.ref == 'refs/heads/main')")
     assert REPORT["permissions"]["issues"] == "write" and {"GH_TOKEN", "TITLE", "RUN", "ASSIGNEE"} <= set(ENV)
 
 

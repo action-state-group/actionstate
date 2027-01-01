@@ -45,7 +45,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      issues: write
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,8 +98,24 @@ jobs:
           CHROME: google-chrome
         working-directory: deal/go
         run: bash scripts/check-portability.sh
-      - name: Report a failed nightly on its issue
-        if: failure() && github.event_name == 'schedule'
+
+  report-failure:
+    # A red nightly reaches a person the same day: it opens or comments on one issue.
+    # A job stopped by its time limit ends "cancelled", which failure() does not see.
+    name: report a failed nightly
+    if: always() && (failure() || contains(needs.*.result, 'cancelled')) && github.event_name == 'schedule'
+    needs: [core-main]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report on the issue
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: The nightly capsulectl check against capsule-evidence main failed
