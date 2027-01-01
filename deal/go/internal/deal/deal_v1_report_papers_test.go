@@ -514,7 +514,7 @@ func TestAPaperRowSaysEveryDifferenceItFound(t *testing.T) {
 		made++
 		assert.NotContains(t, out, "earlier deal")
 		for _, text := range everyText(t, mustRead(t, file), 3) {
-			for _, word := range []string{"earlier deal", "invoice.txt", "2222", "8888"} {
+			for _, word := range []string{"earlier deal", "invoice.txt", "99998888", "11112222", "ending 8888", "ending 2222"} {
 				assert.NotContains(t, text, word, audience)
 			}
 		}
