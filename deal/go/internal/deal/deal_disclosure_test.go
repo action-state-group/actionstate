@@ -275,8 +275,6 @@ func TestDealSkillOffersNoOtherShare(t *testing.T) {
 		assert.Contains(t, []string{dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceDispute}, strings.Trim(m[1], "`\"'.,"), m[0])
 	}
 	assert.Contains(t, text, "only when the user asks for a copy for an auditor: the same command with `--share audit`")
-	}
-	assert.Contains(t, text, "only when the user asks for a copy for an auditor: the same command with `--share audit`")
 
 	for _, verb := range [][]string{{"deal", "report"}, {"disclose"}} {
 		help, err := invoke(t, "", append([]string{"--profile", "deal"}, append(verb, "--help")...)...)
