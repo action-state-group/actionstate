@@ -22,7 +22,7 @@ Before paying:
 ```sh
 capsulectl --profile deal deal settle --deal DEAL_ID --sent --check CHECK_ID --payment-ref-type x-deal-v1.merchant_order --payment-ref-origin https://oakfield.example
 ```
-When the person has just said yes to the card, this call records that too: add `--said "WORDS" --shown-card card.txt` (the card's text, unchanged).
+Record their yes one way only: the approval note, or on this call, add `--said "WORDS" --shown-card card.txt` (the card's text, unchanged).
 It prints a NEW `check` value (SENT_CHECK) and `next`. Do what `next` says: pay, or for a test payment call no payment tool. When the answer comes:
 ```sh
 capsulectl --profile deal deal settle --deal DEAL_ID --check SENT_CHECK --status settled --out payment.json
