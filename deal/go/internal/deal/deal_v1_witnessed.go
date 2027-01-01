@@ -70,6 +70,9 @@ func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.D
 	return checkpointOfCopy(vb).witnessed(proof, dir, rows)
 }
 
+// witnessedUntimed is why a receipt that verifies is still withheld.
+const witnessedUntimed = "a witness receipt verifies but carries no time"
+
 // restsOn names the signed checkpoint a copy or a report rests on; keyID is
 // "" when its signature did not verify.
 type restsOn struct {
@@ -148,7 +151,7 @@ func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witn
 		return rows.withRow(failed("a witness receipt does not verify under the witness directory"), dir, badRow)
 	}
 	if untimed {
-		return rows.withRow(withheld("a witness receipt verifies but carries no time"), dir, listed)
+		return rows.withRow(withheld(witnessedUntimed), dir, listed)
 	}
 	return rows.withRow(withheld("no receipt verifies under the witness directory"), dir, listed)
 }

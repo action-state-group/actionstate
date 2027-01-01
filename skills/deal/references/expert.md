@@ -16,7 +16,7 @@ This one is yours to run when Purchase step 11
 `deal settlement --deal ID` and `deal report --deal ID` read your book only up
 to its last checkpoint. Where one is missing they make it themselves, on this
 computer, and send nothing to anyone, so there is nothing to ask and nothing to
-run first. The output's `witnessed` says whether a witness has seen that
+run first. The output's `witnessed` says whether a witness has signed for that
 checkpoint: only `"status": "verified"` means yes. With any other status, pass
 on the sentence in `say` and never call the report witnessed. A later scheduled
 send can cover the checkpoint; a report made after that says so.

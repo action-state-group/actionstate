@@ -216,6 +216,10 @@ func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceip
 	return at, ok
 }
 
+// errStampProofFails is a proof this store holds that reads and does not
+// verify, told apart from one that could not be read.
+var errStampProofFails = errors.New("the stamp proof does not verify")
+
 // pageStampProof is the proof the report page draws the book's witness time
 // from: of the stamps that cover the checkpoint a copy rests on, the one whose
 // receipt under dir has the earliest time, so the time does not move as later
@@ -250,6 +254,9 @@ func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 			return nil, evidencebook.VerifiedStampProof{}, err
 		}
 		v, err := evidencebook.VerifyStampProof(p)
+		if err != nil {
+			err = errors.Join(errStampProofFails, err)
+		}
 		return &p, v, err
 	}
 	var failed error

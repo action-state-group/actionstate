@@ -557,16 +557,11 @@ class Node:
         return {"deal_id": deal_id, "digest": done["digest"], "rows": rows}
 
     def report(self, deal_id: str, out: str, wait: float = 0) -> dict:
-        """The deal's report as an Evidence Bundle written to ``out``. A report rests on a checkpoint,
-        which it makes itself when the node has no witness and no host; otherwise, with ``wait`` seconds, it waits
-        for the cadence tick that covers the deal."""
+        """The deal's report as an Evidence Bundle written to ``out``. It makes the checkpoint it rests on itself.
+        With ``wait`` seconds, the call then waits up to that long for the cadence tick that covers the deal, which the
+        cards rest on; ``tick`` is ``ticked`` once one did."""
         deadline = time.monotonic() + wait
-        while True:
-            ticked = self.tick()
-            try:
-                self._run("report", "--deal", deal_id, "--bundle", out)
-                return {"deal_id": deal_id, "file": out, "tick": ticked.get("state")}
-            except Refused as exc:
-                if "after its last checkpoint" not in str(exc) or time.monotonic() >= deadline:
-                    raise
-                time.sleep(min(15.0, max(1.0, deadline - time.monotonic())))
+        self._run("report", "--deal", deal_id, "--bundle", out)
+        while (state := self.tick().get("state")) != "ticked" and time.monotonic() < deadline:
+            time.sleep(min(15.0, max(1.0, deadline - time.monotonic())))
+        return {"deal_id": deal_id, "file": out, "tick": state}

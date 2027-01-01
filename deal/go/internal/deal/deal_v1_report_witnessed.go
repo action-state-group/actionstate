@@ -4,6 +4,7 @@ package deal
 
 import (
 	"context"
+	"errors"
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -18,7 +19,7 @@ const (
 	witnessedUnknown  = "unknown"   // the proofs or the pins could not be read
 )
 
-// v1BookWitnessed is whether a witness has seen the checkpoint at that a
+// v1BookWitnessed is whether a witness has signed for the checkpoint at that a
 // report rests on, as verify's `witnessed` member says it for a copy, and
 // with two more answers: none_held and unknown. It reads the proofs this
 // store holds, contacts no one, writes nothing, and never stops a report
@@ -63,12 +64,20 @@ func (s *dealSession) v1BookWitnessed(ctx context.Context, d *v1Deal, at dealpro
 	}
 	best, err := pageStampProof(ctx, cad, d.OwnAgreementID, rests, dir)
 	if err != nil {
-		return unknown("the stamps this store holds could not be read")
+		return witnessedReadError(err)
 	}
 	if best == nil || len(best.receipts) == 0 {
 		return map[string]any{"status": witnessedNoneHeld}
 	}
 	return rests.witnessed(&entryProof{StampProof: &best.proof, WitnessReceipts: best.receipts}, &dir, decodeWitnessRows(directory))
+}
+
+// witnessedReadError is the answer where no proof could be given.
+func witnessedReadError(err error) map[string]any {
+	if errors.Is(err, errStampProofFails) {
+		return map[string]any{"status": "failed", "reason": errStampProofFails.Error()}
+	}
+	return map[string]any{"status": witnessedUnknown, "reason": "the stamps this store holds could not be read"}
 }
 
 // witnessedSay is the sentence for each answer a reader must not take for a
@@ -92,8 +101,12 @@ func sayWitnessed(c *cobra.Command, out, witnessed map[string]any, made bool) ma
 	if status == "verified" {
 		return out
 	}
+	key := witnessedSay[status]
+	if witnessed["reason"] == witnessedUntimed {
+		key = "say.report.witnessed_untimed"
+	}
 	return speakFor(c, out, func(w cli.Wording) cli.Narration {
-		say := w.Line(witnessedSay[status], nil)
+		say := w.Line(key, nil)
 		if made {
 			say = w.Line("say.report.checkpoint_made", nil) + " " + say
 		}
