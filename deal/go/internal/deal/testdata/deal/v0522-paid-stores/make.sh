@@ -11,6 +11,8 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tree="$1" out="${2:-$here}"
+mkdir -p "$out"
+out="$(cd "$out" && pwd)"
 cp "$here/generate_test.go.txt" "$tree/deal/go/internal/deal/zz_fixture_test.go"
 cp "$here/export.go.txt" "$tree/deal/go/zz_export.go"
 trap 'rm -f "$tree/deal/go/internal/deal/zz_fixture_test.go" "$tree/deal/go/zz_export.go"' EXIT
