@@ -43,8 +43,10 @@ const (
 	// shopFoundAsked is one that stands in a filed message. Its path may hold a
 	// key, so it is named by its digest alone, as one of shopFoundOn is.
 	shopFoundAsked = "address the person gave when asked about it"
+	// shopFoundSaid is one read with --yes: no sealed words show that they gave it.
+	shopFoundSaid = "address the assistant reports that the person gave"
 	// shopFoundAskedOn is where the shop sent the reader on to from there.
-	shopFoundAskedOn = shopFoundOn + " from one the person gave when asked"
+	shopFoundAskedOn = shopFoundOn + " from one that was asked about"
 	// shopFoundNowhere is a read before the deal. Sealing the answer settles
 	// which of shopFoundWords and shopNotInWords it is.
 	shopFoundNowhere = "address not found on a page of this shop"
@@ -72,7 +74,7 @@ func shopKeptDetail(kind, detail string) bool {
 
 var (
 	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `(?:` +
-		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopNotInWords}, "|") +
+		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopFoundSaid, shopNotInWords}, "|") +
 		`), sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
 	shopOwnDetail = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
 )
@@ -131,7 +133,9 @@ func (s *dealSession) shopFound(ctx context.Context, h *shopHold, ds *dealSessio
 
 // fromMessage is whether a page found so was opened from a filed message. Its
 // links are not counted as links of the shop itself.
-func fromMessage(found string) bool { return found == shopFoundAsked || found == shopFoundAskedOn }
+func fromMessage(found string) bool {
+	return found == shopFoundAsked || found == shopFoundSaid || found == shopFoundAskedOn
+}
 
 func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, address, not string) (string, error) {
 	kept, _, err := h.answers()
@@ -174,7 +178,9 @@ func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSess
 	case papers.holds():
 		found, err := h.askedBack(ctx, ds, events, address, not+papers.why())
 		if front && err == nil { // the front page is the shop's own, and no order's
-			found = shopFoundWords
+			if found = shopFoundWords; ds == nil {
+				found = shopFoundFront
+			}
 		}
 		return found, err
 	case not == shopNotOn:
@@ -204,7 +210,7 @@ func (h *shopHold) askedBack(ctx context.Context, ds *dealSession, events []seal
 	asked, ok := h.Asked[key]
 	if ds == nil || len(events) == 0 {
 		if ok && h.says(h.words, address) {
-			return shopFoundAsked, nil
+			return shopFoundSaid, nil
 		}
 		if h.Asked == nil {
 			h.Asked = map[string]shopAsked{}
@@ -538,7 +544,7 @@ func (s *dealSession) papersOf(ctx context.Context, h *shopHold, address string,
 // known: it is read from a place so deep that it meets no address of the shop.
 func pageFromMessage(e dealEvent) *shopAnswer {
 	f := e.Evidence
-	if f == nil || f.Wrapped == nil || !shopKeptDetail(f.Wrapped.Type, f.Detail) || !strings.HasPrefix(f.Detail, shopReadHow+shopFoundAsked+", ") && !strings.HasPrefix(f.Detail, shopReadHow+shopFoundAskedOn+", ") {
+	if f == nil || f.Wrapped == nil || !shopKeptDetail(f.Wrapped.Type, f.Detail) || !slices.ContainsFunc([]string{shopFoundAsked, shopFoundSaid, shopFoundAskedOn}, func(found string) bool { return strings.HasPrefix(f.Detail, shopReadHow+found+", ") }) {
 		return nil
 	}
 	_, media, _ := strings.Cut(f.Detail, " as ")

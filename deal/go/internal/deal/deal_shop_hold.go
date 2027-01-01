@@ -669,9 +669,9 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 	case shopFoundOn, shopFoundAskedOn:
 		shown = h.Origin
 		asked = shown + ", where the shop sent the reader on"
-	case shopFoundAsked:
+	case shopFoundAsked, shopFoundSaid:
 		shown = h.Origin
-		asked = shown + ", at the address the person gave"
+		asked = shown + ", at the address asked about"
 	case shopFoundStatus:
 		if u, err := url.Parse(c.address); err == nil {
 			shown = u.Scheme + "://" + u.Host

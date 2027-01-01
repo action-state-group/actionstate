@@ -451,7 +451,7 @@ func TestALinkCountsOnAPageOfTheShopItself(t *testing.T) {
 
 			abouts := strings.Join(shopAbouts(t, dealID), "\n")
 			assert.NotContains(t, abouts, "7f3a91")
-			assert.Equal(t, at == mailed, strings.Contains(abouts, "address the shop sent the reader on to from one the person gave when asked"+addressDigest(order)))
+			assert.Equal(t, at == mailed, strings.Contains(abouts, "address the shop sent the reader on to from one that was asked about"+addressDigest(order)))
 		})
 	}
 }
@@ -702,7 +702,7 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 				assert.True(t, paperHolds(held(kind, detail), storeA+cancelLink), "%s: %s", kind, detail)
 			}
 		}
-		for _, found := range []string{shopFoundFront, shopFoundList, shopFoundLink + "12", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundAsked, shopNotInWords} {
+		for _, found := range []string{shopFoundFront, shopFoundList, shopFoundLink + "12", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundAsked, shopFoundSaid, shopNotInWords} {
 			for _, media := range []string{"text/html; charset=UTF-8", ""} {
 				page := &shopAnswer{N: 3, Own: true, Page: storeA + "/", Found: found, ContentType: media}
 				assert.False(t, paperHolds(held(shopTypePage, page.source()), storeA+cancelLink), page.source())
@@ -938,4 +938,28 @@ func TestTheQuestionNamesTheDealWithTheMessage(t *testing.T) {
 		}
 		assert.Equal(t, map[string]string{"message first": "deal-1", "page first": "deal-2"}[name], p.named, name)
 	}
+}
+
+// Before a deal no sealed words show that the person gave the address, so the
+// record names who says so. Its page's links ask all the same, later too.
+func TestTheRecordSaysWhoReportsTheAddress(t *testing.T) {
+	const product, change = "/offers/lamp", "/order/5/close"
+	w, _, first := linkDeal(t)
+	w.pages[product], w.pages["/"] = `<a href="`+change+`">x</a>`, `<a href="`+change+`">x</a>`
+	fileMail(t, first, plainMail+storeA+product+"\r\n")
+	hold := shopOpened(t, storeA)
+	w.refusedAt(t, hold, product)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, product, "--yes", storeA+product)
+	require.NoError(t, err)
+	w.refusedAt(t, hold, change)
+	withSession(t, func(s *dealSession) {
+		h, err := s.shopHoldOf(hold)
+		require.NoError(t, err)
+		kept, _, err := h.answers()
+		require.NoError(t, err)
+		a := kept[len(kept)-1]
+		assert.Contains(t, a.source(), "address the assistant reports that the person gave"+addressDigest(product))
+		require.NotNil(t, pageFromMessage(sigStep(t, a).Event))
+		assert.True(t, pageFromMessage(sigStep(t, a).Event).links(h, storeA+change))
+	})
 }
