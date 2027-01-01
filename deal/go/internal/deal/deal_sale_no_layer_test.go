@@ -514,7 +514,7 @@ func TestSellingRulesInAnyStateEndTheSaleWithoutRules(t *testing.T) {
 					assert.Contains(t, err.Error(), tc.step)
 					if stopped {
 						assert.Contains(t, err.Error(), "make a new offer")
-						assert.NotContains(t, out, "I go on with this order", "this deal has its decision")
+						assert.NotContains(t, out, "I check this order under them", "this deal has its decision")
 					}
 					if tc.person != "" {
 						var refusal struct {

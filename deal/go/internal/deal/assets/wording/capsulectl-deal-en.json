@@ -730,7 +730,7 @@
     "selling.retail.refused.not_approved": "You haven't approved the selling rules yet, so I can't accept this order.",
     "selling.retail.refused.nothing": "No agreement of yours was recorded.",
     "selling.retail.refused.record_unreadable": "Your record of the selling rules you approved can't be read, so I can't accept this order.",
-    "selling.retail.refused.shown": "You have seen the selling rules but haven't answered yet, so I can't accept this order. I can show them to you again. Once you say yes to them, I go on with this order.",
+    "selling.retail.refused.shown": "You have seen the selling rules but haven't answered yet, so I can't accept this order. I can show them to you again. Once you say yes to them, I check this order under them.",
     "selling.retail.refused.shown_before": "You have seen the selling rules but haven't answered yet, and this order was started without them, so I can't accept it. I can show the rules to you again. Once you say yes to them, I can make the offer again and check it under them.",
     "selling.retail.refused.unpayable_pin": "I can't accept orders yet. The program that checks your rules isn't set up correctly. I haven't asked you to approve the selling rules. The fix is one step you run yourself. Ask me to show it to you. When it's done, tell me and I'll ask you to approve the rules.",
     "selling.retail.refused.unpayable_pin_admit": "I can't accept this order. The program that checks your rules isn't set up correctly. The fix is one step you run yourself. Ask me to show it to you. When it's done, ask me to try this order again.",

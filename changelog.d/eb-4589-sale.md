@@ -10,6 +10,8 @@
   records: `deal agree` records that no selling rules were run, and every copy of the report
   says so. Once selling rules were shown, answered, approved or withdrawn, a sale is decided
   under them only. Showing a selling card (`deal pack approve --show-card`) is now noted in
-  the person's own log on their computer. A sale by whose terms the person owes money too
+  the person's own log on their computer. "Never shown" is what that log holds, from this
+  release on: a card an earlier release showed, or rules kept under another profile, don't
+  count. A sale by whose terms the person owes money too
   still needs selling rules. A check to pay on a sale is refused, unless its terms have the
   seller owe money.
