@@ -88,7 +88,7 @@ func spendingLimitsLine(p pack.Pack) (string, error) {
 // the rules check does not apply the limits that line states.
 const (
 	limitsNotChecked    = "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check."
-	rulesLeaveLimitsOut = "Your rules check is set up to leave the spending limits out. To have them checked, ask me to set it up again with them."
+	rulesLeaveLimitsOut = "The limit you state for each order is checked. A limit on what you spend over a period is not."
 	rulesOwnLimits      = "Your rules check uses limits of its own, not the ones in these rules."
 	rulesWouldNotRun    = "Your rules check is set up but would not run as it is, so your spending limits are not being checked. Ask me to set it up again."
 )

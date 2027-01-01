@@ -221,6 +221,10 @@ func rulesState(exe string, packs Packs) string {
 		return rulesWouldNotRun
 	}
 	if *unchecked != "" {
+		// A period still checked would make "is not" false.
+		if !slices.Contains(strings.Split(*unchecked, ","), "window") {
+			return rulesOwnLimits
+		}
 		return rulesLeaveLimitsOut
 	}
 	if *limitsFile != "" && setsCaps(chosen, *limitsFile) {

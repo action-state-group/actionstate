@@ -341,10 +341,12 @@ func TestReportSaysTheRulesCheckIsNotSetUp(t *testing.T) {
 
 func TestReportSaysTheRulesCheckLeavesTheLimitsOut(t *testing.T) {
 	r := newRulesSetup(t)
-	const words = "Your rules check is set up to leave the spending limits out. To have them checked, ask me to set it up again with them."
+	const words = "The limit you state for each order is checked. A limit on what you spend over a period is not."
 	assert.Equal(t, words, r.pin(withFlags("--unchecked-caps", "per_action,window")))
 	assert.Equal(t, words, r.pin(withFlags("--unchecked-caps=window")))
 	assert.Equal(t, words, r.pin(r.adapted(t, "--unchecked-caps", "per_action,window")))
+	assert.Equal(t, "Your rules check uses limits of its own, not the ones in these rules.",
+		r.pin(withFlags("--unchecked-caps", "per_action")), "the period is still checked")
 }
 
 func TestReportSaysTheRulesCheckUsesItsOwnLimits(t *testing.T) {
