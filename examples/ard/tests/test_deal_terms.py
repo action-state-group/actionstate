@@ -308,13 +308,16 @@ def test_a_refusal_once_kept_stands_when_the_step_is_tried_again(tmp_path, monke
         raise OSError("stopped")
 
     monkeypatch.setattr(wire, "hand_json", stopped)
+    wire.store(tmp_path, "kestrel", DEAL, "from", b'{"buyer": "maya-b"}')
     with pytest.raises(OSError):
         agent._take_offer(DEAL, wire.path(tmp_path, "kestrel", DEAL, "offer"), agent.party, cast.SELLERS["kestrel"]["price_msat"])
     monkeypatch.undo()
+    wire.path(tmp_path, "kestrel", DEAL, "from").unlink()  # the recipient is the one kept with the refusal
+    monkeypatch.setattr(wire, "claim", lambda *a: pytest.fail("a refused offer is not claimed again"))
     wire.store(tmp_path, "kestrel", DEAL, "offer", json.dumps({"agent_input": {"body": {"terms": {"item": "x"}, "terms_rows": {"rows": [
         {"id": pt.PAID, "owed": {"amount_minor": cast.SELLERS["kestrel"]["price_msat"]}},
         {"id": pt.DELIVERED, "owed": listed()}]}}}}).encode())  # the offer would be taken now
     agent._offers()
     assert agent.party.sealed == []
     with pytest.raises(wire.NotTaken, match="does not cite"):
-        wire.wait(tmp_path, agent.buyer_of(DEAL), DEAL, "agree", 5)
+        wire.wait(tmp_path, "maya-b", DEAL, "agree", 5)
