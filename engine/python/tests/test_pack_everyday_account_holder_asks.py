@@ -11,7 +11,7 @@ communication.send, the class r13's first-message check flags. Taxonomy 6
 names it on the three seller classes price_floor covers, so a below-floor
 offer asks the seller. Integrity failures (verify_before_dispatch, and dedupe
 on the same key) still deny, alone or beside a failure that could ask; from
-asg/everyday/0.4.1 a repeat under no key of its own asks.
+asg/everyday/0.4.2 a repeat under no key of its own asks.
 
 Purchases run through a pack-installed engine, each on a fresh ledger.
 """

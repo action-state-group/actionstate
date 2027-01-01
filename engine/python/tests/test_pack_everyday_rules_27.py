@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""everyday pack 0.4.1 carries all 28 rules. Each one either cites a check
+"""everyday pack 0.4.2 carries all 28 rules. Each one either cites a check
 the pack declares (measured) or is declared not measured and names the
 evidence instrument the fixture corpus does not carry. None is left out.
 
@@ -89,7 +89,7 @@ def _rule_number(obligation_id: str) -> int:
     return int(obligation_id[1:3])
 
 
-def test_the_pack_is_version_0_4_1_with_exactly_28_rules_numbered_1_to_28():
+def test_the_pack_is_version_0_4_2_with_exactly_28_rules_numbered_1_to_28():
     assert PACK.pack_id == "asg/everyday/0.4.2"
     assert len(PACK.obligations) == 28
     assert sorted(_rule_number(o.id) for o in PACK.obligations) == list(range(1, 29))

@@ -90,6 +90,24 @@ func TestTheEverydayPacksAndAnUndecidedRecord(t *testing.T) {
 	}
 }
 
+// Under any_action_type, an undecided record of another action type is compared
+// too; without it, it is not read.
+func TestAnyActionTypeComparesAnUndecidedRecordOfAnotherType(t *testing.T) {
+	ledger := MemoryHistory{{CapsuleID: "A", ActionType: "commit", Target: ptr("utility/acct-1"), CounterpartyAccountRef: ptr("A")}}
+	a := Action{ActionType: "decide", ActionClass: ptr("money.transfer"), Target: ptr("utility/acct-1"),
+		CounterpartyAccountRef: ptr("B")}
+	for _, tc := range []struct {
+		anyType bool
+		want    Result
+	}{{false, NotApplicable}, {true, Fail}} {
+		c := checkCounterpartyIdentityChange(a, &historyReader{h: ledger}, counterpartyConfig{
+			ActionClasses: []string{"money.transfer"}, CompareUndecided: true, AnyActionType: tc.anyType})
+		if c.Result != tc.want {
+			t.Errorf("any_action_type %v: %s, want %s", tc.anyType, c.Result, tc.want)
+		}
+	}
+}
+
 // priorID is the capsule_id the check's evidence names, "" with no evidence.
 func priorID(t *testing.T, c Constraint) string {
 	t.Helper()

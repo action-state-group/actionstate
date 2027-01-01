@@ -49,7 +49,7 @@ SIGNER = LocalSigner(key_id="operator-limits-test-key", secret=b"operator-limits
 OTHER_KEY = LocalSigner(key_id="operator-limits-test-key", secret=b"not-this-node-secret")
 OPERATOR = "household-limits-fixture"
 
-# The everyday pack (0.4.1) and its caps wicket as released: an operator
+# The everyday pack (0.4.2) and its caps wicket as released: an operator
 # limit must not move either.
 EVERYDAY_PACK_DIGEST = "e53a2bbceb76b62b7d227ea57b5a02d358627af1f1296bc3d6bb6cc84ff2c63e"
 CAPS_V5_WICKET_DIGEST = "3a389c23655586f254c86b5595abf3f81ae73a56a04f165324f7323d28bf4340"
