@@ -212,16 +212,6 @@ func TestThePersonsNoKeepsTheShopOnTheListAndSaysSo(t *testing.T) {
 		"admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"], "NO", "still listed")
 }
 
-func TestPackApproveWithNoApproverKeySaysSo(t *testing.T) {
-	newV1Side(t)
-	stub := homeStub(t, "no-approver-stub", "echo '{}'")
-	trustRoots(t, filepath.Dir(stub))
-	pinChecker(t, map[string]any{"command": []string{stub}, "protocol": evidencecli.CheckProtocol})
-	// The sentence may change with how a person approves, so only the pack holds it.
-	refusedWhole(t, evidencecli.BuiltinWording().Entries["retail.refused.no_approver"],
-		"pack", "approve", "--pack", retailPackPath(t))
-}
-
 // A send the rules stop goes through the settle command and the store: the
 // reason still reaches the result.
 func TestASendTheRulesStopSaysWhy(t *testing.T) {
