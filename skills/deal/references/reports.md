@@ -10,7 +10,7 @@ Read the result before presenting it. Give `say` unchanged through its final det
 
 For a request to list deals, use the returned `say` lines in order. Use `--since` and `--until` for a requested range and give the range summary first. Find a particular deal by its description. Never use a remembered outcome, show journal ids as deal names or add your own explanation of a seal.
 
-A report reads the records held by this side. The other side may hold different records. A payment check compares recorded legs, not the payment service itself. No signed second side means a one-sided record. A settled v1 deal means settled as the agent's records show. The person's recorded answer is not their signature.
+A report reads the records held by this side. The other side may hold different records. A payment check compares recorded legs, not the payment service itself. No signed second side means a one-sided record. A settled v1 deal means settled as the agent's records show. A row's `not_due` is about its date, not about money: when `row_notes` says the payment is recorded as settled, say that, never that it isn't due yet. Where the note calls it a test payment, say no money moved. The person's recorded answer is not their signature.
 
 Report what the particular record establishes. Don't guarantee safety, fraud prevention, legal proof or complete coverage of the agent's actions. Using this skill is advisory, not enforced: the record cannot make an agent record or check anything. A locally signed record cannot establish who typed the words. A witnessed checkpoint establishes existence by its verified time. Never claim witnessing at the moment of purchase.
 

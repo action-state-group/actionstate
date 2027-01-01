@@ -23,12 +23,12 @@ Use the smallest question that answers what you need.
 
 When a paper or a message says something about a recorded deal, ask before you rely on it: `deal check --ask --input FILE`, stating only what the paper says. It records nothing and allows no payment.
 
-- Find a deal with `deal list --json`. Use the returned description and state. Keep the deal id for subsequent calls. Look up payments recorded afterwards with `deal found-later list`.
+- Find a deal with `deal list --json`. Use the returned description and state. Keep the deal id for subsequent calls. For a list, follow [Reports](references/reports.md). Look up payments recorded afterwards with `deal found-later list`.
 - Read one deal's outcome with `deal report --deal ID`. For the payment records on both sides use `deal settlement --deal ID`.
 
 Read the whole thing yourself, including details the program cannot compare. Say what matters to the person's decision. If something differs, follow the answer to keep the evidence and resolve the difference before relying on it.
 
-Reuse a current answer that already covers the question. Don't infer agreement from silence, fill a gap from memory or run another check just to obtain a longer answer.
+Reuse a current answer that covers the question. Don't infer agreement from silence, fill a gap from memory or run another check just to obtain a longer answer.
 
 ## Buy, pay or book
 
@@ -158,7 +158,7 @@ When it asks, show `card` and record the answer: `deal note --deal ID --kind app
 
 Use the program's words for its findings. Give `say` once, unchanged. A `silent` result needs no narration. A `line` goes before the action when it concerns that action. Keep internal ids, rule names and instructions out of chat.
 
-On a pause or denial, show the whole card first, once, as returned. No reassurance, rearrangement, added findings or second rendering. Include any account notice and the private earlier-deal notice as directed. A denial asks nothing. Never hold silently. Never say the person's rules were checked when they weren't: say what the card says.
+On a pause or denial, show the whole card first, once, as returned. No reassurance, rearrangement or additions. Include any account notice and the private earlier-deal notice as directed. A denial asks nothing. Never hold silently. Never say the person's rules were checked when they weren't: say what the card says.
 
 Offer the actual options as buttons. Without buttons, ask one plain question without printing the option labels. A clear yes can select only an available proceed option. For an ambiguous answer ask again. When the card needs words, get those words.
 
@@ -168,9 +168,9 @@ Record the person's answer to this card, after they saw it.
 capsulectl --profile deal deal note --deal ID --kind approval --check CHECK_ID --choice OPTION --said "THEIR WORDS" --shown-card card.txt
 ```
 
-Use the exact `card` field and the words they typed or the button they pressed. Include `--shown-options JSON` if button labels differed. Never approve for them or reuse an earlier answer. A yes to an order also covers the bank account its card names. When their answer does not clearly include the account, add `--left-open bank_account`: the first payment then asks. A yes there counts for the account only when they name or confirm it; record it with `--confirms bank_account`. On hold, stop. Open [Stops and answers](references/stops.md) for a replaced card, a named website, changed limits, a promised question or a held payment.
+Use the exact `card` field and the words they typed or the button they pressed. Include `--shown-options JSON` if button labels differed. Never approve for them or reuse an earlier answer. A yes to an order also covers the bank account its card names. When their answer does not clearly include the account, add `--left-open bank_account`: the first payment then asks. A yes there counts for the account only when they name or confirm it; record it with `--confirms bank_account`. On hold, stop. Open [Stops and answers](references/stops.md) for a replaced card, a named website, changed limits, a promised question, a held payment, `rules_offer` or `rules_now`.
 
-When the person must press the button, show the passing check's `approval_text` even if silent. After an approved pause just name the button. After a no, ask them to press nothing.
+When the person must press the button, show the passing check's `approval_text` even if silent, with no summary of your own. After an approved pause just name the button. After a no, ask them to press nothing.
 
 ## Offer the receipt
 
@@ -178,7 +178,7 @@ After a purchase is paid, and after a company order is confirmed, offer once for
 
 > Do you want a receipt for this?
 
-Never offer it before or together with a payment question. Finish that decision first. If confirmation and payment are the same step, offer once. Remember which step you offered it for. After a no, don't ask again for that step.
+Never offer it before or together with a payment question. Finish that decision first. If confirmation and payment are the same step, offer once. After a no, don't ask again for that step.
 
 On a yes make the person's own receipt page.
 
@@ -186,7 +186,7 @@ On a yes make the person's own receipt page.
 capsulectl --profile deal deal report --deal ID --html receipt.html
 ```
 
-Use a new file. Give the report's words, then the private attachment separately, without buttons. A later request can always be answered. Make a copy for anyone else only when asked, following [Reports](references/reports.md).
+Use a new file. Give the report's words, then the private attachment separately, without buttons. Make a copy for anyone else only when asked, following [Reports](references/reports.md).
 
 ## When you cannot continue
 
