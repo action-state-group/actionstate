@@ -558,7 +558,7 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 	body := "Run `capsulectl verify --bundle FILE`, then `capsulectl verify --no-such-flag`.\n" +
 		"Then `capsulectl nosuchverb --profile x`, `capsulectl cll appnd --capsule F`,\n" +
 		"and a span that breaks `capsulectl cll\nlist --nope-wrapped`.\n\n" +
-		"A prose `deal report --deal ID\nwrapped --nope-prose` and `capsulectl --bogus-lead verify`, `capsulectl --bogus-val NAME verify`, `capsulectl --bogus-two NAME --profile deal verify` and `capsulectl --profile=deal deal settle --deal ID` and `capsulectl offer --input F`.\n\n| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --pack X` |\n| `verify --nope-table` |\n\n" +
+		"A prose `deal report --deal ID\nwrapped --nope-prose` and `capsulectl --bogus-lead verify`, `capsulectl --bogus-val NAME verify`, `capsulectl --bogus-two NAME --profile deal verify` and `capsulectl --profile=deal deal settle --deal ID` and `capsulectl offer --input F`.\n\n| Command |\n|---|\n| `deal nosuchdealverb` |\n| `deal offer cancle` |\n| `deal offer --nope-pack X` |\n| `verify --nope-table` |\n\n" +
 		"```\ncapsulectl cll list --profile NAME\ncapsulectl --profile deal deal settle \\\n  --no-such-continued\ncapsulectl cll list --nope\n```\n"
 	require.NoError(t, os.WriteFile(doc, []byte(body), 0o600))
 	var problems []string
@@ -571,7 +571,7 @@ func TestDocsDriftCheckCatchesDrift(t *testing.T) {
 	require.Len(t, problems, 15, "%v", problems)
 	for _, want := range []string{
 		"--no-such-flag", "--nope-prose", "--bogus-lead", "--bogus-val", "--bogus-two", `"offer" is not a command`, `"nosuchverb" is not a command`, `"appnd" is not a command`, "--nope-wrapped",
-		`"nosuchdealverb" is not a command`, `"cancle" is not a command`, "--pack", "--nope-table", "--no-such-continued",
+		`"nosuchdealverb" is not a command`, `"cancle" is not a command`, "--nope-pack", "--nope-table", "--no-such-continued",
 	} {
 		assert.Contains(t, joined, want)
 	}
