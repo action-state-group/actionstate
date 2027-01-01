@@ -386,36 +386,41 @@ func TestAnOfferSaysWhatKeepsItsPriceRowUnread(t *testing.T) {
 }
 
 // The buyer's page names an earlier limit only for a raise over the amount,
-// confirmed in its currency before it was sent; a statement kept by an earlier
-// version is read the same way (#4675).
+// confirmed before it was sent, and the limit in force at the payment; a
+// statement kept by an earlier version is read the same way (#4675).
 func TestTheLimitAPaymentWasRaisedOver(t *testing.T) {
-	raise := func(from, to int64, cur string, proceed bool) sealedEvent {
-		return sealedEvent{Event: dealEvent{Approval: &dealApproval{Choice: "confirm_limits", Proceed: proceed, Limits: &dealLimits{
-			Previous: dealLimitSet{MaxTotalMinor: &from, Currency: cur}, New: dealLimitSet{MaxTotalMinor: &to, Currency: "USD"},
+	raise := func(from, to int64, proceed bool) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "approval", Approval: &dealApproval{Choice: "confirm_limits", Proceed: proceed, Limits: &dealLimits{
+			Previous: dealLimitSet{MaxTotalMinor: &from}, New: dealLimitSet{MaxTotalMinor: &to},
 		}}}}
+	}
+	lower := func(to int64) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "intent", Intent: &dealIntent{Verbatim: "less", MaxTotalMinor: &to}}}
 	}
 	amount := int64(24000)
 	approval := sealedEvent{CapsuleID: "ap", Digest: "d"}
 	paid := sealedEvent{Event: dealEvent{Act: &dealAct{AuthorizedBy: "ap", AmountMinor: &amount}}}
-	raised := raise(22000, 24000, "USD", true)
 	for name, c := range map[string]struct {
+		currency string
+		limit    int64
 		events   []sealedEvent
 		from, to int64
 	}{
-		"raised for this order":    {[]sealedEvent{approval, raised, paid}, 22000, 24000},
-		"raised twice":             {[]sealedEvent{raised, raise(24000, 25000, "USD", true)}, 22000, 25000},
-		"raised after the payment": {[]sealedEvent{approval, paid, raised}, 0, 0},
-		"lowered again":            {[]sealedEvent{raised, raise(24000, 20000, "USD", true)}, 0, 0},
-		"inside the usual limit":   {[]sealedEvent{raise(30000, 40000, "USD", true)}, 0, 0},
-		"another currency before":  {[]sealedEvent{raise(30, 24000, "BTC", true)}, 0, 0},
-		"the raise was declined":   {[]sealedEvent{raise(22000, 24000, "USD", false)}, 0, 0},
-		"no raise":                 {nil, 0, 0},
+		"raised for this order":    {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), paid}, 22000, 24000},
+		"raised twice":             {"USD", 22000, []sealedEvent{raise(22000, 24000, true), raise(24000, 25000, true)}, 22000, 25000},
+		"raised then lowered":      {"USD", 22000, []sealedEvent{raise(22000, 30000, true), lower(25000)}, 22000, 25000},
+		"lowered below it":         {"USD", 22000, []sealedEvent{raise(22000, 24000, true), lower(20000)}, 0, 0},
+		"raised after the payment": {"USD", 22000, []sealedEvent{approval, paid, raise(22000, 24000, true)}, 0, 0},
+		"inside the usual limit":   {"USD", 30000, []sealedEvent{raise(30000, 40000, true)}, 0, 0},
+		"another currency":         {"EUR", 22000, []sealedEvent{raise(22000, 24000, true)}, 0, 0},
+		"the raise was declined":   {"USD", 22000, []sealedEvent{raise(22000, 24000, false)}, 0, 0},
+		"no raise":                 {"USD", 22000, nil, 0, 0},
 	} {
+		opened := sealedEvent{Event: dealEvent{Kind: "open", Open: &dealOpen{Intent: dealIntent{MaxTotalMinor: &c.limit}, Terms: dealTerms{Currency: c.currency}}}}
 		n := xdealv1.ApprovalNoticeBody{AmountMinor: amount, Currency: "USD", Approval: xdealv1.RefTo("d")}
-		from, to, ok := raisedFor(n, c.events)
+		from, to, ok, err := raisedFor(n, append([]sealedEvent{opened}, c.events...))
+		require.NoError(t, err, name)
 		assert.Equal(t, c.from != 0, ok, name)
-		if ok {
-			assert.Equal(t, [2]int64{c.from, c.to}, [2]int64{from, to}, name)
-		}
+		assert.Equal(t, [2]int64{c.from, c.to}, [2]int64{from, to}, name)
 	}
 }

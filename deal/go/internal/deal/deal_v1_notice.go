@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -186,31 +187,36 @@ func addStatementNotice(c *cobra.Command, result map[string]any) { //nolint:anti
 }
 
 // raisedFor is the person's limit before they raised it over the amount of n,
-// and what they raised it to, on this deal, in the payment's currency and
-// before it was sent; ok is false when no earlier limit was below the amount.
-// The buyer's own page says so beside the statement, which is about the limit
-// in force when the payment was authorized (PROFILE section 5, #4675).
-func raisedFor(n xdealv1.ApprovalNoticeBody, events []sealedEvent) (from, to int64, ok bool) {
+// and the limit in force when it was paid, read from the deal as it stood at
+// each step before the payment was sent; ok is false when no earlier limit in
+// the payment's currency was below the amount, or the limit at the payment does
+// not cover it. The buyer's own page says so beside the statement, which is
+// about the limit in force when the payment was authorized (PROFILE section 5,
+// #4675).
+func raisedFor(n xdealv1.ApprovalNoticeBody, events []sealedEvent) (from, to int64, ok bool, err error) {
 	approval := v1EventByDigest(events, n.Approval.Digest)
-	same := func(c string) bool { return c == "" || strings.EqualFold(c, n.Currency) }
-	for _, se := range events {
-		if a := se.Event.Act; a != nil && approval != "" && a.AuthorizedBy == approval && a.AmountMinor != nil && *a.AmountMinor == n.AmountMinor {
-			break
+	if sent := slices.IndexFunc(events, func(se sealedEvent) bool {
+		a := se.Event.Act
+		return a != nil && approval != "" && a.AuthorizedBy == approval && a.AmountMinor != nil && *a.AmountMinor == n.AmountMinor
+	}); sent >= 0 {
+		events = events[:sent]
+	}
+	var was, is dealLimitSet
+	for i := range events {
+		state, err := foldDeal(events[:i+1])
+		if err != nil {
+			return 0, 0, false, err
 		}
-		ap := se.Event.Approval
-		if ap == nil || ap.Choice != "confirm_limits" || !ap.Proceed || ap.Reason != "" || ap.Limits == nil {
-			continue
-		}
-		was, is := ap.Limits.Previous, ap.Limits.New
-		if was.MaxTotalMinor == nil || is.MaxTotalMinor == nil || !same(was.Currency) || !same(is.Currency) {
-			continue
-		}
-		if !ok && *is.MaxTotalMinor > *was.MaxTotalMinor && n.AmountMinor > *was.MaxTotalMinor {
+		was, is = is, state.limits()
+		if !ok && was.MaxTotalMinor != nil && is.MaxTotalMinor != nil && *is.MaxTotalMinor > *was.MaxTotalMinor &&
+			n.AmountMinor > *was.MaxTotalMinor && strings.EqualFold(was.Currency, n.Currency) && strings.EqualFold(is.Currency, n.Currency) {
 			from, ok = *was.MaxTotalMinor, true
 		}
-		to = *is.MaxTotalMinor
 	}
-	return from, to, ok && to >= n.AmountMinor
+	if !ok || is.MaxTotalMinor == nil || *is.MaxTotalMinor < n.AmountMinor || !strings.EqualFold(is.Currency, n.Currency) {
+		return 0, 0, false, nil
+	}
+	return from, *is.MaxTotalMinor, true, nil
 }
 
 // preparedNoticeLines are what the buyer's own page says was prepared for the
@@ -239,7 +245,11 @@ func (s *dealSession) preparedNoticeLines(ctx context.Context, d *v1Deal) ([]str
 	for _, n := range notices {
 		lines = append(lines, w.Line("report.approval_notice.prepared."+n.Says, cli.V{"amount": formatMoney(n.AmountMinor, n.Currency)}))
 		// Only a statement that speaks of a limit needs saying which one.
-		if from, to, ok := raisedFor(n, events); ok && n.Says != xdealv1.SaysApprovedOrAllowed {
+		from, to, raised, err := raisedFor(n, events)
+		if err != nil {
+			return nil, err
+		}
+		if raised && n.Says != xdealv1.SaysApprovedOrAllowed {
 			lines = append(lines, w.Line("report.approval_notice.raised_limit", cli.V{"limit": formatMoney(from, n.Currency), "raised": formatMoney(to, n.Currency)}))
 		}
 	}
