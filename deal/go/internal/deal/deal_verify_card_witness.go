@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -176,6 +177,9 @@ type servedCard struct {
 	// signed is whether the answer verifies under the key it names.
 	signed bool
 	State  string `json:"state"`
+	// Unreached is an untied card whose only open question is the shop's
+	// website, which gave no answer: it can be asked again.
+	Unreached bool `json:"unreached,omitempty"`
 	// Reason says why the card is not verified, or which card rows a verified
 	// one did not pass; "" otherwise.
 	Reason string `json:"reason,omitempty"`
@@ -227,6 +231,11 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 		return untied("the deal's opening names no website of the shop's own")
 	}
 	keys, err := shopRecordKeys(ctx, domain)
+	if errors.As(err, &siteUnreached{}) {
+		card.State, card.Unreached, card.Reason = servedCardUntied, true, cardNotTied+": "+err.Error()
+		card.witness, card.witnessedTime, _ = cardWitnessedAt(card.anchor, anchor, trusted)
+		return card, nil
+	}
 	if err != nil {
 		return untied(err.Error())
 	}
@@ -507,6 +516,8 @@ var shopProfileHTTP = &http.Client{
 // sharedAddressSpace is RFC 6598's carrier range, which net.IP does not name.
 var sharedAddressSpace = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
 
+var errNotPublicAddress = errors.New("not a public address")
+
 func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
@@ -514,10 +525,15 @@ func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 	}
 	ip := net.ParseIP(host)
 	if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || isPlaceholder(ip) || sharedAddressSpace.Contains(ip) {
-		return errors.New("not a public address")
+		return errNotPublicAddress
 	}
 	return nil
 }
+
+// siteUnreached is a shop's website that gave no answer this time: no
+// connection, no time left, an answer that broke off, or one that says it is
+// busy or out of order. Asking again can go another way.
+type siteUnreached struct{ error }
 
 // shopProfileBytes is the business profile the shop at domain publishes, as
 // read. An error says why none could be read.
@@ -529,14 +545,26 @@ func shopProfileBytes(ctx context.Context, domain string) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 	resp, err := shopProfileHTTP.Do(req)
 	if err != nil {
-		return nil, errors.New("the shop's website " + domain + " could not be reached for its keys")
+		unreached := errors.New("the shop's website " + domain + " could not be reached for its keys")
+		// An address this tool doesn't ask, or a certificate that isn't the
+		// site's, is the same the next time.
+		var certificate *tls.CertificateVerificationError
+		if errors.Is(err, errNotPublicAddress) || errors.As(err, &certificate) {
+			return nil, unreached
+		}
+		return nil, siteUnreached{unreached}
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s publishes no keys at %s (HTTP %d)", domain, shopProfilePath, resp.StatusCode)
+	if code := resp.StatusCode; code == http.StatusTooManyRequests || code >= http.StatusInternalServerError {
+		return nil, siteUnreached{fmt.Errorf("the shop's website %s could not be read for its keys now (HTTP %d)", domain, code)}
+	} else if code != http.StatusOK {
+		return nil, fmt.Errorf("%s publishes no keys at %s (HTTP %d)", domain, shopProfilePath, code)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, shopProfileLimit+1))
-	if err != nil || len(raw) > shopProfileLimit {
+	if err != nil {
+		return nil, siteUnreached{errors.New("the profile at " + domain + shopProfilePath + " broke off")}
+	}
+	if len(raw) > shopProfileLimit {
 		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
 	}
 	return raw, nil
