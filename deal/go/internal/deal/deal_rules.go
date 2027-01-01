@@ -67,9 +67,12 @@ type dealWho struct {
 // dealTerms are what, how much and when. Money is integer minor units (cents):
 // sealed payloads never carry floats.
 type dealTerms struct {
-	Item         string            `json:"item,omitempty"`
-	Quantity     int64             `json:"quantity,omitempty"`
-	PriceMinor   *int64            `json:"price_minor,omitempty"`
+	Item       string `json:"item,omitempty"`
+	Quantity   int64  `json:"quantity,omitempty"`
+	PriceMinor *int64 `json:"price_minor,omitempty"`
+	// owed is the total an offer states in its rows, read where it is used and
+	// never sealed.
+	owed         *int64
 	DepositMinor *int64            `json:"deposit_minor,omitempty"`
 	Currency     string            `json:"currency,omitempty"`
 	When         string            `json:"when,omitempty"`
@@ -290,6 +293,9 @@ type dealEvidence struct {
 	Verified bool     `json:"verified,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
 	Who      *dealWho `json:"who,omitempty"`
+	// Paper is a paper the other side sent, read and compared
+	// (deal_paper.go); only `deal check --paper` sets it.
+	Paper *dealPaper `json:"paper,omitempty"`
 	// Email is a merchant's own email, sealed raw (deal_merchant_email.go).
 	Email *merchantEmail `json:"email,omitempty"`
 	// Obligation is a commitment that takes effect when a date passes
@@ -433,6 +439,8 @@ type dealDifference struct {
 	// Seen is, on failed_payment_before, the failed payments the check asked
 	// about, kept locally: differencesBody seals none of it.
 	Seen []string `json:"seen,omitempty"`
+	// PDF is, on paper_differs, the paper's unread PDF, kept locally too.
+	PDF string `json:"pdf,omitempty"`
 }
 
 type dealOption struct {
@@ -1293,10 +1301,17 @@ type dealState struct {
 	// (actionstate#3660).
 	accepted     *dealTerms
 	acceptedFrom string
-	who          dealWho
-	whoSource    map[string]string
-	terms        dealTerms
-	recourse     dealRecourse
+	// paperOpen are the papers whose answer the person has not said yes
+	// past; paperAsked, per check that named them, the steps it named.
+	paperOpen []dealPaper
+	// saidYes are the sentences of papers the person was shown and said yes
+	// to.
+	saidYes    []saidYes
+	paperAsked map[string][]string
+	who        dealWho
+	whoSource  map[string]string
+	terms      dealTerms
+	recourse   dealRecourse
 	// agreedRecourse is the way back as agreed: the baseline's, updated only
 	// by an approved check.
 	agreedRecourse dealRecourse
@@ -1418,6 +1433,33 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		case "claim":
 			s.claims = append(s.claims, *e.Claim)
 		case "evidence":
+			// An answer on the account or the amount stays open until the
+			// person says yes on a card that named it: no later paper or
+			// reading closes it (actionstate#4515).
+			p := e.Evidence.Paper
+			if p == nil && e.Evidence.Source == paperSource {
+				s.paperOpen = append(s.paperOpen, dealPaper{Name: e.Evidence.About, Digest: "sha256:" + strings.Repeat("0", 64), AboutTo: "recorded", Answer: paperNotCompared, Open: []string{"bank_account", "amount"}, step: se.CapsuleID})
+			}
+			if p != nil {
+				// A record changed beside its step settles nothing.
+				if !paperSealedAs(e.Evidence) {
+					changed := *p
+					changed.Answer, changed.Open = paperNotCompared, []string{"bank_account", "amount"}
+					p = &changed
+				}
+				// What was written when the paper arrived, or while the agent had
+				// given no reading, stands only until it is read.
+				if p.Answer != paperArrived {
+					s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool {
+						return (o.Answer == paperArrived || o.Answer == paperAwaitingReading) && o.Digest == p.Digest && o.AboutTo == p.AboutTo
+					})
+				}
+				if len(p.Open) > 0 {
+					held := *p
+					held.step = se.CapsuleID
+					s.paperOpen = append(s.paperOpen, held)
+				}
+			}
 			if evidenceIndependent(e.Evidence) {
 				for i := range s.claims {
 					if strings.EqualFold(s.claims[i].Text, e.Evidence.About) {
@@ -1441,6 +1483,14 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 		case "snapshot":
 			lastSnapshot, lastRuleInputs = e.Snapshot, e.RuleInputs
 		case "check":
+			if ck := e.Check; ck != nil && slices.ContainsFunc(ck.Differences, func(d dealDifference) bool { return d.Rule == rulePaperDiffers }) {
+				if s.paperAsked == nil {
+					s.paperAsked = map[string][]string{}
+				}
+				for _, p := range s.paperOpen {
+					s.paperAsked[se.CapsuleID] = append(s.paperAsked[se.CapsuleID], p.step)
+				}
+			}
 			if c, ok := s.checkedOn(se, lastSnapshot, lastRuleInputs); ok {
 				if s.checked == nil {
 					s.checked = map[string]checkedTerms{}
@@ -1481,6 +1531,17 @@ func foldDeal(events []sealedEvent) (dealState, error) {
 			}
 		case "approval":
 			s.noteAccountYes(*e.Approval)
+			if asked := s.paperAsked[e.Approval.Check]; len(asked) > 0 && e.Approval.Proceed && e.Approval.Reason == "" {
+				for _, o := range s.paperOpen {
+					if slices.Contains(asked, o.step) && o.Sender != "" && o.ReadAs != nil {
+						for _, line := range o.Whole {
+							s.saidYes = append(s.saidYes, saidYes{Sender: o.Sender, Line: line, Paper: o.Name})
+						}
+					}
+				}
+				s.paperOpen = slices.DeleteFunc(s.paperOpen, func(o dealPaper) bool { return slices.Contains(asked, o.step) })
+				s.paperAsked = nil
+			}
 			if e.Approval.Proceed && e.Approval.Reason == "" && s.switchedCheck != "" && e.Approval.Check == s.switchedCheck {
 				s.switched, s.switchedCheck = "", ""
 			}
@@ -1960,6 +2021,28 @@ func evaluateDeal(s dealState, snap dealSnapshot) dealCheckResult {
 	// pause like any other: the user's answer is then sealed.
 	if s.promisedAsk && snap.Action == "pay" {
 		add("asked", "promised_ask", "", "I said I would ask you before paying")
+	}
+	if snap.Action == "pay" {
+		for _, p := range s.paperOpen {
+			// Two papers of one name are told apart by their digest.
+			if slices.ContainsFunc(s.paperOpen, func(o dealPaper) bool { return o.Name == p.Name && o.Digest != p.Digest }) {
+				p.Name += " (" + p.Digest[len("sha256:"):len("sha256:")+8] + ")"
+			}
+			// The card shows the amounts the paper states, and the line the
+			// person says yes to.
+			seen := p.Name
+			if p.Says != "" {
+				seen += ", which states " + p.Says + ", agreed " + p.Agreed + ","
+			}
+			if p.ReadAs != nil && p.ReadAs.Line != "" {
+				seen = strings.TrimSuffix(seen, ",") + ", which says “" + strings.Join(sentences(p.ReadAs.Line), " ") + "”,"
+			}
+			for _, field := range p.Open {
+				add("asked", rulePaperDiffers, field, "The paper "+p.Name+" does not show the "+strings.ReplaceAll(field, "_", " ")+" you agreed")
+				r.Differences[len(r.Differences)-1].Seen = []string{seen}
+				r.Differences[len(r.Differences)-1].PDF = p.PDF
+			}
+		}
 	}
 	// 0. What the user asked the agent to tell the buyer, told first.
 	if representationGated[snap.Action] {
@@ -2960,6 +3043,10 @@ func trailLine(e dealEvent) string {
 	case "claim":
 		return "claim recorded (" + claimSourceWords(*e.Claim) + "): " + e.Claim.Text
 	case "evidence":
+		// A paper's record is named by its digest, which says nothing to a person.
+		if e.Evidence.Paper != nil {
+			return "a paper was filed with this deal"
+		}
 		if e.Evidence.Source == sourceDispute {
 			return "the buyer disputed " + rowWords(e.Evidence.About)
 		}

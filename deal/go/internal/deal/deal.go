@@ -170,6 +170,9 @@ type dealSession struct {
 	// does close record the mutation counter as seen, so a failed or
 	// interrupted repair is run again on the next open.
 	migrated bool
+	// askOnly is a session of `deal check --ask`, which writes nothing.
+	askOnly bool
+	askKey  []byte
 }
 
 // HoldsPluginStore is the session's proof, to cli.OpenOwnedTarget, that it
@@ -1679,6 +1682,14 @@ func dealNoteCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "note", Short: "Seal a message, claim, evidence, detail change, the user's answer to a check, an action taken, or something the agent told someone (disclosure)", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		kind, _ := c.Flags().GetString("kind")
 		emailPath, _ := c.Flags().GetString("email")
+		value, _ := c.Flags().GetString("read-as")
+		readAs, err := parseNoteReading(value)
+		if err != nil {
+			return err
+		}
+		if readAs != nil && emailPath == "" {
+			return cli.InputError("--read-as goes with --email")
+		}
 		htmlPath, _ := c.Flags().GetString("html")
 		if htmlPath != "" && kind != "act" && !(kind == "evidence" && emailPath != "") {
 			return cli.InputError("--html writes the updated receipt page; it goes with --kind act or --kind evidence --email")
@@ -1779,6 +1790,9 @@ func dealNoteCommand() *cobra.Command {
 			}
 			if err = cli.DecodeJSONAs("--input", raw, target); err != nil {
 				return err
+			}
+			if ev.Evidence != nil && (ev.Evidence.Paper != nil || ev.Evidence.Source == paperSource) {
+				return cli.InputError("a paper is recorded only by `deal check --paper`")
 			}
 			if ev.Claim != nil {
 				// What authorizes a claim is found when it is noted, never
@@ -1989,6 +2003,19 @@ func dealNoteCommand() *cobra.Command {
 					return err
 				}
 			}
+			// A mail that arrives is read as `deal check --paper` reads one, so
+			// that noting it is the one call (actionstate#4515).
+			var mail *paperAnswer
+			// The mail read is the one whose signature was checked; one not
+			// checked yet is refused below, and nothing of it is kept.
+			if emailPath != "" && s.v1 && deferred == nil && ev.Evidence != nil && ev.Evidence.Email != nil {
+				raw := ev.Evidence.Email.Raw
+				answer, after, err := s.recordPaper(ctx, c, dealID, events, "recorded", filepath.Base(emailPath), raw, nil, askPaper{}, ev.Evidence, readAs)
+				if err != nil {
+					return err
+				}
+				mail, events = &answer, after
+			}
 			open := events[0].Event.Open
 			switch kind {
 			case "message":
@@ -2074,6 +2101,7 @@ func dealNoteCommand() *cobra.Command {
 					return s.listFixed()
 				}
 			case "approval":
+				ev.Approval.Check = checkStep(events, ev.Approval.Check)
 				if err := judgeApproval(events, ev.Approval); err != nil {
 					return err
 				}
@@ -2256,6 +2284,9 @@ func dealNoteCommand() *cobra.Command {
 				}
 			}
 			out := stepOutput(dealID, se)
+			if mail != nil {
+				out["paper"] = mail
+			}
 			if s.v1 {
 				path, _ := c.Flags().GetString("out")
 				s.commitOrder(ctx, dealID, se.Event.Evidence, path, out)
@@ -2404,7 +2435,13 @@ func dealNoteCommand() *cobra.Command {
 			if _, spoken := out["voice"]; !spoken {
 				cli.Narrate(out, cli.Narration{Voice: cli.VoiceSilent})
 			}
-			return cli.Output(c, out)
+			if err := cli.Output(c, out); err != nil {
+				return err
+			}
+			if mail != nil && mail.unread {
+				return cli.InputError("the mail is recorded, and your reading of it is missing: file the same mail again with --read-as " + readingShape + "." + correctableInput)
+			}
+			return nil
 		})
 	}}
 	cmd.Flags().String("deal", "", dealFlagHelp)
@@ -2422,6 +2459,7 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("channel", "", "acceptance: the channel the counterparty accepted on (x-deal-v0's channel set)")
 	cmd.Flags().String("input", "", "JSON body for message, claim, evidence, change, intent or act (optional for evidence with --email)")
 	cmd.Flags().String("opening", "", "On an x-deal-v1 deal's first intent note: JSON of the deal's type, optional channel, who and recourse (the terms are the offer's)")
+	cmd.Flags().String("read-as", "", "With --email: your reading of the mail and its pictures, as "+readingShape)
 	cmd.Flags().String("email", "", "evidence: an email as a raw RFC 822 file (.eml), headers intact; sealed with its DKIM key records")
 	cmd.Flags().String("key-record", "", "evidence: the DKIM key record to check --email against instead of DNS (marked supplied)")
 	cmd.Flags().String("dmarc-record", "", "evidence: the sender's DMARC record, with --key-record (marked supplied)")
@@ -2445,6 +2483,22 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().Int64("amount-minor", 0, "platform_approval: the amount the displayed text stated, in minor units")
 	cmd.Flags().String("currency", "", "platform_approval: the currency of --amount-minor (default: the deal's)")
 	return cmd
+}
+
+// checkStep is the step of the check that ref names: itself, or the check of
+// the record whose digest it is.
+func checkStep(events []sealedEvent, ref string) string {
+	for _, record := range events {
+		if record.Digest != ref || ref == "" {
+			continue
+		}
+		for _, se := range slices.Backward(events) {
+			if se.Event.Check != nil && se.Event.Check.Snapshot == record.CapsuleID {
+				return se.CapsuleID
+			}
+		}
+	}
+	return ref
 }
 
 // judgeApproval binds an answer to one sealed check. It proceeds only when the
@@ -2624,6 +2678,26 @@ var checkSummaryOmitted = []string{"rules", "materiality", "differences", "unver
 
 func dealCheckCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "check", Short: "Seal what is about to happen, compare it with the baseline, and return the difference card", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+		ask, _ := c.Flags().GetBool("ask")
+		if ask && c.Flags().Changed(paperFlag) {
+			return cli.InputError("--ask does not go with --paper")
+		}
+		if ask {
+			for _, name := range []string{approveFlag, saidFlag, shownCardFlag} {
+				if c.Flags().Changed(name) {
+					return cli.InputError("--" + name + " does not go with --ask: a question records no answer")
+				}
+			}
+			return runDealAsk(c)
+		}
+		if c.Flags().Changed(paperFlag) || c.Flags().Changed(aboutToFlag) || c.Flags().Changed(readingFlag) {
+			for _, name := range []string{approveFlag, saidFlag, shownCardFlag, "input"} {
+				if c.Flags().Changed(name) {
+					return cli.InputError("--" + name + " does not go with --paper")
+				}
+			}
+			return runDealPaper(c)
+		}
 		path, _ := c.Flags().GetString("input")
 		raw, err := cli.ReadInput(path)
 		if err != nil {
@@ -2655,7 +2729,12 @@ func dealCheckCommand() *cobra.Command {
 		// A pay check asks the first-act gate what settle will.
 		v1ReceiveContext(c)
 		var hold *payHold
-		return runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
+		approved, _ := c.Flags().GetString(approveFlag)
+		given, goOn, err := approveFirst(c, approved)
+		if err != nil || !goOn {
+			return err
+		}
+		return afterYes(given, runDeal(c, true, func(ctx context.Context, s *dealSession, dealID string, events []sealedEvent) error {
 			// The members of the input are held to their rules here, all at
 			// once. What the deal itself does not allow is refused below, in
 			// its own words.
@@ -3218,8 +3297,15 @@ func dealCheckCommand() *cobra.Command {
 				return cli.Output(c, out)
 			}
 			return check(events, snap, "")
-		})
+		}))
 	}}
+	cmd.Flags().String(approveFlag, "", "The check the person has just said yes to, recorded before this check (with --said and --shown-card), under the rules of `deal note --kind approval`")
+	cmd.Flags().String(saidFlag, "", "With --approve: the person's own words")
+	cmd.Flags().String(shownCardFlag, "", "With --approve: a file holding the exact card text they answered")
+	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
+	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail or a text file; a PDF is kept and not read): kept, compared and answered. With --about-to and --reading")
+	cmd.Flags().String(aboutToFlag, "", "With --paper: pay, agree or ship, what you are about to do")
+	cmd.Flags().String(readingFlag, "", "With --paper: what you read from it, as JSON (seller, amount, currency, bank_account, order_number, date, quantity)")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")
 	cmd.Flags().String("deal", "", dealFlagHelp)
 	cmd.Flags().String("input", "", "Snapshot JSON: the action and exactly what is about to happen. An account number in terms.conditions.bank_account is recorded as its last four and a keyed digest under a secret of the deal, which the number alone does not reproduce. On a pay, give the tax and shipping the checkout lists, part of amount_minor, as tax_minor and shipping_minor: they only word the question and never let a payment pass")
@@ -4026,10 +4112,19 @@ func (s *dealSession) accountKey(ctx context.Context, dealID string, events []se
 			return nil, cli.ErrConflict
 		}
 		return key, nil
-	case !errors.Is(err, sql.ErrNoRows):
+	case !errors.Is(err, sql.ErrNoRows) && !(s.askOnly && strings.Contains(err.Error(), "no such table")):
 		return nil, err
 	case sealedAccountForm(events):
 		return nil, cli.InputError("cannot compare the bank account: this store no longer holds the deal's account key, so a new fingerprint would not match the sealed one")
+	case s.askOnly:
+		// A question writes nothing: it compares under a key kept in memory.
+		if s.askKey == nil {
+			s.askKey = make([]byte, 32)
+			if _, err = rand.Read(s.askKey); err != nil {
+				return nil, err
+			}
+		}
+		return s.askKey, nil
 	}
 	key = make([]byte, 32)
 	if _, err = rand.Read(key); err != nil {

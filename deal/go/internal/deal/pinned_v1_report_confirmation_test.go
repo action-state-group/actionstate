@@ -68,7 +68,7 @@ func pg6BuildConfirmationEvent(id string, n int64, fromDomain string, signed, me
 				Verified: signed && merchant,
 				Email: &merchantEmail{
 					Raw:       raw,
-					KeySource: "supplied",
+					KeySource: "dns",
 					DKIM:      dkim,
 					Parsed:    parsed,
 				},

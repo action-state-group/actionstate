@@ -76,6 +76,16 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	case sealed == nil && h != nil:
 		return cli.InputError("--history goes with a check that read the counterparty's History; check " + checkDigest + " read none")
 	}
+	// A paper that needs the person's yes can arrive after the check.
+	if events[si].Event.Snapshot.Action == "pay" {
+		all, err := foldDeal(events)
+		if err != nil {
+			return err
+		}
+		if len(all.paperOpen) > 0 {
+			return recheckRefusal(dealID, "a paper that needs your yes is not covered by your check", "pause", nil)
+		}
+	}
 	// The events the check read: up to its snapshot and the payee companion
 	// sealed after it, before the verdict.
 	base := append([]sealedEvent{}, events[:ci]...)

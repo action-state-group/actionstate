@@ -238,7 +238,7 @@ func checkWrappedRule(w *dealWrapped) error {
 // none was named.
 func wrappedNoteInput(c *cobra.Command) (*dealWrapped, error) {
 	flag := func(name string) string { v, _ := c.Flags().GetString(name); return v }
-	objectPath, digest, kind, rule, headersPath := flag("object"), strings.TrimSpace(flag("object-digest")), flag("object-type"), flag("octets"), flag("headers")
+	objectPath, digest, kind, rule, headersPath := flag("object"), strings.TrimSpace(flag("object-digest")), strings.ToLower(flag("object-type")), flag("octets"), flag("headers")
 	if objectPath == "" && digest == "" {
 		if kind != "" || c.Flags().Changed("octets") || headersPath != "" {
 			return nil, cli.InputError("--object-type, --octets and --headers go with --object or --object-digest")

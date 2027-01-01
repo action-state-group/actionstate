@@ -71,7 +71,7 @@ func TestTheCardCollapsesReasons(t *testing.T) {
 	}
 	// Every row says something in the built-in pack.
 	for _, row := range cardReasons {
-		assert.NotEmpty(t, w.Line(row.key, cli.V{"whose": "your", "limit": "$2", "floor": "$1", "what": "size small", "days": "31", "payee": "shop", "amount": "$1"}), row.key)
+		assert.NotEmpty(t, w.Line(row.key, cli.V{"whose": "your", "limit": "$2", "floor": "$1", "what": "size small", "days": "31", "payee": "shop", "amount": "$1", "paper": "paper.eml"}), row.key)
 	}
 	// A purchase the user named, over their limit, is asked as an exception.
 	assert.Equal(t, []string{"you asked for this one, but it's over your $2 per-order limit"}, cardWhy(w, dealCheckResult{Differences: diffs("over_limit")}, pay, cardFacts{limit: limitSaid{"$2 per-order limit", true}, askedOver: true}))

@@ -71,6 +71,7 @@ func (s *dealSession) dealStore(ctx context.Context) (*dealapi.Store, error) {
 		// The first-act gate's profile: set when the shelf was opened for
 		// x-deal-v1 records (v1ReceiveContext), which every act verb does.
 		ReceiveProfile: s.v1Profile,
+		ReadOnly:       s.askOnly,
 	})
 	return s.store, err
 }
@@ -174,12 +175,18 @@ func (s *dealSession) acceptedCounter(ctx context.Context, dealID string) (*deal
 	if ag.Role == xdealv1.RoleSeller {
 		from = "buyer"
 	}
+	out := offerDealTerms(p)
+	return out, from
+}
+
+// offerDealTerms are an offer's terms as a deal's.
+func offerDealTerms(p *xdealv1.ProposeBody) *dealTerms {
 	t := p.Terms
 	out := &dealTerms{Item: t.Item, PriceMinor: t.PriceMinor, DepositMinor: t.DepositMinor, Currency: t.Currency, When: t.When, Place: t.Place, Conditions: t.Conditions}
 	if t.Quantity != nil {
 		out.Quantity = *t.Quantity
 	}
-	return out, from
+	return out
 }
 
 // offerAgreedTo is the holder's own agreement, its time and the offer it cites. All nil

@@ -225,6 +225,9 @@ func listValue(b *strings.Builder, indent, name string, v json.RawMessage) {
 
 func plainCheck(result []byte, run string) string {
 	f := fieldsOf(result)
+	if string(f["asked"]) == "true" {
+		return f.text("say")
+	}
 	deal, check, verdict := f.text("deal_id"), f.text("check_id"), f.text("verdict")
 	if deal == "" || check == "" {
 		return ""
@@ -648,6 +651,9 @@ func plainOffer(result []byte, run string) string {
 		return ""
 	}
 	// A note is set only for an offer that names no key.
+	if f.text("note") != "" && len(f["agreement"]) > 0 {
+		return "The offer is written to " + file + " and agreed. It stays with you: there is nothing to send, since the other side keeps no signed records of its own."
+	}
 	if f.text("note") != "" {
 		agree := "agree to it yourself:\n    capsulectl" + strings.TrimPrefix(run, "capsulectl") + " agree " + f.text("offer")
 		if f.text("role") == dealRoleSeller {
