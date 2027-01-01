@@ -3672,7 +3672,7 @@ type dealDisclosure struct {
 	Reason   string `json:"reason,omitempty"`
 	Rule     string `json:"rule,omitempty"`
 	// Order is the check of the order `deal shop order` gave these details
-	// with, set by it alone and kept on the device.
+	// with, or toldCheckout, set by the tool alone and kept on the device.
 	Order string `json:"order,omitempty"`
 }
 

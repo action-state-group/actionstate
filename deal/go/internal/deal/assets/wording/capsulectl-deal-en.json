@@ -457,6 +457,8 @@
     "papers.email.unchecked": "Who sent it could not be confirmed.",
     "papers.evidence": "{at}: your agent noted this, from {source}: {about}",
     "papers.evidence.detail": "{at}: your agent noted this, from {source}: {about}. {detail}",
+    "papers.given.checkout": "{at}: given to {who} to open a checkout: {kinds}.",
+    "papers.given.checkout.open": "{at}: may have been sent to {who} to open a checkout: {kinds}. No answer to that is on record.",
     "papers.given.noted": "{at}: your agent noted that it gave {who}{how}: {kinds}.",
     "papers.given.order": "{at}: given to {who} with the order: {kinds}.",
     "papers.given.order.open": "{at}: may have been sent to {who} with the order: {kinds}.",

@@ -90,6 +90,7 @@ func (u *ucpTalk) send(ctx context.Context, kind string, c *ucpCall) (*shopAnswe
 	if a == nil {
 		return nil, ucpNoAnswer{err}
 	}
+	shopSeamsOf(ctx).stop("answer kept")
 	if err == nil && u.s != nil {
 		u.events, _, err = u.s.sealShopAnswers(ctx, u.h, u.events)
 	}
@@ -335,19 +336,19 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 	if in.Delivery != "" && u.way.Transport != ucpMCP {
 		return errNoDelivery
 	}
-	step, held, err := u.disclose(ctx, in)
+	told, held, err := u.disclose(ctx, in)
 	if err != nil {
 		return err
 	}
 	if held != nil {
 		return shopPrinted(c, held, false)
 	}
-	d, err := u.open(ctx, in, step)
+	d, err := u.open(ctx, in, told)
 	if err != nil {
 		return err
 	}
 	out := u.checkoutOut(d)
-	out.Disclosed = step
+	out.Disclosed = told.Event.N
 	out.Next = "not to be paid yet: " + out.Missing + ". Correct --input, or add the delivery_option the user chose, and run this command again; it sends the address again, so it needs its own disclosure check"
 	if out.Ready {
 		out.Next = "tell the person the total, the chosen delivery if delivery_options names one, and the address it goes to, as you gave it in --input: it is never printed here. Then run deal check with total_minor as the amount, item, quantity and currency as printed, item_id as terms.conditions." + ucpItemCondition + ` and "payment_ref_after_payment": true, and then deal shop checkout --hold ` + h.id + " --check with its check_id"
@@ -427,28 +428,39 @@ const ucpHideFrom = 5
 // disclose seals the note of what the checkout is about to send, by the rules
 // of deal note --kind disclosure, and stops where no approval covers it: then
 // nothing is sealed, and held is the answer to print.
-func (u *ucpTalk) disclose(ctx context.Context, in *ucpInput) (step int64, held map[string]any, err error) { //nolint:antislop // held is authorizeDisclosure's printed answer
-	d := &dealDisclosure{To: "counterparty", Fields: in.disclosed()}
+func (u *ucpTalk) disclose(ctx context.Context, in *ucpInput) (told *sealedEvent, held map[string]any, err error) { //nolint:antislop // held is authorizeDisclosure's printed answer
+	// An answer a stopped run left is sealed while the folder still says which
+	// note it belongs to.
+	if u.events, _, err = u.s.sealShopAnswers(ctx, u.h, u.events); err != nil {
+		return nil, nil, err
+	}
+	d := &dealDisclosure{To: "counterparty", Fields: in.disclosed(), Order: toldCheckout}
 	if held, err = u.s.authorizeDisclosure(ctx, u.h.Deal, u.events, d); err != nil || held != nil {
-		return 0, held, err
+		return nil, held, err
 	}
 	if d.AuthorizedBy == "" {
-		return 0, map[string]any{"deal_id": u.h.Deal, "proceed": false, "verdict": "pause", "reason": d.Reason, "rule": d.Rule,
+		return nil, map[string]any{"deal_id": u.h.Deal, "proceed": false, "verdict": "pause", "reason": d.Reason, "rule": d.Rule,
 			"next": `nothing was sent and nothing was recorded. Run deal check with "disclosing" naming ` + d.classNames() + ", and run this command again only once it is approved"}, nil
 	}
 	se, err := u.s.seal(ctx, u.h.Deal, u.events, dealEvent{Kind: "disclosure", Disclosure: d})
 	if err != nil {
-		return 0, nil, err
+		return nil, nil, err
 	}
 	u.events = append(u.events, se)
-	return se.Event.N, nil, nil
+	shopSeamsOf(ctx).stop("details recorded")
+	return &se, nil, nil
 }
 
 // open opens the checkout and, when one is asked for, chooses its delivery.
 // The folder forgets the checkout before it first: that one was opened with
 // what an earlier note says.
-func (u *ucpTalk) open(ctx context.Context, in *ucpInput, step int64) (*ucpDoc, error) {
-	if err := writeShopState(ctx, u.h.openedFile(), ucpOpened{Step: step}); err != nil {
+func (u *ucpTalk) open(ctx context.Context, in *ucpInput, told *sealedEvent) (*ucpDoc, error) {
+	n, err := u.h.nextNumber()
+	if err != nil {
+		return nil, err
+	}
+	step := told.Event.N
+	if err := writeShopState(ctx, u.h.openedFile(), ucpOpened{Step: step, N: n, Gave: told.CapsuleID}); err != nil {
 		return nil, err
 	}
 	d, err := u.checkout(ctx, shopTypeCheckout, ucpDoCreate, "", in.payload(u.way), "")

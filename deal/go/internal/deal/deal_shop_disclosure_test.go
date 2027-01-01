@@ -148,8 +148,14 @@ func TestShopOrderNeedsAYesToTheDetails(t *testing.T) {
 		approveCheck(t, dealID, c)
 		check := c["check_id"].(string)
 		dealRun(t, shopSentArgs(dealID, check)...)
+		allowed := papersOf(t, dealID, "allowed")
+		require.Len(t, allowed, 1, "one yes to the details, and the payment's is none")
+		assert.Contains(t, allowed[0], "No record says it was given.")
 		assert.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
 		assert.Len(t, disclosuresOf(t, dealID), 1)
+		allowed = papersOf(t, dealID, "allowed")
+		require.Len(t, allowed, 1)
+		assert.NotContains(t, allowed[0], "No record says it was given.")
 	})
 	t.Run("the check names fewer details", func(t *testing.T) {
 		w, hold, dealID, check := shopSentWithout(t)
@@ -373,4 +379,45 @@ func saidOf(t *testing.T, papers []v1Paper) string {
 		assert.Equal(t, warning, p.warns, p.Say)
 	}
 	return strings.Join(lines, "\n")
+}
+
+// What a checkout was opened with: the report says what its record shows, in a
+// run that stopped too, and no later order rests on it.
+func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
+	w := newUCPShop(t, ucpMCP, false)
+	b := ucpAgreed(t, w, storeA)
+	lines := func() []string { return papersOf(t, b.dealID, "disclosure") }
+	b.tell()
+	stopAt(t, "details recorded", 1, func() { _, _ = b.open(ucpPeople) })
+	require.Zero(t, w.opened)
+	require.Len(t, lines(), 1)
+	assert.Contains(t, lines()[0], "may have been sent to the seller to open a checkout: ")
+	assert.Contains(t, lines()[0], "No answer to that is on record.")
+
+	// The answer came and the run stopped before it was sealed: the next run
+	// seals it beside its own note's answer.
+	b.tell()
+	stopAt(t, "answer kept", 1, func() { _, _ = b.open(ucpPeople) })
+	b.tell()
+	_, err := b.open(ucpPeople)
+	require.NoError(t, err)
+	got := lines()
+	require.Len(t, got, 3)
+	assert.Contains(t, got[0], "may have been sent")
+	assert.Contains(t, got[1], "given to the seller to open a checkout: ")
+	assert.Contains(t, got[2], "given to the seller to open a checkout: ")
+
+	// Word for word what an order would give: still no order's yes.
+	given := disclosuresOf(t, b.dealID)
+	var in shopOrderInput
+	require.NoError(t, json.Unmarshal([]byte(shopPeople), &in))
+	last := given[2]
+	last.Event.Disclosure.Fields = in.given("address")
+	withSession(t, func(s *dealSession) {
+		h, err := s.shopHoldOf(b.hold)
+		require.NoError(t, err)
+		open, err := (&shopBuy{h: h, in: &in, events: append(given[:2:2], last)}).openDisclosure()
+		require.NoError(t, err)
+		assert.Nil(t, open)
+	})
 }

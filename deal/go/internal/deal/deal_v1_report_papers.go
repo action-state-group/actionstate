@@ -64,7 +64,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	rested := usedAuthorizations(events)
 	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
 	for _, se := range events {
-		if orderAnswer(se.Event.Evidence) {
+		if e := se.Event.Evidence; e != nil && (e.Gave != "" || orderAnswer(e)) {
 			answered[se.Event.Evidence.Gave] = true
 		}
 	}
@@ -119,6 +119,10 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			v["kinds"] = disclosureWords(w, classes)
 			key := "papers.given.noted"
 			switch {
+			case d.Order == toldCheckout && answered[se.CapsuleID]:
+				key = "papers.given.checkout"
+			case d.Order == toldCheckout:
+				key = "papers.given.checkout.open"
 			case answered[se.CapsuleID]:
 				key = "papers.given.order"
 			case d.Order != "":
@@ -135,11 +139,13 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 				say += " " + w.Line("papers.given.unapproved", nil)
 			}
 			add("disclosure", ev.At, say)
-			papers[len(papers)-1].warns = key == "papers.given.order.open" || d.AuthorizedBy == ""
+			papers[len(papers)-1].warns = strings.HasSuffix(key, ".open") || d.AuthorizedBy == ""
 		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
 			// A yes to giving details, apart from what was given: it can cover more.
 			snap := approvingSnapshot(events[:i+1], se.CapsuleID)
-			if snap == nil || len(snap.Disclosing) == 0 {
+			// A card that also asked for the payment has a yes for each; the
+			// payment's gives nothing.
+			if snap == nil || snap.Action == "pay" || len(snap.Disclosing) == 0 {
 				continue
 			}
 			if namedRecipient(snap.DisclosingTo) && snap.Recipient != nil {

@@ -146,6 +146,10 @@ type ucpOpened struct {
 	ID       string `json:"id"`
 	Step     int64  `json:"step"`
 	Delivery string `json:"delivery,omitempty"`
+	// N is the number the answer to opening it gets, and Gave that note's
+	// record, until the checkout is known.
+	N    int    `json:"n,omitempty"`
+	Gave string `json:"gave,omitempty"`
 }
 
 func (h *shopHold) openedFile() string { return filepath.Join(h.dir, "checkout.json") }

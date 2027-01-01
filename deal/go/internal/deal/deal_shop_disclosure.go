@@ -65,6 +65,10 @@ func disclosedKinds(fields []dealDisclosureField) (kinds []string) {
 	return slices.Compact(kinds)
 }
 
+// toldCheckout is the Order of what `deal shop checkout` gives the shop to open
+// a checkout: no order rests on that yes.
+const toldCheckout = "checkout"
+
 // notes is whether the disclosure d says just what the order gives. One this
 // tool sealed has the order's own fields. A note is in the agent's own words: each
 // of its fields is one of the order's details whole, and each detail of the order
@@ -175,7 +179,7 @@ func (b *shopBuy) openDisclosure() (*sealedEvent, error) {
 		if i < from {
 			break
 		}
-		if d == nil || d.AuthorizedBy == "" || used[se.CapsuleID] || !b.in.notes(d) {
+		if d == nil || d.Order == toldCheckout || d.AuthorizedBy == "" || used[se.CapsuleID] || !b.in.notes(d) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, se.Event.At)
