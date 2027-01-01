@@ -17,4 +17,11 @@ func init() {
 		}
 		p.namedWereHeld = true
 	}
+	unmatched.SignersTrusted = func(provider any, trusted func(key string) bool) {
+		p, ok := provider.(*StatusProvider)
+		if !ok {
+			panic(fmt.Sprintf("xdealv1: SignersTrusted of a %T", provider))
+		}
+		p.signersTrusted = trusted
+	}
 }

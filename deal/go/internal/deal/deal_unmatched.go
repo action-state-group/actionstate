@@ -15,6 +15,7 @@ import (
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
+	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -206,13 +207,19 @@ func (s *dealSession) signedBy(sealed evidencebook.StoredRecord, payload []byte)
 }
 
 // signedAs refuses (unmatched.OwnError) the record id of the deal where its
-// signature doesn't verify or is another key's than the agreement's, signer ("" for
-// any). Where it is this store's own key, the agreement is the one to name.
+// signature doesn't verify, or is another key's than the agreement's, signer ("" for
+// any), and the profile doesn't trust both: a profile whose signing key was changed
+// trusts the earlier one. Where only the record's is trusted, the agreement is the
+// one to name.
 func (s *dealSession) signedAs(d *v1Deal, id string, sealed evidencebook.StoredRecord, payload []byte, signer string) error {
 	by, err := s.signedBy(sealed, payload)
 	if err == nil && signer != "" && by != signer {
+		trusted := s.trustsSigner(by)
+		if trusted && s.trustsSigner(signer) {
+			return nil
+		}
 		err = errors.New("the agreement and a record of its deal are signed with two keys")
-		if by == hex.EncodeToString(s.shelf.RecordKey().Pub) {
+		if trusted {
 			id = d.OwnAgreementID
 		}
 	}
@@ -220,6 +227,13 @@ func (s *dealSession) signedAs(d *v1Deal, id string, sealed evidencebook.StoredR
 		return &unmatched.OwnError{ID: id, Err: err}
 	}
 	return nil
+}
+
+// trustsSigner is whether key, in hex, signs this store's records now or is one
+// the profile trusts to have signed them.
+func (s *dealSession) trustsSigner(key string) bool {
+	return key == hex.EncodeToString(s.shelf.RecordKey().Pub) || slices.ContainsFunc(s.p.TrustedKeys, func(k string) bool { return strings.EqualFold(k, key) }) ||
+		slices.ContainsFunc(s.coseKeys, func(k cosekey.Key) bool { return hex.EncodeToString(k.Pub) == key })
 }
 
 // agreementSigner is the key that signed the person's agreement, "" where they

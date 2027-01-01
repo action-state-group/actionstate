@@ -33,6 +33,8 @@ type StatusProvider struct {
 	OfferPair func(ctx context.Context, offerDigest string) ([]byte, error)
 	// namedWereHeld is set through unmatched.NamedWereHeld, which says what it is.
 	namedWereHeld bool
+	// signersTrusted is set through unmatched.SignersTrusted, which says what it is.
+	signersTrusted func(key string) bool
 }
 
 var (

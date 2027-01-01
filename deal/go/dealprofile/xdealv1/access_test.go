@@ -15,3 +15,11 @@ func TestNamedWereHeldReachesTheProvider(t *testing.T) {
 	assert.True(t, p.namedWereHeld)
 	assert.Panics(t, func() { unmatched.NamedWereHeld(StatusProvider{}) }, "never passed over")
 }
+
+func TestSignersTrustedReachesTheProvider(t *testing.T) {
+	p := &StatusProvider{}
+	unmatched.SignersTrusted(p, func(key string) bool { return key == "a" })
+	assert.True(t, p.signersTrusted("a"))
+	assert.False(t, p.signersTrusted("b"))
+	assert.Panics(t, func() { unmatched.SignersTrusted(StatusProvider{}, nil) }, "never passed over")
+}

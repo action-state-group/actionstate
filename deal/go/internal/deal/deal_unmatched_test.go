@@ -432,3 +432,81 @@ func TestAnotherDealsNoteStopsNoReport(t *testing.T) {
 	dealRun(t, "settlement", "--deal", h.dealID)
 	assert.Equal(t, before, inList(t, h.dealID).State)
 }
+
+// A changed signing key is no damage where the profile still trusts the earlier one,
+// whether it was changed before or after the agreement. Where it doesn't, nothing is
+// reported.
+func TestAChangedSigningKeyIsNoDamage(t *testing.T) {
+	message := func(t *testing.T, id string) {
+		note(t, id, "message", `{"from":"counterparty","channel":"web","text":"It ships Monday."}`)
+	}
+	for name, before := range map[string]bool{"before the agreement": true, "after it": false} {
+		t.Run(name, func(t *testing.T) {
+			key, id := "", ""
+			if before {
+				newV1Side(t)
+				offered := dealRun(t, "offer", "--input", writeJSON(t, v1OfferInput), "--out", filepath.Join(t.TempDir(), "o.json"))
+				id = offered["deal_id"].(string)
+				intent := dealRun(t, "note", "--deal", id, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp"}`), "--opening", writeJSON(t, v1Opening))
+				key = rotateSigningKey(t)
+				dealRun(t, "agree", offered["offer"].(string), "--admit", sealAdmit(t, "GO"), "--intent", intent["intent"].(string), "--out", filepath.Join(t.TempDir(), "a.json"))
+			} else {
+				id = noLayerAgreed(t)
+				key = rotateSigningKey(t)
+			}
+			message(t, id)
+			clockAt(t, cli.Clock().Add(72*time.Hour))
+			require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+			withSession(t, func(s *dealSession) {
+				signers := map[string]bool{}
+				journals, err := s.journalBooks(t.Context())
+				require.NoError(t, err)
+				for _, j := range journals {
+					records, err := j.Query(t.Context(), evidencebook.Filter{})
+					require.NoError(t, err)
+					for _, r := range records {
+						sealed, err := j.Sealed(t.Context(), r.RecordID)
+						require.NoError(t, err)
+						by, err := s.signedBy(sealed, nil)
+						require.NoError(t, err)
+						signers[by] = true
+					}
+				}
+				require.Len(t, signers, 2, "the journal has records under both keys")
+			})
+			outputs := func() [][]string {
+				return [][]string{{"report", "--deal", id}, {"settlement", "--deal", id}}
+			}
+			files := func() []string {
+				return []string{"--html", filepath.Join(t.TempDir(), "r.html"), "--bundle", filepath.Join(t.TempDir(), "r.json")}
+			}
+			for _, args := range outputs() {
+				dealRun(t, args...)
+			}
+			assert.NotEqual(t, v1ListUnmatched, inList(t, id).State)
+			for i, f := 0, files(); i < len(f); i += 2 {
+				err := dealRunErr(t, "report", "--deal", id, f[i], f[i+1])
+				require.Error(t, err)
+				if before {
+					assert.ErrorContains(t, err, "the offer is not signed by the deal's offerer")
+				} else {
+					assert.ErrorContains(t, err, "the key that signed the agreement must sign the report")
+				}
+				assert.NotContains(t, cli.SafeError(err), "no longer matches")
+				assert.NoFileExists(t, f[i+1])
+			}
+
+			p, err := cli.LoadProfile("deal")
+			require.NoError(t, err)
+			p.TrustedKeys = []string{key}
+			require.NoError(t, cli.SaveProfile(p, true))
+			for _, args := range outputs() {
+				assert.Error(t, dealRunErr(t, args...), "%v", args)
+			}
+			for i, f := 0, files(); i < len(f); i += 2 {
+				assert.Error(t, dealRunErr(t, "report", "--deal", id, f[i], f[i+1]))
+				assert.NoFileExists(t, f[i+1])
+			}
+		})
+	}
+}

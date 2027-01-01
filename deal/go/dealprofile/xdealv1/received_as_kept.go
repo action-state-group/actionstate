@@ -83,7 +83,8 @@ func heldAsReceived(h evidencebook.HeldRecord) (read, unmatched.Record, bool) {
 
 // ownOfferSigned refuses (unmatched.OwnError) a deal whose agreed offer, in the
 // holder's own journal, is no longer under the signature of the key that signed
-// the holder's agreement, pair: no other reading of a report checks that one. A checkpoint's status doesn't either, since it is
+// the holder's agreement, pair, or of two keys the holder trusts
+// (unmatched.SignersTrusted): no other reading of a report checks that one. A checkpoint's status doesn't either, since it is
 // worked out under the shelf's lock, which the journal's sealed records need.
 func (p *StatusProvider) ownOfferSigned(ctx context.Context, journal evidencebook.JournalReader, b StatusBooks, pair []byte) error {
 	if ag, ok := asAgree(b.Own[0].Record.Body); !ok || ag.Side != SideOfferer {
@@ -112,7 +113,8 @@ func (p *StatusProvider) ownOfferSigned(ctx context.Context, journal evidenceboo
 		if err != nil {
 			return err
 		}
-		if signerOf(signed) != signer {
+		by := signerOf(signed)
+		if by != signer && (p.signersTrusted == nil || !p.signersTrusted(by) || !p.signersTrusted(signer)) {
 			return &unmatched.OwnError{ID: r.RecordID, Err: errors.New("it is signed with another key than the agreement")}
 		}
 	}

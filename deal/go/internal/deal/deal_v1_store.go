@@ -269,6 +269,7 @@ func (s *dealSession) statusProvider() *xdealv1.StatusProvider {
 		return s.sentOfferPair(ctx, offerDigest)
 	}}
 	unmatched.NamedWereHeld(p)
+	unmatched.SignersTrusted(p, s.trustsSigner)
 	return p
 }
 
