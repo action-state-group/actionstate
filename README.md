@@ -72,7 +72,7 @@ go get github.com/action-state-group/capsule-evidence/go/store@v0.21.1
 ```
 
 Save this as `main.go` in that directory and run `go run .` (it ran as written
-against `capsule-evidence/go` v0.19.0):
+against `capsule-evidence/go` v0.21.1):
 
 ```go
 package main
