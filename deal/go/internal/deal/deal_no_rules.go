@@ -411,17 +411,36 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 	return report["profile"] == xdealv1.Profile && text["selling_rules"] == noRulesRun
 }
 
-// unknownSellingRules is an UnknownValueError for a sealed v1 report whose
-// selling_rules holds a value this version does not know, so that the copy is
-// never told as checked without what it says of the rules.
-func unknownSellingRules(report map[string]interface{}) error { //nolint:antislop // the decoded report, as its reader holds it
+// sellingRulesField is the report member that says whether selling rules were run.
+const sellingRulesField = "selling_rules"
+
+// rulesNotTold ends the note of a report that says something else of them.
+const rulesNotTold = "It can't be told whether selling rules were run."
+
+// unknownSellingRules is an UnknownValueError for a sealed v1 report that says
+// of the selling rules what this version does not know: another value, its
+// sentence without a value, or either on a deal where the holder buys. Such a
+// copy is never told as checked. A report with neither member says nothing of
+// them, and is read as ever. section is the report's, which the rule verified.
+func unknownSellingRules(report, section map[string]interface{}) error { //nolint:antislop // the decoded report and section, as their reader holds them
 	text, _ := report["report"].(map[string]interface{})
-	value, there := text["selling_rules"]
-	if !there || value == noRulesRun {
+	value, there := text[sellingRulesField]
+	_, noted := text["selling_rules_note"]
+	if !there && !noted {
 		return nil
 	}
+	if value == noRulesRun {
+		book, _ := section["book"].(map[string]interface{})
+		if pair, err := json.Marshal(book["agreement"]); err == nil {
+			if first, err := xdealv1.VerifyBook(pair); err == nil {
+				if ag, ok := agreeOf(first.Record); ok && ag.Role == dealRoleSeller {
+					return nil
+				}
+			}
+		}
+	}
 	said, _ := value.(string)
-	return &xdealv1.UnknownValueError{Field: "selling_rules", Value: said, Refusal: errors.New("whether selling rules were run can't be told")}
+	return &xdealv1.UnknownValueError{Field: sellingRulesField, Value: said, Refusal: errors.New(rulesNotTold)}
 }
 
 // refuseSellersPay refuses to pay on a deal where the holder sells and owes no

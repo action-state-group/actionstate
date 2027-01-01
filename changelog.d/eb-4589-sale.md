@@ -15,3 +15,7 @@
   count. A sale by whose terms the person owes money too
   still needs selling rules. A check to pay on a sale is refused, unless its terms have the
   seller owe money.
+- `deal verify` reads a copy whose `selling_rules` holds a value it doesn't know as INCOMPLETE,
+  never as VALID; so too one with only `selling_rules_note`, or with either on a purchase. So a
+  later value is a release that both sides need: until the reader updates, copies with it read
+  INCOMPLETE there. A report with neither member reads as before.
