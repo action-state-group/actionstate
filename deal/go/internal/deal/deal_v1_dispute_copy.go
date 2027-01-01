@@ -937,8 +937,7 @@ func runDisputeCopy(c *cobra.Command, cp checkpointing) (err error) {
 		if err := s.dropDisputeCopy(dealID); err != nil {
 			return err
 		}
-		result := map[string]any{"deal_id": dealID, "bundle": made.Out, "share": dealprofile.AudienceDispute}
-		return s.sayDisputeCopy(c, result, made, cp, func(w cli.Wording) string {
+		return s.sayDisputeCopy(c, disputeSaid{DealID: dealID, Bundle: made.Out}, made, cp, func(w cli.Wording) string {
 			return w.Line("say.dispute.written", cli.V{"file": made.Out})
 		})
 	}
@@ -946,26 +945,37 @@ func runDisputeCopy(c *cobra.Command, cp checkpointing) (err error) {
 	if err != nil {
 		return err
 	}
-	result := map[string]any{"deal_id": dealID, "proposal_id": proposal.ID, "rows": proposal.Rows}
-	return s.sayDisputeCopy(c, result, proposal, cp, func(w cli.Wording) string {
+	return s.sayDisputeCopy(c, disputeSaid{DealID: dealID, ProposalID: proposal.ID, Rows: proposal.Rows}, proposal, cp, func(w cli.Wording) string {
 		return disputeProposalLines(w, proposal, words)
 	})
 }
 
+// disputeSaid is what a step of the dispute copy says: a proposal's ID and
+// rows, or the file written.
+type disputeSaid struct {
+	DealID, ProposalID, Bundle string
+	Rows                       []xdealv1.ReadinessRow
+}
+
 // sayDisputeCopy prints a step of the dispute copy with what every report says
 // of its book (writeV1Report): whether it is witnessed, and whether this
-// command made the checkpoint.
-func (s *dealSession) sayDisputeCopy(c *cobra.Command, result map[string]any, copied disputeProposal, cp checkpointing, line func(cli.Wording) string) error {
+// command made the checkpoint. The copy is already kept or written here, so
+// a lookup that fails is said as unknown, never as a failed step.
+func (s *dealSession) sayDisputeCopy(c *cobra.Command, out disputeSaid, copied disputeProposal, cp checkpointing, line func(cli.Wording) string) error {
+	witnessed, made := witnessedReadError(nil), cp == checkpointMade
 	var report xdealv1.Report
-	if err := json.Unmarshal(copied.Report, &report); err != nil {
-		return err
+	if json.Unmarshal(copied.Report, &report) == nil {
+		if d, err := s.v1DealOf(c.Context(), copied.DealID); err == nil && d != nil {
+			witnessed = s.v1BookWitnessed(c.Context(), d, report.DealCheckpoint, nil)
+		}
 	}
-	d, err := s.v1DealOf(c.Context(), copied.DealID)
-	if err != nil {
-		return err
+	result := map[string]any{"deal_id": out.DealID, "witnessed": witnessed}
+	if out.Bundle == "" {
+		result["proposal_id"], result["rows"] = out.ProposalID, out.Rows
+	} else {
+		result["bundle"], result["share"] = out.Bundle, dealprofile.AudienceDispute
 	}
-	witnessed, made := s.v1BookWitnessed(c.Context(), d, report.DealCheckpoint, nil), cp == checkpointMade
-	if result["witnessed"] = witnessed; made {
+	if made {
 		result["checkpoint_made"] = true
 	}
 	return cli.Output(c, cli.Speak(result, s.p, func(w cli.Wording) cli.Narration {
