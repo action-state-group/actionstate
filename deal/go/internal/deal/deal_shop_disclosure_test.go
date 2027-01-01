@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -114,7 +115,9 @@ func TestShopOrderRecordsWhatItGives(t *testing.T) {
 func shopSettledAndCleaned(t *testing.T, hold, dealID, check string) {
 	t.Helper()
 	dealRun(t, "settle", "--deal", dealID, "--check", check, "--status", "settled", "--rail", "simulated", "--payment-ref", "77", "--out", filepath.Join(t.TempDir(), "leg.json"))
-	shopOpened(t, storeA) // opening one cleans the finished ones
+	shopOpened(t, storeA) // opening one marks the settled ones, and later deletes them
+	skuTick(t, shopHoldSettled+time.Hour)
+	shopOpened(t, storeA)
 	withSession(t, func(s *dealSession) {
 		_, err := s.shopHoldOf(hold)
 		require.Error(t, err, "the folder is gone")
@@ -455,5 +458,42 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, open, "the mark alone keeps it from the order")
 		assert.Equal(t, events[i].CapsuleID, open.CapsuleID)
+	})
+}
+
+// An address is "the delivery address" where a checkout asks for it or got it,
+// and never in what was asked before, or for someone else.
+func TestAnAddressIsNamedAsItWasAsked(t *testing.T) {
+	w := newUCPShop(t, ucpMCP, false)
+	b := ucpAgreed(t, w, storeA)
+	b.tell()
+	stopAt(t, "details recorded", 1, func() { _, _ = b.open(ucpPeople) })
+	withSession(t, func(s *dealSession) {
+		ds, all, err := s.shopDeal(testContext(t), b.dealID)
+		require.NoError(t, err)
+		d, err := ds.v1DealOf(t.Context(), b.dealID)
+		require.NoError(t, err)
+		searched := slices.IndexFunc(all, func(se sealedEvent) bool {
+			return se.Event.Evidence != nil && strings.Contains(se.Event.Evidence.About, "#"+ucpDoSearch)
+		})
+		require.GreaterOrEqual(t, searched, 0)
+		words := cli.BuiltinWording()
+		said := func(kind string, events []sealedEvent) string {
+			papers, err := ds.v1Papers(t.Context(), words, d, "buyer", events)
+			require.NoError(t, err)
+			i := slices.IndexFunc(papers, func(p v1Paper) bool { return p.Kind == kind })
+			require.GreaterOrEqual(t, i, 0, "%v", papers)
+			return papers[i].Say
+		}
+		assert.Contains(t, said("allowed", all), "email and delivery address")
+		// The search came after the yes, or there was none.
+		later := slices.Concat(all[:searched], all[searched+1:], all[searched:searched+1])
+		for _, events := range [][]sealedEvent{later, later[:len(later)-1]} {
+			assert.Contains(t, said("allowed", events), "email and address")
+			assert.Contains(t, said("disclosure", events), "email and delivery address")
+		}
+		for to, want := range map[string]string{"counterparty": "delivery address", "other": "address", "platform": "address"} {
+			assert.Equal(t, want, disclosureWords(askedWords(words, all, dealSnapshot{DisclosingTo: to}), []string{"address"}), to)
+		}
 	})
 }

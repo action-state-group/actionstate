@@ -116,10 +116,18 @@ func (in *ucpInput) disclosed() []dealDisclosureField {
 	return out
 }
 
-// deliveryWords is w for a deal with a shop that has an interface for agents: a
-// checkout there takes one address, the one it delivers to.
-func deliveryWords(w cli.Wording, events []sealedEvent) cli.Wording {
-	if !slices.ContainsFunc(events, func(se sealedEvent) bool {
+// deliveryWords is w with an address said as the one delivered to: a checkout
+// takes no other.
+func deliveryWords(w cli.Wording) cli.Wording {
+	w.Entries = maps.Clone(w.Entries)
+	w.Entries["class.address"] = w.Entries["class.address.delivery"]
+	return w
+}
+
+// askedWords is w as the question of snap names details, the deal's steps being
+// events then: with a shop's interface for agents among them, a checkout asks.
+func askedWords(w cli.Wording, events []sealedEvent, snap dealSnapshot) cli.Wording {
+	if !namedRecipient(snap.DisclosingTo) && slices.ContainsFunc(events, func(se sealedEvent) bool {
 		e := se.Event.Evidence
 		if e == nil || e.Wrapped == nil {
 			return false
@@ -127,10 +135,8 @@ func deliveryWords(w cli.Wording, events []sealedEvent) cli.Wording {
 		asked := shopAbout.FindStringSubmatch(e.About)
 		return asked != nil && (strings.HasSuffix(asked[2], "#"+ucpDoSearch) || strings.HasSuffix(asked[2], "#"+ucpDoCreate))
 	}) {
-		return w
+		return deliveryWords(w)
 	}
-	w.Entries = maps.Clone(w.Entries)
-	w.Entries["class.address"] = w.Entries["class.address.delivery"]
 	return w
 }
 

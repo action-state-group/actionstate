@@ -62,8 +62,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	}
 	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
 	rested := usedAuthorizations(events)
-	asked := deliveryWords(w, events) // as the question named the details
-	answered := map[string]bool{}     // by the disclosure an answer names; "" for an older version's, which names none
+	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
 	for _, se := range events {
 		if e := se.Event.Evidence; e != nil && (e.Gave != "" || orderAnswer(e)) {
 			answered[se.Event.Evidence.Gave] = true
@@ -119,7 +118,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			}
 			words := w
 			if d.Order == toldCheckout {
-				words = asked
+				words = deliveryWords(w)
 			}
 			v["kinds"] = disclosureWords(words, classes)
 			key := "papers.given.noted"
@@ -147,16 +146,18 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			papers[len(papers)-1].warns = strings.HasSuffix(key, ".open") || d.AuthorizedBy == ""
 		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
 			// A yes to giving details, apart from what was given: it can cover more.
-			snap := approvingSnapshot(events[:i+1], se.CapsuleID)
+			asked, ok := actSnapshot(events[:i+1], se.CapsuleID)
 			// A card that also asked for the payment has a yes for each; the
 			// payment's gives nothing.
-			if snap == nil || snap.Action == "pay" || len(snap.Disclosing) == 0 {
+			if !ok || asked.Event.Snapshot.Action == "pay" || len(asked.Event.Snapshot.Disclosing) == 0 {
 				continue
 			}
+			snap := asked.Event.Snapshot
+			then := events[:slices.IndexFunc(events, func(e sealedEvent) bool { return e.CapsuleID == asked.CapsuleID })]
 			if namedRecipient(snap.DisclosingTo) && snap.Recipient != nil {
 				v["who"] = short(dealDisclosure{To: snap.DisclosingTo, Who: snap.Recipient}.recipient(dealWho{}))
 			}
-			v["kinds"] = disclosureWords(asked, snap.Disclosing)
+			v["kinds"] = disclosureWords(askedWords(w, then, *snap), snap.Disclosing)
 			say := w.Line("papers.allowed", v)
 			if !rested[se.CapsuleID] {
 				say += " " + w.Line("papers.allowed.ungiven", nil)
