@@ -87,12 +87,30 @@ func realChrome(t *testing.T) string {
 	return path
 }
 
+// clearsShops deletes the shops' folders at the end of a test with a real browser.
+// A helper process of the browser can outlive it for a moment and write to its
+// profile, which the test's own clean-up of its folder would fail on.
+func clearsShops(t *testing.T) {
+	t.Helper()
+	withSession(t, func(s *dealSession) {
+		root := s.shopRoot()
+		t.Cleanup(func() {
+			err := os.RemoveAll(root)
+			for until := time.Now().Add(20 * time.Second); err != nil && time.Now().Before(until); err = os.RemoveAll(root) {
+				time.Sleep(100 * time.Millisecond)
+			}
+			assert.NoError(t, err)
+		})
+	})
+}
+
 // browse starts deal shop browser and waits until its tab shows the shop.
 func (p *pagePurchase) browse(extra ...string) {
 	p.t.Helper()
 	chrome := "chrome" // the stand-in's
 	if p.b == nil {
 		chrome = realChrome(p.t)
+		clearsShops(p.t)
 	}
 	args := append([]string{"--profile", "deal", "deal", "shop", "browser", "--hold", p.hold, "--chrome", chrome, "--headless", "--shop-port", strconv.Itoa(p.port)}, extra...)
 	ended := make(chan error, 1)
@@ -1301,6 +1319,7 @@ func TestWebShopSharedCopy(t *testing.T) {
 func TestPresentationWebShopProcess(t *testing.T) {
 	chrome := realChrome(t)
 	newV1Side(t)
+	clearsShops(t)
 	_, port := webShop(t, "")
 	dir, err := buildInstalled()
 	require.NoError(t, err, installed.out)
@@ -1380,6 +1399,14 @@ func TestPresentationWebShopChrome(t *testing.T) {
 				p.settle("settled", "--payment-ref", "1001")
 			} else {
 				return
+			}
+			// A helper process of the browser can outlive it for a moment: the folder is
+			// kept then, with a warning, and the next command deletes it.
+			for until := time.Now().Add(20 * time.Second); time.Now().Before(until); time.Sleep(100 * time.Millisecond) {
+				if _, err := os.Stat(p.profile()); err != nil {
+					break
+				}
+				withSession(t, func(s *dealSession) { s.root().cleanShopHolds(t.Context(), t.Output()) })
 			}
 			assert.NoDirExists(t, p.profile())
 		})
