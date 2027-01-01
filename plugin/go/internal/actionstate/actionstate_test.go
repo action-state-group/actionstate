@@ -256,6 +256,7 @@ func newRulesSetup(t *testing.T) rulesSetup {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("CAPSULECTL_PLUGIN_ROOTS", home)
 	exe := filepath.Join(home, "capsulectl-actionstate")
 	require.NoError(t, os.WriteFile(exe, []byte("the checker"), 0o700))
 	r := rulesSetup{home: home, exe: exe, limits: limits, packs: packs}
@@ -337,7 +338,7 @@ func TestReportSaysTheRulesCheckUsesItsOwnLimits(t *testing.T) {
 	r := newRulesSetup(t)
 	const words = "Your rules check uses limits of its own, not the ones in these rules."
 	file := filepath.Join(r.home, "limits.json")
-	require.NoError(t, os.WriteFile(file, []byte("{}"), 0o600))
+	require.NoError(t, os.WriteFile(file, []byte(`{"format":"policy-profile/v0","packs":[]}`), 0o600))
 	assert.Equal(t, words, r.pin(withFlags("--limits", file)))
 	other := filepath.Join(r.home, "other-check")
 	require.NoError(t, os.WriteFile(other, []byte("another checker"), 0o700))
@@ -364,6 +365,13 @@ func TestReportSaysTheRulesCheckWouldNotRun(t *testing.T) {
 	} {
 		assert.Equal(t, words, r.pin(change), name)
 	}
+	refused := filepath.Join(r.home, "refused.json")
+	require.NoError(t, os.WriteFile(refused, []byte("{}"), 0o600))
+	assert.Equal(t, words, r.pin(withFlags("--limits", refused)))
+	assert.Equal(t, words, r.pin(withFlags("--limits", refused, "--unchecked-caps", "window")))
+	outside := filepath.Join(t.TempDir(), "capsulectl-actionstate")
+	require.NoError(t, os.WriteFile(outside, []byte("the checker"), 0o700))
+	assert.Equal(t, words, r.pin(func(p *cli.Profile) { p.RulesChecker.Command[0] = outside }), "outside the plugin roots")
 	adapted := r.adapted(t)
 	assert.Equal(t, words, r.pin(func(p *cli.Profile) {
 		adapted(p)

@@ -165,7 +165,11 @@ func rulesState(exe string, packs Packs) string {
 			return rulesWouldNotRun
 		}
 	}
-	if len(rc.Command) == 0 || rc.SHA256 == "" || rc.SHA256 != fileSHA(rc.Command[0]) {
+	// A deal check runs only an executable under a trusted plugin root.
+	if len(rc.Command) == 0 || rc.SHA256 == "" {
+		return rulesWouldNotRun
+	}
+	if checked, err := cli.CheckedTrustedPath(rc.Command[0]); err != nil || rc.SHA256 != fileSHA(checked) {
 		return rulesWouldNotRun
 	}
 	if _, err := cli.RulesTimeout(rc.Timeout); err != nil {
@@ -208,18 +212,13 @@ func rulesState(exe string, packs Packs) string {
 	if accepted := buyer.PinnedDigests(); len(accepted) > 0 && !slices.Contains(accepted, chosen.DefinitionDigest) {
 		return rulesWouldNotRun
 	}
+	if !engineTakes(chosen, *limitsFile, *unchecked) {
+		return rulesWouldNotRun
+	}
 	if *unchecked != "" {
-		for _, period := range strings.Split(*unchecked, ",") {
-			if period != "per_action" && period != "window" {
-				return rulesWouldNotRun
-			}
-		}
 		return rulesLeaveLimitsOut
 	}
 	if *limitsFile != "" {
-		if fileSHA(*limitsFile) == "" {
-			return rulesWouldNotRun
-		}
 		return rulesOwnLimits
 	}
 	theirs, terr := guard.PurchaseLimits(chosen)
@@ -230,9 +229,6 @@ func rulesState(exe string, packs Packs) string {
 	return ""
 }
 
-// checkersPack is the pack the check would choose for a buyer, as the engine
-// chooses it: the --pack named, else the pack the buyer role's pin names, else
-// the engine's own buyer default (kept when the pin's digests allow it).
 // adaptedChecker is the rules checker a `check-adapter` contract pin runs, read
 // as the deal check reads it (deal/go, check_plugin.go adapterInnerPin, which
 // this module cannot import): the inner pin file, held to the SHA-256 the
@@ -286,6 +282,44 @@ func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, boo
 		inner.Roles[role] = cli.ProfileRulesRole(r)
 	}
 	return inner, true
+}
+
+// engineTakes says whether the check would start with these limits and unchecked
+// caps periods on the chosen pack, asked of the engine the check runs.
+func engineTakes(chosen pack.Pack, limitsFile, unchecked string) bool {
+	e, err := guard.NewEngine(chosen)
+	if err != nil {
+		return false
+	}
+	if limitsFile != "" {
+		raw, err := os.ReadFile(limitsFile)
+		if err != nil {
+			return false
+		}
+		prof, err := guard.DecodeProfile(raw)
+		if err != nil {
+			return false
+		}
+		if e, err = e.WithPersonProfile(prof); err != nil {
+			return false
+		}
+	}
+	if unchecked == "" {
+		return true
+	}
+	var keys []string
+	for _, period := range strings.Split(unchecked, ",") {
+		switch period {
+		case "per_action":
+			keys = append(keys, guard.CapsKeyPerAction)
+		case "window":
+			keys = append(keys, guard.CapsKeyWindow)
+		default:
+			return false
+		}
+	}
+	_, err = e.WithUncheckedCaps(keys...)
+	return err == nil
 }
 
 // checkersPack is the pack the check would choose for a buyer, as the engine
