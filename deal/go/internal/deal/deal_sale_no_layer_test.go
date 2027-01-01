@@ -257,11 +257,18 @@ func TestAStoppedAgreementCountsAsMade(t *testing.T) {
 			require.NoError(t, err)
 			p.ReadOnly = true
 			require.NoError(t, evidencecli.SaveProfile(p, true))
-			out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, func(out map[string]any) {
+			brought := engineOutput(t, "GO", true, func(out map[string]any) {
 				out["pack"] = map[string]any{"id": rules.ID, "digest": rules.Digest}
 				out["admit"].(map[string]any)["pack_digest"] = rules.Digest
-			}))
+			})
+			out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", brought)
 			require.ErrorIs(t, err, evidencecli.ErrReadOnlyCLL)
+			assert.NotContains(t, out, "decided nothing")
+			path, err := evidencecli.ProfilePath("deal")
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(path, []byte("no profile"), 0o600))
+			out, err = invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", brought)
+			require.ErrorIs(t, err, evidencecli.ErrInput)
 			assert.NotContains(t, out, "decided nothing")
 		})
 	}

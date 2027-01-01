@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -117,10 +118,11 @@ func dealAdmitCommand() *cobra.Command {
 				return err
 			}
 			if slices.ContainsFunc(packs, func(p namedPack) bool { return isRetailDigest(p.Digest) }) {
-				// With no profile selected, the built-in words are used.
-				p, unselected := cli.Selected(c)
-				if unselected == nil {
-					// An agreed deal is not told that nothing was decided.
+				// With no profile named, the built-in words are used.
+				p, _ := cli.Selected(c)
+				if name, _ := c.Flags().GetString("profile"); name != "" || os.Getenv(cli.ProfileEnv) != "" {
+					// An agreed deal is not told that nothing was decided, nor one
+					// that can't be read.
 					agreed := false
 					if err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
 						agreed, err = s.agreed(ctx, dealID)
