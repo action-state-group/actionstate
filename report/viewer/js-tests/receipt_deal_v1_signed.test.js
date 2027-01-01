@@ -14,6 +14,8 @@ const LINE = "No signed agreement from the other side in this copy";
 const NOT_ARRIVED = "No signed agreement from the other side had arrived when this page was made.";
 const CIRCLE_LEFT_OUT = "Other side: not in this copy";
 const CIRCLE_NOT_RECEIVED = "Other side: not received";
+const CIRCLE_YOURS_LEFT_OUT = "Your signed half: not in this copy";
+const YOURS = "Your own signed half is not in this copy. Compare this copy with your own records.";
 const HELD = "If this check passes, both sides signed the agreement. It says nothing about the outcome.";
 
 // The copy with their half in it, as `deal report` puts it there; the page reads only that it has records.
@@ -63,9 +65,14 @@ describe.each(Object.entries(VIEWS))("who signed, by what the copy holds: %s", (
 
   it("after, held and left out of this copy: the copy says so, and what a passed check would show", async () => {
     const { text, circle } = await draw(source, "held", null);
-    expect(circle).toEqual([CIRCLE_LEFT_OUT]);
-    expect(text).toContain(LINE);
-    expect(text).toContain(HELD);
+    // On a copy made for the other side the half left out is the reader's own (actionstate#4572 finding 2).
+    const forReader = source === VIEWS["the shop's page"];
+    expect(circle).toEqual([forReader ? CIRCLE_YOURS_LEFT_OUT : CIRCLE_LEFT_OUT]);
+    expect(text).toContain(forReader ? YOURS : LINE);
+    if (forReader) expect(text).not.toContain(LINE);
+    // What a passed check would show is said to the holder only: the reader's own half needs the line alone.
+    if (forReader) expect(text).not.toContain(HELD);
+    else expect(text).toContain(HELD);
     expect(text).not.toContain("Both sides signed");
     expect(text).not.toContain("half matches");
   });

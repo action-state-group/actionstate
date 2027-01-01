@@ -1305,17 +1305,18 @@ describe("what happened, step by step", () => {
     ).toBe("2026-11-25T14:31:25Z");
   });
 
-  it("a shared copy says the holder's words, never 'your'", async () => {
+  // A copy made for the other side speaks to its reader: the holder by its role, the reader as "you", never "the holder"
+  // and never a "your" that is true only for the holder (actionstate#4572 findings 1 and 5).
+  it("a copy for the other side names the holder by its role and speaks to its reader", async () => {
     const { host } = await draw(bundleOf(SELLER));
     expect(q(host.L0, '[data-step="4"] .cv-rcpt-step__title').textContent).toBe(
-      "The holder said delivery and payment as agreed were met",
+      "The seller said delivery and payment as agreed were met",
     );
     expect(q(host.L0, "[data-top-line]").textContent).toBe(
-      "Sale settled, as the holder's records show",
+      "Settled, as the seller's records show",
     );
-    expect(host.L0.textContent).not.toMatch(
-      /\byour\b/i.test(host.L0.textContent) ? /^$/ : /\byour\b/i,
-    );
+    expect(host.L0.textContent).not.toMatch(/\bthe holder\b/i);
+    expect(host.L0.textContent).not.toContain("You (seller)");
     expect(q(host.L0, '[data-banner="private"]')).toBeNull();
   });
 });
@@ -2030,11 +2031,15 @@ describe.skipIf(!chromePath)(
           `(() => { const t = document.querySelector('[data-surface="tiles"]'); return [getComputedStyle(t).gridTemplateColumns.split(' ').length, t.children.length]; })()`,
         );
         expect(tiles[0]).toBe(2);
-        // The seal is large (96px) and centred above the headline on every width (#814 item 2); Save proof is a compact pill in Next (#814 item 4, struck: Sherlock2, ops 6e6466d8).
+        // The seal is a stamp at the top of the answer, beside the headline (actionstate#4599; it was 96px and centred above
+        // it, #814 item 2): at least 56px, and its top no lower than the headline's. Save proof is a compact pill in Next (#814 item 4, struck: Sherlock2, ops 6e6466d8).
         const seal = await tab.evaluate(
-          `document.querySelector('.cv-rcpt-seal') ? document.querySelector('.cv-rcpt-seal').getBoundingClientRect().width : null`,
+          `(() => { const s = document.querySelector('.cv-rcpt-top .cv-rcpt-seal'), h = document.querySelector('.cv-rcpt-top .cv-rcpt-headline'); if (!s || !h) return null; const a = s.getBoundingClientRect(), b = h.getBoundingClientRect(); return [a.width, a.top, b.top]; })()`,
         );
-        expect(seal === null || seal === 96).toBe(true);
+        if (seal !== null) {
+          expect(seal[0]).toBeGreaterThanOrEqual(56);
+          expect(seal[1]).toBeLessThanOrEqual(seal[2] + 1);
+        }
         // ...inside the Next panel (#713 step 6), as a compact button: narrower than its row, with the line beside or under it.
         const action = await tab.evaluate(
           `(() => { const a = document.querySelector('[data-surface="next"] .cv-rcpt-action .cv-rcpt-button'); const m = document.querySelector('.cv-rcpt-action'); return a ? [a.getBoundingClientRect().width, m.getBoundingClientRect().width] : null; })()`,
@@ -2275,7 +2280,8 @@ describe("#461: who and what, and capsulectl said once", () => {
         shared.host.L0,
         '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label',
       ).textContent,
-    ).toBe("The other side's half matches the holder's");
+      // A copy made for the other side: the half it carries is its reader's own (actionstate#4572 finding 5).
+    ).toBe("Your half matches the seller's");
     const buyer = await draw(bundleOf(BUYER, asKeep));
     expect(
       q(
@@ -3536,7 +3542,9 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(
       q((await draw(bundleOf(SELLER))).host.L0, '[data-surface="party"]')
         .textContent,
-    ).toBe("Names are left out of this copy.");
+    ).toBe(
+      "This copy names no one, you included: each side is named by its role, the seller and you, the buyer.",
+    );
   });
 
   it("the headline is coloured by the outcome and the seal is 'Done' only for an earned one; no callout without a ruling", async () => {

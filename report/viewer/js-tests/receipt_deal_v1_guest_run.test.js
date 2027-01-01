@@ -89,7 +89,8 @@ describe("#1110: a guest run offers no dispute", () => {
   for (const [view, edit, editModel, said] of [
     ["the buyer's own", keep(), (m) => { m.role = "buyer"; }, "The seller said"],
     ["the seller's own", keep(), () => {}, "The buyer said"],
-    ["a sent", (c) => c, () => {}, "The other side said"],
+    // A sent copy is read by the other side: the statement it records is the reader's own (actionstate#4572 finding 1).
+    ["a sent", (c) => c, () => {}, "you said"],
   ]) {
     it(`the other side said not met, ${view} view: the first sentence only`, async () => {
       const drawn = await twice((c) => waiting(edit(c)), (m) => {

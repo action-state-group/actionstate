@@ -6693,12 +6693,23 @@
     if (model.audience !== "adjudicator" || model.role === null) return null;
     return side === "holder" ? model.role : model.role === "buyer" ? "seller" : "buyer";
   }
+  // The reader of a copy made for the other side (audience counterparty): the side opposite the holder, whose own words a
+  // line of that page takes first (actionstate#4572 findings 1 to 5). Null on any other page, or where the copy's own
+  // agreement does not say which side the holder is.
+  function readerRole(model) {
+    if (model.audience !== "counterparty" || model.role === null) return null;
+    return model.role === "buyer" ? "seller" : model.role === "seller" ? "buyer" : null;
+  }
   P.say = function (model, key, values) {
     var forms = [];
+    var reader = this.ownPage(model) ? null : readerRole(model);
+    if (reader !== null) forms.push(key + ".for." + reader);
     var role = adjudicatorRole(model, "holder");
     if (role !== null) forms.push(key + ".adjudicator." + role);
     if (!this.ownPage(model)) {
       if (model.role === "seller") forms.push(key + ".seller.report");
+      // The holder named by its role where the copy says it, before the form that says "the holder" (#4572 finding 5).
+      if (model.role === "seller" || model.role === "buyer") forms.push(key + ".report." + model.role);
       forms.push(key + ".report");
     }
     if (model.role === "seller") forms.push(key + ".seller");
@@ -7500,7 +7511,8 @@
     if (!step.shown) return w(step.altered ? "deal.step.altered" : "deal.step.withheld");
     var kind = vof(step.kind), leg = vof(step.leg), self = this;
     // A shop that signed nothing agreed to nothing (Sherlock, Buzz 093ddb09); nor has a shop whose half this copy does not carry.
-    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? "deal.step.agree.recorded" : "deal.step.agree");
+    // On a page for another reader the holder's agreement is named as what it is, signed order terms (#4572 finding 5).
+    if (kind === "agree") return w(model.shop_unsigned || this.bothSides(model).state !== "filled" ? (this.ownPage(model) ? "deal.step.agree.recorded" : "deal.step.agree.recorded.report") : "deal.step.agree");
     if (kind === "settle" && leg !== null) {
       var payee = leg.leg.indexOf("payee") === 0;
       var money = this.rawMoney(step, payee ? "received" : "amount");
@@ -7629,7 +7641,8 @@
   P.bookWord = function (model, step) {
     var book = vof(step.book);
     var otherRole = adjudicatorRole(model, "other");
-    var node = book === "holder" ? this.say(model, "deal.book.holder") : book === "other" && otherRole !== null ? w("deal.book.other.adjudicator." + otherRole) : w("deal.book." + book);
+    var node = book === "holder" ? this.say(model, "deal.book.holder") : book === "other" && otherRole !== null ? w("deal.book.other.adjudicator." + otherRole)
+      : book === "other" && !this.ownPage(model) && readerRole(model) !== null ? w("deal.book.other.for." + readerRole(model)) : w("deal.book." + book);
     var agree = model.sealed_steps.find(function (s) { return vof(s.kind) === "agree"; });
     if (agree && node && typeof node === "object") {
       var path = book === "holder" ? "/record/key_id" : book === "other" ? "/payload/body/counterparty_key" : "/payload/body/adjudicator/key_id";
@@ -7702,7 +7715,7 @@
     var explain = kind === "agree" ? (model.counterparty_half === "verified" ? "deal.drawer.explain.agree" : model.shop_unsigned ? "deal.drawer.explain.agree.unsigned" + (this.ownPage(model) ? "" : ".other") : "deal.drawer.explain.agree.one") : leg !== null ? (stepNotChecked(model, step) ? "deal.drawer.explain.settle.not_checked" : "deal.drawer.explain.settle") : dispute !== null ? "deal.drawer.explain.dispute"
       : ruling !== null ? "deal.drawer.explain.ruling" : names !== null ? "deal.drawer.explain.names"
       : (vof(step.statements) || []).length ? (book === "holder" ? (this.ownPage(model) ? "deal.drawer.explain.statement.holder" : "deal.drawer.explain.statement.holder.shared") : "deal.drawer.explain.statement.other") : null;
-    if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [explain.indexOf("deal.drawer.explain.agree.unsigned") === 0 ? this.say(model, explain) : w(explain)]));
+    if (explain !== null && step.shown) out.push(d.el("p", { class: "cv-rcpt-step__explain", "data-step-explain": "" }, [explain.indexOf("deal.drawer.explain.agree.unsigned") === 0 || explain.indexOf("deal.drawer.explain.statement.") === 0 ? this.say(model, explain) : w(explain)]));
     if (ruling !== null) {
       var owed = model.rows_state === "listed" && ruling.row !== null ? rowOf(model, ruling.row) : null;
       if (owed !== null && (owed.owed_by === "buyer" || owed.owed_by === "seller")) out.push(d.el("p", { class: "cv-rcpt-sub", "data-ruling-owes": owed.owed_by }, [w("deal.drawer.owes." + owed.owed_by)]));
@@ -7857,10 +7870,12 @@
     // An adjudicator's copy names each book by its role, never "the holder" or "the other side" (Sherlock2 on #598).
     var byRole = adjudicatorRole(model, book);
     if (byRole !== null && (book === "holder" || book === "other")) return w("deal.who.role." + byRole);
-    if (book === "holder") return this.ownPage(model) ? w(model.role === "seller" ? "deal.who.holder.seller" : model.role === "buyer" ? "deal.who.holder.buyer" : "deal.who.holder") : w("deal.who.holder.report");
+    // Elsewhere the holder is named by its role where the copy says it, never "the holder" (#4572 finding 5).
+    if (book === "holder") return this.ownPage(model) ? w(model.role === "seller" ? "deal.who.holder.seller" : model.role === "buyer" ? "deal.who.holder.buyer" : "deal.who.holder") : w(model.role === "seller" || model.role === "buyer" ? "deal.who.holder.report." + model.role : "deal.who.holder.report");
     if (book === "adjudicator") return w("deal.who.adjudicator");
     if (book === "other") {
       if (this.ownPage(model) && buyer && model.seller !== null) return w("deal.who.other.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") });
+      if (!this.ownPage(model) && readerRole(model) !== null) return w("deal.who.other.for." + readerRole(model));
       return this.ownPage(model) && model.role === "seller" ? w("deal.who.other.seller") : this.ownPage(model) && buyer ? w("deal.who.other.buyer") : w("deal.who.other.report");
     }
     return null;
@@ -7936,7 +7951,7 @@
     head.push(this.note(notes.length ? d.el("span", {}, [sealed, " · ", w(notes.length === 1 ? "deal.steps.notes.one" : "deal.steps.notes", { count: derivedNode(d, "length", notes.length, notes.map(function (h) { return h.at.src; })) })]) : sealed, { "data-step-count": "" }));
     // The place of the person's own words, at the top of the list, though no file carries them yet (#3401).
     // An adjudicator holds neither side's words, so nothing is said to be missing from them.
-    if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : "deal.request.words.report"), { "data-own-words": "absent" }));
+    if (model.audience !== "adjudicator" && !model.words_carried) head.push(this.note(w(own ? "deal.request.words" : readerRole(model) !== null ? "deal.request.words.for." + readerRole(model) : "deal.request.words.report"), { "data-own-words": "absent" }));
     // A file that holds one side's records says so once, at the top of the list (#3401).
     if (steps.length && !steps.some(function (s) { return vof(s.book) === "other"; })) head.push(this.note(w("deal.happened.one_book"), { "data-one-book": "" }));
     // The books' chips live under Technical details and the step marks carry who acted (#713 step 4): no chips and no legend here.
@@ -7946,8 +7961,10 @@
       var who = self.whoOf(model, step);
       // A step whose signer matches no key of the deal has no book: "withheld" only where its contents are, else "unknown".
       var book = vof(step.book) || (step.shown ? "unknown" : "withheld");
-      return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (step.keys !== null && step.keys !== undefined ? " cv-rcpt-step--joint" : "") + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
-        d.el("details", {}, [
+      // Each step starts open: a step holds a signature, and nothing that holds a signature starts in a closed fold (actionstate#4599).
+      // A step the copy carries without its contents is a closed mark: its kind is in those contents, so the mark names none (actionstate#4599).
+      return d.el("li", { class: "cv-rcpt-step cv-rcpt-step--" + book + (!step.shown && !step.altered ? " cv-rcpt-step--closed" : "") + (step.keys !== null && step.keys !== undefined ? " cv-rcpt-step--joint" : "") + (vof(step.ruling) !== null ? " cv-rcpt-step--ruling" : ""), "data-row": "", "data-step": String(i + 1), "data-step-kind": vof(step.kind) || "withheld", "data-step-book": book, "data-step-record": step.record }, [
+        d.el("details", { open: "" }, [
           d.el("summary", {}, [
             d.el("span", { class: "cv-rcpt-step__icon", "aria-hidden": "true" }, [self.stepMark(model, book, step)]),
             d.el("span", { class: "cv-rcpt-step__text" }, (who !== null ? [d.el("span", { class: "cv-rcpt-step__who" }, [who])] : []).concat([d.el("span", { class: "cv-rcpt-step__title" }, [self.stepTitle(model, step)].concat(stepNotChecked(model, step) ? [w("deal.sep.dot"), d.el("span", { "data-not-checked": "" }, [w("deal.basis.not_checked")])] : []))]).concat(self.asRecordedMark(model, step))),
@@ -8184,6 +8201,88 @@
     if (model.audience === "adjudicator") return w("deal.surface.tag.adjudicator");
     return w(model.role === "seller" ? "deal.surface.tag.shared.buyer" : model.role === "buyer" ? "deal.surface.tag.shared.seller" : "deal.surface.tag.shared.other");
   };
+  // A jump glides for a quarter second (actionstate#4599); with reduced motion, or where the page does not scroll itself, the
+  // link does what a link does. The target is read at the click: a receipt drawn twice has its ids renamed after it is built.
+  var GLIDE_MS = 250;
+  function glide(link) {
+    link.addEventListener("click", function (ev) {
+      var doc = link.ownerDocument, win = doc.defaultView;
+      if (!win || typeof win.requestAnimationFrame !== "function" || typeof win.matchMedia !== "function") return;
+      if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var target = link.getRootNode().querySelector('[id="' + link.getAttribute("href").slice(1) + '"]');
+      var page = doc.scrollingElement;
+      if (target === null || !page || page.scrollHeight <= win.innerHeight) return;
+      ev.preventDefault();
+      var margin = parseFloat(win.getComputedStyle(target).scrollMarginTop) || 0;
+      var from = win.scrollY, to = Math.max(0, Math.min(page.scrollHeight - win.innerHeight, from + target.getBoundingClientRect().top - margin));
+      var start = null;
+      var step = function (now) {
+        if (start === null) start = now;
+        var t = Math.min(1, (now - start) / GLIDE_MS), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        win.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
+        if (t < 1) win.requestAnimationFrame(step);
+        else if (win.history && typeof win.history.replaceState === "function") { try { win.history.replaceState(null, "", link.getAttribute("href")); } catch (err) { /* a sandboxed frame keeps its address */ } }
+      };
+      win.requestAnimationFrame(step);
+    });
+  }
+  // The fixed bar's jumps: What happened, then on a copy for someone else what it leaves out, then the technical details,
+  // where the check the reader can run is. The last lands on that fold's own title, which shows while the fold is closed,
+  // with scripts off too. Each target gets its id here; a jump whose target is not on this page is left out. None on a
+  // failed copy.
+  P.bar = function (l0, drill, model, verdict) {
+    if (verdict.line === "failed") return null;
+    var d = this.d;
+    var find = function (nodes, sel) {
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n && n.matches && n.matches(sel)) return n;
+        var hit = n && n.querySelector ? n.querySelector(sel) : null;
+        if (hit) return hit;
+      }
+      return null;
+    };
+    var jumps = [["deal.bar.happened", find(l0, '[data-surface="steps"]'), "receipt-what-happened"]];
+    // "Left out" lands on the first line that says what this copy leaves out: the outside reader's list, the names line,
+    // or the row of the signed halves.
+    if (!this.ownPage(model)) jumps.push(["deal.bar.left_out", find(l0, '[data-audit="left-out"]') || find(l0, '[data-surface="party"]') || find(l0, 'li[data-stamp="both_sides"]'), "receipt-left-out"]);
+    jumps.push(["deal.bar.check", drill && drill.querySelector('[data-td-part="recheck"]') ? drill : null, "receipt-check"]);
+    // Each jump is a pill, the tap grammar's one signal for a control that does something (capsule-viewer#713 step 2).
+    var links = jumps.filter(function (j) { return j[1] !== null; }).map(function (j) {
+      // data-jump-target lets the page's runtime give each receipt in one document its own ids (keepIdsOwn, #1166).
+      j[1].setAttribute("id", j[2]);
+      j[1].setAttribute("data-jump-target", "");
+      var link = d.el("a", { class: "cv-rcpt-button cv-rcpt-bar__jump", href: "#" + j[2], "data-jump": j[2] }, [w(j[0])]);
+      glide(link);
+      return link;
+    });
+    if (!links.length) return null;
+    return d.el("nav", { class: "cv-rcpt-bar", "data-receipt-bar": "", "aria-label": word("deal.bar.label") || "" }, links);
+  };
+  // The holder's own copy carried for others: in a report, or saved as a page for anyone to check. Its reader is no party
+  // to the deal, so its lines say whose record it is and carry no "you" (#395; PR #4633 review, finding 1).
+  P.carriedKeep = function (model) { return model.audience === "keep" && sharedCarrier(this.carrier); };
+  // The page's first line, one per reader (actionstate#4599, #4572 finding 1): on the holder's own page who made it; on a
+  // copy for anyone else who made it, who it is for, and that things were left out. On a failed copy only the own page's
+  // line, which rests on no record: a role read from a record that did not verify is not said.
+  P.readerLine = function (model, verdict) {
+    var own = this.ownPage(model);
+    if (!own && verdict.line === "failed") return null;
+    var role = model.role === "buyer" || model.role === "seller" ? model.role : null;
+    var key = own ? "deal.reader.first.own"
+      : this.carriedKeep(model) ? "deal.reader.first." + this.carrier
+      : model.audience === "adjudicator" || model.audience === "audit" ? "deal.reader.first." + model.audience + (role !== null ? "." + role : "")
+      : "deal.reader.first.for." + (readerRole(model) || "other");
+    return this.p(w(key), { class: "cv-rcpt-reader", "data-reader-line": own ? "own" : model.audience });
+  };
+  // A shared page's headline, from its reader's side: the order as the reader stands to it (actionstate#4599, #4572
+  // finding 1). The holder's own page keeps its own title. None on a failed copy.
+  P.readerHeadline = function (model, verdict) {
+    if (this.ownPage(model) || verdict.line === "failed") return null;
+    var key = this.carriedKeep(model) ? "deal.reader.headline." + this.carrier
+      : model.audience === "adjudicator" || model.audience === "audit" ? "deal.reader.headline." + model.audience : "deal.reader.headline.for." + (readerRole(model) || "other");
+    return this.d.el("h1", { class: "cv-rcpt-reader-headline", "data-reader-headline": model.audience }, [w(key)]);
+  };
   P.asOfBar = function (model) {
     if (!(model.as_of && validUtcTime(model.as_of))) return null;
     var d = this.d;
@@ -8217,7 +8316,8 @@
       d.el("summary", {}, [w("deal.party.line.keep.buyer.key", { key: this.val(other.key.value, other.key.src, "short", { class: "cv-mono", title: other.key.value }) })]),
       d.el("p", { class: "cv-rcpt-sub", "data-party-more": "" }, [w("deal.party.line.keep.buyer.key.more")]),
     ]);
-    var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : "deal.party.line.shared";
+    // A copy made for the other side says its reader is left out by name too, and how each side is named (#4572 finding 3).
+    var key = mode === "keep" ? "deal.party.line.keep." + (model.role === "seller" ? "seller" : model.role === "buyer" ? "buyer" : "other") : readerRole(model) !== null ? "deal.party.line.for." + readerRole(model) : "deal.party.line.shared";
     var said = [w(key)];
     // A cash sale the buyer did not sign says "the seller" while its shared copy names nobody (#3433, Sherlock): where the
     // records show the holder is the seller, the line that explains the missing names says so, once.
@@ -8278,9 +8378,12 @@
       halfRow.absent = true;
       var held = model.rests_on.counterparty_proof === "held";
       // Under the circle the line is short; the row and what opens from it keep the full sentence.
-      halfRow.badgeWords = held ? "deal.stamp.both_sides.circle_left_out" : "deal.stamp.both_sides.circle_not_received";
-      halfRow.text = w(held ? "deal.stamp.both_sides.open" : "deal.stamp.both_sides.not_arrived");
-      halfRow.note = held ? w("deal.row.counterparty_half.held") : null;
+      // On a copy made for the other side the missing half is the reader's own: it says so, and where to find it (#4572 finding 2).
+      var readerHalf = held && !this.ownPage(model) && readerRole(model) !== null;
+      halfRow.badgeWords = readerHalf ? "deal.stamp.both_sides.circle_left_out.for" : held ? "deal.stamp.both_sides.circle_left_out" : "deal.stamp.both_sides.circle_not_received";
+      halfRow.text = w(readerHalf ? "deal.stamp.both_sides.open.for" : held ? "deal.stamp.both_sides.open" : "deal.stamp.both_sides.not_arrived");
+      // What a passed check would show is the holder's to read; the reader's own half needs only the line above.
+      halfRow.note = held && !readerHalf ? w("deal.row.counterparty_half.held") : null;
     }
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
@@ -8545,7 +8648,8 @@
       var more = (onFace ? [] : inSummary).concat(c.explain || [], c.command ? [d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "row" }, [c.command === "deal.row.countersigned.cmd" ? w(c.command, { file: c.commandFile || "FILE" }) : w(c.command)])])] : [], [(!inSummary.length || c.line) && c.note ? d.el("span", { class: "cv-rcpt-proof__note" }, [c.note]) : d.el("span", { class: "cv-rcpt-proof__note" }, [w(c.checkedWithheld ? "deal.trust.state.witness_withheld" : self.stateKey(c, c.state))])]);
       var parts = flat
         ? [d.el("div", { class: "cv-rcpt-proof__flat" }, [d.el("div", { class: "cv-rcpt-proof__head" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])]
-        : [d.el("details", { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];
+        // A stamp row holds a signature (a signed half, a countersignature, a witness receipt), so it starts open (actionstate#4599).
+        : [d.el("details", c.stamp ? { class: "cv-rcpt-proof__details", open: "" } : { class: "cv-rcpt-proof__details" }, [d.el("summary", { class: "cv-rcpt-proof__summary" }, head), d.el("div", { class: "cv-rcpt-proof__more" }, more)])];
       // A row that is also a stamp (the witness, the countersignature, the checkpoint) keeps its detailed state beside the contract's four.
       var attrs = { class: "cv-rcpt-proof__row", "data-check-state": c.state, "data-trust-row": c.key, "data-state": dashed(c.state), "data-by": c.by };
       if (c.stamp) { attrs["data-stamp"] = c.stamp; attrs["data-stamp-state"] = c.detail; }
@@ -9076,18 +9180,25 @@
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
     var notices = dr.notices(model, verdict);
+    // A one-line party statement leads the card; the audit and adjudicator panels (both parties, what the copy leaves
+    // out) follow the verdict and the tiles, so the first screen at 393 px still says what, how much and where it stands.
+    var party = dr.sellerCard(model);
+    var panel = dr.mode(model) === "audit" || dr.mode(model) === "adjudicator";
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
       // The shared skeleton (#1282): header, answer, trust, body; the technical disclosure below is its proofs. The
       // verification banner is the core's, above the page, as the contract keeps it for a receipt (6.2, 9.1).
       block(d, "header", [
+        dr.readerLine(model, verdict),
         dr.surfaceHeader(model),
+        dr.readerHeadline(model, verdict),
         dr.asOfBar(model),
       ]),
       // One card, as the v14/v11 mocks draw it: the seller, the verdict, the tiles, the callout and the three status circles.
       block(d, "answer", [d.el("div", { class: "cv-rcpt-panel cv-rcpt-card-top" }, [
-        dr.sellerCard(model),
+        panel ? null : party,
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
+        panel ? party : null,
         callout,
         // This receipt draws no checked note: under an earlier-form checkpoint the sentence stands on the card (#3722).
         earlierFormSaid(map(model.verification)) ? d.el("p", {}, [d.el("span", { "data-earlier-form-why": "true" }, [w(earlierWhy(map(model.verification)))])]) : null,
@@ -9108,11 +9219,16 @@
     // Technical details (#693): the host's slot, then the deal's parts it arranges there.
     var technical = [d.el("div", { "data-core-slot": "" }, []), d.el("div", { "data-td-parts": "" }, dr.technicalParts(model, verdict, checks))];
     var open = depth === "L1" || depth === "L2";
+    // The one fixed bar (actionstate#4599): at most three jumps, plain links, so they work with scripts off and under the
+    // page lock. Each lands on a part of this page; none of them acts.
+    var drill = dr.kit.drilldown(w("layer.technical"), technical, open);
+    var bar = dr.bar(l0, drill, model, verdict);
+    if (bar !== null) l0.push(bar);
     return [
       d.el("div", { "data-level": "L0" }, l0),
       d.el("div", { "data-level": "L1" }, []),
       // The level slot itself is the proofs block: its disclosure stays its direct child.
-      d.el("div", blockAttrs("proofs", { "data-level": "L2" }), [dr.kit.drilldown(w("layer.technical"), technical, open)]),
+      d.el("div", blockAttrs("proofs", { "data-level": "L2" }), [drill]),
     ];
   }
 

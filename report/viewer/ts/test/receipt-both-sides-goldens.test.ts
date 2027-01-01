@@ -390,13 +390,20 @@ describe.skipIf(executablePath === undefined)(
               ),
             };
           });
-          // The ruling step's content edge (its tint reaches past it) is the same absolute edge as every other row's.
+          // The steps sit in two lanes (actionstate#4599), so a step's edge is its lane's, not the page's: the rows outside
+          // the lanes (the check and the next step) share one edge, and no step reaches past it.
           for (const [k, v] of Object.entries(seen.edges)) {
             expect(v, `a ${k} row is drawn`).not.toBeNull();
+          }
+          expect(
+            Math.abs(seen.edges.check! - seen.edges.next!),
+            "the check row's chevron edge vs the next row's",
+          ).toBeLessThanOrEqual(1);
+          for (const k of ["step", "ruling"]) {
             expect(
-              Math.abs(v! - seen.edges.step!),
-              `${k} row's chevron edge vs a step's`,
-            ).toBeLessThanOrEqual(1);
+              seen.edges[k]!,
+              `a ${k} row stays inside the rows' edge`,
+            ).toBeLessThanOrEqual(seen.edges.check! + 1);
           }
           const inset = 0.75 * seen.rem;
           expect(inset).toBe(12);

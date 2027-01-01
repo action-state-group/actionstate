@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package deal
+
+// Throwaway generator for actionstate#4599: real copies and
+// real pages of the reader cases, written by the deal commands. It runs only
+// with RL_OUT set. It is kept here as a .txt file so the Go build never
+// compiles it.
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func laptopsOffer(key string) string {
+	o := disputeOffer(key, "auto:twin")
+	o = strings.Replace(o, `"terms": {"item": "lamp", "currency": "USD"}`, `"terms": {"item": "50 laptops, 14 inch, 16 GB", "quantity": 50, "price_minor": 80000, "currency": "USD"}`, 1)
+	o = strings.Replace(o, `"amount_minor": 6000`, `"amount_minor": 4000000`, 1)
+	return o
+}
+
+func TestRLGenerate(t *testing.T) {
+	out := os.Getenv("RL_OUT")
+	if out == "" {
+		t.Skip("RL_OUT not set")
+	}
+	require.NoError(t, os.MkdirAll(out, 0o755))
+	at := func(name string) string { return filepath.Join(out, name) }
+	v1Fixture(t)
+
+	// Both sides signed: the buyer offered, the shop agreed, the buyer agreed.
+	h := agreedBoth(t, laptopsOffer)
+	h.buyer.act(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim": "buy 50 laptops for the team, at most 40,000 dollars"}`), "--opening", writeJSON(t, `{"type": "purchase", "who": {"name": "Laptop Shop", "domain": "laptops.example"}, "recourse": {"rail": "card", "refundable": true}}`))
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "evidence", "--object", writeFile(t, "terms.html", []byte("<html><body><h1>Terms</h1><p>Returns within 30 days.</p></body></html>\n")), "--object-type", "shop.terms-page")
+	dealRun(t, "report", "--deal", h.dealID, "--html", at("own-both-signed.html"))
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", at("own-both-signed.bundle.json"))
+	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the shop", "--bundle", at("for-seller.bundle.json"))
+	dealRun(t, "report", "--html", at("for-seller.html"), "--copy", at("for-seller.bundle.json"))
+	for _, c := range [][2]string{{"adjudicator", "the adjudicator"}, {"audit", "the accountant"}} {
+		b := at("for-" + c[0] + ".bundle.json")
+		if _, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--share", c[0], "--to", c[1], "--bundle", b); err != nil {
+			require.NoError(t, os.WriteFile(at("for-"+c[0]+"-refusal.txt"), []byte(err.Error()+"\n"), 0o644))
+			continue
+		}
+		dealRun(t, "report", "--html", at("for-"+c[0]+".html"), "--copy", b)
+	}
+	if _, err := invoke(t, "", "--profile", "deal", "deal", "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the shop", "--html", at("x.html")); err != nil {
+		require.NoError(t, os.WriteFile(at("share-html-refusal.txt"), []byte(err.Error()+"\n"), 0o644))
+	}
+	// The shop's own page of the same deal.
+	h.seller.act(t)
+	dealRun(t, "report", "--deal", h.dealID, "--html", at("shop-own.html"))
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", at("shop-own.bundle.json"))
+}
+
+// One side signed: a buyer's deal at a web shop, which signs nothing.
+func TestRLGenerateOneSigned(t *testing.T) {
+	out := os.Getenv("RL_OUT")
+	if out == "" {
+		t.Skip("RL_OUT not set")
+	}
+	require.NoError(t, os.MkdirAll(out, 0o755))
+	newTestShop(t)
+	_, id := shopAgreed(t)
+	dealRun(t, "report", "--deal", id, "--html", filepath.Join(out, "own-one-signed.html"))
+	dealRun(t, "report", "--deal", id, "--bundle", filepath.Join(out, "own-one-signed.bundle.json"))
+}

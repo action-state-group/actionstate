@@ -233,7 +233,8 @@ describe("cash legs", () => {
   it("the unsigned copy for the buyer says once that the holder is the seller", async () => {
     const el = await draw("cash", "cash-one-shared");
     expect(el.querySelector('[data-surface="party"]')?.textContent).toBe(
-      `Names are left out of this copy. ${HOLDER_SELLER}`,
+      // The reader's side of the names line (actionstate#4572 finding 3): the buyer reads that it is named by its role too.
+      `This copy names no one, you included: each side is named by its role, the seller and you, the buyer. ${HOLDER_SELLER}`,
     );
     expect(el.textContent?.split(HOLDER_SELLER)).toHaveLength(2);
   });

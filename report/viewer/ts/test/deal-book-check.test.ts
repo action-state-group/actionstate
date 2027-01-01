@@ -22,9 +22,10 @@ import { PresentationRegistry } from "../src/presentation-registry.js";
 import { receiptModules } from "../src/receipt.js";
 import {
   CHECKS_PASSED_LIMIT,
-  DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_HEADLINE,
+  DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_LINE,
+  DEAL_PARTIAL_LINE_RUN,
   trustGlyphState,
 } from "../src/trust-glyph.js";
 
@@ -366,10 +367,9 @@ describe("an honest x-deal-v1 copy", () => {
     expect(root.querySelector("[data-trust-word]")?.textContent).toBe(
       DEAL_PARTIAL_HEADLINE,
     );
-    expect(pill(root)).toBe(DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND);
-    expect(root.querySelector(".cv-pill code")?.textContent).toBe(
-      DEAL_PARTIAL_COMMAND,
-    );
+    expect(pill(root)).toBe(DEAL_PARTIAL_LINE);
+    // The command is in the technical details, never in the first line of the page (actionstate#4572 finding 4).
+    expect(root.querySelector(".cv-pill code")).toBeNull();
     // The holder's own page: the report answers nothing of the witness, so the line says where the page did not look.
     expect(second(root)?.textContent).toBe(OWN_COPY_NO_WITNESS_RECEIPT_LINE);
     const text = root.textContent ?? "";
@@ -383,7 +383,7 @@ describe("an honest x-deal-v1 copy", () => {
     const root = await draw(host(), witnessed("verified"));
     expect(root.dataset.trustState).toBe("partial");
     expect(root.querySelector('[data-trust-glyph="partial"]')).not.toBeNull();
-    expect(pill(root)).toBe(DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND);
+    expect(pill(root)).toBe(DEAL_PARTIAL_LINE);
     expect(second(root)?.textContent).toMatch(/witness/iu);
     expect(second(root)?.textContent).not.toBe(CHECKS_PASSED_LIMIT);
     expectNeitherSealedNorPassed(root);
@@ -413,50 +413,50 @@ describe("an honest x-deal-v1 copy", () => {
   });
 });
 
+/** A page drawn by one module, which does `act` to the core's second line. */
+async function drawnWith(
+  act: (line: HTMLElement) => void,
+): Promise<HTMLElement> {
+  const registry = new PresentationRegistry();
+  registry.register({
+    manifest: {
+      spec_version: "aac.presentation-manifest/v0",
+      id: "org.example.line-test/v0",
+      presentation_api: "aac.presentation-api/v0",
+      runtime_min: "0.1.0",
+      trust_class: "trusted-executable",
+      requires: { bundle_kind: "evidence-bundle/v2" },
+      audiences: ["*"],
+      formats: ["html", "fragment", "embedded"],
+      fallback: false,
+      priority: 1000,
+      executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
+    },
+    canRender: () => true,
+    buildModel: () => ({}),
+    render: (_model: unknown, slot: { L1: HTMLElement }) => {
+      slot.L1.append("drawn by the module");
+      act(
+        slot.L1.ownerDocument.querySelector<HTMLElement>(
+          "[data-banner-witness-line]",
+        )!,
+      );
+    },
+  } as never);
+  document.head.innerHTML = "";
+  document.body.innerHTML = "";
+  const root = document.createElement("main");
+  document.body.append(root);
+  await renderEvidenceGraph(host(), root, undefined, {
+    depth: "L2",
+    registry,
+    verifierReport: await passing(host()),
+  });
+  return root;
+}
+
 describe("the line under Checked in part is part of the banner a module cannot touch (#4117)", () => {
   const REFUSED = "The presentation for this bundle failed.";
-
-  /** A page drawn by one module, which does `act` to the core's second line. */
-  async function drawnWith(
-    act: (line: HTMLElement) => void,
-  ): Promise<HTMLElement> {
-    const registry = new PresentationRegistry();
-    registry.register({
-      manifest: {
-        spec_version: "aac.presentation-manifest/v0",
-        id: "org.example.line-test/v0",
-        presentation_api: "aac.presentation-api/v0",
-        runtime_min: "0.1.0",
-        trust_class: "trusted-executable",
-        requires: { bundle_kind: "evidence-bundle/v2" },
-        audiences: ["*"],
-        formats: ["html", "fragment", "embedded"],
-        fallback: false,
-        priority: 1000,
-        executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
-      },
-      canRender: () => true,
-      buildModel: () => ({}),
-      render: (_model: unknown, slot: { L1: HTMLElement }) => {
-        slot.L1.append("drawn by the module");
-        act(
-          slot.L1.ownerDocument.querySelector<HTMLElement>(
-            "[data-banner-witness-line]",
-          )!,
-        );
-      },
-    } as never);
-    document.head.innerHTML = "";
-    document.body.innerHTML = "";
-    const root = document.createElement("main");
-    document.body.append(root);
-    await renderEvidenceGraph(host(), root, undefined, {
-      depth: "L2",
-      registry,
-      verifierReport: await passing(host()),
-    });
-    return root;
-  }
 
   it("a page with the second line passes the banner-integrity check", async () => {
     const root = await drawnWith(() => {});
@@ -475,6 +475,27 @@ describe("the line under Checked in part is part of the banner a module cannot t
     expect(root.textContent).not.toContain("drawn by the module");
     expect(second(root)?.textContent).toBe(CHECKS_PASSED_LIMIT);
     expect(second(root)?.style.display).toBe("");
+  });
+});
+
+// PR #4633 review, finding 4: the line points to "Check it yourself" only where the page has that section.
+describe("the partial-check line and the command", () => {
+  it("with the receipt's Check it yourself section: the pointer, and no command in the line", async () => {
+    const root = await draw(host(), await passing(host()));
+    expect(root.querySelector('[data-surface="check"]')).not.toBeNull();
+    expect(pill(root)).toBe(DEAL_PARTIAL_LINE);
+    expect(root.querySelector(".cv-pill code")).toBeNull();
+  });
+
+  it("with no such section: the line carries the command, as before", async () => {
+    const root = await drawnWith(() => {});
+    expect(root.dataset.trustState).toBe("partial");
+    expect(root.querySelector('[data-surface="check"]')).toBeNull();
+    expect(pill(root)).toBe(DEAL_PARTIAL_LINE_RUN + DEAL_PARTIAL_COMMAND);
+    expect(root.querySelector(".cv-pill code")?.textContent).toBe(
+      DEAL_PARTIAL_COMMAND,
+    );
+    expect(pill(root)).not.toContain("Check it yourself");
   });
 });
 
