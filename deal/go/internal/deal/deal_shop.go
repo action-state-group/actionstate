@@ -272,7 +272,8 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		}
 		if i := slices.IndexFunc(states, func(st shopOrderState) bool { return st.N == a.N }); i >= 0 && orderAnswer(ev.Evidence) {
 			ev.Evidence.Gave = states[i].Gave
-		} else if checkout.N == a.N {
+		} else if checkout.N == a.N && strings.HasSuffix(a.Address, "#"+ucpDoCreate) {
+			// Not the number alone: a request without an answer leaves it free.
 			ev.Evidence.Gave = checkout.Gave
 		}
 		se, err := s.seal(ctx, h.Deal, events, ev)

@@ -407,17 +407,38 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 	assert.Contains(t, got[1], "given to the seller to open a checkout: ")
 	assert.Contains(t, got[2], "given to the seller to open a checkout: ")
 
+	// The next one gets no answer, and a search takes its number.
+	b.tell()
+	w.silent = true
+	_, err = b.open(ucpPeople)
+	require.Error(t, err)
+	w.silent = false
+	b.must("shop", "search", "--hold", b.hold, "a", "lamp")
+	require.Len(t, lines(), 4)
+	assert.Contains(t, lines()[3], "may have been sent")
+
 	// Word for word what an order would give: still no order's yes.
-	given := disclosuresOf(t, b.dealID)
 	var in shopOrderInput
 	require.NoError(t, json.Unmarshal([]byte(shopPeople), &in))
-	last := given[2]
-	last.Event.Disclosure.Fields = in.given("address")
 	withSession(t, func(s *dealSession) {
 		h, err := s.shopHoldOf(b.hold)
 		require.NoError(t, err)
-		open, err := (&shopBuy{h: h, in: &in, events: append(given[:2:2], last)}).openDisclosure()
+		events, err := s.v1Events(t.Context(), b.dealID)
+		require.NoError(t, err)
+		i := len(events) - 1
+		for events[i].Event.Disclosure == nil {
+			i--
+		}
+		told := events[i].Event.Disclosure
+		told.Fields = in.given("address")
+		buy := &shopBuy{h: h, in: &in, events: events}
+		open, err := buy.openDisclosure()
 		require.NoError(t, err)
 		assert.Nil(t, open)
+		told.Order = ""
+		open, err = buy.openDisclosure()
+		require.NoError(t, err)
+		require.NotNil(t, open, "the mark alone keeps it from the order")
+		assert.Equal(t, events[i].CapsuleID, open.CapsuleID)
 	})
 }
