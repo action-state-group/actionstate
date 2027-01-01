@@ -134,11 +134,11 @@ func ownExecutable() string {
 }
 
 // limitsChecked says whether a buyer's purchase would be checked against the
-// installed rules' spending limits: the deal profile pins this plugin's check,
-// at its own hash (a deal check runs no other), with nothing that changes or
-// leaves out a cap, and the buyer's role is not pinned to other rules. exe is
-// this plugin's own file. It is stricter than the install check's pin test,
-// which asks only whether the pin is the install's.
+// spending limits the closing message states: the deal profile pins this
+// plugin's check, at its own hash (a deal check runs no other), the pack that
+// check would choose is one the buyer's pin accepts, and it holds the same
+// limits. exe is this plugin's own file. It is stricter than the install
+// check's pin test, which asks only whether the pin is the install's.
 func limitsChecked(exe string, packs Packs) bool {
 	p, err := cli.LoadProfile(dealProfile)
 	if err != nil {
@@ -147,15 +147,65 @@ func limitsChecked(exe string, packs Packs) bool {
 	rc := p.RulesChecker
 	if len(rc.Command) < 4 || rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" ||
 		!slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}) ||
-		slices.ContainsFunc(rc.Command[4:], func(a string) bool { return a != "--matched-capsule-id" }) {
+		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
 		return false
 	}
-	if rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
+	// A flag that leaves a cap out, or puts other limits in, is not one of these.
+	named := ""
+	for rest := rc.Command[4:]; len(rest) > 0; rest = rest[1:] {
+		switch {
+		case rest[0] == "--matched-capsule-id":
+		case rest[0] == "--pack" && len(rest) > 1:
+			named, rest = rest[1], rest[1:]
+		default:
+			return false
+		}
+	}
+	var rolePack string
+	var roleDigests []string
+	// A deal check sends the checker a pin only for a profile that pins roles.
+	if len(rc.Roles) > 0 {
+		role := rc.ForRole("buyer")
+		rolePack, roleDigests = role.Pack, role.PinnedDigests()
+	}
+	chosen, ok := checkersPack(named, rolePack, roleDigests)
+	if !ok {
 		return false
 	}
 	buyer := rc.ForRole("buyer")
-	digests := buyer.PinnedDigests()
-	return len(digests) == 0 || slices.Contains(digests, packs.Buyer.DefinitionDigest)
+	if accepted := buyer.PinnedDigests(); len(accepted) > 0 && !slices.Contains(accepted, chosen.DefinitionDigest) {
+		return false
+	}
+	theirs, terr := guard.PurchaseLimits(chosen)
+	stated, serr := guard.PurchaseLimits(packs.Buyer)
+	return terr == nil && serr == nil && theirs == stated
+}
+
+// checkersPack is the pack the check would choose for a buyer, as the engine
+// chooses it: the --pack named, else the pack the buyer role's pin names, else
+// the engine's own buyer default (kept when the pin's digests allow it).
+func checkersPack(named, rolePack string, roleDigests []string) (pack.Pack, bool) {
+	id := named
+	if id == "" {
+		id = rolePack
+	}
+	def, err := pack.LoadEveryday041()
+	if err != nil {
+		return pack.Pack{}, false
+	}
+	if id == "" && (len(roleDigests) == 0 || slices.Contains(roleDigests, def.DefinitionDigest)) {
+		return def, true
+	}
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		if err != nil {
+			continue
+		}
+		if (id == "" || p.ID == id) && (named != "" || len(roleDigests) == 0 || slices.Contains(roleDigests, p.DefinitionDigest)) {
+			return p, true
+		}
+	}
+	return pack.Pack{}, false
 }
 
 func reportCommand() *cobra.Command {

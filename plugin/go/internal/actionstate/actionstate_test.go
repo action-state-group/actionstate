@@ -8,7 +8,6 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -253,32 +252,37 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	assert.Equal(t, "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check.",
 		statedLimits(exe, packs, limits), "without the rules step")
 
-	pin := cli.Profile{Name: dealProfile, Type: "jsonl", Namespace: "deal"}
-	pin.Connection.Database = filepath.Join(home, "store")
-	pin.RulesChecker.Command = []string{exe, "check", "--emit", "external-check-result/v0"}
-	pin.RulesChecker.DefinitionDigest = packs.Buyer.DefinitionDigest
-	require.NoError(t, cli.SaveProfile(pin, false))
-	assert.Equal(t, limitsNotChecked, statedLimits(exe, packs, limits), "a pin with no hash runs nothing")
-	pin.RulesChecker.SHA256 = sha256Hex([]byte("the checker"))
-	require.NoError(t, cli.SaveProfile(pin, true))
-	assert.Equal(t, limits, statedLimits(exe, packs, limits), "with the rules step")
-
-	stated := func(change func(p *cli.Profile)) string {
-		changed := pin
-		changed.RulesChecker.Command = slices.Clone(pin.RulesChecker.Command)
-		change(&changed)
-		require.NoError(t, cli.SaveProfile(changed, true))
+	// the rules step: this plugin's check at its own hash, with the buyer's role
+	// pinned to the installed rules
+	pinned := func(change func(p *cli.Profile)) string {
+		pin := cli.Profile{Name: dealProfile, Type: "jsonl", Namespace: "deal"}
+		pin.Connection.Database = filepath.Join(home, "store")
+		pin.RulesChecker.Command = []string{exe, "check", "--emit", "external-check-result/v0"}
+		pin.RulesChecker.SHA256 = sha256Hex([]byte("the checker"))
+		pin.RulesChecker.DefinitionDigest = packs.Buyer.DefinitionDigest
+		pin.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {Pack: packs.Buyer.ID, DefinitionDigest: packs.Buyer.DefinitionDigest}}
+		change(&pin)
+		path, err := cli.ProfilePath(dealProfile)
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(path, home), path)
+		_ = os.Remove(path)
+		require.NoError(t, cli.SaveProfile(pin, false))
 		return statedLimits(exe, packs, limits)
 	}
-	assert.Equal(t, limits, stated(func(p *cli.Profile) {
-		p.RulesChecker.Command = append(p.RulesChecker.Command, "--matched-capsule-id")
-	}), "a flag that leaves the limits as they are")
-	assert.Equal(t, limitsNotChecked, stated(func(p *cli.Profile) {
-		p.RulesChecker.Command = append(p.RulesChecker.Command, "--unchecked-caps", "per_action,window")
-	}), "a check told to leave the caps out applies none")
-	assert.Equal(t, limitsNotChecked, stated(func(p *cli.Profile) {
+	command := func(more ...string) func(*cli.Profile) {
+		return func(p *cli.Profile) { p.RulesChecker.Command = append(p.RulesChecker.Command, more...) }
+	}
+	assert.Equal(t, limits, pinned(func(*cli.Profile) {}), "with the rules step")
+	assert.Equal(t, limits, pinned(command("--matched-capsule-id")), "a flag that leaves the limits as they are")
+	assert.Equal(t, limits, pinned(command("--pack", packs.Buyer.ID)), "the installed rules named")
+	assert.Equal(t, limitsNotChecked, pinned(command("--unchecked-caps", "per_action,window")), "a check told to leave the caps out applies none")
+	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.SHA256 = "" }), "a pin with no hash runs nothing")
+	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) {
 		p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
 	}), "a buyer pinned to other rules")
+	// with no role pinned the check chooses its own default, which a pin
+	// holding only the installed rules' digest never accepts
+	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.Roles = nil }), "a flat pin of the installed rules")
 }
 
 func TestCheckWordsFollowTheAgreedOrder(t *testing.T) {
