@@ -283,10 +283,10 @@ func (r *dealReader) read(ctx *cli.ExtensionContext, kind string) (map[string]an
 			return map[string]any{"kind": kind, "status": "incomplete", "report": "standalone", "note": entry["note"]}, nil, true
 		}
 	case xdealv1.CounterpartyHalfExtension:
-		// Verified with a report this version can't check: no part for another
-		// tool (actionstate#4629).
+		// The deal section's check verified it, so it is no part for another
+		// tool (actionstate#4638, #4629). In a copy that failed it has no entry.
 		entry := DealReportEntry(ctx.Value, ctx.Result)
-		if half, _ := entry["counterparty_half"].(map[string]any); entry["status"] == "incomplete" && half["status"] == "verified" {
+		if half, _ := entry["counterparty_half"].(map[string]any); entry["status"] != "fail" && half["status"] == "verified" {
 			return map[string]any{"kind": kind, "status": "pass"}, nil, true
 		}
 	case DealSaleExtension:

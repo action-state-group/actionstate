@@ -60,8 +60,6 @@ func TestACopyWithAnUnknownValueSaysWhatHelps(t *testing.T) {
 	read := func(kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // what cli.ExtensionReader.Read returns
 		return newDealReader().Read(&cli.ExtensionContext{Value: value}, kind)
 	}
-	_, _, entered := read(xdealv1.CounterpartyHalfExtension)
-	assert.False(t, entered, "a copy that passes is told as before")
 	unknownToThisVersion(t)
 	// One claim for the three parts, the deal entry's.
 	deal, claims, entered := read(DealProfileV1)
@@ -97,6 +95,27 @@ func TestACopyWithAnUnknownValueSaysWhatHelps(t *testing.T) {
 	require.ErrorIs(t, err, cli.ErrBundleInvalid)
 	assert.Equal(t, "INVALID", verdict)
 	assert.NotContains(t, say, unknownState)
+}
+
+// A person's own copy that passes doesn't say that the other side's half wasn't
+// checked: it was (actionstate#4638). What nobody read is still named.
+func TestAPassingOwnCopyDoesNotSendTheHalfToAnotherTool(t *testing.T) {
+	h := copyDeal(t)
+	own := filepath.Join(t.TempDir(), "own.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", own)
+	require.Contains(t, string(mustRead(t, own)), xdealv1.CounterpartyHalfExtension)
+	verdict, say, err := verifySays(t, own)
+	require.NoError(t, err)
+	assert.Equal(t, "VALID", verdict)
+	assert.NotContains(t, say, xdealv1.CounterpartyHalfExtension)
+	assert.Contains(t, say, "Not checked here: "+v1CodeChecksExtension+", which this tool does not interpret")
+	verdict, say, err = verifySays(t, rewriteBundle(t, own, func(exts map[string]interface{}) { delete(exts, v1CodeChecksExtension) }))
+	require.NoError(t, err)
+	assert.Equal(t, "VALID", verdict)
+	assert.NotContains(t, say, "Not checked here")
+	// A half without the deal section it is checked with was read by nothing.
+	_, say, _ = verifySays(t, rewriteBundle(t, own, func(exts map[string]interface{}) { delete(exts, DealProfileV1) }))
+	assert.Contains(t, say, xdealv1.CounterpartyHalfExtension)
 }
 
 // A purchase's copy with a selling-rules entry says that, and no update.
