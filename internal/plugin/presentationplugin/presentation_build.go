@@ -493,6 +493,10 @@ type pageGateRefusal struct{ err error }
 func (e *pageGateRefusal) Error() string { return e.err.Error() }
 func (e *pageGateRefusal) Unwrap() error { return e.err }
 
+// keptDocumentsExtension is the member of a deal holder's own bundle that
+// carries the documents they kept, with their bytes (actionstate#4573).
+const keptDocumentsExtension = "x-deal-kept-documents/v0"
+
 // preparePresentationPage runs everything a page of any packaging waits on,
 // in order: the module selection; the runtime's refusals and the registry
 // checks, which need only the manifests and so run before the bundle is read;
@@ -521,6 +525,14 @@ func preparePresentationPage(s presentationSettings, readBundle func() (map[stri
 	value, err := readBundle()
 	if err != nil {
 		return nil, options, err
+	}
+	// The holder's kept documents come out of the bundle before any page is
+	// made of it: nothing on such a page shows them, so a page passed on would
+	// carry them unseen. The member is not signed, so the bundle verifies as
+	// before; the holder's own page (`deal report --html`) is given them apart
+	// from the bundle.
+	if exts, ok := value["extensions"].(map[string]interface{}); ok {
+		delete(exts, keptDocumentsExtension)
 	}
 	if result.BundleDigest, err = aacbundle.BundleDigest(value); err != nil {
 		return nil, options, err

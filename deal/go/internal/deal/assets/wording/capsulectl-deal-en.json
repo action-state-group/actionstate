@@ -753,6 +753,8 @@
     "say.receipt.what.share": "sharing your details",
     "say.replacement_not_applied": "The referee decided to replace its ruling. This version doesn't apply a replacement, so the earlier ruling still stands as it was. This doesn't confirm it.",
     "say.report.checkpoint_made": "I made a checkpoint on this computer for this report. Nothing was sent to anyone.",
+    "say.report.kept_documents": "This file holds the documents you kept on this deal in full, up to {limit}, and a document may show an address. It is for you. For someone else, ask me for a shared copy: it never holds them.",
+    "say.report.kept_documents.over": "Some are listed with their fingerprint and without their bytes: with them the file would be over {limit}. I can still write each one out from your device.",
     "say.report.not_checkpointed": "I can't write the report yet: some of this deal's records aren't in a checkpoint. I can make one now and then write the report. That works without a network; a witness, if one is set up, may get hashes, a size and the time, never the records. Shall I?",
     "say.report.not_checkpointed_host": "I can't write the report yet: some of this deal's records aren't in a checkpoint. I can make one now and then write the report. That works without a network; your host is asked to send hashes, a size and the time to its witness now, never the records. Shall I?",
     "say.report.witnessed_failed": "A witness's answer for these records doesn't check out, so don't count on a witness here.",

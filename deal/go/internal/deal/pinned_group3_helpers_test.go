@@ -789,7 +789,7 @@ func pg3WriteFullAnswer(t *testing.T, p *pg3Party, dealID, adjKey, nonceLabel, f
 	require.NoError(t, err)
 	pair, digest, err := p.session.sealV1Report(p.session.p, snap.Report, at)
 	require.NoError(t, err)
-	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false, nil)
 	require.NoError(t, err)
 	cc, err := caseCopyOfBundle(bundle)
 	require.NoError(t, err)
@@ -833,7 +833,7 @@ func pg3WriteAdjudicatorCopy(t *testing.T, p *pg3Party, dealID, adjKey, nonceLab
 	require.NoError(t, err)
 	pair, digest, err := p.session.sealV1Report(p.session.p, snap.Report, at)
 	require.NoError(t, err)
-	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false, nil)
 	require.NoError(t, err)
 
 	outPath := filepath.Join(p.dir, fileName)
@@ -860,7 +860,7 @@ func pg3CounterpartyCopy(t *testing.T, p *pg3Party, dealID, nonceLabel string) [
 	require.NoError(t, err)
 	pair, digest, err := p.session.sealV1Report(p.session.p, snap.Report, at)
 	require.NoError(t, err)
-	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+	bundle, err := p.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false, nil)
 	require.NoError(t, err)
 	return bundle
 }

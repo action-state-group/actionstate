@@ -612,6 +612,39 @@ func TestPresentationBuildChecksOnlyTheModulesThePageCarries(t *testing.T) {
 	assert.Equal(t, 0, strings.Count(string(page), keepOnlyMarker))
 }
 
+// A page built from a deal holder's own bundle holds none of the documents
+// they kept (actionstate#4573): the member is taken out, not refused, and the
+// page is written.
+func TestAPageOfAnOwnBundleHoldsNoKeptDocuments(t *testing.T) {
+	pluginRoot(t)
+	raw, err := os.ReadFile(presentationBuildBundle)
+	require.NoError(t, err)
+	value, err := cli.DecodeBundleJSON(raw)
+	require.NoError(t, err)
+	doc := "<html>deliver to 12 Lamp Street, kd-9b21</html>"
+	content := base64.StdEncoding.EncodeToString([]byte(doc))
+	exts, _ := value["extensions"].(map[string]interface{})
+	if exts == nil {
+		exts = map[string]interface{}{}
+		value["extensions"] = exts
+	}
+	exts[keptDocumentsExtension] = map[string]interface{}{"kept_documents": []interface{}{
+		map[string]interface{}{"step": 3, "type": "shop.terms-page", "size": len(doc), "content": content}}}
+	bundle := writeBundle(t, value)
+	written, err := os.ReadFile(bundle)
+	require.NoError(t, err)
+	require.Contains(t, string(written), content)
+	out := presentationOut(t)
+	stdout, err := invoke(t, "", "presentation", "build", "--bundle", bundle, "--out", out)
+	require.NoError(t, err, stdout)
+	built, err := os.ReadFile(out)
+	require.NoError(t, err)
+	page := string(built)
+	for _, private := range []string{keptDocumentsExtension, "kept_documents", content, "kd-9b21"} {
+		assert.NotContains(t, page, private)
+	}
+}
+
 // A bundle `verify --bundle` does not call VALID gets no page.
 func TestPresentationBuildWritesNoPageForABundleThatDoesNotVerify(t *testing.T) {
 	pluginRoot(t)

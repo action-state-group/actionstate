@@ -253,6 +253,15 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorContains(t, err, `deal "d1" carries the holder's held orders`)
 	assert.ErrorContains(t, err, "not carried in a settlement report")
+	// Nor the documents a keep copy's holder kept, in a copy with no rule
+	// answers (actionstate#4573).
+	kept := Receipt{Exchange: exchange(t), Bundle: strings.Replace(string(mustRead(t, settlementReceipt)), `"extensions":{`, `"extensions":{"x-deal-kept-documents/v0":{"kept_documents":[]},`, 1)}
+	require.Contains(t, kept.Bundle, "x-deal-kept-documents/v0")
+	require.NotContains(t, kept.Bundle, "x-deal-code-checks/v0", "no rule answers: this member alone is refused")
+	err = checkReceiptBundle("d1", kept, modules)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, `deal "d1" carries the documents the holder kept`)
+	assert.ErrorContains(t, err, "not carried in a settlement report")
 	// An opening in a member the decoded value drops is still in the text the
 	// page carries: a repeated member is refused.
 	raw := string(mustRead(t, settlementReceipt))
@@ -278,6 +287,8 @@ func TestAReceiptCarryingAnOpeningIsRefused(t *testing.T) {
 		`{"extensions":{"x-deal-held-orders/v0":{"held_orders":[]}}}`:                                 {HeldOrders: true},
 		`{"extensions":{"X-Deal-Held-Orders/v0":null}}`:                                               {HeldOrders: true},
 		`{"extensions":{"x-deal-code-checks/v0":{"rules":[]}}}`:                                       {CodeChecks: true},
+		`{"extensions":{"x-deal-kept-documents/v0":{"kept_documents":[]}}}`:                           {KeptDocuments: true},
+		`{"extensions":{"X-Deal-Kept-Documents/V0":null}}`:                                            {KeptDocuments: true},
 	} {
 		got, err := scanReceipt([]byte(text))
 		require.NoError(t, err, text)

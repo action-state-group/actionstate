@@ -549,7 +549,7 @@ func copyThatSays(t *testing.T, dealID string, text map[string]any) (copied []by
 		require.NoError(t, err)
 		pair, digest, err := s.sealV1Report(s.p, snap.Report, at)
 		require.NoError(t, err)
-		made, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+		made, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false, nil)
 		require.NoError(t, err)
 		snap.Report.Text = text
 		pair, digest, err = s.sealV1Report(s.p, snap.Report, at)

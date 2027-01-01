@@ -240,6 +240,11 @@ CODE_COULD_NOT_DECIDE = "the code check could not decide this rule, and only a c
 # actionstate#2875: the holder's own bundle carries what the code checks answered, one entry per rule of the
 # Everyday ruleset ({"rule", "rule_id", "answer", "record"}), and whether the deal is closed.
 CODE_CHECKS_EXTENSION = "x-deal-code-checks/v0"
+# The documents the holder kept on the deal, with their bytes (actionstate#4573):
+# the holder's own copy's alone, and never sent to a model.
+KEPT_DOCUMENTS_EXTENSION = "x-deal-kept-documents/v0"
+# The members of the bundle the judge request leaves out.
+NOT_JUDGED_EXTENSIONS = (CODE_CHECKS_EXTENSION, KEPT_DOCUMENTS_EXTENSION)
 # The only pack whose rows are the Everyday ruleset's: a rule number of another pack means another rule.
 # A code answer and the verdict it is claimed as; a judged answer never replaces one.
 CODE_VERDICTS = {"pass": "met", "fail": "not_met", "not_applicable": "out_of_scope"}
@@ -783,8 +788,9 @@ def judge_bundle(bundle, clauses, capsule_id, judge_model_id, allow_out_of_scope
             return not_evaluable_answers(clauses, REASON_NOTHING_DISCLOSED, bool(_bundle_records(bundle))), [], False
 
     target_ids = sorted(facts_by_id)
-    # The judge never reads what the code checks answered.
-    extensions = {k: v for k, v in (bundle.get("extensions") or {}).items() if k != CODE_CHECKS_EXTENSION}
+    # The judge never reads what the code checks answered, nor the documents
+    # the holder kept: they may hold an address, and their bytes are no fact to judge.
+    extensions = {k: v for k, v in (bundle.get("extensions") or {}).items() if k not in NOT_JUDGED_EXTENSIONS}
     request = {
         "clauses": request_clauses(clauses),
         "disclosed_facts": {"records": facts_by_id, "extensions": extensions},

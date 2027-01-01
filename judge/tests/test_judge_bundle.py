@@ -844,6 +844,27 @@ class WholeBundleDefault(unittest.TestCase):
         self.assertEqual(set(seen["disclosed_facts"]["records"]), {r["capsule_id"] for r in bundle["records"]})
         self.assertEqual(seen["disclosed_facts"]["extensions"], bundle["extensions"])
 
+    def test_the_request_holds_none_of_the_documents_the_holder_kept(self):
+        # actionstate#4573: an own bundle carries the kept documents' bytes; no
+        # judge request does, and the bundle's other members still reach it.
+        bundle = real_deal_bundle()
+        content = base64.b64encode(b"<html>deliver to 12 Lamp Street</html>").decode()
+        bundle["extensions"] = {**(bundle.get("extensions") or {}), judge_bundle.KEPT_DOCUMENTS_EXTENSION: {
+            "kept_documents": [{"step": 3, "type": "shop.terms-page", "size": 38, "content": content}]}}
+        clauses = judge_bundle.select_clauses(compiled_pack(), ["9"])
+        seen = {}
+
+        def fn(qid, q, state):
+            seen["disclosed_facts"] = state["disclosed_facts"]
+            return "met"
+
+        judge_bundle.judge_bundle(bundle, clauses, None, "jev-1.13.0", True, backend=jevals.MockBackend(fn=fn))
+        sent = json.dumps(seen["disclosed_facts"])
+        self.assertNotIn(judge_bundle.KEPT_DOCUMENTS_EXTENSION, sent)
+        self.assertNotIn(content, sent)
+        kept = {k: v for k, v in bundle["extensions"].items() if k != judge_bundle.KEPT_DOCUMENTS_EXTENSION}
+        self.assertEqual(seen["disclosed_facts"]["extensions"], kept)
+
     def test_capsule_id_narrows_to_one_record_of_the_real_bundle(self):
         bundle = real_deal_bundle()
         one_id = bundle["records"][0]["capsule_id"]
