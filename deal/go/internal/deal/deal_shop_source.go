@@ -50,7 +50,10 @@ const (
 	// shopFoundNowhere is a read before the deal. Sealing the answer settles
 	// which of shopFoundWords and shopNotInWords it is.
 	shopFoundNowhere = "address not found on a page of this shop"
-	shopNotInWords   = "address not in the person's words"
+	// shopFoundForm is a read before the deal too: no link has the address, and a
+	// form of such a page does.
+	shopFoundForm  = "address of a form on a page of this shop, answer "
+	shopNotInWords = "address not in the person's words"
 )
 
 // shopTypes are the types of the answers deal shop keeps. deal note takes none
@@ -74,7 +77,7 @@ func shopKeptDetail(kind, detail string) bool {
 
 var (
 	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `(?:` +
-		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopFoundSaid, shopNotInWords}, "|") +
+		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundForm + "[1-9][0-9]*", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopFoundSaid, shopNotInWords}, "|") +
 		`), sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
 	shopOwnDetail = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
 )
@@ -195,6 +198,9 @@ func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSess
 	case ds == nil && papers.named != "":
 		return h.askedBack(ctx, nil, nil, address, not+fmt.Sprintf(shopMayBeIt, papers.named))
 	case ds == nil:
+		if i := slices.IndexFunc(kept, func(a *shopAnswer) bool { return strict == "" && a.formGives(h, address) }); i >= 0 {
+			return shopFoundForm + fmt.Sprint(kept[i].N), nil
+		}
 		return shopFoundNowhere, nil
 	case h.inWords(events, address):
 		return shopFoundWords, nil
@@ -386,6 +392,87 @@ func (a *shopAnswer) links(h *shopHold, address string) bool {
 		}
 	}
 	return slices.ContainsFunc(refs, is)
+}
+
+// formGives is whether a form of this page that sends by GET asks for address
+// with its fields as the page fills them; only a number may be another one. It
+// says where an address came from and lets none be read.
+func (a *shopAnswer) formGives(h *shopHold, address string) bool {
+	if a.Type != shopTypePage || a.Found == "" || a.Found == shopFoundStatus || fromMessage(a.Found) || a.media() != "text/html" {
+		return false
+	}
+	base, err := url.Parse(a.Page)
+	want, werr := url.Parse(address)
+	page, perr := html.ParseWithOptions(bytes.NewReader(a.body), html.ParseOptionEnableScripting(false))
+	if err != nil || werr != nil || perr != nil {
+		return false
+	}
+	if _, err := url.ParseQuery(want.RawQuery); err != nil {
+		return false // want.Query would leave that part out
+	}
+	based := false
+	var forms []*html.Node
+	for n := range page.Descendants() {
+		if n.Type != html.ElementNode {
+			continue
+		}
+		if href, has := attribute(n, "href"); n.Data == "base" && has && !based {
+			if u, err := base.Parse(strings.TrimSpace(href)); err == nil {
+				base, based = u, true
+			}
+		}
+		_, owned := attribute(n, "form")
+		_, off := attribute(n, "disabled")
+		if owned || off && n.Data == "fieldset" {
+			return false // a part of a form it doesn't stand in, or a group switched off that may hold the form
+		}
+		if method, _ := attribute(n, "method"); n.Data == "form" && (method == "" || strings.EqualFold(method, "get")) {
+			forms = append(forms, n)
+		}
+	}
+	return slices.ContainsFunc(forms, func(form *html.Node) bool {
+		action, _ := attribute(form, "action")
+		u, err := base.Parse(strings.TrimSpace(action))
+		if strings.TrimSpace(action) == "" {
+			u, err = url.Parse(a.Page)
+		}
+		if err != nil || !formAsks(form, want.Query()) {
+			return false
+		}
+		u.RawQuery, u.Fragment = want.RawQuery, ""
+		normal, err := h.readAddress(u.String())
+		return err == nil && normal == address
+	})
+}
+
+// formAsks is whether got is what form sends as the page fills it. A form with a
+// choice or a text to fill in, a part switched off, or a button that sends it
+// another way is none.
+func formAsks(form *html.Node, got url.Values) bool {
+	for n := range form.Descendants() {
+		if slices.ContainsFunc(n.Attr, func(a html.Attribute) bool {
+			return slices.Contains([]string{"disabled", "formmethod", "formaction"}, a.Key)
+		}) {
+			return false
+		}
+		name, _ := attribute(n, "name")
+		if n.Type != html.ElementNode || name == "" {
+			continue
+		}
+		kind, _ := attribute(n, "type")
+		value, _ := attribute(n, "value")
+		said := got[name]
+		switch kind = strings.ToLower(kind); {
+		case n.Data == "input" && kind == "hidden" && len(said) > 0 && said[0] == value:
+		case n.Data == "input" && kind == "number" && len(said) > 0 && isDigits(said[0]):
+		default:
+			return false
+		}
+		if got[name] = said[1:]; len(said) == 1 {
+			delete(got, name)
+		}
+	}
+	return len(got) == 0
 }
 
 func attribute(n *html.Node, name string) (string, bool) {

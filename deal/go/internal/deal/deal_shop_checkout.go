@@ -71,6 +71,7 @@ func ucpTalkOf(ctx context.Context, h *shopHold, ds *dealSession, events []seale
 			address, listed = other, true
 			continue
 		}
+		way.Profile = address
 		h.UCP = &way
 		if err := h.save(ctx); err != nil {
 			return nil, err
@@ -157,6 +158,40 @@ type shopWay struct {
 	Next string `json:"next"`
 }
 
+// shopOrdering is a shopWay with how an order is paid there.
+type shopOrdering struct {
+	*shopWay
+	Payment *shopTakes `json:"payment"`
+}
+
+// shopTakes is how an order is paid here, in the answer of deal shop open
+// (actionstate#4648): the names the shop's own profile lists, or the way to the
+// page that says it. A page's words are the assistant's to read.
+type shopTakes struct {
+	Names string `json:"names,omitempty"`
+	On    string `json:"on,omitempty"`
+	Next  string `json:"next"`
+}
+
+const (
+	shopTakesNotRead = "no page that says how an order is paid was read yet. Read it with deal shop fetch before the offer, each page as the shop leads to it: the product's page, its checkout page, then its payment page. " +
+		"A button such as \"Buy\" may lead to the checkout page by a form. Where the form names no method or GET, and its action and fields name only the page, the item and how many, read that page as you read a link's: deal shop fetch with the form's action and those fields, as in /order?sku=A1. That opens a page to read, and is not placing the order: it sends the shop no name, address, login, cart or payment. If what comes back, or an answer N listed in kept_on_the_way, in N.body beside file, says that an order was placed or a cart was opened, stop there, tell the person what it says, and read or do nothing more at this shop until they answer. Send no other form: one that confirms, pays, signs in or holds anything about a person is theirs. "
+	shopTakesNotSaid = "A page on another website, or one that needs a cart or a login, is not for this tool: say that you could not read it. If the pages you read do not say it, say that. Ask then, together with what else is open. "
+	shopTakesListed  = "the shop's profile lists these ways to pay, by the names it gives them. Its checkout says which of them this order can use. "
+	shopTakesTheirs  = "What the shop takes is not how the person pays. If they said that already, or if your rules refuse this payment whatever they answer, don't ask. Else, if the shop takes more than one way and they named none, ask which, don't put one on the card for them. With only one way, put it on the card with the amount, as in \"Pay $60 by card?\", so that their one yes answers both"
+	shopTakesTest    = "this tool places an order here with the shop's simulated payment only, and no money moves. There is no way to pay to choose: say on the card that the payment is simulated"
+)
+
+func shopTakesOf(h *shopHold, way string) *shopTakes {
+	switch {
+	case h.test() && (way == shopWayUCP || way == shopWayCart):
+		return &shopTakes{Next: shopTakesTest}
+	case h.UCP != nil && h.UCP.Pays != "":
+		return &shopTakes{Names: h.UCP.Pays, On: h.UCP.Profile, Next: shopTakesListed + shopTakesTheirs}
+	}
+	return &shopTakes{Next: shopTakesNotRead + shopTakesNotSaid + shopTakesTheirs}
+}
+
 const (
 	shopWayUCP     = "interface"
 	shopWayCart    = "woocommerce_cart"
@@ -173,10 +208,19 @@ func noShopUCP(err error) bool {
 	return errors.Is(err, errNoUCP) || errors.Is(err, errUCPVersion) || errors.Is(err, errUCPAddress)
 }
 
-// shopWayOf asks the shop itself what it offers. An interface is named only
+// shopWayOf is what deal shop open says of ordering at the shop.
+func shopWayOf(ctx context.Context, h *shopHold) (*shopOrdering, error) {
+	way, err := shopAsksWay(ctx, h)
+	if err != nil {
+		return nil, err
+	}
+	return &shopOrdering{way, shopTakesOf(h, way.Way)}, nil
+}
+
+// shopAsksWay asks the shop itself what it offers. An interface is named only
 // when the shop's own profile announces it. No answer is no failure here: the
 // folder is made.
-func shopWayOf(ctx context.Context, h *shopHold) (*shopWay, error) {
+func shopAsksWay(ctx context.Context, h *shopHold) (*shopWay, error) {
 	h.probe = true
 	defer func() { h.probe = false }()
 	_, err := ucpTalkOf(ctx, h, nil, nil)
@@ -194,7 +238,7 @@ func shopWayOf(ctx context.Context, h *shopHold) (*shopWay, error) {
 	case !noShopUCP(err):
 		return nil, err // this device's
 	case !h.test():
-		return &shopWay{shopWayNone, err.Error() + ". This tool can't order here: the person buys on the shop's own page. Do not fill in or send the shop's forms for them"}, nil
+		return &shopWay{shopWayNone, err.Error() + ". This tool can't order here: the person buys on the shop's own page. Do not fill in or send the shop's forms for them; only reading the checkout page is yours, as payment says"}, nil
 	}
 	a, aerr := h.send(ctx, shopTypeCart, &ucpCall{method: "GET", address: h.Origin + wooCart, shown: h.Origin + wooCart}, 0)
 	if aerr != nil && !errors.Is(aerr, errShop) {

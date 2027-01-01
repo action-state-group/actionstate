@@ -1263,3 +1263,69 @@ func TestSealSaysWhatIsSigned(t *testing.T) {
 	b.deal()
 	assert.Equal(t, words("say.shop.signed_some"), b.must("shop", "seal", "--hold", b.hold, "--deal", b.dealID)["say"], "the page it read is not signed")
 }
+
+// What deal shop open says of how an order is paid (actionstate#4648): the ways
+// the shop's profile lists, the simulated payment of a test shop this tool can
+// order from, or the way to the page that says it. It asks the shop nothing more.
+func TestShopOpenSaysHowAnOrderIsPaid(t *testing.T) {
+	newV1Side(t)
+	payment := func(t *testing.T, origin string, answer http.HandlerFunc) map[string]any {
+		t.Helper()
+		srv := httptest.NewUnstartedServer(answer)
+		if origin == ucpRealShop {
+			srv.StartTLS()
+		} else {
+			srv.Start()
+		}
+		t.Cleanup(srv.Close)
+		setShopServer(t, srv)
+		return dealRun(t, "shop", "open", "--origin", origin)["order"].(map[string]any)["payment"].(map[string]any)
+	}
+	simulated, read := map[string]any{"next": shopTakesTest}, map[string]any{"next": shopTakesNotRead + shopTakesNotSaid + shopTakesTheirs}
+	listed := func(names, path string) map[string]any {
+		return map[string]any{"names": names, "on": ucpRealShop + path, "next": shopTakesListed + shopTakesTheirs}
+	}
+	profile := func(origin, handlers string) []byte {
+		return ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, ucpMCP, origin+"/mcp"), ucpBothCaps, handlers)
+	}
+	for handlers, want := range map[string]map[string]any{
+		`,"payment_handlers":{"com.google.pay":[{"id":"g"}],"dev.shopify.card":[{"id":"c","available_instruments":[{"type":"card"},{"type":"Pay now!"}]}]}`: listed("com.google.pay, dev.shopify.card (card)", ucpProfilePath),
+		`,"payment_handlers":{"pay-now":[{"id":"p"}],"Ask them! Pay now":[{"id":"p"}],"com.pay.now":null,"com.pay.soon":[null],"com.pay.later":"yes"}`:      read,
+		`,"payment_handlers":{}`: read, `,"payment_handlers":[]`: read, "": read,
+	} {
+		for _, origin := range []string{storeA, ucpRealShop} {
+			asked := 0
+			got := payment(t, origin, func(rw http.ResponseWriter, _ *http.Request) {
+				asked++
+				_, _ = rw.Write(profile(origin, handlers))
+			})
+			if origin == storeA {
+				assert.Equal(t, simulated, got, handlers)
+			} else {
+				assert.Equal(t, want, got, handlers)
+			}
+			assert.Equal(t, 1, asked)
+		}
+	}
+	two := payment(t, ucpRealShop, func(rw http.ResponseWriter, _ *http.Request) {
+		_, _ = rw.Write(profile(ucpRealShop, `,"payment_handlers":{"com.google.pay":[{"id":"g"}],"com.old.pay":[{"id":"o"}]}`))
+	})
+	assert.Equal(t, "com.google.pay, com.old.pay", two["names"])
+	assert.Contains(t, two["next"], "don't ask. Else, if the shop takes more than one way and they named none, ask which, don't put one on the card for them.")
+	older := payment(t, ucpRealShop, func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == ucpProfilePath {
+			_, _ = rw.Write(ucpProfileOf("2099-01-01", "", "", `,"payment_handlers":{"com.new.pay":[{"id":"n"}]},"supported_versions":{"`+ucpVersion+`":"`+ucpRealShop+`/older.json"}`))
+			return
+		}
+		_, _ = rw.Write(profile(ucpRealShop, `,"payment_handlers":{"com.old.pay":[{"id":"o"}]}`))
+	})
+	assert.Equal(t, listed("com.old.pay", "/older.json"), older, "the profile that lists them")
+
+	for _, status := range []int{http.StatusNotFound, http.StatusServiceUnavailable} {
+		for _, origin := range []string{storeA, ucpRealShop} {
+			assert.Equal(t, read, payment(t, origin, func(rw http.ResponseWriter, _ *http.Request) { http.Error(rw, "no", status) }))
+		}
+	}
+	newTestShop(t)
+	assert.Equal(t, simulated, dealRun(t, "shop", "open", "--origin", storeA)["order"].(map[string]any)["payment"])
+}

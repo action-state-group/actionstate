@@ -32,10 +32,10 @@ func TestReadUCPProfile(t *testing.T) {
 		way          ucpWay
 		other, fails string
 	}{
-		"mcp before rest":        {body: string(ucpProfileOf(ucpVersion, rest+","+mcp, ucpBothCaps, "")), way: ucpWay{"mcp", ucpReal + "/api/ucp/mcp"}},
-		"mcp, its slash kept":    {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", ucpReal+"/mcp/"), ucpBothCaps, "")), way: ucpWay{"mcp", ucpReal + "/mcp/"}},
-		"rest alone":             {body: string(ucpProfileOf(ucpVersion, rest, ucpBothCaps, "")), way: ucpWay{"rest", ucpReal + "/ucp/v1"}},
-		"another host":           {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", "https://x.myshop.example/mcp"), ucpBothCaps, "")), way: ucpWay{"mcp", "https://x.myshop.example/mcp"}},
+		"mcp before rest":        {body: string(ucpProfileOf(ucpVersion, rest+","+mcp, ucpBothCaps, "")), way: ucpWay{Transport: "mcp", Endpoint: ucpReal + "/api/ucp/mcp"}},
+		"mcp, its slash kept":    {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", ucpReal+"/mcp/"), ucpBothCaps, "")), way: ucpWay{Transport: "mcp", Endpoint: ucpReal + "/mcp/"}},
+		"rest alone":             {body: string(ucpProfileOf(ucpVersion, rest, ucpBothCaps, "")), way: ucpWay{Transport: "rest", Endpoint: ucpReal + "/ucp/v1"}},
+		"another host":           {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", "https://x.myshop.example/mcp"), ucpBothCaps, "")), way: ucpWay{Transport: "mcp", Endpoint: "https://x.myshop.example/mcp"}},
 		"ours is listed":         {body: string(ucpProfileOf(newer, mcp, ucpBothCaps, at(ucpReal+"/ucp/old"))), other: ucpReal + "/ucp/old"},
 		"listed states another":  {body: string(ucpProfileOf(newer, mcp, ucpBothCaps, at(ucpReal+"/ucp/old"))), listed: true, fails: "share no version"},
 		"no common version":      {body: string(ucpProfileOf(newer, mcp, ucpBothCaps, "")), fails: "share no version"},
@@ -50,7 +50,7 @@ func TestReadUCPProfile(t *testing.T) {
 		"a user in it":           {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", "https://u:p@shop.example/mcp"), ucpBothCaps, "")), fails: "does not call"},
 		"a query in it":          {body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "mcp", ucpReal+"/mcp?key=1"), ucpBothCaps, "")), fails: "does not call"},
 		"test shop": {origin: "http://store-a.localhost", body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "rest", "http://store-a.localhost/wp-json/ucp"), ucpBothCaps, "")),
-			way: ucpWay{"rest", "http://store-a.localhost/wp-json/ucp"}},
+			way: ucpWay{Transport: "rest", Endpoint: "http://store-a.localhost/wp-json/ucp"}},
 		"test shop names the other one": {origin: "http://store-a.localhost", body: string(ucpProfileOf(ucpVersion, ucpServiceOf(ucpVersion, "rest", "http://store-b.localhost/ucp"), ucpBothCaps, "")), fails: "does not call"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestReadUCPProfile(t *testing.T) {
 
 func TestUCPCalls(t *testing.T) {
 	const id, test = "gid://shopify/Checkout/abc?key=SECRET", "http://store-a.localhost"
-	mcp, rest := ucpWay{"mcp", ucpReal + "/mcp"}, ucpWay{"rest", ucpReal + "/ucp"}
+	mcp, rest := ucpWay{Transport: "mcp", Endpoint: ucpReal + "/mcp"}, ucpWay{Transport: "rest", Endpoint: ucpReal + "/ucp"}
 	for _, c := range []struct {
 		way                        ucpWay
 		origin, do, id, key        string

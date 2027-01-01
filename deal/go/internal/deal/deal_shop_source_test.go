@@ -284,6 +284,10 @@ func TestAReadFollowsTheShopWithinTheShop(t *testing.T) {
 				require.NoError(t, err)
 				assert.Contains(t, string(body), want)
 				assert.Equal(t, text != "", got["kept_on_the_way"] != nil)
+				if text != "" {
+					way := fmt.Sprint(got["kept_on_the_way"].([]any)[0]) + ".body"
+					assert.Equal(t, text, string(mustRead(t, filepath.Join(filepath.Dir(got["file"].(string)), way))))
+				}
 				said += textOfAny(t, got)
 			}
 			before := len(w.requests)
@@ -963,4 +967,120 @@ func TestTheRecordSaysWhoReportsTheAddress(t *testing.T) {
 		require.NotNil(t, pageFromMessage(sigStep(t, a).Event))
 		assert.True(t, pageFromMessage(sigStep(t, a).Event).links(h, storeA+change))
 	})
+}
+
+// Before a deal, a page that a GET form of a page read here asks for is recorded
+// as found there, and the card doesn't say that its address came from nowhere.
+// What is asked about after a filed message is asked about still.
+func TestAnAddressAFormGives(t *testing.T) {
+	const form = `<form action="/see"><input type=hidden name=article value=42><button>Buy</button></form>`
+	w := newLinkShop(t)
+	w.pages["/"] = form
+	w.pages[itemPage] += "<p>Thank you, order 739142 was placed.</p>"
+	hold := shopOpened(t, storeA)
+	fetchAt(t, hold, "/")
+	fetchAt(t, hold, itemPage)
+	dealID := shopAgreeAt(t, hold, storeA, shopTerms, 2)
+	// What came back is a page read, also where it speaks of an order: no order
+	// and no yes is recorded from it.
+	for _, se := range withSessionEvents(t, dealID) {
+		if e := se.Event.Evidence; e != nil && e.Wrapped != nil {
+			assert.Equal(t, shopTypePage, e.Wrapped.Type)
+		}
+		assert.NotEqual(t, "approval", se.Event.Kind)
+	}
+	assert.Contains(t, shopTakesNotRead, "If what comes back, or an answer N listed in kept_on_the_way, in N.body beside file, says that an order was placed or a cart was opened, stop there, tell the person")
+	assert.Contains(t, shopAbouts(t, dealID)[1], "address of a form on a page of this shop, answer 1"+addressDigest(itemPage))
+	assert.Zero(t, readsNotGiven(withSessionEvents(t, dealID)))
+
+	// With a deal the form gives nothing: another item's address is asked about,
+	// and what the page found so links is read as before.
+	w.pages["/"] += `<form action="/see"><input type=hidden name=article value=43></form>`
+	fetchAt(t, hold, "/")
+	w.refusedAt(t, hold, "/see?article=43")
+	fetchAt(t, hold, refundPage)
+
+	fileMail(t, dealID, plainMail+"Your order: "+storeA+itemPage+"\r\n")
+	later := shopOpened(t, storeA)
+	fetchAt(t, later, "/")
+	w.refusedAt(t, later, itemPage)
+	// Nor once a page was opened from the message in this folder.
+	dealRun(t, "shop", "fetch", "--hold", later, itemPage, "--yes", storeA+itemPage)
+	w.pages["/see?article=43"] = "x"
+	w.refusedAt(t, later, "/see?article=43")
+}
+
+// A form that sends to another host, or by POST, gives no address: the other
+// host is never opened, nothing is posted, and the same address at this shop is
+// told on the card.
+func TestAFormThatGivesNoAddress(t *testing.T) {
+	for name, form := range map[string]string{
+		"another host": `<form action="https://elsewhere.example/see"><input type=hidden name=article value=42></form>`,
+		"sent by POST": `<form method="post" action="/see"><input type=hidden name=article value=42></form>`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newLinkShop(t)
+			w.pages["/"] = form
+			hold := shopOpened(t, storeA)
+			fetchAt(t, hold, "/")
+			before := len(w.requests)
+			_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, "https://elsewhere.example/see?article=42")
+			require.ErrorContains(t, err, "this folder is for one shop")
+			assert.Len(t, w.requests, before)
+			fetchAt(t, hold, itemPage)
+			dealID := shopAgreeAt(t, hold, storeA, shopTerms, 2)
+			assert.Equal(t, 1, readsNotGiven(withSessionEvents(t, dealID)))
+			for _, sent := range w.requests {
+				assert.True(t, strings.HasPrefix(sent, "GET "), sent)
+			}
+		})
+	}
+	assert.Contains(t, shopTakesNotRead, "Send no other form")
+}
+
+func TestFormGives(t *testing.T) {
+	h := &shopHold{Origin: storeA}
+	page := func(found, body string) *shopAnswer {
+		return &shopAnswer{Type: shopTypePage, Found: found, Page: storeA + "/item/0", ContentType: "text/html; charset=utf-8", body: []byte(body)}
+	}
+	const hidden = `<input type="hidden" name="item" value="0">`
+	for name, c := range map[string]struct {
+		body, asked string
+		gives       bool
+	}{
+		"as the page fills it":    {`<form action=/checkout>` + hidden + `<button>Buy</button></form>`, "/checkout?item=0", true},
+		"another number":          {`<form method=GET action=/checkout>` + hidden + `<input type=number name=n value=1></form>`, "/checkout?item=0&n=3", true},
+		"beside a base":           {`<base href="/shop/"><form action=checkout>` + hidden + `</form>`, "/shop/checkout?item=0", true},
+		"its own page":            {`<form>` + hidden + `</form>`, "/item/0?item=0", true},
+		"another item":            {`<form action=/checkout>` + hidden + `</form>`, "/checkout?item=1", false},
+		"a field left out":        {`<form action=/checkout>` + hidden + `</form>`, "/checkout", false},
+		"a field added":           {`<form action=/checkout>` + hidden + `</form>`, "/checkout?item=0&confirm=1", false},
+		"a field given twice":     {`<form action=/checkout>` + hidden + `</form>`, "/checkout?item=0&item=0", false},
+		"no number":               {`<form action=/checkout><input type=number name=n></form>`, "/checkout?n=x", false},
+		"a text to fill in":       {`<form action=/checkout>` + hidden + `<input name=email></form>`, "/checkout?item=0&email=a", false},
+		"a choice":                {`<form action=/checkout>` + hidden + `<select name=c><option>1</select></form>`, "/checkout?item=0&c=1", false},
+		"sent by POST":            {`<form method=post action=/checkout>` + hidden + `</form>`, "/checkout?item=0", false},
+		"another page":            {`<form action=/checkout>` + hidden + `</form>`, "/cancel?item=0", false},
+		"a form in a comment":     {`<!-- <form action=/checkout>` + hidden + `</form> -->`, "/checkout?item=0", false},
+		"a part no one reads":     {`<form action=/checkout>` + hidden + `</form>`, "/checkout?item=0&extra=a;b", false},
+		"a field switched off":    {`<form action=/checkout><input type=hidden name=item value=0 disabled></form>`, "/checkout?item=0", false},
+		"a group switched off":    {`<form action=/checkout><fieldset disabled>` + hidden + `</fieldset></form>`, "/checkout?item=0", false},
+		"in a group switched off": {`<fieldset disabled><form action=/checkout>` + hidden + `</form></fieldset>`, "/checkout?item=0", false},
+		"a field from outside":    {`<form id=buy action=/checkout>` + hidden + `</form><input type=hidden name=n value=1 form=buy>`, "/checkout?item=0", false},
+		"a button that posts":     {`<form action=/checkout>` + hidden + `<button formmethod=post>Buy</button></form>`, "/checkout?item=0", false},
+		"a button elsewhere":      {`<form action=/checkout>` + hidden + `<button formaction=/cancel>Buy</button></form>`, "/checkout?item=0", false},
+		"a form of another host":  {`<form action="https://elsewhere.example/checkout">` + hidden + `</form>`, "/checkout?item=0", false},
+	} {
+		assert.Equal(t, c.gives, page(shopFoundFront, c.body).formGives(h, storeA+c.asked), name)
+	}
+	body := `<form action=/checkout>` + hidden + `</form>`
+	// Only a page read without the held cart's cookies gives one.
+	for _, kind := range []string{shopTypeCart, shopTypeOrder, shopTypeCheckout, shopTypePageTool} {
+		a := page(shopFoundFront, body)
+		a.Type = kind
+		assert.False(t, a.formGives(h, storeA+"/checkout?item=0"), kind)
+	}
+	for _, found := range []string{"", shopFoundAsked, shopFoundSaid, shopFoundAskedOn, shopFoundStatus} {
+		assert.False(t, page(found, body).formGives(h, storeA+"/checkout?item=0"), found)
+	}
 }
