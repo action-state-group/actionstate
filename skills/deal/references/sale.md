@@ -44,8 +44,8 @@ capsulectl --profile deal deal report --deal ID --html PAGE.html
 in `who`, with an identifier (a domain, an email, a phone or a profile id), and how
 the money comes in `recourse`. `PACK` is the selling rules (next section).
 
-A user who was never shown any selling rules needs none for such a sale: leave
-`deal admit` out. `deal agree` then records that no selling rules were run, and
+A user who was never shown any selling rules needs none for such a sale, unless
+they owe the buyer money by its terms too: leave `deal admit` out. `deal agree` then records that no selling rules were run, and
 every copy of the report says so. It decides that itself. If it says that the
 user has seen selling rules, ask them about those rules. Never offer this as a
 way around rules they have.

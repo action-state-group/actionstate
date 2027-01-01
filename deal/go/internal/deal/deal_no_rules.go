@@ -183,17 +183,15 @@ func (s *dealSession) admitWithoutRules(ctx context.Context, offerDigest, admit 
 	}
 	// The decision can be bound by other means than this command, so a kept one
 	// is held to the same conditions.
-	noLayer, err := s.v1NoLayer(ctx, d)
-	if err != nil {
-		return err
-	}
-	if d.Role != dealRoleSeller || !noLayer {
+	// This offer decides, not the deal's row: a deal can hold more than one.
+	body, ok := proposeOf(offer.Record)
+	if !ok || !offer.Own || body.Role != dealRoleSeller || body.To.V != nil {
 		if ours == nil {
 			return nil
 		}
 		return cli.Hint(cli.ErrRefused, "deal "+dealID+"'s admission decision says that no selling rules were run, and only a sale to a buyer who keeps no records is decided so. A deal has one decision: make a new offer")
 	}
-	if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); !ok || owesMoney(body.TermsRows, dealRoleSeller) {
+	if owesMoney(body.TermsRows, dealRoleSeller) {
 		return cli.Hint(cli.ErrRefused, "by this offer the person pays money too, and that is not agreed without selling rules")
 	}
 	again := ""
@@ -281,7 +279,7 @@ func noRulesDecision(kept *xdealv1.Record) (dealapi.Admission, error) {
 // soldWithoutRules is whether the holder's agreement cites a decision over the
 // empty pack.
 func (s *dealSession) soldWithoutRules(ctx context.Context, d *v1Deal) (bool, error) {
-	if d == nil || d.Role != dealRoleSeller {
+	if d == nil {
 		return false, nil
 	}
 	book, err := s.ownBookV1(ctx, d)
@@ -289,7 +287,7 @@ func (s *dealSession) soldWithoutRules(ctx context.Context, d *v1Deal) (bool, er
 		return false, err
 	}
 	ag, ok := agreeOf(book[0])
-	if !ok || ag.Admit == nil {
+	if !ok || ag.Role != dealRoleSeller || ag.Admit == nil {
 		return false, nil
 	}
 	payload, err := s.journalPayload(ctx, ag.Admit.Digest)
@@ -311,14 +309,31 @@ func unreadAdmit(dealID, why string) error {
 	return cli.InputError("the admission decision that deal " + dealID + "'s agreement cites can't be read (" + why + "), so it can't be said whether selling rules were run")
 }
 
-// owesMoney is whether side owes an amount by these terms.
+// owesMoney is whether side owes a payment row of these terms.
 func owesMoney(rows xdealv1.TermsRows, side string) bool {
 	return slices.ContainsFunc(rows.Rows, func(r xdealv1.Row) bool {
-		var owed struct {
-			AmountMinor json.RawMessage `json:"amount_minor"`
-		}
-		return r.OwedBy == side && json.Unmarshal(r.Owed, &owed) == nil && owed.AmountMinor != nil
+		_, owed := dealapi.OwedCurrency(&r)
+		return owed && r.OwedBy == side
 	})
+}
+
+// sellsOn is whether the holder sells on the deal, and whether the seller owes
+// money by its terms: by the offer agreed to, since a deal can hold more than
+// one, and before that by the deal's own.
+func (s *dealSession) sellsOn(ctx context.Context, dealID string) (sells, owes bool, err error) {
+	if ag, _, _, offer := s.offerAgreedTo(ctx, dealID); ag != nil {
+		return ag.Role == dealRoleSeller, owesMoney(offer.TermsRows, dealRoleSeller), nil
+	}
+	d, err := s.v1DealOf(ctx, dealID)
+	if err != nil || d == nil || d.Role != dealRoleSeller {
+		return false, false, err
+	}
+	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	if err != nil || offer == nil {
+		return true, false, err
+	}
+	body, ok := proposeOf(offer.Record)
+	return true, ok && owesMoney(body.TermsRows, dealRoleSeller), nil
 }
 
 // saidNoRules adds the status and its sentence to what deal agree prints.
@@ -357,18 +372,9 @@ func (s *dealSession) refuseSellersPay(ctx context.Context, dealID, action strin
 	if action != "pay" {
 		return nil
 	}
-	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil || d.Role != dealRoleSeller {
+	sells, owes, err := s.sellsOn(ctx, dealID)
+	if err != nil || !sells || owes {
 		return err
-	}
-	offer, err := s.offerByDigest(ctx, d.OfferDigest)
-	if err != nil {
-		return err
-	}
-	if offer != nil {
-		if body, ok := offer.Record.Body.(*xdealv1.ProposeBody); ok && owesMoney(body.TermsRows, dealRoleSeller) {
-			return nil
-		}
 	}
 	return cli.InputError("nothing is paid on this deal: this side sells on it. Money back to the buyer is a cancel check. What the person buys is a deal of its own, whose offer has \"role\": \"buyer\"")
 }

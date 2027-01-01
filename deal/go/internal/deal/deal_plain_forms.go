@@ -652,7 +652,7 @@ func plainOffer(result []byte, run string) string {
 		agree := "agree to it yourself:\n    capsulectl" + strings.TrimPrefix(run, "capsulectl") + " agree " + f.text("offer")
 		if f.text("role") == dealRoleSeller {
 			return "The offer is written to " + file + ". It stays with you: the buyer keeps no signed records. " +
-				"If you have approved selling rules, `deal admit` comes first. Once your intent is sealed, " + agree
+				"If you have approved selling rules, or owe money by this offer too, `deal admit` comes first. Once your intent is sealed, " + agree
 		}
 		return "The offer is written to " + file + ". It stays with you: the other side keeps no signed records of its own. " +
 			"Once your admission decision and intent are sealed, " + agree

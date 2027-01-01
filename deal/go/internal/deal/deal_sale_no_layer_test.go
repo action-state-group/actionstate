@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -640,18 +641,25 @@ func TestAPurchaseCantTakeTheSellersWay(t *testing.T) {
 	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", sale, "--input", pay), refused)
 
 	// Nor on a check from before that was refused.
-	setRole := func(role string) {
+	// It was made on the deal's row alone, so that is another for the check.
+	var agreement string
+	setRow := func(role, agreed string) {
 		withSession(t, func(s *dealSession) {
-			_, err := s.db.ExecContext(testContext(t), `UPDATE deal_v1 SET role = ? WHERE deal_id = ?`, role, sale)
+			_, err := s.db.ExecContext(testContext(t), `UPDATE deal_v1 SET role = ?, own_agreement_id = ? WHERE deal_id = ?`, role, agreed, sale)
 			require.NoError(t, err)
 		})
 	}
-	setRole("buyer")
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(testContext(t), sale)
+		require.NoError(t, err)
+		agreement = d.OwnAgreementID
+	})
+	setRow("buyer", "")
 	passed := dealCheckOf(t, sale, string(mustRead(t, pay)))
 	require.Equal(t, "pass", passed["verdict"], "%v", passed)
 	paused := dealCheckOf(t, sale, strings.ReplaceAll(string(mustRead(t, pay)), `4000`, `9000`))
 	require.Equal(t, "pause", paused["verdict"], "%v", paused)
-	setRole(dealRoleSeller)
+	setRow(dealRoleSeller, agreement)
 	answer := []string{"note", "--deal", sale, "--kind", "approval", "--check", paused["check_id"].(string), "--said", "my word", "--shown-card", shownCardFile(t, paused["card"].(string)), "--choice"}
 	assert.ErrorContains(t, dealRunErr(t, append(slices.Clone(answer), "proceed")...), refused)
 	dealRun(t, append(answer, "hold")...)
@@ -684,6 +692,17 @@ func TestASaleByWhichThePersonPaysToo(t *testing.T) {
 		assert.Error(t, s.refuseSellersPay(testContext(t), plain, "pay"))
 		assert.NoError(t, s.refuseSellersPay(testContext(t), plain, "cancel"), "money back")
 	})
+	// Only an amount that a payment can settle is owed.
+	for owed, want := range map[string]bool{
+		`{"amount_minor":500,"currency":"USD"}`:  true,
+		`{"amount_minor":null,"currency":"USD"}`: false,
+		`{"amount_minor":500}`:                   false,
+		`{"item":"lamp"}`:                        false,
+	} {
+		rows := xdealv1.TermsRows{Rows: []xdealv1.Row{{OwedBy: dealRoleSeller, Owed: json.RawMessage(owed)}}}
+		assert.Equal(t, want, owesMoney(rows, dealRoleSeller), owed)
+		assert.False(t, owesMoney(rows, "buyer"), owed)
+	}
 }
 
 // A copy is not made when it could leave the sentence out.
@@ -701,4 +720,36 @@ func TestNoCopyWhenTheDecisionCantBeRead(t *testing.T) {
 		require.NoError(t, err)
 	})
 	require.Error(t, dealRunErr(t, "report", "--deal", dealID, "--bundle", filepath.Join(t.TempDir(), "copy.json")))
+}
+
+// A deal can hold more than one offer. The one agreed to decides, so a purchase
+// under a sale's deal id isn't decided without rules.
+func TestAnotherOfferOfTheSalesDealIsHeldToItself(t *testing.T) {
+	newV1Side(t)
+	dealID := openSale(t, saleOffer(t, 4000))
+	first := offerOf(t, dealID)
+	var second string
+	withSession(t, func(s *dealSession) {
+		ctx := testContext(t)
+		held, err := s.offerByDigest(ctx, first)
+		require.NoError(t, err)
+		raw, err := json.Marshal(held.Record)
+		require.NoError(t, err)
+		payload, digest, err := xdealv1.Encode(bytes.Replace(raw, []byte(`"role":"seller"`), []byte(`"role":"buyer"`), 1))
+		require.NoError(t, err)
+		require.NotEqual(t, first, digest)
+		second = digest
+		_, err = s.db.ExecContext(ctx, `INSERT INTO deal_sent (record_digest, request_digest, deal_id, kind, payload, state) VALUES (?,?,?,?,?,?)`, digest, digest, dealID, xdealv1.TypePropose, payload, "sent")
+		require.NoError(t, err)
+	})
+	out := filepath.Join(t.TempDir(), "a.json")
+	assert.ErrorContains(t, dealRunErr(t, "agree", second, "--out", out), "admission decision")
+	withSession(t, func(s *dealSession) {
+		bound, _, err := s.boundAdmit(testContext(t), dealID)
+		require.NoError(t, err)
+		assert.Empty(t, bound, "nothing was decided for it")
+		require.NoError(t, s.admitWithoutRules(testContext(t), first, ""))
+	})
+	assert.ErrorContains(t, dealRunErr(t, "agree", second, "--out", out), "only a sale to a buyer who keeps no records is decided so")
+	assert.Equal(t, noRulesRun, dealRun(t, "agree", first, "--out", out)["selling_rules"])
 }

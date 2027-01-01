@@ -260,7 +260,7 @@ func dealOfferCommand() *cobra.Command {
 					res["note"] = "this offer names no key: it is to a party that keeps no signed records of its own, so there is nothing to send. It stays with you; agree to it yourself with `deal agree` once your admission decision and intent are sealed"
 					if body.Role == dealRoleSeller {
 						res["role"] = dealRoleSeller
-						res["note"] = "this offer names no key: it is to a buyer who keeps no signed records, so there is nothing to send. It stays with you. Once the opening intent is sealed, agree to it yourself with `deal agree`. A person who has approved selling rules needs `deal admit` before that; one who was never shown any doesn't"
+						res["note"] = "this offer names no key: it is to a buyer who keeps no signed records, so there is nothing to send. It stays with you. Once the opening intent is sealed, agree to it yourself with `deal agree`. A person who has approved selling rules needs `deal admit` before that; one who was never shown any doesn't, unless they owe money by this offer too"
 					}
 				} else if note := unreadPayment(body.TermsRows); note != "" {
 					res["statement_note"] = note

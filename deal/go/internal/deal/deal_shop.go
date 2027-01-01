@@ -180,8 +180,8 @@ func (s *dealSession) shopDeal(ctx context.Context, dealID string) (*dealSession
 // refuseSalesShop refuses a shop's folder or order on a deal where the person
 // sells. Reading and closing what such a deal already has goes on.
 func (s *dealSession) refuseSalesShop(ctx context.Context, dealID string) error {
-	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil || d.Role != dealRoleSeller {
+	sells, _, err := s.sellsOn(ctx, dealID)
+	if err != nil || !sells {
 		return err
 	}
 	return cli.InputError("deal " + dealID + " is a sale: this side sells on it, and a shop's order belongs to a deal where the person buys, whose offer has \"role\": \"buyer\"")
