@@ -894,7 +894,7 @@ func addDisputeFlags(cmd *cobra.Command) {
 // runDisputeCopy is `deal report --share dispute`: without --confirm it shows
 // the proposed copy and writes nothing at --bundle; with --confirm ID, after
 // the person's yes, it records the yes and writes the copy.
-func runDisputeCopy(c *cobra.Command, mayCheckpoint bool) (err error) {
+func runDisputeCopy(c *cobra.Command, cp checkpointing) (err error) {
 	if i := slices.IndexFunc(disputeRefused, c.Flags().Changed); i >= 0 {
 		return cli.InputError("--share dispute does not take --" + disputeRefused[i])
 	}
@@ -919,7 +919,7 @@ func runDisputeCopy(c *cobra.Command, mayCheckpoint bool) (err error) {
 	p = s.p
 	defer func() { err = errors.Join(err, s.close()) }()
 	req := disputeRequest{DealID: dealID, Reader: xdealv1.DisputeReader{Name: flag("to"), Key: strings.ToLower(flag("reader-key"))},
-		Reason: code, Out: flag("bundle"), mayCheckpoint: mayCheckpoint}
+		Reason: code, Out: flag("bundle"), mayCheckpoint: cp == mayCheckpoint}
 	req.Tracking, _ = c.Flags().GetBool(includeTrackingFlag)
 	side := flag("side")
 	if id := flag("confirm"); id != "" {
