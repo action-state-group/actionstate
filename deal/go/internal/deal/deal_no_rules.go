@@ -336,21 +336,33 @@ func (s *dealSession) sellsOn(ctx context.Context, dealID string) (sells, owes b
 			return false, false, err
 		}
 		if len(book) == 0 {
-			return false, false, cli.InputError("the agreement of deal " + dealID + " can't be read, so it can't be said which side this is")
+			return false, false, unreadSide(dealID, "agreement")
 		}
-		if ag, ok := agreeOf(book[0]); ok {
-			digest, role = ag.Offer.Digest, ag.Role
+		ag, ok := agreeOf(book[0])
+		if !ok || ag.Kind != xdealv1.KindAgreement {
+			return false, false, unreadSide(dealID, "agreement")
 		}
+		digest, role = ag.Offer.Digest, ag.Role
 	}
 	if role != dealRoleSeller {
 		return false, false, nil
 	}
 	offer, err := s.offerByDigest(ctx, digest)
-	if err != nil || offer == nil {
-		return true, false, err
+	if err != nil {
+		return false, false, err
+	}
+	if offer == nil {
+		return false, false, unreadSide(dealID, "offer")
 	}
 	body, ok := proposeOf(offer.Record)
-	return true, ok && owesMoney(body.TermsRows, dealRoleSeller), nil
+	if !ok {
+		return false, false, unreadSide(dealID, "offer")
+	}
+	return true, owesMoney(body.TermsRows, dealRoleSeller), nil
+}
+
+func unreadSide(dealID, record string) error {
+	return cli.InputError("the " + record + " of deal " + dealID + " can't be read, so it can't be said who pays on it")
 }
 
 // saidNoRules adds the status and its sentence to what deal agree prints.

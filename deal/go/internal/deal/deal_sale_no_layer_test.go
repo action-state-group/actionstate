@@ -753,3 +753,26 @@ func TestAnotherOfferOfTheSalesDealIsHeldToItself(t *testing.T) {
 	assert.ErrorContains(t, dealRunErr(t, "agree", second, "--out", out), "only a sale to a buyer who keeps no records is decided so")
 	assert.Equal(t, noRulesRun, dealRun(t, "agree", first, "--out", out)["selling_rules"])
 }
+
+// Who sells is never guessed: not from the deal's row once there is an
+// agreement, and not without the offer it cites.
+func TestWhoSellsIsReadOrRefused(t *testing.T) {
+	for name, damage := range map[string]string{
+		"no offer":     `UPDATE deal_sent SET record_digest = 'x' WHERE kind = 'propose' AND deal_id = ?`,
+		"no agreement": `UPDATE deal_v1 SET own_agreement_id = 'x', role = 'buyer' WHERE deal_id = ?`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sale := ruleless(t)
+			withSession(t, func(s *dealSession) {
+				_, err := s.db.ExecContext(testContext(t), damage, sale)
+				require.NoError(t, err)
+				sells, _, err := s.sellsOn(testContext(t), sale)
+				if err == nil {
+					assert.True(t, sells, "read from the book all the same")
+				}
+				assert.Error(t, s.refuseSellersPay(testContext(t), sale, "pay"))
+				assert.Error(t, s.refuseSalesShop(testContext(t), sale))
+			})
+		})
+	}
+}
