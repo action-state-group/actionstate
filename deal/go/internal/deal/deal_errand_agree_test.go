@@ -102,6 +102,16 @@ func TestAnErrandIsNotAgreedOnAYesThatNoLongerStands(t *testing.T) {
 			answerErrand(t, dealID, "proceed", check)
 			dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
 		},
+		"a lower amount than the most it may take": func(t *testing.T, dealID string, check map[string]any) {
+			answerErrand(t, dealID, "proceed", check)
+			dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck,
+				"--input", writeJSON(t, `{"max_total_minor":4400,"currency":"USD"}`))
+		},
+		"a lower amount in another currency": func(t *testing.T, dealID string, check map[string]any) {
+			answerErrand(t, dealID, "proceed", check)
+			dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck,
+				"--input", writeJSON(t, `{"max_total_minor":9000,"currency":"EUR"}`))
+		},
 		"a later paper": func(t *testing.T, dealID string, check map[string]any) {
 			answerErrand(t, dealID, "proceed", check)
 			dealRun(t, "note", "--from", "person", "--words", "never more than 10 dollars", "--deal", errandOfCheck,

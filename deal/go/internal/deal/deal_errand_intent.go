@@ -301,15 +301,29 @@ func errandYes(events []sealedEvent, checkDigest string) bool {
 // amount the person has said for the errand since, or before, its intent.
 const ruleErrandLimit = "errand_limit"
 
-// errandOverLimit says a payment of dealID is over the errand's top amount.
+// errandOverLimit says a payment of dealID, or the most it may take, is over
+// the errand's top amount, or is in a currency that amount does not compare in.
 func (s *dealSession) errandOverLimit(ctx context.Context, dealID string, snap dealSnapshot) (string, error) {
 	errand, _, err := s.errandDeal(ctx, dealID)
-	if err != nil || errand == "" || snap.AmountMinor == nil {
+	if err != nil || errand == "" {
 		return "", err
 	}
 	_, asked, err := s.errandAsked(ctx, errand)
-	if err != nil || asked.MaxTotalMinor == nil || *snap.AmountMinor <= *asked.MaxTotalMinor {
+	if err != nil || asked.MaxTotalMinor == nil {
 		return "", err
 	}
-	return "This payment is more than the " + formatMoney(*asked.MaxTotalMinor, asked.Currency) + " you said for this.", nil
+	limit := formatMoney(*asked.MaxTotalMinor, strings.ToUpper(asked.Currency))
+	if snap.Terms != nil && snap.Terms.Currency != "" && !strings.EqualFold(snap.Terms.Currency, asked.Currency) {
+		return "You said at most " + limit + " for this, and this payment is in " + strings.ToUpper(snap.Terms.Currency) + ".", nil
+	}
+	var total int64
+	for _, n := range []*int64{snap.AmountMinor, snap.AuthorizedMaxMinor} {
+		if n != nil {
+			total = max(total, *n)
+		}
+	}
+	if total <= *asked.MaxTotalMinor {
+		return "", nil
+	}
+	return "This payment may take " + formatMoney(total, strings.ToUpper(asked.Currency)) + ", more than the " + limit + " you said for this.", nil
 }

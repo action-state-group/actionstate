@@ -174,7 +174,7 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 	if err != nil {
 		return err
 	}
-	if over != "" && !slices.ContainsFunc(orig.Differences, func(d dealDifference) bool { return d.Rule == ruleErrandLimit }) {
+	if over != "" && !slices.ContainsFunc(orig.Differences, func(d dealDifference) bool { return d.Rule == ruleErrandLimit && d.Text == over }) {
 		added = append(added, over)
 	}
 	if checkRank(now.Verdict) > checkRank(orig.Verdict) || len(added) > 0 {
