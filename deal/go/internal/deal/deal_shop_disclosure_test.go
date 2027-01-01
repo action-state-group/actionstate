@@ -276,7 +276,7 @@ func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
 		require.NoError(t, err)
 		papers, err := s.v1Papers(t.Context(), w, d, "buyer", b.events)
 		require.NoError(t, err)
-		said := saidOf(papers)
+		said := saidOf(t, papers)
 		assert.Contains(t, said, "an answer of the shop to an order is on record; which details the shop got isn't.")
 		assert.NotContains(t, said, "No answer to that order")
 
@@ -291,7 +291,7 @@ func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
 		}
 		papers, err = s.v1Papers(t.Context(), w, d, "buyer", older)
 		require.NoError(t, err)
-		said = saidOf(papers)
+		said = saidOf(t, papers)
 		assert.Contains(t, said, "your agent noted that it gave the seller, web: ")
 		assert.Contains(t, said, "which details the shop got isn't.")
 		assert.NotContains(t, said, "with the order")
@@ -352,10 +352,13 @@ func TestNoteCannotSetTheOrdersOwnMembers(t *testing.T) {
 }
 
 // saidOf is every line of the papers, one below the other.
-func saidOf(papers []v1Paper) string {
+func saidOf(t *testing.T, papers []v1Paper) string {
+	t.Helper()
 	lines := make([]string, len(papers))
 	for i, p := range papers {
 		lines[i] = p.Say
+		warning := strings.Contains(p.Say, "could not be confirmed") || strings.Contains(p.Say, "No yes of yours for it") || strings.Contains(p.Say, "may have been sent")
+		assert.Equal(t, warning, p.warns, p.Say)
 	}
 	return strings.Join(lines, "\n")
 }

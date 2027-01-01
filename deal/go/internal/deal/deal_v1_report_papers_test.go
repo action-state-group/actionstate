@@ -93,8 +93,10 @@ func TestReportShowsThePapers(t *testing.T) {
 	var notes []string
 	require.NoError(t, json.Unmarshal(pageBootstrapField(t, raw, "approvalNotes"), &notes))
 	assert.Contains(t, notes, kinds["disclosure"][0])
+	assert.Contains(t, kinds["email"][0], "could not be confirmed")
+	assert.Contains(t, notes, kinds["email"][0], "a line that warns is never left out for one that doesn't")
 	assert.Contains(t, notes, kinds["card"][0])
-	assert.Contains(t, notes, fmt.Sprintf("More in your agent's report on this deal: %d.", len(all)-pagePapers))
+	assert.Contains(t, notes, fmt.Sprintf("%d more lines are in your agent's report on this deal.", len(all)-pagePapers))
 
 	// No other copy has any of it.
 	bundle, withheld, shared := filepath.Join(t.TempDir(), "b.json"), filepath.Join(t.TempDir(), "w.json"), filepath.Join(t.TempDir(), "s.json")
@@ -181,10 +183,12 @@ func TestThePageShowsThreeOfTheLines(t *testing.T) {
 		papers = append(papers, v1Paper{Kind: kind, Say: fmt.Sprintf("%s %d", kind, len(papers))})
 	}
 	w := cli.BuiltinWording()
-	more := "More in your agent's report on this deal: "
-	assert.Equal(t, []string{"disclosure 2", "email 3", "email 5", more + "5."}, paperLines(w, papers))
+	assert.Equal(t, []string{"disclosure 2", "email 3", "email 5", "5 more lines are in your agent's report on this deal."}, paperLines(w, papers))
+	papers[0].warns, papers[3].warns = true, true
+	assert.Equal(t, []string{"offer 0", "disclosure 2", "email 3", "5 more lines are in your agent's report on this deal."}, paperLines(w, papers), "a line that warns before any other")
+	papers[0].warns, papers[3].warns = false, false
 	assert.Equal(t, []string{"message 4", "shop_answers 6", "outside 7"}, paperLines(w, []v1Paper{papers[4], papers[6], papers[7]}))
-	assert.Equal(t, []string{"offer 0", "message 1", "message 4", more + "1."}, paperLines(w, []v1Paper{papers[0], papers[1], papers[4], papers[7]}))
+	assert.Equal(t, []string{"offer 0", "message 1", "message 4", "1 more line is in your agent's report on this deal."}, paperLines(w, []v1Paper{papers[0], papers[1], papers[4], papers[7]}))
 	assert.Empty(t, paperLines(w, nil))
 }
 

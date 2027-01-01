@@ -33,6 +33,8 @@ type v1Paper struct {
 	Kind string `json:"kind"`
 	At   string `json:"at,omitempty"`
 	Say  string `json:"say"`
+	// warns is a line that says what isn't confirmed, approved or known.
+	warns bool
 }
 
 // paperTime is a record's time as a line says it.
@@ -89,6 +91,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			switch {
 			case e.Email != nil:
 				add("email", ev.At, emailPaper(w, v, e.Email, short))
+				papers[len(papers)-1].warns = e.Email.DKIM.signer() == ""
 			case e.Wrapped != nil && shopAbout.MatchString(e.About):
 				shopAnswers[answerHost(e.About)]++
 				if orderAnswer(e) && e.Gave == "" {
@@ -132,6 +135,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 				say += " " + w.Line("papers.given.unapproved", nil)
 			}
 			add("disclosure", ev.At, say)
+			papers[len(papers)-1].warns = key == "papers.given.order.open" || d.AuthorizedBy == ""
 		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
 			// A yes to giving details, apart from what was given: it can cover more.
 			snap := approvingSnapshot(events[:i+1], se.CapsuleID)
@@ -177,11 +181,14 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 // has them all.
 const pagePapers = 3
 
-// paperLines are the papers' lines for the page: what of the person's went to
-// whom first, then what can't be read, then emails, then the rest, the newest
-// of each first taken, in their own order.
+// paperLines are the papers' lines for the page: those that warn first, then
+// what of the person's went to whom, then what can't be read, then emails, then
+// the rest, the newest of each first taken, in their own order.
 func paperLines(w cli.Wording, papers []v1Paper) (lines []string) {
 	rank := func(p v1Paper) int {
+		if p.warns {
+			return -1
+		}
 		switch p.Kind {
 		case "disclosure", "card", "shop_order":
 			return 0
@@ -204,7 +211,11 @@ func paperLines(w cli.Wording, papers []v1Paper) (lines []string) {
 	for _, i := range shown {
 		lines = append(lines, papers[i].Say)
 	}
-	if more := len(papers) - len(shown); more > 0 {
+	switch more := len(papers) - len(shown); more {
+	case 0:
+	case 1:
+		lines = append(lines, w.Line("papers.more.one", nil))
+	default:
 		lines = append(lines, w.Line("papers.more", cli.V{"n": strconv.Itoa(more)}))
 	}
 	return lines
