@@ -146,6 +146,8 @@ jobs:
       # Above the store a carried proof may be checked, never built or fetched (actionstate#3939).
       - name: Proof calls above the store
         run: python3 .github/scripts/check-proof-calls_test.py && python3 .github/scripts/check-proof-calls.py
+      - name: The module path check cases
+        run: bash scripts/test-check-module-paths.sh
 
   quality:
     name: Quality
