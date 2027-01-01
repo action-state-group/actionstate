@@ -2041,6 +2041,9 @@ func (s *dealSession) recordShare(ctx context.Context, dealID string, b map[stri
 	return s.persistShare(ctx, dealID, record, audience, recipient)
 }
 
+// shareKindCard is the kind of the record of a History card made for a deal.
+const shareKindCard = "history_card"
+
 // persistShare puts a disclosure record on record: kept in the local store,
 // its digest appended to the deal's own disclosure log under a fresh signed
 // checkpoint, and the store row withdrawn if the append fails. Both an

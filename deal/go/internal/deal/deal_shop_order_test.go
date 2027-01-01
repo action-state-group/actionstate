@@ -35,9 +35,19 @@ func shopChecked(t *testing.T) (w *testShop, hold, dealID, check string) {
 	w = newTestShop(t)
 	hold, dealID = shopAgreed(t)
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
+	detailsAllowed(t, dealID)
 	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, shopPay))
 	require.Equal(t, "pass", out["verdict"], "%v", out)
 	return w, hold, dealID, out["check_id"].(string)
+}
+
+// shopDetails is the check of the details an order gives the shop.
+const shopDetails = `{"action":"share_contact","disclosing_to":"counterparty","description":"your details for the order","disclosing":["name","address","email"]}`
+
+// detailsAllowed is the person's yes to what the order gives the shop.
+func detailsAllowed(t *testing.T, dealID string) {
+	t.Helper()
+	approveCheck(t, dealID, dealCheckOf(t, dealID, shopDetails))
 }
 
 func shopSentArgs(dealID, check string) []string {

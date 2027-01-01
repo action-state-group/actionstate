@@ -330,11 +330,18 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if !dec.AdmitsDeal {
 		result := admissionResult(dealID, ev, dec.Verdict, "")
 		w, _ := cli.ActiveWording(s.p)
+		again := siteWouldAdmit(evaluated, facts.wire, card)
 		reason := refusedOrderReason(packWords(w, isBusinessPack(p)), dec, facts.wire, card)
+		if again {
+			reason += " " + w.Line("retail.refused.next.card_unreached", nil)
+		}
 		if railWouldAdmit(evaluated, in, isBusinessPack(p)) {
 			reason += " " + w.Line("retail.refused.next.no_rail", nil)
 		}
 		result["requirement"], result["reason"] = retailRequirement, reason
+		if again {
+			result["retryable"] = true
+		}
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}

@@ -1790,6 +1790,9 @@ func dealNoteCommand() *cobra.Command {
 			if err = refuseSettlementInput(ev.Evidence); err != nil {
 				return err
 			}
+			if ev.Evidence != nil && ev.Evidence.Gave != "" || ev.Disclosure != nil && ev.Disclosure.Order != "" {
+				return cli.InputError("gave and order are set only by deal shop order: leave them out of --input")
+			}
 			if ev.Evidence != nil && ev.Evidence.Wrapped != nil {
 				return cli.InputError("evidence --input cannot set a held object: use deal note --object or --object-digest")
 			}

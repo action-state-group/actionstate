@@ -325,6 +325,9 @@ type dealEvidence struct {
 	// headers, kept on the device, and the digest its record seals. Only
 	// `deal note --object|--object-digest` sets it, never --input.
 	Wrapped *dealWrapped `json:"wrapped,omitempty"`
+	// Gave is, on a shop's answer to an order request, the disclosure of what
+	// that request gave it. Set by `deal shop` alone and kept on the device.
+	Gave string `json:"gave,omitempty"`
 }
 
 // dealChange is a detail the counterparty changed after first contact. It is
@@ -3668,6 +3671,9 @@ type dealDisclosure struct {
 	Accepted string `json:"accepted,omitempty"`
 	Reason   string `json:"reason,omitempty"`
 	Rule     string `json:"rule,omitempty"`
+	// Order is the check of the order `deal shop order` gave these details
+	// with, or toldCheckout, set by the tool alone and kept on the device.
+	Order string `json:"order,omitempty"`
 }
 
 type dealDisclosureField struct {

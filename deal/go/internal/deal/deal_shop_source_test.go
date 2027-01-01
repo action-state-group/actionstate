@@ -176,6 +176,7 @@ func TestAPurchaseByTheShopsOwnAddresses(t *testing.T) {
 			id := check["check_id"].(string)
 			assert.Equal(t, "same", dealRun(t, "shop", "cart", "--hold", hold, "--check", id)["result"])
 			dealRun(t, shopSentArgs(dealID, id)...)
+			detailsAllowed(t, dealID)
 			assert.Equal(t, shopPlaced, ordered(t, hold, id)["result"])
 			assert.Equal(t, 1, w.count("POST "+wooCheckout))
 			_, bodies := shopJournal(t, dealID)

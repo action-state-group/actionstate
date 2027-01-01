@@ -50,7 +50,10 @@ at the domain the opening names. A card that does not check, or is signed by a
 key the shop does not publish, does not admit the order, and the shop is not
 admitted without a card until it shows one that passes. A card that cannot be
 tied to the shop (no website of its own, or no key published there) does not
-admit this order. The card's age is taken only from a receipt by the default
+admit this order. When the shop's website gave no answer, the output says
+"retryable": true where running the same command again later can help, when
+the person says so. The
+card's age is taken only from a receipt by the default
 witness (deal witness) or one your profile pins: with none, the order is not
 admitted.
 

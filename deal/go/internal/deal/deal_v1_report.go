@@ -401,6 +401,8 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	var heldOrders []v1HeldOrder
 	var codeChecks *v1CodeChecks
 	var paidNotes []string
+	var papers []v1Paper
+	var pageLines []string // the papers' lines on the page
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
@@ -439,6 +441,10 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			if len(paidNotes) > 0 {
 				result["paid_account_notes"] = paidNotes
 			}
+			if papers, err = s.v1Papers(ctx, w, d, agreementRole(snap.Book.Agreement), events); err != nil {
+				return err
+			}
+			result["papers"], pageLines = papers, paperLines(w, papers)
 			checks := v1CodeChecksOf(events, snap.Report.Settled)
 			codeChecks = &checks
 		}
@@ -466,6 +472,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	if said, ok := result["confirmation"].(v1ConfirmationSection); ok {
 		approvalNotes = append(approvalNotes, said.Lines...)
 	}
+	approvalNotes = append(approvalNotes, pageLines...)
 	// What the buyer sent about the person's approval, on the seller's own
 	// page only (#4283). It stays beside the signed report.
 	if share == dealprofile.AudienceKeep && agreementRole(snap.Book.Agreement) == xdealv1.RoleSeller {

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -115,6 +116,30 @@ func (in *ucpInput) disclosed() []dealDisclosureField {
 	return out
 }
 
+// deliveryWords is w with an address said as the one delivered to: a checkout
+// takes no other.
+func deliveryWords(w cli.Wording) cli.Wording {
+	w.Entries = maps.Clone(w.Entries)
+	w.Entries["class.address"] = w.Entries["class.address.delivery"]
+	return w
+}
+
+// askedWords is w as the question of snap names details, the deal's steps being
+// events then: with a shop's interface for agents among them, a checkout asks.
+func askedWords(w cli.Wording, events []sealedEvent, snap dealSnapshot) cli.Wording {
+	if !namedRecipient(snap.DisclosingTo) && slices.ContainsFunc(events, func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		if e == nil || e.Wrapped == nil {
+			return false
+		}
+		asked := shopAbout.FindStringSubmatch(e.About)
+		return asked != nil && (strings.HasSuffix(asked[2], "#"+ucpDoSearch) || strings.HasSuffix(asked[2], "#"+ucpDoCreate))
+	}) {
+		return deliveryWords(w)
+	}
+	return w
+}
+
 // choose is the update that picks the delivery of a checkout just opened with
 // this input, over MCP: everything else is sent again, since Shopify's update replaces
 // the whole checkout.
@@ -146,6 +171,10 @@ type ucpOpened struct {
 	ID       string `json:"id"`
 	Step     int64  `json:"step"`
 	Delivery string `json:"delivery,omitempty"`
+	// N is the number the answer to opening it gets, and Gave that note's
+	// record, until the checkout is known.
+	N    int    `json:"n,omitempty"`
+	Gave string `json:"gave,omitempty"`
 }
 
 func (h *shopHold) openedFile() string { return filepath.Join(h.dir, "checkout.json") }

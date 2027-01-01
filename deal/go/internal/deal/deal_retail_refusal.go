@@ -2,6 +2,7 @@ package deal
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"maps"
 	"strconv"
@@ -198,6 +199,23 @@ func railWouldAdmit(p *admission.Pack, in admission.Inputs, business bool) bool 
 	return admission.Evaluate(p, in).AdmitsDeal
 }
 
+// siteWouldAdmit is whether the order rests on the shop's website alone, which
+// gave no answer: with the key it is asked for listed there, the rules admit it.
+func siteWouldAdmit(p *admission.Pack, order retailWire, card *servedCard) bool {
+	if card == nil || !card.Unreached {
+		return false
+	}
+	listed := *card
+	listed.State = servedCardVerified
+	order.Card = listed.wire()
+	raw, err := json.Marshal(order)
+	if err != nil {
+		return false
+	}
+	in, err := admission.DecodeInputs(raw)
+	return err == nil && admission.Evaluate(p, in).AdmitsDeal
+}
+
 // refusedOrderReason says why the rules do not admit an order: every row that
 // decided it, so the person does not clear one and then meet the next, and
 // what they can do only when it is the one thing in the way (Sherlock, #1715).
@@ -210,7 +228,10 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 			next = w.Line(nextKey, v)
 		}
 	}
-	cardSaid := false
+	cardSaid := card != nil && card.Unreached
+	if cardSaid {
+		add("retail.refused.card_unreached", "", nil)
+	}
 	for _, r := range dec.Rows {
 		// Of several failed rows that decide NO, the evaluator marks only the
 		// first: a failed row counts whatever its effect.
