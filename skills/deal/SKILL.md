@@ -40,7 +40,7 @@ Know what they authorized, their limits, who they are dealing with, what they wi
 
 Ask together about the open points that affect money, commitments, new disclosures or something hard to undo. Use decisions the person has already made while they still apply. A guess or the other side's words cannot decide for them.
 
-Before the first offer, establish which admission rules the person chose from their instructions or what they told you. If they have none, stop before entering their details or making an offer. Explain what is needed. Never pick, invent, edit or obtain rules on your own.
+Before the first offer, establish which admission rules the person chose from their instructions or what they told you. A known shop needs them too: a buyer with none stops before the offer and is told so. If they have none, stop before entering their details or making an offer. Explain what is needed. Never pick, invent, edit or obtain rules on your own.
 
 Open [Setup](references/setup.md) for a new profile or a pack that needs approval. At an ordinary web shop open [Shop](references/shop.md) before reading its pages.
 
