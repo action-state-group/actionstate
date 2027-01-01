@@ -1205,6 +1205,15 @@ func markedCheckCard(w cli.Wording, state dealState, snap dealSnapshot, r dealCh
 	if snap.Action == "cancel" && state.saleThread() && state.buyerAccepted && !state.calledOff {
 		ask.Question = w.Line("card.question.cancel.acceptance", vals)
 	}
+	// The order's pay check that also tells the seller something asks both in
+	// one question (actionstate#4312).
+	if paysAndTells(snap, "share_contact") && vals["amount"] != "" {
+		key := "card.question.pay.telling"
+		if item == "" {
+			key += ".no_item"
+		}
+		ask.Question = w.Line(key, vals)
+	}
 	// A class that went to them before without the user's OK is said as
 	// that, never as a first time.
 	if q := unapprovedQuestion(w, r, snap, payee, where); q != "" {
@@ -1980,7 +1989,7 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 	switch {
 	case a.Field == "item":
 		return a.Value
-	case a.Field == fieldShopSKU:
+	case a.Field == fieldShopSKU || a.Field == "conditions."+ucpItemCondition:
 		return "item " + outsideValue(a) + " at the shop"
 	case a.Field == fieldTestPayment && a.Value == "yes":
 		return "a test payment"
@@ -1992,7 +2001,11 @@ func pickPhrase(a dealcheck.MaterialityAttribute) string {
 // shown as plain quoted text, and a link that would not be shown on its own is left out.
 func outsideValue(a dealcheck.MaterialityAttribute) string {
 	switch a.Field {
-	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldShopSKU:
+	case fieldDeliveryBy, fieldDeliveryDateFrom, fieldDeliveryShopText, fieldShopSKU, "conditions." + ucpItemCondition:
+		// An id is shown whole: a sign left out would name another item.
+		if a.Field == fieldShopSKU && skuPattern.MatchString(a.Value) || a.Field == "conditions."+ucpItemCondition && ucpItemPattern.MatchString(a.Value) {
+			return `"` + a.Value + `"`
+		}
 		if v := quotedShopText(a.Value); v != "" {
 			return v
 		}
@@ -2177,7 +2190,7 @@ func promisedAfter(events []sealedEvent, after int) bool {
 	// with nothing paid yet, in a deal that then allowed paying.
 	for i, se := range events {
 		c := se.Event.Check
-		if i <= after || se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" || paid(events[:i]) {
+		if i <= after || se.Event.Kind != "check" || c == nil || !isShare(c.Action) || c.Verdict != "pause" || paid(events[:i]) || payHalf(events, i) >= 0 {
 			continue
 		}
 		if then, err := foldDeal(events[:i+1]); err == nil && slices.Contains(then.intent.Allowed, "pay") {

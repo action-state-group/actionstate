@@ -352,13 +352,14 @@ wiring), `deal agree` and the deal-book writer, and the first-act gate on eviden
   the stamp proof (design §7.2); the offerer's file carries none (it stamps with its first act; superseded by §13 item 7: the offerer stamps at agree too).
   Running it again writes the same record again and seals nothing. How a journal `admit` record
   is sealed is open (§10, question 2): this slice does not add a verb for it.
-- **The gate, `gateFirstAct`.** Wraps `ReceiveProfile.GateAct`: a first perform or payer settle is
+- **The gate, `Store.gate` (`deal/go/act.go`).** Wraps `ReceiveProfile.GateAct`: a first perform or payer settle is
   refused until the counterparty's stamp proof covers its agreement, on both sides (u610, "gate a");
   a counterparty with no layer is not refused and the answer says so (`Unguarded`), for the
   receipt and the card to say that no stamp proof came, counted from the holder's own receipt only
   (u611, "layer ii"); a payee leg, a statement and later acts are never gated. The counterparty's
-  evidence commitment shelf log is passed whenever the holder holds it. The verbs that seal acts
-  (`deal perform`, `deal settle`) are later slices; they call `gateFirstAct` before `sealBookV1`.
+  evidence commitment shelf log is not passed yet (`Store.gate` holds none, so the gate skips that
+  comparison). The verbs that seal acts
+  (`deal perform`, `deal settle`) are later slices; they call it before sealing.
 - **What this slice does not do:** `deal offer decline`, `deal perform`, `deal settle`,
   `deal statement`, `deal dispute`, a verb for the journal's `admit` and `intent`, the offerer's
   stamp at `agree_by` minus the margin (§7.1), and the no-layer agreement (`counterparty_layer:
@@ -567,13 +568,12 @@ the checked one (`xdealv1.CheckActs`, evidencebook#711). This slice builds on §
 and on §12's local event list.
 
 1. **One path for every act.** `deal perform` and `deal settle` build the record body and the
-   settlement member. Then, inside `sealBookV1`'s `Validate`, which runs on the finished record and
-   again after an `ErrBusy` rebuild, they run:
-   - the first-act gate (`gateFirstAct`), on every first act whatever the flags, refusing unless
-     `Allowed`, and printing `Unguarded` when the counterparty has no layer (u611). Its
-     `commitmentShelfLog` is the shelf log of the counterparty's published evidence commitment (its
-     card), when the holder holds one. `CanAct` refuses when that differs from the log the
-     agreement names (`receive.go:747`). Empty when none is held, which skips that comparison;
+   settlement member. Then `Store.sealAct` runs, inside `BookRecord.Validate`, which runs on the finished
+   record and again after an `ErrBusy` rebuild:
+   - the first-act gate (`Store.gate`), on every first act whatever the flags, refusing unless
+     `Allowed`, and printing `Unguarded` when the counterparty has no layer (u611).
+     `Store.gate` holds no published evidence commitment, so it passes no `CommitmentShelfLog`
+     and `CanAct`'s comparison with the log the agreement names is skipped;
    - `xdealv1.CheckActs` over `v1DealJournal` and the deal's earlier acts with their members, so
      the act's final `at` is the one checked, and a used approval and a changed amount are refused;
    - `settlement.StructureFailures` on the member, refusing any failure.

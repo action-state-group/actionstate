@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -75,6 +76,8 @@ type wooDoc struct {
 	} `json:"billing_address"`
 	Payment *struct {
 		Status string `json:"payment_status"`
+		// Page is where the shop sends the buyer after the order.
+		Page string `json:"redirect_url"`
 	} `json:"payment_result"`
 }
 
@@ -100,12 +103,16 @@ func readWoo(a *shopAnswer) (*wooDoc, error) {
 	return d, nil
 }
 
+// shopOrderTypes are the types an answer to a call on a checkout or an order is
+// sealed under.
+var shopOrderTypes = []string{shopTypeOrder, shopTypePageTool, shopTypeCheckout}
+
 // wooOrderIDs are the numbers an order answer gives its own order: order_number
 // and order_id at the checkout, and id when that order was asked for by it. A
-// page's tool gives one on a completed checkout.
+// page's tool gives one on a completed checkout, and so does an answer over UCP.
 func wooOrderIDs(e *dealEvidence) []string {
 	asked := shopAbout.FindStringSubmatch(e.About)
-	if asked == nil { // not an answer deal shop kept
+	if asked == nil || !slices.Contains(shopOrderTypes, e.Wrapped.Type) { // not an answer deal shop kept to a call on an order
 		return nil
 	}
 	if e.Wrapped.Type == shopTypePageTool {
@@ -114,6 +121,12 @@ func wooOrderIDs(e *dealEvidence) []string {
 			return nil
 		}
 		return []string{d.Order.ID}
+	}
+	for _, transport := range []string{ucpMCP, ucpREST} {
+		said, _ := (&ucpWay{Transport: transport}).readUCP(http.StatusOK, "", e.Wrapped.Object)
+		if d, err := readUCPCheckout(said); err == nil && d.Order.ID != "" && strings.Contains(e.About, ", HTTP 2") {
+			return []string{d.Order.ID}
+		}
 	}
 	d, err := readWoo(&shopAnswer{body: e.Wrapped.Object})
 	if err != nil {
@@ -137,23 +150,24 @@ func (d *wooDoc) inUnit() bool {
 // approvedOrder is what the person approved, read from the sealed check.
 type approvedOrder struct {
 	currency, item, sku string
+	delivery            string // the shop's id of it, "" when there is no choice
 	amount, quantity    int64
 }
 
-func approvedIn(cb *xdealv1.CheckBody) (approvedOrder, error) {
+func approvedIn(cb *xdealv1.CheckBody, condition string) (approvedOrder, error) {
 	var a approvedOrder
 	if cb.AmountMinor != nil {
 		a.amount = *cb.AmountMinor
 	}
 	if a.currency = cb.Currency; cb.Terms != nil {
 		a.currency = cli.FirstNonEmpty(a.currency, cb.Terms.Currency)
-		a.item, a.sku = cb.Terms.Item, cb.Terms.Conditions[shopSKUCondition]
+		a.item, a.sku = cb.Terms.Item, cb.Terms.Conditions[condition]
 		if cb.Terms.Quantity != nil {
 			a.quantity = *cb.Terms.Quantity
 		}
 	}
 	if cb.AmountMinor == nil || a.currency == "" || a.item == "" || a.sku == "" || a.quantity == 0 {
-		return a, cli.InputError("this check does not say enough to compare an order with: it needs the amount, and in its terms the currency, item, quantity and conditions." + shopSKUCondition + " (the article number), as deal shop cart printed them. No order can rest on it")
+		return a, cli.InputError("this check does not say enough to compare an order with: it needs the amount, and in its terms the currency, item, quantity and conditions." + condition + " (" + shopNumberConditions[condition].words + " printed them. No order can rest on it")
 	}
 	return a, nil
 }
@@ -164,6 +178,17 @@ type shopPart struct {
 	Result   string `json:"result"`
 	Approved string `json:"approved"`
 	Shop     string `json:"shop"`
+}
+
+// partOf is one part: same is asked only of what the shop does say.
+func partOf(name, approved, shop string, same bool) shopPart {
+	p := shopPart{Part: name, Result: "different", Approved: approved, Shop: shop}
+	if shop == "" {
+		p.Result = "missing"
+	} else if same {
+		p.Result = "same"
+	}
+	return p
 }
 
 func shopPartsSame(parts []shopPart) bool {
@@ -208,15 +233,6 @@ func sameNumber(shop, approved string) bool {
 
 // compareShop compares a cart or an order with the approval, in five parts.
 func compareShop(d *wooDoc, want approvedOrder) []shopPart {
-	part := func(name, approved, shop string, same bool) shopPart {
-		p := shopPart{Part: name, Result: "different", Approved: approved, Shop: shop}
-		if shop == "" {
-			p.Result = "missing"
-		} else if same {
-			p.Result = "same"
-		}
-		return p
-	}
 	line, single := d.single()
 	name, sku := html.UnescapeString(line.Name), line.SKU
 	quantity := ""
@@ -225,11 +241,11 @@ func compareShop(d *wooDoc, want approvedOrder) []shopPart {
 	}
 	total := d.Totals.Price
 	parts := []shopPart{
-		part("currency", want.currency, d.Totals.Currency, d.Totals.Currency == want.currency),
-		part("total", strconv.FormatInt(want.amount, 10), total, d.inUnit() && total == strconv.FormatInt(want.amount, 10)),
-		part("item", want.item, name, line.names(want.item)),
-		part("article_number", want.sku, sku, sameNumber(sku, want.sku)),
-		part("quantity", strconv.FormatInt(want.quantity, 10), quantity, quantity == strconv.FormatInt(want.quantity, 10)),
+		partOf("currency", want.currency, d.Totals.Currency, d.Totals.Currency == want.currency),
+		partOf("total", strconv.FormatInt(want.amount, 10), total, d.inUnit() && total == strconv.FormatInt(want.amount, 10)),
+		partOf("item", want.item, name, line.names(want.item)),
+		partOf("article_number", want.sku, sku, sameNumber(sku, want.sku)),
+		partOf("quantity", strconv.FormatInt(want.quantity, 10), quantity, quantity == strconv.FormatInt(want.quantity, 10)),
 	}
 	if len(d.Items) > 0 && !single {
 		for i := range parts[2:] {
@@ -313,69 +329,145 @@ type shopBuy struct {
 // mayOrder is whether this check may have an order: everything here is read on
 // this device, and no request is made.
 func (b *shopBuy) mayOrder(ctx context.Context) error {
-	no := func(why string) error { return cli.InputError("no order was sent: " + why) }
 	if !b.h.test() {
-		return no(b.h.Origin + " is not a test shop, and this tool orders at a test shop on this machine only")
+		return noOrder(b.h.Origin + " is not a test shop, and this tool orders at a test shop on this machine only")
 	}
-	d, err := b.s.v1DealOf(ctx, b.h.Deal)
-	if err != nil {
+	if err := b.h.mayHavePaid(b.check, noOrder); err != nil {
 		return err
 	}
+	if test, err := b.testPayment(ctx, noOrder); err != nil {
+		return err
+	} else if !test {
+		return noOrder(notATest)
+	}
+	return b.sent(ctx, shopSKUCondition, noOrder)
+}
+
+func noCompare(why string) error  { return cli.InputError("nothing was compared: " + why) }
+func noOrder(why string) error    { return cli.InputError("no order was sent: " + why) }
+func noCheckout(why string) error { return cli.InputError("nothing was sent: " + why) }
+func noLink(why string) error     { return cli.InputError("no payment link was given: " + why) }
+
+// mayLink is whether this check may have the shop's payment link, and the
+// checkout it approves. It makes no request either. At a real shop a deal that
+// says its payment is a test has none: that link takes real money.
+func (b *shopBuy) mayLink(ctx context.Context) (pair ucpOpened, err error) {
+	if _, err := os.Stat(filepath.Join(b.h.dir, "order-"+b.check+".json")); !errors.Is(err, os.ErrNotExist) {
+		return pair, noLink("deal shop order was run for this check, so an order may exist")
+	}
+	test, err := b.testPayment(ctx, noLink)
+	switch {
+	case err != nil:
+		return pair, err
+	case b.h.test() && !test:
+		return pair, noLink(notATest)
+	}
+	if err := b.sent(ctx, ucpItemCondition, noLink); err != nil {
+		return pair, err
+	}
+	simulated, err := onSimulated(b.events, b.check)
+	if err != nil {
+		return pair, err
+	}
+	if !b.h.test() && (test || simulated) {
+		return pair, noLink("the person was told this payment is a test, and " + b.h.Origin + " takes real money")
+	}
+	if ok, err := readShopState(b.h.pairFile(b.check), &pair); err != nil {
+		return pair, err
+	} else if !ok || pair.ID == "" {
+		return pair, noLink("this check was not compared with the shop's checkout yet (deal shop checkout --hold " + b.h.id + " --check " + b.check + ")")
+	}
+	b.want.delivery = pair.Delivery
+	if now, err := b.h.newest(); err != nil {
+		return pair, err
+	} else if now.Step > pair.Step { // one that is missing says nothing
+		return pair, noLink("another checkout was opened after the one this check approves, so that approval is void. Run deal settle --status failed, and then deal check for the newest checkout")
+	}
+	return pair, nil
+}
+
+const notATest = "the deal's offer does not say its payment is a test (terms.conditions.test_payment: yes)"
+
+// testPayment is whether the deal's offer says its payment is a test.
+func (b *shopBuy) testPayment(ctx context.Context, no func(string) error) (bool, error) {
+	d, err := b.s.v1DealOf(ctx, b.h.Deal)
+	if err != nil {
+		return false, err
+	}
 	if d == nil {
-		return no("deal " + b.h.Deal + " is not here")
+		return false, no("deal " + b.h.Deal + " is not here")
 	}
 	offer, err := b.s.offerByDigest(ctx, d.OfferDigest)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if offer == nil {
-		return no("the deal's offer is not held here")
+		return false, no("the deal's offer is not held here")
 	}
-	if prop, ok := proposeOf(offer.Record); !ok || !dealapi.IsTestPayment(prop) {
-		return no("the deal's offer does not say its payment is a test (terms.conditions.test_payment: yes)")
+	prop, ok := proposeOf(offer.Record)
+	if !ok {
+		return false, no("the deal's offer cannot be read")
 	}
-	cb, want, err := b.s.shopApproved(ctx, b.h.Deal, b.check)
+	return dealapi.IsTestPayment(prop), nil
+}
+
+// sent is whether the payment on this check stands as sent to this shop, with
+// the go given and nothing after it, whichever way it is bought.
+func (b *shopBuy) sent(ctx context.Context, condition string, no func(string) error) error {
+	if err := b.h.readOnly(no); err != nil {
+		return err
+	}
+	cb, want, err := b.s.shopApproved(ctx, b.h.Deal, b.check, condition)
 	if err != nil {
 		return err
 	}
 	b.want = want
-	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
-	switch {
-	case cb.PaymentRef != "":
+	if cb.PaymentRef != "" {
 		return no("the check names an order that exists already (" + cb.PaymentRef + "), and an approval for it cannot make a new one")
-	case i < 0 || b.events[i].Event.Snapshot.Who == nil || !sameShopHost(b.events[i].Event.Snapshot.Who.Domain, b.h.Origin):
-		return no("the check's who.domain is not this folder's shop, " + shopHost(b.h.Origin))
 	}
-	b.step = b.events[i].Event.N
-	st, err := b.s.dealStore(ctx)
+	send, origin, err := b.payment(ctx, no)
 	if err != nil {
 		return err
 	}
-	send, err := st.SendOf(ctx, b.h.Deal, b.check)
-	if err != nil {
-		return err
-	}
-	if send == nil {
-		return no("the payment is not recorded as sent yet (deal settle --sent records it)")
-	}
-	var ref struct {
-		Origin string `json:"origin"`
-	}
-	_ = json.Unmarshal(send.RefJSON, &ref)
 	switch {
 	case send.Leg != "":
 		return no("this check's payment is closed already: a new order needs a new check")
 	case send.Reverses != "":
 		return no("this check's payment is a refund")
-	case send.RefType != merchantOrderType || send.Ref != "" || ref.Origin != b.h.Origin:
+	case send.RefType != merchantOrderType || send.Ref != "" || origin != b.h.Origin:
 		return no("the payment was not sent as " + merchantOrderType + " with --payment-ref-origin " + b.h.Origin + " and no order number")
 	case send.AmountMinor != b.want.amount || send.Currency != b.want.currency:
 		return no("the payment sent is not the amount of the check")
 	}
 	if !b.h.goGiven(b.check) {
-		return no("deal settle --sent did not give the go for this order (it only finished an earlier record, or could not mark this folder). The payment counts as in flight: tell the person, and ask how to go on")
+		return no("deal settle --sent did not give the go for it (it only finished an earlier record, or could not mark this folder). The payment counts as in flight: tell the person, and ask how to go on")
 	}
 	return nil
+}
+
+// payment is the send on the check, and the shop it names. The check has to be
+// one for this folder's shop.
+func (b *shopBuy) payment(ctx context.Context, no func(string) error) (send *dealapi.Send, origin string, err error) {
+	i := slices.IndexFunc(b.events, func(se sealedEvent) bool { return se.Digest == b.check && se.Event.Snapshot != nil })
+	if i < 0 || b.events[i].Event.Snapshot.Who == nil || !sameShopHost(b.events[i].Event.Snapshot.Who.Domain, b.h.Origin) {
+		return nil, "", no("the check's who.domain is not this folder's shop, " + shopHost(b.h.Origin))
+	}
+	b.step = b.events[i].Event.N
+	st, err := b.s.dealStore(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	if send, err = st.SendOf(ctx, b.h.Deal, b.check); err != nil {
+		return nil, "", err
+	}
+	if send == nil {
+		return nil, "", no("the payment is not recorded as sent yet (deal settle --sent records it)")
+	}
+	var ref struct {
+		Origin string `json:"origin"`
+	}
+	_ = json.Unmarshal(send.RefJSON, &ref)
+	return send, ref.Origin, nil
 }
 
 // shopNext is what `deal settle --sent` names as the next step of a test
@@ -383,23 +475,44 @@ func (b *shopBuy) mayOrder(ctx context.Context) error {
 // or, when deal shop order would refuse it or a folder cannot be read, nothing.
 // "" without such a folder.
 func (s *dealSession) shopNext(ctx context.Context, dealID, check string, events []sealedEvent) string {
-	const hold = ". Order nothing, do not record this payment as settled, and tell the person"
+	if next := s.linkNext(ctx, dealID, check, events); next != "" {
+		return next
+	}
 	h, err := s.shopHoldOfDeal(dealID)
 	if err != nil {
-		return "a folder of deal shop on this device cannot be read, so it is not known whether this payment is for an order of its shop" + hold
+		return "a folder of deal shop on this device cannot be read, so it is not known whether this payment is for an order of its shop" + shopHoldOn
 	}
 	if h == nil || !h.test() {
 		return ""
 	}
 	if err := (&shopBuy{s: s, h: h, events: events, check: check}).mayOrder(ctx); err != nil {
-		return err.Error() + hold
+		return err.Error() + shopHoldOn
 	}
 	if p, err := h.page(); err != nil {
-		return err.Error() + hold
+		return err.Error() + shopHoldOn
 	} else if p != nil {
 		return "a test payment: call no payment tool, and place the order now. Run deal shop submit --hold " + h.id + " --check " + check + ", and do what its next says"
 	}
 	return "a test payment: call no payment tool, and place the order now. Run deal shop order --hold " + h.id + " --check " + check + " --input order.json (billing_address and shipping_address), and do what its next says"
+}
+
+// shopHoldOn is what the agent does when the next step would be refused.
+const shopHoldOn = ". Order nothing, do not record this payment as settled, and tell the person"
+
+// linkNext is the next step after deal settle --sent when the payment is for a
+// checkout of the shop's own interface: its payment link. "" for any other.
+func (s *dealSession) linkNext(ctx context.Context, dealID, check string, events []sealedEvent) string {
+	h, err := s.shopHoldOfDeal(dealID)
+	if err != nil || h == nil {
+		return ""
+	}
+	if _, _, err := s.shopApproved(ctx, dealID, check, ucpItemCondition); err != nil {
+		return ""
+	}
+	if _, err := (&shopBuy{s: s, h: h, events: events, check: check}).mayLink(ctx); err != nil {
+		return ucpSay(err).Error() + shopHoldOn
+	}
+	return "call no payment tool: the person pays on the shop's own page. Run deal shop link --hold " + h.id + " --check " + check + ", and do what its next says"
 }
 
 // shopInFlight is the refusal of a second --sent on a payment that waits for
@@ -529,20 +642,15 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome,
 	if placed.Status/100 != 2 || doc.OrderID == 0 || doc.OrderKey == "" {
 		return b.result(shopUnknown, "", nil), nil
 	}
-	number := cli.FirstNonEmpty(b.printable(doc.OrderNumber, doc.OrderKey), b.printable(strconv.FormatInt(doc.OrderID, 10), doc.OrderKey))
+	number := b.numberOf(doc)
 	if !strings.EqualFold(doc.Billing.Email, b.in.Billing["email"]) {
 		return nil, cli.InputError("--input names another email than the one the order was placed under: give the same file again")
 	}
-	q := url.Values{"key": {doc.OrderKey}, "billing_email": {b.in.Billing["email"]}}
-	back, err := b.ask(ctx, shopTypeOrder, wooOrder+strconv.FormatInt(doc.OrderID, 10)+"?"+q.Encode(), nil, 0)
-	if back == nil {
-		return b.result(shopUnknown, number, nil), nil
-	}
+	back, order, err := b.readBack(ctx, doc)
 	if err != nil {
 		return nil, err
 	}
-	order, err := readWoo(back)
-	if err != nil || back.Status != 200 || order.ID != doc.OrderID {
+	if order == nil {
 		return b.result(shopUnknown, number, nil), nil
 	}
 	parts := compareShop(order, b.want)
@@ -556,6 +664,28 @@ func (b *shopBuy) follow(ctx context.Context, placed *shopAnswer) (*shopOutcome,
 		return b.result(shopPlaced, number, parts), nil
 	}
 	return b.result(shopNotPaid, number, parts), nil
+}
+
+// readBack reads the order of a kept placement answer. order is nil when the
+// shop did not show that very one.
+func (b *shopBuy) readBack(ctx context.Context, placed *wooDoc) (back *shopAnswer, order *wooDoc, err error) {
+	q := url.Values{"key": {placed.OrderKey}, "billing_email": {placed.Billing.Email}}
+	back, err = b.ask(ctx, shopTypeOrder, wooOrder+strconv.FormatInt(placed.OrderID, 10)+"?"+q.Encode(), nil, 0)
+	if back == nil {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if order, err = readWoo(back); err != nil || back.Status != 200 || order.ID != placed.OrderID {
+		return back, nil, nil
+	}
+	return back, order, nil
+}
+
+// numberOf is the order's number as the placement answer gives it, printable.
+func (b *shopBuy) numberOf(placed *wooDoc) string {
+	return cli.FirstNonEmpty(b.printable(placed.OrderNumber, placed.OrderKey), b.printable(strconv.FormatInt(placed.OrderID, 10), placed.OrderKey))
 }
 
 // printable is an order's number, or "" when it repeats the order's key, the
@@ -607,7 +737,8 @@ func (b *shopBuy) sealComparison(ctx context.Context, answer int, parts []shopPa
 // orderNumberPattern is an order number that can stand in a command.
 var orderNumberPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._#-]{0,63}$`)
 
-// shopOutcome is what deal shop order prints.
+// shopOutcome is what deal shop order and deal shop link print. Only deal shop
+// link prints a link.
 type shopOutcome struct {
 	Result      string     `json:"result"`
 	DealID      string     `json:"deal_id"`
@@ -617,6 +748,8 @@ type shopOutcome struct {
 	Scope       string     `json:"scope"`
 	Next        string     `json:"next"`
 	OrderNumber string     `json:"order_number,omitempty"`
+	Link        string     `json:"payment_link,omitempty"`
+	Host        string     `json:"payment_link_host,omitempty"`
 	Compared    []shopPart `json:"compared,omitempty"`
 }
 

@@ -76,11 +76,6 @@ func (h *receivedHistory) historySHA256() []string {
 	return out
 }
 
-// historyFlagsGiven is whether any of the --history flags was given.
-func historyFlagsGiven(c *cobra.Command) bool {
-	return c.Flags().Changed("history") || c.Flags().Changed("counterparty-key")
-}
-
 // readReceivedHistory reads `deal check --history FILE` with
 // --counterparty-key and --checkpoint-key, verifying the document before
 // anything else runs. It returns nil when no --history was given. A check

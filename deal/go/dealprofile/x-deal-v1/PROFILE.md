@@ -774,7 +774,7 @@ the digest could try each likely content against it.
   reasons, the spending limits exceeded and the person's answer, read from the holder's journal
   (evidencebook#2107). It is unsigned: no reader shows it as signed or checked. No counterparty,
   adjudicator or audit copy carries it, nor does a keep copy carried inside a settlement report
-  (u553), which `report.checkReceiptBundle` refuses.
+  (u553), which `report.checkReceiptBundleWithKeys` refuses.
 
   **Code checks.** The holder's stand-alone keep `--bundle` of `deal report` carries, under the
   bundle extension `x-deal-code-checks/v0`, what the everyday rules' code checks answered
@@ -877,7 +877,7 @@ the digest could try each likely content against it.
   for anyone else follows the no-PII preset (evidencebook#1058). A keep copy carried inside a
   settlement report (u553) is a copy for another reader of the same kind: it carries no
   `opening`, so its receipt names no seller. The report package refuses a receipt that carries
-  one (`report.checkReceiptBundle`), whatever a verifier says of the member.
+  one (`report.checkReceiptBundleWithKeys`), whatever a verifier says of the member.
 - `xdealv1.CheckAuthorizations` refuses a journal in which two records share a nonce or a
   `verbatim_commitment`.
 - A record sent whole (an offer, a sent message, a decline, a cancellation, an approval statement;

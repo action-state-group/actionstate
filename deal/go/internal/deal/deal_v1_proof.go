@@ -216,8 +216,12 @@ func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceip
 	return at, ok
 }
 
+// errStampProofFails is a proof this store holds that reads and does not
+// verify, told apart from one that could not be read.
+var errStampProofFails = errors.New("the stamp proof does not verify")
+
 // pageStampProof is the proof the report page draws the book's witness time
-// from: of the stamps that cover the checkpoint vb rests on, the one whose
+// from: of the stamps that cover the checkpoint a copy rests on, the one whose
 // receipt under dir has the earliest time, so the time does not move as later
 // stamps of the unchanged book are cut (#2001); with none timed, the newest one
 // holding any receipt, else the newest (#1680). nil when no stamp covers it.
@@ -225,7 +229,7 @@ func earliestReceiptTime(statement []byte, receipts []evidencebook.WitnessReceip
 // The book's size never shrinks from one stamp to the next, so the covering
 // stamps are one run, found by halving: a stamp proof searches back through the
 // cadence, and building one for every stamp would grow with their square.
-func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, vb evidencebook.VerifiedBundle, dir witness.Directory) (*stampCandidate, error) {
+func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID string, rests restsOn, dir witness.Directory) (*stampCandidate, error) {
 	last, ok, err := cad.Last(ctx)
 	if err != nil || !ok {
 		return nil, err
@@ -250,6 +254,9 @@ func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 			return nil, evidencebook.VerifiedStampProof{}, err
 		}
 		v, err := evidencebook.VerifyStampProof(p)
+		if err != nil {
+			err = errors.Join(errStampProofFails, err)
+		}
 		return &p, v, err
 	}
 	var failed error
@@ -263,8 +270,8 @@ func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 			return err != nil || (p != nil && uint64(v.BookCheckpoint.TreeSize) >= size)
 		})
 	}
-	lo := from(uint64(vb.Anchor.MMRSize))
-	hi := from(uint64(vb.Anchor.MMRSize) + 1)
+	lo := from(rests.size)
+	hi := from(rests.size + 1)
 	if failed != nil {
 		return nil, failed
 	}
@@ -298,7 +305,7 @@ func pageStampProof(ctx context.Context, cad *evidencebook.Cadence, agreementID 
 		return nil, nil
 	}
 	p, v, err := at(winner)
-	if err != nil || p == nil || v.BookCheckpoint.Root != vb.Anchor.Root {
+	if err != nil || p == nil || v.BookCheckpoint.Root != rests.root {
 		return nil, err
 	}
 	return &stampCandidate{proof: *p, receipts: receipts}, nil

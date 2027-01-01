@@ -497,7 +497,7 @@ func v1CheckpointNote(p cli.Profile) string {
 	if cfg, err := dealCadenceOf(p); err == nil {
 		every = "about every " + ShortDuration(cfg.Interval)
 	}
-	return "not_checkpointed: records since the last checkpoint; the next cadence tick covers it (" + every + "), then list again"
+	return "not_checkpointed: records since the last checkpoint; the next cadence tick covers it (" + every + "), or `deal report` on that deal, which sends nothing; then list again"
 }
 
 // v1ListFooter is the plain list's footer for its v1 rows: the settled note

@@ -21,9 +21,8 @@ const (
 	resultVersion    = evidenceresult.Version
 	resultRecordType = evidencebook.RecordTypeEvidenceResult
 
-	claimTypeRequirement = evidenceresult.TypeRequirement
-	claimTypeReconcile   = evidenceresult.TypeReconcile
-	claimTypeClose       = evidenceresult.TypeClose
+	claimTypeReconcile = evidenceresult.TypeReconcile
+	claimTypeClose     = evidenceresult.TypeClose
 	// claimTypeCalibration is the Result v0 type of a claim that reports one
 	// judge's calibration summary (section 4.1).
 	claimTypeCalibration = evidenceresult.TypeCalibration

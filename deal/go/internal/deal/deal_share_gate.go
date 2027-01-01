@@ -841,8 +841,18 @@ func gateSecretsFor(events []sealedEvent, forRef bool) (secrets, words, placeWor
 			// number, as a merchant's email does: for a payment reference
 			// alone, that number is left out of that step's text.
 			var order *emailSource
-			if w := e.Evidence.Wrapped; forRef && w != nil && (w.Type == shopTypeOrder || w.Type == shopTypePageTool) {
+			if w := e.Evidence.Wrapped; forRef && w != nil && slices.Contains(shopOrderTypes, w.Type) {
 				order = &emailSource{texts: []string{e.Evidence.About}, orderIDs: wooOrderIDs(e.Evidence)}
+				emails = append(emails, order)
+			} else if forRef && w != nil && w.Type == shopTypePage && strings.HasPrefix(e.Evidence.Detail, shopReadHow+shopFoundStatus+", ") {
+				// So does the order's own page, which this tool does not read:
+				// the numbers are those of the deal's order answers.
+				order = &emailSource{texts: []string{e.Evidence.About}}
+				for _, se := range events {
+					if o := se.Event.Evidence; o != nil && o.Wrapped != nil {
+						order.orderIDs = append(order.orderIDs, wooOrderIDs(o)...)
+					}
+				}
 				emails = append(emails, order)
 			} else {
 				texts = append(texts, e.Evidence.About)

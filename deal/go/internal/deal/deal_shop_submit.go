@@ -298,6 +298,9 @@ type droppedAnswer struct {
 	// Found how each part came out.
 	Step  int64  `json:"step,omitempty"`
 	Found string `json:"found,omitempty"`
+	// Asked is the request of an answer to reading an order again, without a
+	// private part; there is no Tool then.
+	Asked string `json:"asked,omitempty"`
 }
 
 func (h *shopHold) dropped() ([]droppedAnswer, error) {
@@ -321,9 +324,17 @@ func (h *shopHold) dropped() ([]droppedAnswer, error) {
 	return out, nil
 }
 
-func (d droppedAnswer) about() string { return pageAbout(d.N, d.Tool, d.Origin, d.ReceivedAt) }
+func (d droppedAnswer) about() string {
+	if d.Asked != "" {
+		return fmt.Sprintf("answer %d, not kept: %s, received %s", d.N, d.Asked, d.ReceivedAt.Format(time.RFC3339))
+	}
+	return pageAbout(d.N, d.Tool, d.Origin, d.ReceivedAt)
+}
 
 func (d droppedAnswer) detail() string {
+	if d.Asked != "" {
+		return "read again after the payment and not kept: it holds payment data"
+	}
 	if d.Step == 0 {
 		return "not compared, there was no approval yet, and not kept: it holds payment data"
 	}
@@ -403,6 +414,9 @@ func (h *shopHold) orderOf(check string) orderKnown {
 	if p != nil && p.Done {
 		return orderExists
 	}
+	if known := h.checkoutOrder(check); known != orderNone {
+		return known
+	}
 	known := orderUnknown
 	st, err := readShopOrder(filepath.Join(h.dir, "order-"+check+".json"))
 	if errors.Is(err, os.ErrNotExist) {
@@ -439,7 +453,8 @@ func (s *dealSession) closeFailed(ctx context.Context, in settleIn) error {
 			var ref struct {
 				Origin string `json:"origin"`
 			}
-			ours = json.Unmarshal(send.RefJSON, &ref) == nil && isTestShop(ref.Origin)
+			_, _, other := s.shopApproved(ctx, in.dealID, in.check, ucpItemCondition) // nil: a checkout of deal shop, at a real shop too
+			ours = other == nil || json.Unmarshal(send.RefJSON, &ref) == nil && isTestShop(ref.Origin)
 		}
 	}
 	switch {
@@ -450,7 +465,7 @@ func (s *dealSession) closeFailed(ctx context.Context, in settleIn) error {
 	case in.noOrder == "":
 		return nil
 	case !ours || known == orderNone:
-		return cli.InputError("--no-order is only for a payment at a test shop when it is not known whether the shop has its order, and that is not so here. Nothing was recorded")
+		return cli.InputError("--no-order is only for a payment at a test shop, or one whose payment link was given, when it is not known whether the shop has its order, and that is not so here. Nothing was recorded")
 	}
 	ds, events, err := s.shopDeal(ctx, in.dealID)
 	if err != nil {
@@ -965,7 +980,7 @@ func shopPageCmd(ctx context.Context, c *cobra.Command, s *dealSession, _ []stri
 		if b.check, err = ds.shopCheck(ctx, h.Deal, check); err != nil {
 			return err
 		}
-		if _, b.want, err = ds.shopApproved(ctx, h.Deal, b.check); err != nil {
+		if _, b.want, err = ds.shopApproved(ctx, h.Deal, b.check, shopSKUCondition); err != nil {
 			return err
 		}
 		b.step = stepOf(events, b.check)

@@ -368,6 +368,11 @@ fi
 if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
   step "checkpoint readers agree" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python$pins && p=test/interop/python-evidencebook/checkpoint_parity.py && \"\$t/venv/bin/python\" \$p cases \"\$t/cases.json\" && go -C test/interop run ./checkpoint-parity < \"\$t/cases.json\" > \"\$t/go.json\" && \"\$t/venv/bin/python\" \$p compare \"\$t/cases.json\" \"\$t/go.json\""
 fi
+# Every exported Go name of the shared packages has a row in docs/PORT-PARITY.tsv: ci.yml's "Race tests" job
+# (race-packages.sh, root) checks it, and a missing row showed only there (actionstate#4429).
+if touches '^docs/PORT-PARITY\.|^(deal/go/(agentact|dealprofile|rowstatus)|internal/plugin/standardhistoryhost|test/interop/port-parity)/.*\.go$'; then
+  step "port parity table" "go -C test/interop test -count=1 ./port-parity"
+fi
 # The x-deal-v1 differential (ci.yml's deal-v1-diff job, its seeds and inputs): Go, Rust and Python on the same
 # random records and reports. A change to the report code in one language passes that language's own tests and
 # fails only here (actionstate#3903).
@@ -376,7 +381,7 @@ fi
 deal_v1='^(deal/go/(dealprofile|rowstatus|standardhistory|internal/placeappend|test/interop/deal-v1)/|deal/go/go\.(mod|sum)$'
 deal_v1+='|internal/plugin/(standardhistory|currency)/|rust/evidencebook/'
 deal_v1+='|deal/rust/(src|schemas|vendor)/|deal/rust/Cargo\.toml$|rust/interop/src/bin/deal-v1\.rs$|rust/Cargo\.(toml|lock)$'
-deal_v1+='|deal/python/(actionstate_deal/|pyproject\.toml$)|testdata/(deal-v1|x-deal-v1-mldsa)/|test/interop/parallel\.py$)'
+deal_v1+='|deal/python/(actionstate_deal/|pyproject\.toml$)|testdata/(deal-v1|x-deal-v1-mldsa)/|test/interop/(parallel|readers)\.py$)'
 if touches "$deal_v1" '\.md$|_test\.go$'; then
   step "deal-v1 differential" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && git clone -q --shared . \"\$t/repo\" && uv venv -q -p 3.12 \"\$t/venv\" && (cd \"\$t/repo\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python ./deal/python$pins) && go -C deal/go build -o \"\$t/deal-v1-go\" ./test/interop/deal-v1 && cargo build --locked --manifest-path rust/Cargo.toml -p evidencebook-interop --bin deal-v1 && for seed in 1 2 3 4 5; do \"\$t/venv/bin/python\" deal/go/test/interop/deal-v1/diff.py \"\$t/deal-v1-go\" rust/target/debug/deal-v1 --python \"\$t/venv/bin/python\" --n 4000 --seed \$seed --jobs $cpus || exit 1; done"
 fi
@@ -430,6 +435,10 @@ if touches '^spec/(verification-display-v0\.md|check-verification-display-terms\
 fi
 if touches '^(schemas/(check_judge_record_examples|_judge_types)\.py$|schemas/(judge|vendor)/|testdata/judge/)'; then
   step "judge schemas" "uv run -q --no-project --with jsonschema python schemas/check_judge_record_examples.py"
+fi
+# The differentials' side of the `readers` marker (docs/PORT-PARITY.md).
+if touches '^test/interop/(test_)?readers\.py$'; then
+  step "interop readers tests" "python3 test/interop/test_readers.py"
 fi
 # The interop runner's macOS-only class, which CI (Linux) skips
 # (evidencebook#1431).

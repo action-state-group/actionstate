@@ -47,7 +47,9 @@ const (
 	// deal, and after its last answer with a deal that has no open payment.
 	shopHoldUntied = 24 * time.Hour
 	shopHoldTied   = 30 * 24 * time.Hour
-	shopTimeout    = 60 * time.Second
+	// shopHoldSettled is how long one stays, read only, once its payment settled.
+	shopHoldSettled = 120 * 24 * time.Hour
+	shopTimeout     = 60 * time.Second
 )
 
 // The types a kept answer is sealed under: the request it answers, and nothing
@@ -100,16 +102,33 @@ type shopState struct {
 	// Port is where a test shop listens on this machine, once deal shop browser
 	// has started there.
 	Port int `json:"port,omitempty"`
+	// UCP is the interface the shop's profile named, once it was read.
+	UCP *ucpWay `json:"ucp,omitempty"`
 	// TiedAt is the deal's last step when the folder was tied to it.
 	TiedAt int64 `json:"tied_at,omitempty"`
 	// Asked are the addresses of a filed paper that the person was to be asked
 	// about, by the digest of the address.
 	Asked map[string]shopAsked `json:"asked,omitempty"`
+	// SettledAt is when the clean-up first saw the payment settled. From then on
+	// the folder has no session and only reads.
+	SettledAt time.Time `json:"settled_at,omitzero"`
+}
+
+// readOnly refuses, once the payment settled, what could lead to another
+// purchase from this folder.
+func (h *shopHold) readOnly(no func(string) error) error {
+	if h.SettledAt.IsZero() {
+		return nil
+	}
+	return no("this folder's payment settled, and the folder only reads from then on. A new purchase needs a folder of its own (deal shop open)")
 }
 
 type shopHold struct {
 	shopState
 	id, dir string
+	// look sees an answer before it is written: with drop it is written nowhere,
+	// and only that it came.
+	look func(a *shopAnswer) (drop bool, err error)
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
@@ -131,11 +150,16 @@ type shopAnswer struct {
 	Own bool `json:"own,omitempty"`
 	// Found is where a page read's address was found (deal_shop_source.go).
 	Found string `json:"found,omitempty"`
-	body  []byte
+	// Head is the status line of an answer over the shop's UCP interface and,
+	// when the answer is signed, the fields its signature is checked with.
+	Head []byte `json:"headers,omitempty"`
+	body []byte
 	// location is where the shop sent the reader on to, without its query. It
 	// is printed and not kept. next is an address of this shop a page read is
 	// sent on to, and never printed: a value in its path may be a key.
 	location, next string
+	// retryAfter is the header of that name, as sent.
+	retryAfter string
 }
 
 // about names the answer in the deal: its number is unique in the folder, and
@@ -252,15 +276,23 @@ func (s *dealSession) shopHolds() ([]string, error) {
 	return ids, err
 }
 
-// shopHoldOfDeal is the folder tied to a deal, nil when there is none.
+// shopHoldOfDeal is the folder tied to a deal, nil when there is none. One whose
+// payment settled is given only when the deal has no other.
 func (s *dealSession) shopHoldOfDeal(dealID string) (*shopHold, error) {
+	var settled *shopHold
 	ids, err := s.shopHolds()
 	for _, id := range ids {
 		h, herr := s.shopHoldOf(id)
 		if herr == nil && h.Deal == dealID {
-			return h, nil
+			if h.SettledAt.IsZero() {
+				return h, nil
+			}
+			settled = h
 		}
 		err = errors.Join(err, herr)
+	}
+	if settled != nil {
+		return settled, nil
 	}
 	return nil, err
 }
@@ -401,10 +433,16 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 			fmt.Fprintln(say, "warning:", err)
 			continue
 		}
-		over, closed, unsealed, err := s.shopHoldOver(ctx, h)
+		over, closed, settled, unsealed, err := s.shopHoldOver(ctx, h)
 		if err != nil {
 			fmt.Fprintln(say, "warning: the holding folder "+id+" is kept: the payments of its deal "+h.Deal+" could not be read")
 			continue
+		}
+		if settled && h.SettledAt.IsZero() {
+			h.SettledAt, h.Cookies, h.Nonce = cli.Clock().UTC(), nil, ""
+			if err := h.save(ctx); err != nil {
+				fmt.Fprintln(say, "warning: the session of the holding folder "+id+", whose payment settled, could not be deleted:", err)
+			}
 		}
 		if !over && !closed {
 			continue
@@ -420,7 +458,7 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 			continue
 		}
 		if len(unsealed) > 0 {
-			fmt.Fprintf(say, "warning: the holding folder %s of deal %s is deleted after 30 days, and these answers of it were never sealed in the deal: %s\n", id, h.Deal, strings.Trim(fmt.Sprint(unsealed), "[]"))
+			fmt.Fprintf(say, "warning: the holding folder %s of deal %s is deleted, as its time is over, and these answers of it were never sealed in the deal: %s\n", id, h.Deal, strings.Trim(fmt.Sprint(unsealed), "[]"))
 		}
 		if err := os.RemoveAll(h.dir); err != nil {
 			fmt.Fprintln(say, "warning: the holding folder "+id+" could not be deleted: remove "+h.dir)
@@ -429,34 +467,34 @@ func (s *dealSession) cleanShopHolds(ctx context.Context, say io.Writer) {
 }
 
 // shopHoldOver is whether a folder's time is over, whether its deal's payments
-// are closed, and its answers no step of the deal holds.
-func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over, closed bool, unsealed []int, err error) {
+// are closed and one of them settled, and its answers no step of the deal holds.
+func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over, closed, settled bool, unsealed []int, err error) {
 	now := cli.Clock()
 	if h.Deal == "" {
-		return now.Sub(h.CreatedAt) > shopHoldUntied, false, nil, nil
+		return now.Sub(h.CreatedAt) > shopHoldUntied, false, false, nil, nil
 	}
 	ds, err := s.root().storeOfDeal(ctx, h.Deal)
 	if err != nil {
-		return false, false, nil, err
+		return false, false, false, nil, err
 	}
 	events, err := ds.v1Events(ctx, h.Deal)
 	if err != nil {
-		return false, false, nil, err
+		return false, false, false, nil, err
 	}
 	if len(events) == 0 {
-		return false, false, nil, shopFailed("the deal is not here")
+		return false, false, false, nil, shopFailed("the deal is not here")
 	}
 	open, closed, settled, err := ds.shopPayments(ctx, h.Deal, events)
 	if err != nil || open {
-		return false, false, nil, err
+		return false, false, false, nil, err
 	}
 	kept, damaged, err := h.answers()
 	if err != nil {
-		return false, false, nil, err
+		return false, false, false, nil, err
 	}
 	dropped, err := h.dropped()
 	if err != nil {
-		return false, false, nil, err
+		return false, false, false, nil, err
 	}
 	last := h.CreatedAt
 	unsealed = damaged
@@ -476,7 +514,11 @@ func (s *dealSession) shopHoldOver(ctx context.Context, h *shopHold) (over, clos
 			unsealed = append(unsealed, a.N)
 		}
 	}
-	return settled && len(unsealed) == 0 || now.Sub(last) > shopHoldTied, closed, unsealed, nil
+	over = now.Sub(last) > shopHoldTied
+	if settled {
+		over = !h.SettledAt.IsZero() && now.Sub(h.SettledAt) > shopHoldSettled
+	}
+	return over, closed, settled, unsealed, nil
 }
 
 // shopPayments is whether one of the deal's sends is open, a refund's too, and
@@ -570,12 +612,23 @@ func (h *shopHold) readAddress(path string) (string, error) {
 	return u.String(), nil
 }
 
-// ask sends one request to the folder's shop and keeps the answer exactly as
-// received under number n (0: the next one). body nil is a GET; a POST goes to
-// a test shop's cart and checkout only, whoever asks. The errors name no address
-// with its query, no cookie and no key.
+// ask reads one address of the folder's shop, or, with a body, sends a POST to
+// a test shop's cart or checkout, and nowhere else, whoever asks.
 func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n int) (*shopAnswer, error) {
-	return h.send(ctx, kind, address, body, n, "")
+	if body != nil && (!h.test() || address != h.Origin+wooAddItem && address != h.Origin+wooCheckout) {
+		return nil, shopFailed("this tool changes nothing at %s: nothing was sent", h.Origin)
+	}
+	if body != nil {
+		if err := h.readOnly(noOrder); err != nil {
+			return nil, err
+		}
+	}
+	c := &ucpCall{method: http.MethodGet, address: address, header: map[string]string{}, session: h.test() && h.SettledAt.IsZero(), body: body}
+	c.shown, _, _ = strings.Cut(address, "?")
+	if body != nil {
+		c.method, c.header["Nonce"] = http.MethodPost, h.Nonce
+	}
+	return h.send(ctx, kind, c, n)
 }
 
 // read asks for one page, found where found says. It carries no cookie and no
@@ -583,55 +636,63 @@ func (h *shopHold) ask(ctx context.Context, kind, address string, body any, n in
 // not do it to that cart (actionstate#4565). An empty answer that sends the
 // reader on in this shop is returned and not kept: its number is 0.
 func (h *shopHold) read(ctx context.Context, address, found string) (*shopAnswer, error) {
-	return h.send(ctx, shopTypePage, address, nil, 0, found)
+	c := &ucpCall{method: http.MethodGet, address: address, found: found, follows: true}
+	c.shown, _, _ = strings.Cut(address, "?")
+	return h.send(ctx, shopTypePage, c, 0)
 }
 
-func (h *shopHold) send(ctx context.Context, kind, address string, body any, n int, found string) (*shopAnswer, error) {
-	if body != nil && (!h.test() || address != h.Origin+wooAddItem && address != h.Origin+wooCheckout) {
-		return nil, shopFailed("this tool changes nothing at %s: nothing was sent", h.Origin)
-	}
+// send sends one request and keeps the answer exactly as received under number
+// n (0: the next one). The errors name the call by its shown name only: no
+// query, cookie, key or checkout's id.
+func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*shopAnswer, error) {
 	if n == 0 {
 		var err error
 		if n, err = h.nextNumber(); err != nil {
 			return nil, err
 		}
 	}
-	method, payload := http.MethodGet, io.Reader(http.NoBody)
-	if body != nil {
-		raw, err := json.Marshal(body)
+	payload := io.Reader(http.NoBody)
+	if c.body != nil {
+		raw, err := json.Marshal(c.body)
 		if err != nil {
 			return nil, err
 		}
-		method, payload = http.MethodPost, bytes.NewReader(raw)
+		payload = bytes.NewReader(raw)
 	}
-	shown, _, _ := strings.Cut(address, "?")
-	asked, page := shown, ""
-	if found != "" {
-		page = address
+	shown, asked, page := c.shown, c.shown, ""
+	if c.found != "" {
+		page = c.address
 	}
-	switch found {
+	switch c.found {
 	case shopFoundOn:
 		shown = h.Origin
 		asked = shown + ", where the shop sent the reader on"
 	case shopFoundAsked:
 		shown = h.Origin
 		asked = shown + ", at the address the person gave"
+	case shopFoundStatus:
+		if u, err := url.Parse(c.address); err == nil {
+			shown = u.Scheme + "://" + u.Host
+		}
+		asked = shown + ", at the order's status page"
 	}
 	failed := func(why string) error {
-		return shopFailed("%s %s: %s. Nothing of it was kept", method, asked, why)
+		return shopFailed("%s %s: %s. Nothing of it was kept", c.method, asked, why)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, address, payload)
+	req, err := http.NewRequestWithContext(ctx, c.method, c.address, payload)
 	if err != nil {
 		return nil, failed("the address cannot be asked")
 	}
 	p := currentProducer()
 	req.Header.Set("User-Agent", p.Name+"/"+p.Version)
 	req.Header.Set("Accept-Encoding", "identity")
-	if body != nil {
+	if c.body != nil {
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Nonce", h.Nonce)
 	}
-	if h.test() && found == "" {
+	for name, v := range c.header {
+		req.Header.Set(name, v)
+	}
+	if c.session {
 		for _, name := range slices.Sorted(maps.Keys(h.Cookies)) {
 			req.AddCookie(&http.Cookie{Name: name, Value: h.Cookies[name]})
 		}
@@ -651,8 +712,10 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 	seams.stop("answer received")
 	location, next := "", ""
 	if u, lerr := resp.Location(); lerr == nil {
-		if found != "" {
-			next, _ = h.readAddress(u.String())
+		if c.follows {
+			if next, _ = h.readAddress(u.String()); c.found == shopFoundStatus {
+				next = u.String() // checked by orderPageOf before it is asked
+			}
 			u.Path, u.RawPath = "", ""
 		}
 		if u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") { // another shop's address in no usual form is not shown
@@ -667,12 +730,14 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 	case !slices.Contains([]string{"", "identity"}, strings.ToLower(resp.Header.Get("Content-Encoding"))):
 		return nil, failed("the shop's answer is compressed, which this tool did not ask for")
 	}
-	if h.test() && found == "" {
+	if c.session {
 		if err := h.keepSession(ctx, resp); err != nil {
 			return nil, err
 		}
 	}
-	if len(got) == 0 && next != "" && resp.StatusCode/100 == 3 {
+	// Where the status page sends the reader on is private, and so is a page
+	// that names it.
+	if (len(got) == 0 || c.found == shopFoundStatus) && next != "" && resp.StatusCode/100 == 3 {
 		return &shopAnswer{next: next}, nil
 	}
 	if len(got) == 0 {
@@ -683,16 +748,27 @@ func (h *shopHold) send(ctx context.Context, kind, address string, body any, n i
 			why += " and sends the reader on to its cart"
 		default:
 			why += " and sends the reader on to another address"
-			if found != "" {
+			if c.follows {
 				why += ", at " + location
 			}
 		}
 		return nil, failed(why)
 	}
-	a := &shopAnswer{N: n, Own: true, Type: kind, Method: method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
-		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location, Page: page, Found: found}
+	a := &shopAnswer{N: n, Own: true, Type: kind, Method: c.method, Address: shown, Status: resp.StatusCode, ContentType: resp.Header.Get("Content-Type"),
+		ReceivedAt: cli.Clock().UTC().Truncate(time.Second), Length: len(got), SHA256: digestBytesHex(got), body: got, location: location,
+		Page: page, Found: c.found, retryAfter: resp.Header.Get("Retry-After")}
 	if resp.StatusCode/100 == 3 {
 		a.next = next
+	}
+	if c.signs {
+		a.Head = signedHead(resp)
+	}
+	if h.look != nil {
+		if drop, err := h.look(a); err != nil {
+			return a, err // an answer came: this failure is the device's
+		} else if drop {
+			return a, h.drop(ctx, a)
+		}
 	}
 	return a, h.keep(ctx, a)
 }

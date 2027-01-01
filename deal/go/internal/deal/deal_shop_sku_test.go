@@ -87,9 +87,10 @@ func TestShopArticleNumberWithDigits(t *testing.T) {
 			judge, err := skuCopy(t, dealID, "adjudicator")
 			require.NoError(t, err)
 			assert.NotContains(t, judge, `"`+sku+`"`, "the adjudicator's copy never holds the number")
-			skuTick(t, shopHoldTied+time.Hour)
+			dealRun(t, "shop", "open", "--origin", storeA) // begins the time a settled folder stays
+			skuTick(t, shopHoldSettled+time.Hour)
 			dealRun(t, "shop", "open", "--origin", storeA) // deletes the folders whose time is over
-			require.Error(t, dealRunErr(t, "shop", "cart", "--hold", hold))
+			require.False(t, shopHeld(t, hold))
 			for _, audience := range skuCopies {
 				assert.NoError(t, skuShare(t, dealID, audience), audience+", the folder deleted")
 			}
@@ -170,7 +171,9 @@ func TestShopArticleNumberBeforeSeal(t *testing.T) {
 	w.sku = "48213375"
 	newV1Side(t)
 	hold, dealID := shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", "48213375", 1), false)
-	assert.ErrorContains(t, dealRunErr(t, skuPay(t, dealID, "48213375")...), "deal shop seal")
+	refused := dealRunErr(t, skuPay(t, dealID, "48213375")...)
+	assert.ErrorContains(t, refused, "The deal holds no cart of the shop that shows it is its article number")
+	assert.NotContains(t, refused.Error(), "deal shop seal` first", "it states what is missing and gives no order")
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
 	assert.NoError(t, dealRunErr(t, skuPay(t, dealID, "48213375")...))
 }

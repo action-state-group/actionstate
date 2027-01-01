@@ -809,12 +809,28 @@ def _hand(home: Path, me: str, deal_id: str, kind: str, file: str | Path) -> Non
         raise pt.Refused(f"the adjudicator's endpoint has not taken the {kind} yet")
 
 
+#: The words of capsulectl's refusal of a proof for a copy no stamp covers yet (``deal checkpoint proof``).
+NO_STAMP_YET = "no stamp covers the checkpoint"
+
+
+def _covering_proof(p: pt.Party, deal_id: str, copy: Path, wait: float = 30) -> Path:
+    """The stamp proof of ``copy``. A report makes its own checkpoint and waits for no tick, so right after a step no
+    stamp covers it yet: then the next tick is waited for, and the proof made of that same copy."""
+    try:
+        return p.proof(deal_id, copy)
+    except pt.Refused as exc:
+        if NO_STAMP_YET not in str(exc):
+            raise
+    p.wait_checkpoint(wait, witness=False)
+    return p.proof(deal_id, copy)
+
+
 def send_book(home: Path, p: pt.Party, deal_id: str, side: str, say) -> Path:
     """After entering a ruling, send the adjudicator this party's copy (``deal report --share adjudicator``) so it can read
     the entry (``deal ruling entries``), with the stamp proof of the checkpoint it rests on. Returns the copy sent."""
-    copy = p.bundle(deal_id, "adjudicator", "the deal's adjudicator", wait=30)
+    copy = p.bundle(deal_id, "adjudicator", "the deal's adjudicator")
+    proof = _covering_proof(p, deal_id, copy)  # before anything is handed over: a retry must not send a second copy
     _hand(home, p.name, deal_id, f"book-{side}", copy)
-    proof = p.proof(deal_id, copy)
     _hand(home, p.name, deal_id, f"proof-{side}", proof)
     say("your book, with the ruling entered, sent to the adjudicator"
         + ("" if _receipts(proof) or not pt.witnessed() else
@@ -864,9 +880,14 @@ def send_proof_once_witnessed(home: Path, p: pt.Party, deal_id: str, copy: Path,
             try:
                 c = p.bundle(deal_id, "adjudicator", "the deal's adjudicator")
             except pt.Refused:
-                return None  # a record after its last checkpoint: the next tick covers it
+                return None
             _NEW_COPY[key] = c
-        proof = p.proof(deal_id, c)
+        try:
+            proof = p.proof(deal_id, c)
+        except pt.Refused as exc:
+            if NO_STAMP_YET not in str(exc):
+                raise
+            return None  # the next tick covers it
         if _receipts(proof):
             # the book and its own proof go together every time, so a retry after a half-sent pair never leaves the
             # adjudicator one copy's proof beside another copy's book

@@ -696,7 +696,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 				continue
 			}
 			check, _, ok := checkedCard(events[:i], e.Approval.Check)
-			if !ok {
+			if !ok || secondHalfRecord(events[:i], check.CapsuleID) {
 				continue
 			}
 			if move == "chose" {
@@ -733,7 +733,7 @@ func dealJourney(events []sealedEvent, w cli.Wording) []dealJourneyStep {
 			add("other", "changed", "", se, nil)
 		case e.Kind == "evidence" && e.Evidence != nil && evidenceIndependent(e.Evidence):
 			add("agent", "checked", "", se, nil)
-		case e.Kind == "check" && e.Check != nil && e.Check.Verdict != "pass":
+		case e.Kind == "check" && e.Check != nil && e.Check.Verdict != "pass" && payHalf(events, i) < 0:
 			add("agent", "paused", "", se, nil)
 		case e.Kind == "disclosure" && e.Disclosure != nil:
 			d := e.Disclosure

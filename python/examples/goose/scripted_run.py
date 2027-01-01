@@ -30,7 +30,6 @@ import asyncio
 import json
 import os
 import sys
-import time
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
@@ -70,16 +69,11 @@ Goose.try_call = _try_call
 
 
 async def _report_and_tick(node: Goose, deal_id: str, out_path: str, seconds: float = 600) -> None:
-    """Write the node's report, then wait for the cadence tick that covers the deal: the cards rest on it.
-
-    With no witness and no host the report makes its own checkpoint, so it no longer waits for that tick."""
+    """Write the node's report and wait for the cadence tick that covers the deal: the cards rest on it."""
     done = await node.call("loop_deal_report", deal_id=deal_id, out_path=out_path, wait_seconds=int(seconds))
-    state, deadline = done["tick"], time.monotonic() + seconds
-    while state != "ticked":
-        if time.monotonic() >= deadline:
-            raise SystemExit(f"{node.name} loop_tick: no tick in {seconds:.0f} seconds (last: {state})")
-        await asyncio.sleep(15)
-        state = (await node.call("loop_tick"))["state"]
+    if done["tick"] != "ticked":
+        raise SystemExit(f"{node.name} loop_deal_report: no tick in {seconds:.0f} seconds (last: {done['tick']} "
+                         f"{done.get('tick_error', '')})")
 
 
 async def run(out: Path) -> None:

@@ -256,6 +256,9 @@ func plainCheck(result []byte, run string) string {
 		if card == "" {
 			return ""
 		}
+		if verdict == "deny" {
+			card = refusalOnce(card, exceededLimits(f))
+		}
 		said = append(said, card)
 		// cli.PlainForm appends the checker's findings, numbers and all.
 		if f.object("rules")["findings"] != nil {
@@ -276,7 +279,7 @@ func plainCheck(result []byte, run string) string {
 		}
 	}
 	if verdict != "pass" {
-		said = append(said, failedRules(f)...)
+		said = append(said, failedRules(f, card)...)
 	}
 	said = append(said, named("Your agent chose this, not you", f["picked_by_agent"])...)
 	said = append(said, unnamed(f["picked_unattributed"])...)
@@ -414,7 +417,7 @@ func unnamed(list json.RawMessage) []string {
 // failedRules is each failing rule of the user's by its id and words. Its
 // words say money for our own spending limits; a checker's raw numbers have no
 // known unit and stay out.
-func failedRules(f plainFields) []string {
+func failedRules(f plainFields, card string) []string {
 	var findings []plainFields
 	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
 	var out []string
@@ -423,11 +426,66 @@ func failedRules(f plainFields) []string {
 		if words == "" {
 			words = finding.text("reason")
 		}
-		if finding.text("verdict") == "fail" && words != "" {
+		if finding.text("verdict") == "fail" && words != "" && !saidByCard(finding, card, exceededLimits(f)) {
 			out = append(out, "Your rule "+finding.text("id")+": "+words+".")
 		}
 	}
 	return out
+}
+
+// refusalWhy is the refusal card's reason line, and refusalAmount that it says
+// an amount.
+var (
+	refusalWhy    = regexp.MustCompile(`(?m)^\s*Why I stopped: .*\bover\b.*$`)
+	refusalAmount = regexp.MustCompile(`\d`)
+)
+
+// factsWithin and factsOver are a limit among a card's facts: one that passed,
+// and one that did not, the person's or the rules' default.
+var (
+	factsWithin = regexp.MustCompile(` · within your [^·\n]*limit`)
+	factsOver   = regexp.MustCompile(` · over (?:your|the default) [^·\n]*limit`)
+)
+
+// exceededLimits is how many of the result's findings are spending limits of
+// our own rules that were exceeded.
+func exceededLimits(f plainFields) int {
+	var findings []dealRulesFinding
+	_ = json.Unmarshal(f.object("rules")["findings"], &findings)
+	n := 0
+	for _, finding := range findings {
+		if _, _, _, over := exceededLimit(finding); over {
+			n++
+		}
+	}
+	return n
+}
+
+// saidByCard reports that the refusal card's reason already names this
+// finding: the one limit that was exceeded, said there in money.
+func saidByCard(finding plainFields, card string, exceeded int) bool {
+	b, _ := json.Marshal(finding)
+	var f dealRulesFinding
+	if exceeded != 1 || json.Unmarshal(b, &f) != nil {
+		return false
+	}
+	_, _, _, over := exceededLimit(f)
+	return over && refusalAmount.MatchString(refusalWhy.FindString(card))
+}
+
+// refusalOnce leaves out of a refusal card's facts the limit that passed, which
+// reads as the refusing one beside its reason, and the refusing one where the
+// reason names it alone.
+func refusalOnce(card string, exceeded int) string {
+	why := refusalWhy.FindString(card)
+	if why == "" {
+		return card
+	}
+	card = factsWithin.ReplaceAllString(card, "")
+	if exceeded <= 1 && refusalAmount.MatchString(why) {
+		card = factsOver.ReplaceAllString(card, "")
+	}
+	return card
 }
 
 // repeatsFinding reports that a difference is one of this computer's findings

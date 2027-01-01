@@ -143,6 +143,11 @@ jobs:
         run: bash .github/scripts/text-only_test.sh
       - name: The GOPROXY script on a made-up repository
         run: bash .github/scripts/viewer-goproxy_test.sh
+      # Above the store a carried proof may be checked, never built or fetched (actionstate#3939).
+      - name: Proof calls above the store
+        run: python3 .github/scripts/check-proof-calls_test.py && python3 .github/scripts/check-proof-calls.py
+      - name: The module path check cases
+        run: bash scripts/test-check-module-paths.sh
 
   quality:
     name: Quality
@@ -1239,7 +1244,7 @@ jobs:
       - name: Install the Python side
         run: python -m pip install ./python "agent-action-capsule==0.30.0" "checkpointed-local-log==0.24.0" "capsule-evidence==0.31.0" "capsule-evidence-store==0.0.16" "cbor2==6.1.5"
       - name: Test the parallel runner
-        run: python test/interop/test_parallel.py
+        run: python test/interop/test_parallel.py && python test/interop/test_readers.py
       - name: Compare on random inputs
         run: |
           for seed in 1 2 3 4 5; do

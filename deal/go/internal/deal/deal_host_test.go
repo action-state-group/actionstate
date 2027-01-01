@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -32,12 +33,24 @@ const hostTestWitness = "https://host-witness.test"
 // and gives a genuine receipt over each checkpoint it is sent.
 func hostWitness(t *testing.T) (ed25519.PublicKey, *atomic.Int64) {
 	t.Helper()
+	key, requests, _ := hostWitnessAway(t)
+	return key, requests
+}
+
+// hostWitnessAway is hostWitness with a switch: while away is set, a request is
+// counted and gets no receipt.
+func hostWitnessAway(t *testing.T) (ed25519.PublicKey, *atomic.Int64, *atomic.Bool) {
+	t.Helper()
+	var away atomic.Bool
 	_, key, err := ed25519.GenerateKey(nil)
 	require.NoError(t, err)
 	var n atomic.Int64
 	old := dealSendToHostWitness
 	dealSendToHostWitness = func(_ context.Context, hs hostSettings, statement []byte) (evidencebook.WitnessReceipt, error) {
 		n.Add(1)
+		if away.Load() {
+			return evidencebook.WitnessReceipt{}, errors.New("the witness is away")
+		}
 		record, err := checkpoint.ParseRecord(statement)
 		require.NoError(t, err)
 		entry, err := record.EntryHash()
@@ -46,7 +59,7 @@ func hostWitness(t *testing.T) (ed25519.PublicKey, *atomic.Int64) {
 			Receipt: mintReceiptAt(t, entry, key, cli.Clock()), TreeSize: 1}, nil
 	}
 	t.Cleanup(func() { dealSendToHostWitness = old })
-	return key.Public().(ed25519.PublicKey), &n
+	return key.Public().(ed25519.PublicKey), &n, &away
 }
 
 // Profiles that joined one host make one request per host interval to the

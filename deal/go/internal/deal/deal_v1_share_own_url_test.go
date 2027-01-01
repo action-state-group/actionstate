@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -79,8 +80,8 @@ func TestTheShopsOwnRefundAddressDoesNotRefuseItsCopy(t *testing.T) {
 			dealRun(t, "report", "--copy", copyPath, "--html", page)
 			assert.NotEmpty(t, mustRead(t, page))
 
-			out, err := invoke(t, "", shareArgs(id, "audit", filepath.Join(dir, "audit.json"))...)
-			assert.ErrorContains(t, err, "refusing to write the audit copy", out)
+			_, err := invoke(t, "", shareArgs(id, "audit", filepath.Join(dir, "audit.json"))...)
+			assert.ErrorIs(t, err, cli.ErrPaused, "the person has not been told")
 		})
 	}
 }

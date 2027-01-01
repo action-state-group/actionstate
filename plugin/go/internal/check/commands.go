@@ -5,7 +5,6 @@ package check
 import (
 	"io"
 
-	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
 )
 
@@ -18,10 +17,6 @@ const Vendor = "action-state-group"
 // CommandWord is the word a profile's rules_checker pin puts after the
 // launcher's path to run the contract mode.
 const CommandWord = "check-plugin"
-
-// Metadata is the cli-plugin/v1 handshake. The public `check` verb is a later
-// addition; today the plugin answers the check-plugin/v0 contract.
-var Metadata = cli.PluginMetadata{Name: PluginName, Vendor: Vendor, Subcommands: []string{CommandWord, "check"}}
 
 // Commands are capsulectl-actionstate's own commands.
 func Commands() []*cobra.Command {

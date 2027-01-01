@@ -145,11 +145,34 @@ func (s *dealSession) sealV1Step(ctx context.Context, dealID string, events []se
 // own intent and moves nothing: v0's fold then narrows the opening's intent by
 // itself, which changes nothing.
 func (s *dealSession) sealV1(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent, opening bool) (sealedEvent, error) {
-	sealed, err := s.storeV1(ctx, dealID, s.v1Step(dealID, events, ev, opening))
+	sealed, err := s.storeV1(ctx, dealID, s.v1Step(dealID, s.withCounterLink(ctx, dealID, events, ev), ev, opening))
 	if err != nil {
 		return sealedEvent{}, err
 	}
 	return sealed[0], nil
+}
+
+// withCounterLink is events with the refund link of the counter-offer that the
+// holder's own agreement accepted beside the opening, for a payment check that
+// names a link the deal was not opened on (actionstate#4369). The caller's
+// steps are left alone.
+func (s *dealSession) withCounterLink(ctx context.Context, dealID string, events []sealedEvent, ev dealEvent) []sealedEvent {
+	if ev.Snapshot == nil || ev.Snapshot.Action != "pay" || ev.Snapshot.Terms == nil || len(events) == 0 || events[0].Event.Open == nil {
+		return events
+	}
+	link := ev.Snapshot.Terms.Conditions[refundPolicyCondition]
+	if link == "" || link == events[0].Event.Open.Terms.Conditions[refundPolicyCondition] {
+		return events
+	}
+	agreed, _ := s.acceptedCounter(ctx, dealID)
+	if agreed == nil {
+		return events
+	}
+	open := *events[0].Event.Open
+	open.counterLink = agreed.Conditions[refundPolicyCondition]
+	events = slices.Clone(events)
+	events[0].Event.Open = &open
+	return events
 }
 
 // v1PendingStep is a step for package deal's writer and the event it fixed

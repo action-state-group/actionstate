@@ -3,6 +3,7 @@
 package deal
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -34,6 +35,7 @@ and seal it in your deal.
   deal shop cart --hold HOLD --add 12            fill the cart (test shop only)
   deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
   deal shop order --hold HOLD --check CHECK --input order.json   after deal settle --sent (test shop only)
+  deal shop order --hold HOLD --check CHECK      read the order and its status page again (any shop)
 
 At a test shop whose page offers its checkout as tools to an agent (WebMCP):
 
@@ -42,10 +44,18 @@ At a test shop whose page offers its checkout as tools to an agent (WebMCP):
   deal shop submit --hold HOLD --check CHECK     after deal settle --sent: submit the checkout
   deal shop submit ... --review N --yes "WORDS"  after the shop's review step and the person's yes
 
-At a real shop this tool reads pages and changes nothing. It fills a cart and
-places an order only at a test shop: one whose host is localhost or ends in
-.localhost, on this machine, with a simulated payment. It never takes a payment
-method or payment data.
+A shop that offers an interface for agents (UCP) can also be bought at. The
+person pays on the shop's own page; this tool never pays:
+
+  deal shop search --hold HOLD WORDS             search the shop
+  deal shop checkout --hold HOLD --input checkout.json   after the disclosure check
+  deal shop checkout --hold HOLD --check CHECK   compare it with the pay check
+  deal shop link --hold HOLD --check CHECK       after deal settle --sent: the payment link
+
+At a real shop this tool reads pages and opens such a checkout, and nothing
+else. It fills a cart and places an order only at a test shop: one whose host is
+localhost or ends in .localhost, on this machine, with a simulated payment. It
+never takes a payment method or payment data.
 
 A read carries no cookie of the held cart. deal shop fetch reads the shop's
 front page, a link of a page it read here, also where the shop then sends the
@@ -57,10 +67,14 @@ gives it again after they were asked, which takes a deal; the front page of a
 seller you have an earlier deal with is read all the same. What the tool refuses
 is not to be read in another way.
 
-A folder with no deal is deleted after a day. One tied to a deal is deleted once
-its payment settled and every answer is sealed, or 30 days after its last
-answer; never while a payment is open or its browser runs. A browser's profile
-is deleted as soon as the payment is closed and the browser is shut.`
+The deal keeps an answer of the shop's own interface for agents (UCP) with what
+its signature is checked with; deal report says whether the shop signed it.
+
+A folder with no deal is deleted after a day. One whose payment settled loses its
+session at once, only reads from then on, and is deleted after 120 days. Any
+other one tied to a deal is deleted 30 days after its last answer; never while a
+payment is open or its browser runs. A browser's profile is deleted as soon as
+the payment is closed and the browser is shut.`
 
 func dealShopCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "shop", Short: "Keep what an ordinary web shop sends to this tool, seal it in your deal, and order at a test shop", Long: shopLong}
@@ -81,15 +95,21 @@ func dealShopCommand() *cobra.Command {
 	open := leaf("open", "Make a private folder for one shop", cli.NoArgs, shopOpen)
 	open.Flags().String("origin", "", "The shop's scheme and host, such as https://shop.example (required)")
 	leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
+	leaf("search WORDS...", "Search a shop that offers an interface for agents, and keep the answer", cobra.MinimumNArgs(1), shopSearch)
+	checkout := leaf("checkout", "Open a checkout at such a shop with the user's address, or compare the open one with a check", cli.NoArgs, shopCheckout)
+	checkout.Flags().String("input", "", "JSON with item_id, quantity, email, address and, where the shop offers a choice, delivery_option: open a checkout. address holds "+strings.Join(ucpAddressNames, ", ")+"; street_address and address_country (US) are needed")
+	checkout.Flags().String("check", "", "Compare the open checkout with this pay check: the check_id deal check printed")
+	link := leaf("link", "Give the approved checkout's payment link, after deal settle --sent", cli.NoArgs, shopLink)
+	link.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
 	cart := leaf("cart", "Test shop only: add an item, read the cart, and compare it with a check", cli.NoArgs, shopCart)
 	cart.Flags().Int64("add", 0, "The shop's id of a product to add first")
 	cart.Flags().Int64("quantity", 1, "With --add: how many")
 	cart.Flags().String("check", "", "Compare the cart with this pay check: the check_id deal check printed")
 	seal := leaf("seal", "Tie the folder to a deal and seal every kept answer in it", cli.NoArgs, shopSeal)
 	seal.Flags().String("deal", "", dealFlagHelp)
-	order := leaf("order", "Test shop only: place the approved order once, after deal settle --sent, and compare it", cli.NoArgs, shopOrder)
+	order := leaf("order", "After deal settle --sent: read the order of a check, or, with --input at a test shop, place it once", cli.NoArgs, shopOrder)
 	order.Flags().String("check", "", "The pay check the payment was sent on: the check_id deal check printed (required)")
-	order.Flags().String("input", "", "JSON with billing_address and shipping_address, as the shop's Store API names them (required)")
+	order.Flags().String("input", "", "JSON with billing_address and shipping_address, as the shop's Store API names them: place the order, at a test shop only. Without it the order is only read, at any shop, and none is placed")
 	page := leaf("page", "Test shop only: read the checkout through the page's own tool and keep the answer", cli.NoArgs, shopPageCmd)
 	page.Flags().String("check", "", "Compare the checkout with this pay check: the check_id deal check printed")
 	submit := leaf("submit", "Test shop only: submit the approved checkout through the page's own tool, after deal settle --sent", cli.NoArgs, shopSubmit)
@@ -171,10 +191,15 @@ func sameShopHost(domain, origin string) bool {
 func shopSealed(events []sealedEvent, a *shopAnswer) bool {
 	w, err := a.held()
 	return err == nil && slices.ContainsFunc(events, func(se sealedEvent) bool {
-		e := se.Event.Evidence
-		return e != nil && e.Wrapped != nil && e.About == a.about() && e.Detail == a.source() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
-			e.Wrapped.Digest == w.Digest && e.Wrapped.held() == wrappedHeldOctets
+		return holdsAnswer(se, a, w) && (w.Headers == nil || bytes.Equal(w.Headers, se.Event.Evidence.Wrapped.Headers))
 	})
+}
+
+// holdsAnswer is whether the step holds this answer, whatever headers it holds.
+func holdsAnswer(se sealedEvent, a *shopAnswer, w *dealWrapped) bool {
+	e := se.Event.Evidence
+	return e != nil && e.Wrapped != nil && e.About == a.about() && e.Detail == a.source() && e.Wrapped.Type == w.Type && e.Wrapped.Octets == w.Octets &&
+		e.Wrapped.Digest == w.Digest && e.Wrapped.held() == wrappedHeldOctets
 }
 
 // held is the answer as the object the deal holds: a shop's bytes as received,
@@ -183,7 +208,7 @@ func (a *shopAnswer) held() (*dealWrapped, error) {
 	if a.Tool != "" {
 		return (&pageAnswer{pageCall: pageCall{Tool: a.Tool, Origin: a.Address, URL: a.Page}, Object: a.body}).held()
 	}
-	w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body, Media: a.ContentType}
+	w := &dealWrapped{Type: a.Type, Octets: wrappedAsTransmitted, Object: a.body, Media: a.ContentType, Headers: a.Head}
 	return w, w.fix()
 }
 
@@ -202,19 +227,19 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 		if shopSealed(events, a) {
 			continue
 		}
+		w, err := a.held()
+		if err != nil {
+			return events, damaged, err
+		}
 		// A page the deal holds under this number, and not as the folder has it,
 		// is no new answer, whatever the folder now calls it.
 		if slices.ContainsFunc(events, func(se sealedEvent) bool {
 			e := se.Event.Evidence
-			return e != nil && e.Wrapped != nil && (strings.HasPrefix(e.Detail, shopReadHow) && strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)) ||
+			return e != nil && e.Wrapped != nil && !holdsAnswer(se, a, w) && (strings.HasPrefix(e.Detail, shopReadHow) && strings.Contains(e.Detail, fmt.Sprintf(", answer %d as ", a.N)) ||
 				(a.Type == shopTypePage || e.Wrapped.Type == shopTypePage) && strings.HasPrefix(e.About, fmt.Sprintf("answer %d: ", a.N)))
 		}) {
 			damaged = append(damaged, a.N)
 			continue
-		}
-		w, err := a.held()
-		if err != nil {
-			return events, damaged, err
 		}
 		ev := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: a.about(), Detail: a.source(), Source: wrappedSource, Wrapped: w}}
 		if err := checkEvidenceNote(s, events, &ev); err != nil {
@@ -229,6 +254,14 @@ func (s *dealSession) sealShopAnswers(ctx context.Context, h *shopHold, events [
 	}
 	events, err = s.sealDropped(ctx, h, events)
 	return events, damaged, err
+}
+
+// shopPrinted prints out, and ends the command as a pause unless it is done.
+func shopPrinted(c *cobra.Command, out any, done bool) error {
+	if err := cli.Output(c, out); err != nil || done {
+		return err
+	}
+	return cli.ErrPaused
 }
 
 // shopKeptOut is what a command prints of a kept answer.
@@ -372,13 +405,21 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	case check != "" && ds == nil:
 		return cli.InputError("--check compares with a check of the folder's deal, and this folder is tied to none yet (deal shop seal ties it)")
 	}
+	if add != 0 {
+		if err := h.readOnly(noOrder); err != nil {
+			return err
+		}
+	}
 	var want approvedOrder
 	if check != "" {
 		digest, err := ds.shopCheck(ctx, h.Deal, check)
 		if err != nil {
 			return err
 		}
-		if _, want, err = ds.shopApproved(ctx, h.Deal, digest); err != nil {
+		if err := h.mayHavePaid(digest, noCompare); err != nil {
+			return err
+		}
+		if _, want, err = ds.shopApproved(ctx, h.Deal, digest, shopSKUCondition); err != nil {
 			return err
 		}
 	}
@@ -434,15 +475,12 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	out.Result = shopDifferent
 	out.Next = "the cart is not what was approved. Nothing was ordered or paid. Tell the person which part, and run deal check again for a new approval"
-	if err := cli.Output(c, out); err != nil {
-		return err
-	}
-	return cli.ErrPaused
+	return shopPrinted(c, out, false)
 }
 
 // shopApproved is a pay check of the deal, by its journal digest, and what the
 // person approved in it.
-func (s *dealSession) shopApproved(ctx context.Context, dealID, digest string) (*xdealv1.CheckBody, approvedOrder, error) {
+func (s *dealSession) shopApproved(ctx context.Context, dealID, digest, condition string) (*xdealv1.CheckBody, approvedOrder, error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return nil, approvedOrder{}, err
@@ -454,7 +492,7 @@ func (s *dealSession) shopApproved(ctx context.Context, dealID, digest string) (
 	if cb.Action != "pay" {
 		return nil, approvedOrder{}, cli.InputError("--check is not a pay check")
 	}
-	want, err := approvedIn(cb)
+	want, err := approvedIn(cb, condition)
 	return cb, want, err
 }
 
@@ -487,7 +525,7 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		if err != nil {
 			return err
 		}
-		if other != nil {
+		if other != nil && other.SettledAt.IsZero() {
 			return cli.InputError("deal " + dealID + " already has the holding folder " + other.id + ": one deal has one folder")
 		}
 		if err := checkWrappedNote(ds, events); err != nil {
@@ -543,7 +581,13 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 		return err
 	}
 	if ds == nil {
-		return cli.InputError("no order was sent: this folder is tied to no deal yet (deal shop seal ties it)")
+		return cli.InputError("no order was sent or read: this folder is tied to no deal yet (deal shop seal ties it)")
+	}
+	if !c.Flags().Changed("input") {
+		return readShopOrderAgain(ctx, c, h, ds, events)
+	}
+	if err := h.readOnly(noOrder); err != nil {
+		return err
 	}
 	if p, err := h.page(); err != nil {
 		return err
@@ -570,11 +614,5 @@ func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string
 	if err != nil {
 		return err
 	}
-	if err := cli.Output(c, out); err != nil {
-		return err
-	}
-	if out.Result != shopPlaced {
-		return cli.ErrPaused
-	}
-	return nil
+	return shopPrinted(c, out, out.Result == shopPlaced)
 }

@@ -495,11 +495,11 @@ A retail checkout is almost always the second shape.
     `met`, `not_met` or `cannot_tell`. The user sends the file (with no
     layer on the other side, there is no one to send it to).
 11. **Reading the deal.** `deal report --deal ID` reads your book only up
-    to its last checkpoint. With no witness and no host it makes that
-    checkpoint itself, on this computer. Otherwise it refuses a book with
-    records after it: then do what
-    [references/expert.md](expert.md#reading-at-the-last-checkpoint)
-    says, and run it again. A row's `not_due` is about its date, not about
+    to its last checkpoint. Where one is missing it makes it itself,
+    on this computer, and sends nothing, so run nothing first. `witnessed` says
+    whether a witness has signed for that checkpoint: only
+    `"status": "verified"` means yes. With any other, pass on the sentence in
+    `say` and never call the report witnessed. A row's `not_due` is about its date, not about
     money: when `row_notes` says that the payment is recorded as settled, tell
     the user that the agent's records show it as settled, never that it isn't
     due yet. Where the note calls it a test payment, say that it was one and
@@ -510,7 +510,15 @@ A retail checkout is almost always the second shape.
       never the user's own: `deal report --deal ID --share counterparty --to
       NAME --bundle FILE`. It is put on record before the file is written. It
       is the only copy to make for someone else ([SKILL.md](../SKILL.md#what-you-say-voice-and-say),
-      "A report goes out only when asked").
+      "A report goes out only when asked"), except a copy for an auditor.
+    - only when the user asks for a copy for an auditor: the same command with
+      `--share audit`. When the offer names the shop's refund page, it writes
+      nothing the first time, answers `proceed: false` and gives a sentence
+      under `say`: this reader will see where the user bought. Refund
+      sentences in the offer may show the shop's name, email address and phone
+      number too. Tell the user that sentence, and stop there until they
+      answer. If they object, make no copy. If they are fine with it, run it
+      again with `--shop-address-told` and the address in `shop_address`.
     - `deal report --bundle` (with `--share` too) refuses a copy whose
       standalone report does not verify. To check a deal copy, run `capsulectl deal
       verify --bundle FILE`: the core's generic verbs (`capsulectl

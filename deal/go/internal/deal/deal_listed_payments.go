@@ -112,6 +112,37 @@ func (s *dealSession) listedPayment(ctx context.Context, dealID string, events [
 	return &line, stop, nil
 }
 
+// listedMoved says why the pay check of snapshot snap and verdict no longer
+// covers its payment by the offer's listed payments, or "". It is counted on the
+// whole deal as it is now, not on what the check read (actionstate#3898).
+func (s *dealSession) listedMoved(ctx context.Context, dealID string, events []sealedEvent, snap, verdict sealedEvent) (string, error) {
+	said, stop, err := s.listedPayment(ctx, dealID, events, *snap.Event.Snapshot, snap.Digest)
+	if err != nil || stop != "" || said == nil {
+		return stop, err
+	}
+	was := verdict.Event.Check.Listed
+	if was != nil && *said == *was || was == nil && !s.checkedBeforeAgreed(ctx, dealID, verdict.Event.At) {
+		return "", nil
+	}
+	now := ""
+	if *said != "" {
+		now = " It is now: " + *said
+	}
+	return "check " + snap.Digest + " does not cover this payment, because the payments of this deal changed since." + now + " It needs a new check.", nil
+}
+
+// answeredListedMoved is listedMoved for the pay check an answer names.
+func (s *dealSession) answeredListedMoved(ctx context.Context, dealID string, events []sealedEvent, check string) (string, error) {
+	verdict, _, _ := checkedCard(events, check)
+	i := slices.IndexFunc(events, func(se sealedEvent) bool {
+		return se.Event.Snapshot != nil && se.CapsuleID == verdict.Event.Check.Snapshot
+	})
+	if i < 0 {
+		return "", nil
+	}
+	return s.listedMoved(ctx, dealID, events, events[i], verdict)
+}
+
 // checkedBeforeAgreed is whether a check of this time came before the deal's
 // agreement, so its card could not say which payment of the offer it is. The
 // times are whole seconds: the same second counts as before.

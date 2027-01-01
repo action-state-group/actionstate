@@ -60,15 +60,9 @@ func (s *dealSession) failedSendHistory(ctx context.Context, dealID, actID strin
 	return evs, true
 }
 
-// failedPaymentLine is the card's line for the latest payment recorded as
-// failed, inside the history window, to the party snap pays, in any of the
-// person's stores; "" when there is none.
-func (s *dealSession) failedPaymentLine(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, error) {
-	line, _, err := s.failedPayments(ctx, w, state, snap)
-	return line, err
-}
-
-// failedPayments is failedPaymentLine with the acts of every such payment.
+// failedPayments is the card's line for the latest payment recorded as failed,
+// inside the history window, to the party snap pays, in any of the person's
+// stores ("" when there is none), with the acts of every such payment.
 func (s *dealSession) failedPayments(ctx context.Context, w cli.Wording, state dealState, snap dealSnapshot) (string, []string, error) {
 	paying := state.who
 	if snap.Who != nil {

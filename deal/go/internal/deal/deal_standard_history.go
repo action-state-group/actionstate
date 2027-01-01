@@ -98,12 +98,6 @@ type shCut struct {
 	Unstated []string `json:"unstated,omitempty"`
 }
 
-// recordSHCut keeps the cut time of the tick just made (the newest only: a
-// card as of an older tick falls back to that tick's coarsened time).
-func recordSHCut(p cli.Profile, n uint64, at time.Time) error {
-	return recordSHCutUnstated(p, n, at, nil)
-}
-
 // recordSHCutUnstated is recordSHCut with the logs the tick kept without a fact.
 func recordSHCutUnstated(p cli.Profile, n uint64, at time.Time, unstated map[string]string) error {
 	dir, err := shOwnerDir(p, true)

@@ -45,7 +45,7 @@ import (
 // passes none itself), so every check of a deal copy goes through
 // dealBundleVerdict, nestedBundleVerdict, dealCopyPageGate,
 // dealDisclosureRecord, CheckDealStandaloneReport or the `verify` verb
-// (dealAssess is their shared core, which tests also call).
+// (all of which assess the copy with a dealReader).
 
 // dealReaderName is the reader's name, reported as read_by.
 const dealReaderName = "capsulectl-deal"
@@ -316,12 +316,6 @@ func (r *dealReader) Finish(ctx *cli.ExtensionContext) (entries []map[string]any
 		entries, claims = append(entries, entry), append(claims, aacbundle.ClaimResult{Status: "fail", Findings: entry["findings"].([]string)})
 	}
 	return entries, claims
-}
-
-// dealAssess is `verify --bundle`'s verdict, page verdict and report for a
-// deal copy, with the plugin's reader. A reader bug is returned as an error.
-func dealAssess(value map[string]interface{}) (verdict, pageVerdict string, report map[string]any, err error) {
-	return cli.AssessBundle(value, nil, newDealReader)
 }
 
 // dealBundleVerdict is rc47's cli.BundleVerdict for a deal copy: the verdict

@@ -57,7 +57,30 @@ func TestTheAgreedOffersPlaceDoesNotRefuseTheCounterpartyCopy(t *testing.T) {
 	dealRun(t, "report", "--deal", h.dealID, "--bundle", withheld, "--withheld")
 
 	out, err := invoke(t, "", shareArgs(h.dealID, "audit", filepath.Join(dir, "audit.json"))...)
-	assert.ErrorContains(t, err, "refusing to write the audit copy", out)
+	require.ErrorContains(t, err, "refusing to write the audit copy", out)
+	assert.ErrorContains(t, err, ": the delivery place in the agreed offer. The copy for the other side can still be written.")
+	assert.NotContains(t, err.Error(), agreedPlace)
+}
+
+// A deal whose bank account can no longer be looked for in a copy gets none for
+// either reader, so the refusal does not name the place alone (actionstate#4369).
+func TestTheAuditRefusalLeavesThePlaceOutBesideALostAccountKey(t *testing.T) {
+	h := placeDeal(t)
+	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"buy the lamp","asked":{"conditions":{"bank_account":"482913"}}}`))
+	refusal := func() string {
+		_, err := invoke(t, "", shareArgs(h.dealID, "audit", filepath.Join(t.TempDir(), "audit.json"))...)
+		require.ErrorContains(t, err, "refusing to write the audit copy")
+		return err.Error()
+	}
+	assert.Contains(t, refusal(), "the delivery place in the agreed offer. The copy for the other side can still be written.")
+	dealRun(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the reader", "--bundle", filepath.Join(t.TempDir(), "copy.json"))
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `DELETE FROM deal_account_keys WHERE deal_id=?`, h.dealID)
+		require.NoError(t, err)
+	})
+	assert.NotContains(t, refusal(), "delivery place")
+	_, err := invoke(t, "", shareArgs(h.dealID, "counterparty", filepath.Join(t.TempDir(), "copy.json"))...)
+	require.ErrorContains(t, err, "no longer holds the deal's account key")
 }
 
 // The seller holds the same signed offer, so their copy for the buyer is
@@ -100,8 +123,14 @@ func TestOnlyTheAgreedOffersOwnPlaceIsReadPast(t *testing.T) {
 			more, err := json.Marshal(doc)
 			require.NoError(t, err)
 			assert.ErrorContains(t, gate(more), "private value", leak)
+			assert.Empty(t, s.auditPlaceCause(t.Context(), more, more, h.dealID, held.Book, events), "the place is not the only cause: "+leak)
 		}
 		delete(doc, "note")
+		doc["sent"] = map[string]any{xdealv1.Profile: map[string]any{"record_type": xdealv1.TypePerform}, "body": map[string]any{"tracking": "ABC"}}
+		tracked, err := json.Marshal(doc)
+		require.NoError(t, err)
+		assert.Empty(t, s.auditPlaceCause(t.Context(), tracked, tracked, h.dealID, held.Book, events), "a tracking number refuses the copy too")
+		delete(doc, "sent")
 
 		terms := doc["extensions"].(map[string]any)["x-deal-v1"].(map[string]any)["book"].(map[string]any)["offer"].(map[string]any)["agent_input"].(map[string]any)["body"].(map[string]any)["terms"].(map[string]any)
 		terms["place"] = agreedPlace + " 12"

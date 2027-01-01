@@ -265,9 +265,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   11); `deal report --deal ID --html FILE` writes your own copy's receipt
   page, which shows capsulectl's own verify report of that copy. A copy for
   the other side is the shared copy (`deal report --deal ID --share
-  counterparty --to NAME --bundle FILE`), never the user's own. It is the
-  only copy to make for someone else: other audiences are for disputes, run
-  by a person, not the agent.
+  counterparty --to NAME --bundle FILE`), never the user's own. The only
+  other copy you make is one for an auditor, when the user asks for it
+  (Purchase step 11); the one for a dispute is run by a person, not you.
 - **Judged rows come only with a report the user asked for, on a settled
   deal.** Judge only when the report says `settled: true`, never before a
   payment, when the user has named the model that judges, and from a checkout
@@ -398,7 +398,11 @@ capsulectl. Follow them; never make up your own narration of a step.
   `deal shop` output with a `result`, or a `deal settle --sent` at a test shop
   refused as sent already, with a `Next:`:
   [references/shop.md](references/shop.md) answers both.
-  **One more: a report refused for a missing checkpoint.** Ask your
+  The hold is not for a pay check refused because it cannot also ask about
+  details, which asked nothing: check the two apart
+  ([Disclosure](references/disclosure.md)).
+  **One more: a report refused for a missing checkpoint**, which
+  happens only where it may write nothing (`--read-only`, `--dispute-readiness`). Ask your
   person before you run the checkpoint command that refusal names, and tell
   them who it may contact, as the refusal says. On a yes, run that command
   once, then the same report command once, with nothing changed: same file,
@@ -406,7 +410,7 @@ capsulectl. Follow them; never make up your own narration of a step.
 - **Note every telling, mechanically.** Whenever a page you fill or a
   message you send carries the user's name, email, phone, address, a pickup
   spot or area, a payment detail, a login or a code, check it first (`deal check`
-  with `share_contact` or `share_credentials` and `"disclosing"`), and note
+  with `share_contact` or `share_credentials` and `"disclosing"`, or on the order's own pay check), and note
   it with `deal note --kind disclosure` once the form is filled and before
   it is sent: a first telling no approved check named is held there. The one exception is the city or region a seller needs for a quote ([Disclosure](references/disclosure.md)). This is not a judgement
   about whether the field is part of the task: a checkout's delivery form, a

@@ -419,75 +419,19 @@ func TestEachSellersStoreIsCountedAndCheckpointedByItself(t *testing.T) {
 	assert.NoFileExists(t, made, "the other seller's store wasn't opened to write")
 }
 
-// Only a profile with no witness and no host has nobody to send to.
-func TestWhoACheckpointCouldGoTo(t *testing.T) {
-	dealFixture(t)
-	p, err := evidencecli.LoadProfile("deal")
-	require.NoError(t, err)
-	assert.True(t, (&dealSession{p: p}).sendsToNoOne())
-	seen := p
-	seen.Checkpoint.Endpoint = "https://witness.example"
-	assert.False(t, (&dealSession{p: seen}).sendsToNoOne())
-	assert.False(t, (&dealSession{p: p, home: &dealSession{p: seen}}).sendsToNoOne(), "the profile's witness counts for a seller's store")
-	assert.True(t, (&dealSession{p: p, home: &dealSession{p: p}}).sendsToNoOne())
-	dir, err := profileDir(p)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), []byte("not json"), 0o600))
-	assert.False(t, (&dealSession{p: p}).sendsToNoOne(), "a membership that can't be read is not none")
-}
-
-// Between the refused report and the checkpoint another session may set up a
-// witness, join a host or make the checkpoint: then nothing is written.
-func TestTheOwnCheckpointLooksAgainBeforeItWrites(t *testing.T) {
-	count := func(id string) (n int) {
-		withSession(t, func(s *dealSession) {
-			d, err := s.v1DealOf(t.Context(), id)
-			require.NoError(t, err)
-			book, err := s.shelf.Open(t.Context(), d.OwnLogID)
-			require.NoError(t, err)
-			cps, err := book.Checkpoints(t.Context())
-			require.NoError(t, err)
-			n = len(cps)
-		})
-		return n
-	}
-	for name, c := range map[string]struct {
-		between func(t *testing.T, p evidencecli.Profile, need *ownCheckpoint)
-		made    int
-	}{
-		"nothing changed": {func(*testing.T, evidencecli.Profile, *ownCheckpoint) {}, 1},
-		"a witness": {func(t *testing.T, p evidencecli.Profile, _ *ownCheckpoint) {
-			p.Checkpoint.Endpoint, p.Checkpoint.PublicKey = "https://witness.example", strings.Repeat("ab", 32)
-			require.NoError(t, evidencecli.SaveProfile(p, true))
-		}, 0},
-		"a host": {func(t *testing.T, p evidencecli.Profile, _ *ownCheckpoint) {
-			dir, err := profileDir(p)
-			require.NoError(t, err)
-			raw, err := json.Marshal(hostMember{HostDir: t.TempDir()})
-			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(filepath.Join(dir, hostMemberFile), raw, 0o600))
-			host, err := joinedHost(p)
-			require.NoError(t, err)
-			require.NotEmpty(t, host)
-		}, 0},
-		"made meanwhile": {func(t *testing.T, _ evidencecli.Profile, need *ownCheckpoint) {
-			c := &cobra.Command{}
-			c.SetContext(t.Context())
-			c.Flags().String("profile", "deal", "")
-			require.NoError(t, need.make(c))
-		}, 1},
-	} {
+// A checkpoint another session makes between the refused report and this one's
+// is not made twice, and not said to be made here.
+func TestTheOwnCheckpointIsMadeOnce(t *testing.T) {
+	for name, meanwhile := range map[string]bool{"nothing changed": false, "made meanwhile": true} {
 		t.Run(name, func(t *testing.T) {
 			id, _ := paidRefundDeal(t, true)
 			dealRun(t, "statement", "--deal", id, "--statement", "paid_as_agreed=met", "--out", filepath.Join(t.TempDir(), "s.json"))
-			p, err := evidencecli.LoadProfile("deal")
-			require.NoError(t, err)
-			before, runs := count(id), []bool{}
+			before, runs := bookCheckpoints(t, id), []checkpointing{}
 			cmd := &cobra.Command{}
 			cmd.SetContext(t.Context())
 			cmd.Flags().String("profile", "deal", "")
-			require.NoError(t, overOwnCheckpoint(cmd, func(_ *cobra.Command, may bool) error {
-				if runs = append(runs, may); !may {
+			require.NoError(t, overOwnCheckpoint(cmd, func(_ *cobra.Command, cp checkpointing) error {
+				if runs = append(runs, cp); cp != mayCheckpoint {
 					return nil
 				}
 				var need *ownCheckpoint
@@ -496,11 +440,19 @@ func TestTheOwnCheckpointLooksAgainBeforeItWrites(t *testing.T) {
 					require.NoError(t, err)
 					need = s.ownCheckpointFor(d.OwnLogID)
 				})
-				c.between(t, p, need)
+				if meanwhile {
+					made, err := need.make(cmd)
+					require.NoError(t, err)
+					require.True(t, made)
+				}
 				return need
 			}))
-			assert.Equal(t, []bool{true, false}, runs)
-			assert.Equal(t, before+c.made, count(id))
+			want := checkpointMade
+			if meanwhile {
+				want = noCheckpoint
+			}
+			assert.Equal(t, []checkpointing{mayCheckpoint, want}, runs)
+			assert.Equal(t, before+1, bookCheckpoints(t, id))
 		})
 	}
 }

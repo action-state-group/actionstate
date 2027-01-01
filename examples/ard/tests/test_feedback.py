@@ -595,3 +595,65 @@ def test_an_unknown_entry_state_shows_capsulectls_words_and_never_raw_output():
                                     {"party": "buyer", "state": "other_new"}], NAMES)
     assert "  Kestrelwick Badge Works: entered, as read" in lines and "  Maya: other_new" in lines
     assert not any("{" in line or "}" in line for line in lines)
+
+
+@pytest.mark.parametrize("refusal,sent", [
+    ("no stamp covers the checkpoint your copy rests on yet: run deal tick once one is due", True),
+    ("the copy does not verify", False)])
+def test_a_book_goes_with_its_proof_once_a_stamp_covers_it(tmp_path, monkeypatch, refusal, sent):
+    """A report makes its own checkpoint and waits for no tick, so the copy can be older than its stamp: one copy is made,
+    its proof waited for, and nothing is handed over before both are there (actionstate#4585)."""
+    did, handed = [], []
+
+    class P:
+        dir, name = tmp_path / "buyer", "buyer"
+
+        def bundle(self, deal_id, share, to):
+            did.append("copy")
+            return tmp_path / "copy.json"
+
+        def proof(self, deal_id, c):
+            did.append("proof")
+            if "wait" not in did:
+                raise pt.Refused(refusal)
+            (tmp_path / "proof.json").write_text("{}")
+            return tmp_path / "proof.json"
+
+        def wait_checkpoint(self, seconds, witness=True):
+            did.append("wait")
+
+    monkeypatch.setattr(adj, "_hand", lambda home, me, deal_id, kind, file: handed.append(kind))
+    if sent:
+        assert adj.send_book(tmp_path, P(), DEAL, "buyer", lambda *_: None) == tmp_path / "copy.json"
+        assert did == ["copy", "proof", "wait", "proof"]
+        assert handed == ["book-buyer", "proof-buyer"]
+    else:
+        with pytest.raises(pt.Refused):
+            adj.send_book(tmp_path, P(), DEAL, "buyer", lambda *_: None)
+        assert did == ["copy", "proof"] and handed == []
+
+
+def test_a_new_copy_no_stamp_covers_yet_waits_for_the_next_round(tmp_path, monkeypatch):
+    copies = []
+
+    class P:
+        dir = tmp_path / "buyer"
+
+        def tick(self):
+            return {}
+
+        def bundle(self, deal_id, share, to):
+            copies.append(tmp_path / f"copy-{len(copies)}.json")
+            copies[-1].write_text("{}")
+            return copies[-1]
+
+        def proof(self, deal_id, c):
+            raise pt.Refused("no stamp covers the checkpoint your copy rests on yet")
+
+        def log(self, line):
+            pass
+
+    monkeypatch.setattr(adj, "PROOF_EVERY_S", 0)
+    for _ in range(2):
+        assert adj.send_proof_once_witnessed(tmp_path, P(), DEAL, tmp_path / "gone.json", "buyer", lambda *_: None) is None
+    assert len(copies) == 1, "the copy made in the first round is the one proved later"

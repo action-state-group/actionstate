@@ -34,6 +34,12 @@ const (
 	shopFoundLink  = "address found on a page of this shop, answer "
 	shopFoundOn    = "address the shop sent the reader on to"
 	shopFoundWords = "address given by the person"
+	// shopFoundUCP is the shop's profile and the interface it names. A product
+	// link in what a search there answers is a link of this shop.
+	shopFoundUCP = "address of the shop's UCP interface"
+	// shopFoundStatus opens the order for whoever has it, so it is named by its
+	// digest alone, and no link on that page may be read: one can cancel.
+	shopFoundStatus = "address of the order's status page, as the shop gave it with the order"
 	// shopFoundAsked is one that stands in a filed message. Its path may hold a
 	// key, so it is named by its digest alone, as one of shopFoundOn is.
 	shopFoundAsked = "address the person gave when asked about it"
@@ -45,7 +51,7 @@ const (
 
 // shopTypes are the types of the answers deal shop keeps. deal note takes none
 // of them, so an object of one is an answer and no paper someone sent.
-var shopTypes = []string{shopTypePage, shopTypeCart, shopTypeOrder, shopTypePageTool}
+var shopTypes = []string{shopTypePage, shopTypeCart, shopTypeOrder, shopTypeCheckout, shopTypePageTool}
 
 const (
 	shopReadHow = "read without the cart's cookies, "
@@ -64,7 +70,7 @@ func shopKeptDetail(kind, detail string) bool {
 
 var (
 	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `(?:` +
-		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundWords, shopFoundAsked, shopNotInWords}, "|") +
+		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopNotInWords}, "|") +
 		`), sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
 	shopOwnDetail = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
 )
@@ -232,7 +238,7 @@ func isProductList(address, origin string) bool {
 // the shop in the page's JSON. Only a page read without the cart's cookies has
 // links that count, so one of a cart or an order never does.
 func (a *shopAnswer) links(h *shopHold, address string) bool {
-	if a.Type != shopTypePage || a.Found == "" {
+	if a.Type != shopTypePage || a.Found == "" || a.Found == shopFoundStatus {
 		return false
 	}
 	base, err := url.Parse(a.Page)

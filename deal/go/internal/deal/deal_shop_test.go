@@ -130,8 +130,8 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 			w.checkout(rw, r)
 			return
 		}
-		w.say(rw, 200, fmt.Sprintf(`{"order_id":%s,"status":%q,"order_key":%q,"order_number":%q,"billing_address":{"last_name":"Buyer","address_1":"12 Made Up Street","email":%q},"payment_result":{"payment_status":%q}}`,
-			w.placedID(), w.orderStatus, shopKey, w.orderNumber, shopBuyerEmail, w.payment))
+		w.say(rw, 200, fmt.Sprintf(`{"order_id":%s,"status":%q,"order_key":%q,"order_number":%q,"billing_address":{"last_name":"Buyer","address_1":"12 Made Up Street","email":%q},"payment_result":{"payment_status":%q,"redirect_url":%q}}`,
+			w.placedID(), w.orderStatus, shopKey, w.orderNumber, shopBuyerEmail, w.payment, "http://"+r.Host+"/checkout/order-received/"+w.placedID()+"/?key="+shopKey))
 	case strings.HasPrefix(path, wooOrder):
 		if r.URL.Query().Get("key") != shopKey || r.URL.Query().Get("billing_email") != shopBuyerEmail {
 			w.say(rw, 401, `{"code":"woocommerce_rest_invalid_order","data":{"status":401}}`)
@@ -146,6 +146,9 @@ func (w *testShop) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(path, "/product/"), path == "/refund_returns/":
 		rw.Header().Set("Content-Type", "text/html; charset=UTF-8")
 		w.say(rw, 200, fmt.Sprintf(shopStockPage, r.Host+path))
+	case strings.HasPrefix(path, "/checkout/order-received/"):
+		rw.Header().Set("Content-Type", "text/html; charset=UTF-8")
+		w.say(rw, 200, "<p>Thank you. Your order has been received.</p>")
 	case path == "/moved/":
 		http.Redirect(rw, r, "https://elsewhere.example/x?token=1", http.StatusFound)
 	default:
@@ -402,6 +405,14 @@ func TestShopDial(t *testing.T) {
 	c, err := shopDial(t.Context(), storeA, "tcp", "store-a.localhost:"+port)
 	require.NoError(t, err)
 	require.NoError(t, c.Close())
+	// Where that name leads is never asked: pointed elsewhere, it is this
+	// computer that is dialled, and nothing else.
+	for _, elsewhere := range []string{"10.0.0.1", "93.184.216.34", "[2606:4700::1111]"} {
+		c, err := shopDial(t.Context(), storeA, "tcp", elsewhere+":"+port)
+		require.NoError(t, err, elsewhere)
+		assert.Equal(t, "127.0.0.1:"+port, c.RemoteAddr().String())
+		require.NoError(t, c.Close())
+	}
 	for _, origin := range []string{"http://shop.example", "http://localhost.example", "http://notlocalhost", "ftp://shop.example", ""} {
 		_, err := shopOrigin(origin)
 		require.Error(t, err, origin)
@@ -500,8 +511,8 @@ func TestShopCleanUp(t *testing.T) {
 	assert.False(t, shopHeld(t, hold))
 }
 
-// A settled payment ends the folder at once, unless another send of the deal is
-// open, a refund's too. What is not a folder of ours is left alone.
+// A settled payment ends the folder after 120 days, unless another send of the
+// deal is open, a refund's too. What is not a folder of ours is left alone.
 func TestShopCleanUpAfterSettled(t *testing.T) {
 	_, hold, dealID, check := shopSent(t)
 	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
@@ -536,6 +547,13 @@ func TestShopCleanUpAfterSettled(t *testing.T) {
 	assert.Contains(t, out, "is kept: the payments of its deal "+dealID+" could not be read")
 	assert.True(t, shopHeld(t, hold), "a send that cannot be read")
 	sends(`UPDATE deal_v1_sends SET amount_minor=4500 WHERE check_digest=?`, refund)
+	shopOpened(t, storeA)
+	assert.True(t, shopHeld(t, hold), "its order can be read again")
+	now := clockAt(t, cli.Clock())
+	*now = now.Add(shopHoldSettled - time.Hour)
+	shopOpened(t, storeA)
+	assert.True(t, shopHeld(t, hold))
+	*now = now.Add(2 * time.Hour)
 	shopOpened(t, storeA)
 	assert.False(t, shopHeld(t, hold))
 }

@@ -8,7 +8,23 @@ use std::path::{Path, PathBuf};
 use actionstate_deal::v1;
 use serde_json::Value;
 
+#[path = "support/readers.rs"]
+mod readers;
+
+/// The cases Rust has; the others are held to a refusal.
 fn vectors(rel: &str) -> Vec<Value> {
+    readers::listed(&set(rel), &all(rel))
+}
+
+fn set(rel: &str) -> String {
+    match rel.strip_prefix("../") {
+        Some(out) => format!("testdata/{out}"),
+        None => format!("testdata/deal-v1/{rel}"),
+    }
+}
+
+/// Every case of a file, marked or not.
+fn all(rel: &str) -> Vec<Value> {
     let p: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testdata/deal-v1")
         .join(rel);
@@ -336,7 +352,11 @@ fn sent_vectors() {
     let p =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/decline/vectors.json");
     let raw: Raw = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
-    for (k, c) in vectors("decline/vectors.json").into_iter().enumerate() {
+    vectors("decline/vectors.json");
+    for (k, c) in all("decline/vectors.json").into_iter().enumerate() {
+        if !readers::rust_reads(&set("decline/vectors.json"), &c) {
+            continue;
+        }
         let name = c["name"].as_str().unwrap();
         let pair = raw.cases[k].pair.get().as_bytes().to_vec();
         let ctx = c.get("offer").map(|o| v1::OfferContext {
@@ -507,7 +527,15 @@ fn payment_vectors() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/deal-v1/payment/vectors.json");
     let raw: Raw = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
     assert!(!raw.payment.is_empty() && !raw.book.is_empty() && raw.pair.len() > 1);
-    for c in &raw.payment {
+    let json: Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+    let set = set("payment/vectors.json");
+    // For each list, which of its cases Rust has.
+    let has = |list: &str| -> Vec<bool> {
+        let cases = json[list].as_array().unwrap();
+        readers::listed(&set, cases);
+        cases.iter().map(|c| readers::rust_reads(&set, c)).collect()
+    };
+    for (c, _) in raw.payment.iter().zip(has("payment")).filter(|(_, h)| *h) {
         let input = v1::PaymentInput {
             offer: c.input.offer.get().as_bytes().to_vec(),
             offer_digest: c.input.offer_digest.clone(),
@@ -539,7 +567,7 @@ fn payment_vectors() {
             );
         }
     }
-    for p in &raw.pair {
+    for (p, _) in raw.pair.iter().zip(has("pair")).filter(|(_, h)| *h) {
         let x = |s: &str| hex::decode(s).unwrap();
         let got = v1::book_pair(
             &x(&p.header),
@@ -562,7 +590,7 @@ fn payment_vectors() {
         .is_err());
         assert!(v1::book_pair(&x(&p.header), b"[]", &x(&p.envelope), &x(&p.payload)).is_err());
     }
-    for b in &raw.book {
+    for (b, _) in raw.book.iter().zip(has("book")).filter(|(_, h)| *h) {
         let got = v1::verify_book(b.pair.get().as_bytes());
         if b.valid {
             let r = got.unwrap_or_else(|e| panic!("{}: {e}", b.name));
@@ -934,9 +962,9 @@ fn report_opening_is_buildable_from_outside() {
 /// Ed25519, ML-DSA-65 and ML-DSA-87 verify or are refused as stated.
 #[test]
 fn mldsa_pair_vectors() {
-    let cases = vectors("../x-deal-v1-mldsa/vectors.json");
-    assert_eq!(cases.len(), 40);
-    for c in cases {
+    let mldsa = "../x-deal-v1-mldsa/vectors.json";
+    readers::assert_count(&set(mldsa), &all(mldsa), 40);
+    for c in vectors("../x-deal-v1-mldsa/vectors.json") {
         let name = c["name"].as_str().unwrap();
         let pair = serde_json::to_vec(&c["pair"]).unwrap();
         let ok = match c["kind"].as_str().unwrap() {
@@ -957,6 +985,9 @@ fn mldsa_payment_vector() {
     let p =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/x-deal-v1-mldsa/payment.json");
     let v: Value = serde_json::from_slice(&fs::read(&p).unwrap()).unwrap();
+    if !readers::file_read_normally("testdata/x-deal-v1-mldsa/payment.json", &v) {
+        return;
+    }
     let bytes = |x: &Value| serde_json::to_vec(x).unwrap();
     let legs: Vec<Vec<u8>> = v["legs"].as_array().unwrap().iter().map(bytes).collect();
     let mut input = v1::PaymentInput {
