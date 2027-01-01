@@ -175,6 +175,13 @@ type ucpOpened struct {
 	// record, until the checkout is known.
 	N    int    `json:"n,omitempty"`
 	Gave string `json:"gave,omitempty"`
+	// Sent are the details this folder sent, where their note spells them
+	// otherwise: no later output repeats them either.
+	Sent []dealDisclosureField `json:"sent,omitempty"`
+}
+
+func (o ucpOpened) same(now ucpOpened) bool {
+	return o.ID == now.ID && o.Step == now.Step && o.Delivery == now.Delivery && o.N == now.N && o.Gave == now.Gave && slices.Equal(o.Sent, now.Sent)
 }
 
 func (h *shopHold) openedFile() string { return filepath.Join(h.dir, "checkout.json") }
@@ -251,7 +258,7 @@ func (h *shopHold) pair(ctx context.Context, check string, checkStep int64) erro
 	if ok, err := readShopState(h.pairFile(check), &held); err != nil {
 		return err
 	} else if ok {
-		if held != now {
+		if !held.same(now) {
 			return cli.InputError("this check approves an earlier checkout of this folder: the newest one needs a check of its own (deal check)")
 		}
 		return nil

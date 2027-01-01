@@ -530,9 +530,9 @@ func sendRef(in settleIn, cb *xdealv1.CheckBody) (paymentRefFlags, error) {
 		// rail answers.
 		switch {
 		case p.Type != merchantOrderType:
-			return p, cli.InputError("check " + in.check + " records no payment_ref (the checkout showed no reference before paying), so the payment is sent as " + merchantOrderType + ": give --payment-ref-type " + merchantOrderType + " --payment-ref-origin ORIGIN")
+			return p, cli.InputError("this check records no payment_ref (the checkout showed no reference before paying), so the payment is sent as " + merchantOrderType + ": give --payment-ref-type " + merchantOrderType + " --payment-ref-origin ORIGIN")
 		case p.Value != "":
-			return p, cli.InputError("check " + in.check + " records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status")
+			return p, cli.InputError("this check records no payment_ref, so the order number comes when the rail answers: leave out --payment-ref here and give it with --status")
 		}
 		p.emptyValue = true
 		return p, nil

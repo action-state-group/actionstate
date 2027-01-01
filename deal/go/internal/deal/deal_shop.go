@@ -50,7 +50,7 @@ A shop that offers an interface for agents (UCP) can also be bought at. The
 person pays on the shop's own page; this tool never pays:
 
   deal shop search --hold HOLD WORDS             search the shop
-  deal shop checkout --hold HOLD --input checkout.json   after the disclosure check
+  deal shop checkout --hold HOLD --input checkout.json   after the disclosure check; it writes that note
   deal shop checkout --hold HOLD --check CHECK   compare it with the pay check
   deal shop link --hold HOLD --check CHECK       after deal settle --sent: the payment link
 

@@ -69,6 +69,11 @@ func disclosedKinds(fields []dealDisclosureField) (kinds []string) {
 // a checkout: no order rests on that yes.
 const toldCheckout = "checkout"
 
+// onTheWeb is whether the details may be the ones a shop's website is about to
+// get. A note that names a mail, a text or any other way is of details that went
+// out already, so its yes is used.
+func (d *dealDisclosure) onTheWeb() bool { return d.Channel == "" || d.Channel == "web" }
+
 // notes is whether the disclosure d says just what the order gives. One this
 // tool sealed has the order's own fields. A note is in the agent's own words: each
 // of its fields is one of the order's details whole, and each detail of the order
@@ -150,10 +155,17 @@ func (b *shopBuy) openDisclosure() (*sealedEvent, error) {
 	if err != nil {
 		return nil, err
 	}
+	opened, err := b.h.newest()
+	if err != nil {
+		return nil, err
+	}
 	used := map[string]bool{}
 	from := 0 // an attempt of an older version names no disclosure: none from before it is open
 	for i, se := range b.events {
 		if !orderAnswer(se.Event.Evidence) {
+			if e := se.Event.Evidence; e != nil && e.Gave != "" {
+				used[e.Gave] = true // a checkout was opened with it
+			}
 			continue
 		}
 		if gave := se.Event.Evidence.Gave; gave != "" {
@@ -179,7 +191,13 @@ func (b *shopBuy) openDisclosure() (*sealedEvent, error) {
 		if i < from {
 			break
 		}
-		if d == nil || d.Order == toldCheckout || d.AuthorizedBy == "" || used[se.CapsuleID] || !b.in.notes(d) {
+		// A checkout may have been opened with the agent's own note and its answer
+		// lost: none up to the newest checkout's is open, nor one from before this
+		// folder was the deal's.
+		if d != nil && d.Order == "" && se.Event.N <= max(opened.Step, b.h.TiedAt) {
+			continue
+		}
+		if d == nil || d.Order == toldCheckout || !d.onTheWeb() || d.AuthorizedBy == "" || used[se.CapsuleID] || !b.in.notes(d) {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339, se.Event.At)

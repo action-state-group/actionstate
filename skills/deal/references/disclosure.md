@@ -41,7 +41,8 @@ come with it.
    exactly as returned. On `"proceed": true`, note it (step 4) and then send. On `pause`,
    show the card, seal the user's answer as in [Purchase](purchase.md#purchase) step 8, and go on
    only if that returns `"proceed": true`.
-4. With the form filled and **not yet sent**: `deal note --kind disclosure`
+4. Skip this step for `deal shop checkout --input`: it writes the note itself.
+   Else, with the form filled and **not yet sent**: `deal note --kind disclosure`
    naming what you are giving, by class, with the value (it stays on this
    device; the sealed record keeps only the class and a commitment). One
    disclosure per send, contact details and credentials separately:
