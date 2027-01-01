@@ -326,6 +326,11 @@ func TestShopOrderMatchesItsOwnRecordExactly(t *testing.T) {
 	assert.True(t, read(shopPeople).notes(short), "without the state and the country")
 	short.Fields[1].Value = "12 Made Up Street, Springfield"
 	assert.False(t, read(shopPeople).notes(short), "without the postcode")
+	flat := func(number, flat string) *shopOrderInput {
+		return read(strings.ReplaceAll(shopPeople, "12 Made Up Street", number+" Main Street, Apt "+flat))
+	}
+	assert.True(t, flat("12", "34").notes(&dealDisclosure{To: "counterparty", Fields: flat("12", "34").given("address")}))
+	assert.False(t, flat("12", "34").notes(&dealDisclosure{To: "counterparty", Fields: flat("34", "12").given("address")}), "the same words in another order")
 }
 
 func TestShopOrderGivesEachDetailOnce(t *testing.T) {

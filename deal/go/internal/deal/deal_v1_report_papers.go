@@ -367,16 +367,14 @@ func (s *dealSession) accountsShortened(ctx context.Context, dealID string, even
 }
 
 // An account number is looked for in up to accountParts runs of letters and
-// digits beside each other, accountLength characters at most.
+// digits, accountLength bytes at most, with nothing between them but what
+// referenceForm leaves out of a number.
 const (
 	accountParts  = 9
-	accountLength = 64
+	accountLength = 96
 )
 
-var (
-	accountPart   = regexp.MustCompile(`[\p{L}\p{N}]+`)
-	accountBeside = regexp.MustCompile(`^[\s\p{Z}\p{Pd}\x{2212}./]+$`) // what referenceForm leaves out
-)
+var accountPart = regexp.MustCompile(`[\p{L}\p{N}]+`)
 
 // shortenAccounts writes each account number in text as its ending. The rest
 // stays as written, its spaces included.
@@ -388,7 +386,7 @@ func shortenAccounts(text string, account func(string) bool) string {
 		// The shortest run that is an account, so that no word after it goes.
 		for j := i; j < min(len(parts), i+accountParts); j++ {
 			from, to := parts[i][0], parts[j][1]
-			if to-from > accountLength || j > i && !accountBeside.MatchString(text[parts[j-1][1]:parts[j][0]]) {
+			if to-from > accountLength || j > i && referenceForm(text[parts[j-1][1]:parts[j][0]]) != "" {
 				break
 			}
 			digits := nonDigit.ReplaceAllString(text[from:to], "")

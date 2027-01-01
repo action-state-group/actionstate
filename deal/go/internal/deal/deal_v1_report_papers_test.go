@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -262,6 +263,12 @@ func v1SyncDirFails(t *testing.T) {
 
 func TestShortenAccounts(t *testing.T) {
 	short := func(s string) string { return shortenAccounts(s, wholeIBAN) }
+	// Whatever the reader of a number leaves out of it may stand between its parts.
+	for r := rune(1); r <= unicode.MaxRune; r++ {
+		if referenceForm(string(r)) == "" {
+			assert.Equal(t, "ending 6819", short(strings.Join([]string{"GB29", "NWBK", "6016", "1331", "9268", "19"}, string(r))), "%U", r)
+		}
+	}
 	for in, want := range map[string]string{
 		"":                                  "",
 		"pay " + papersIBAN:                 "pay ending 6819",

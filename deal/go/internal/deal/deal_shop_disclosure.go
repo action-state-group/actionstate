@@ -76,16 +76,15 @@ func (in *shopOrderInput) notes(d *dealDisclosure) bool {
 	if d.Order != "" {
 		return slices.Equal(d.Fields, in.given("address")) || slices.Equal(d.Fields, in.given("home_address"))
 	}
-	words := func(s string) []string {
-		w := strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " ")))
-		slices.Sort(w)
-		return w
+	// The same words in the same order; only case, commas and spaces may differ.
+	plain := func(s string) string {
+		return strings.Join(strings.Fields(strings.ToLower(strings.ReplaceAll(s, ",", " "))), " ")
 	}
 	noted := make([]bool, len(d.Fields))
 	for _, a := range []shopPostal{in.Billing, in.Shipping} {
 		one := shopOrderInput{Billing: a}
 		for _, detail := range one.given("address") {
-			spelled := [][]string{words(detail.Value)}
+			spelled := []string{plain(detail.Value)}
 			if detail.Class == "address" {
 				for _, left := range [][]string{{"state"}, {"country"}, {"state", "country"}} {
 					short := maps.Clone(a)
@@ -94,14 +93,14 @@ func (in *shopOrderInput) notes(d *dealDisclosure) bool {
 					}
 					for _, f := range (&shopOrderInput{Billing: short}).given("address") {
 						if f.Class == "address" {
-							spelled = append(spelled, words(f.Value))
+							spelled = append(spelled, plain(f.Value))
 						}
 					}
 				}
 			}
 			found := false
 			for i, f := range d.Fields {
-				if disclosedKinds([]dealDisclosureField{f})[0] == detail.Class && slices.ContainsFunc(spelled, func(w []string) bool { return slices.Equal(w, words(f.Value)) }) {
+				if disclosedKinds([]dealDisclosureField{f})[0] == detail.Class && slices.Contains(spelled, plain(f.Value)) {
 					noted[i], found = true, true
 				}
 			}
