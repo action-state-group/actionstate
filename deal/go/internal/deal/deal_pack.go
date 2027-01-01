@@ -1157,7 +1157,11 @@ refuses under that approval; deals already admitted keep their record.`,
 				if err != nil {
 					return err
 				}
-				return cli.Output(c, map[string]any{"pack_id": p.ID, "withdrawn": id, "withdrawal": pub.CapsuleID})
+				out := map[string]any{"pack_id": p.ID, "withdrawn": id, "withdrawal": pub.CapsuleID}
+				if isSellerPack(p) {
+					out = cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("selling.withdrawn", nil)) })
+				}
+				return cli.Output(c, out)
 			})
 		},
 	}

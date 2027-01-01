@@ -118,7 +118,19 @@ func dealAdmitCommand() *cobra.Command {
 			}
 			if slices.ContainsFunc(packs, func(p namedPack) bool { return isRetailDigest(p.Digest) }) {
 				// With no profile selected, the built-in words are used.
-				p, _ := cli.Selected(c)
+				p, unselected := cli.Selected(c)
+				if unselected == nil {
+					// An agreed deal is not told that nothing was decided. One that
+					// can't be read is refused below like any other.
+					agreed := false
+					_ = runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
+						agreed, err = s.agreed(ctx, dealID)
+						return err
+					})
+					if agreed {
+						return agreedAlready(dealID)
+					}
+				}
 				s := &dealSession{p: p}
 				prefix := ""
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
@@ -156,9 +168,9 @@ func dealAdmitCommand() *cobra.Command {
 					return err
 				}
 				if ev != nil {
-					if d, err := s.store.Repair(ctx, dealID); err != nil {
-						return libErr(err)
-					} else if d != nil && d.OwnAgreementID != "" {
+					if agreed, err := s.agreed(ctx, dealID); err != nil {
+						return err
+					} else if agreed {
 						return agreedAlready(dealID)
 					}
 					return cli.InputError("deal " + dealID + " was admitted under the " + rulesName(ev.PackDigest) + " rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")

@@ -381,6 +381,21 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 	return cli.Output(c, result)
 }
 
+// agreed is whether the holder agreed to the deal, in a run that stopped too.
+func (s *dealSession) agreed(ctx context.Context, dealID string) (bool, error) {
+	if _, err := s.requireMigrated(ctx); err != nil {
+		return false, err
+	}
+	if err := s.ensureV1Tables(ctx); err != nil {
+		return false, err
+	}
+	d, err := s.store.Repair(ctx, dealID)
+	if err != nil {
+		return false, libErr(err)
+	}
+	return d != nil && d.OwnAgreementID != "", nil
+}
+
 func agreedAlready(dealID string) error {
 	return cli.InputError("deal " + dealID + " is already agreed, and its agreement cites the admission decision it was agreed on")
 }

@@ -240,10 +240,17 @@ func TestAStoppedAgreementCountsAsMade(t *testing.T) {
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), run.said)
 
-			other := engineOutput(t, "GO", true, nil)
-			_, err = invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", other)
-			require.ErrorIs(t, err, evidencecli.ErrInput)
-			assert.Contains(t, err.Error(), "is already agreed")
+			rules, err := admission.Load(mustRead(t, run.pack))
+			require.NoError(t, err)
+			for name, edit := range map[string]func(out map[string]any){"another decision": nil, "one under these rules": func(out map[string]any) {
+				out["pack"] = map[string]any{"id": rules.ID, "digest": rules.Digest}
+				out["admit"].(map[string]any)["pack_digest"] = rules.Digest
+			}} {
+				out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, edit))
+				require.ErrorIs(t, err, evidencecli.ErrInput, name)
+				assert.Contains(t, err.Error(), "is already agreed", name)
+				assert.NotContains(t, out, "decided nothing", name)
+			}
 		})
 	}
 }
@@ -279,7 +286,8 @@ func TestTheSellingRulesAreNamedWhereverASaleStops(t *testing.T) {
 	assert.Contains(t, err.Error(), "under the selling rules pack")
 	assert.Contains(t, out, "I tried to check this order against your selling rules in the wrong way, so this try decided nothing.")
 	dealRun(t, "admit", "--deal", dealID, "--pack", pack)
-	dealRun(t, "pack", "withdraw", "--pack", pack)
+	withdrawn := dealRun(t, "pack", "withdraw", "--pack", pack)
+	assert.Equal(t, "I accept no new orders under your selling rules until you approve them again. Orders you already agreed to stay agreed.", withdrawn["say"])
 	_, err = invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
 	assert.Contains(t, err.Error(), "the person withdrew the selling rules this deal was admitted under")
