@@ -363,7 +363,7 @@ check_plan "pre-push: a Go file runs antislop (actionstate#4279)" 'antislop: st=
 check_plan "pre-push: a deal package file runs port parity (actionstate#4505)" 'port parity: cd test/interop && go test -count=1 ./port-parity' deal/go/dealprofile/xdealv1/check.go
 check_plan "pre-push: the parity table runs port parity (actionstate#4505)" 'port parity: ' docs/PORT-PARITY.tsv
 # Its own files changed, so it runs ahead of the other first-group steps (actionstate#4505).
-if got=$(plan_of docs/PORT-PARITY.tsv changelog.d/x.md | grep -v '^word check' | head -n 1) && [[ "$got" == 'port parity: '* ]]; then
+if got=$(plan_of docs/PORT-PARITY.tsv changelog.d/x.md) && got=$(grep -m 1 -v '^word check' <<<"$got") && [[ "$got" == 'port parity: '* ]]; then
   printf 'ok   pre-push: a changed parity table runs port parity first\n'
 else
   printf 'FAIL pre-push: a changed parity table does not run port parity first: %s\n' "$got"
@@ -1004,7 +1004,8 @@ rm -rf "$sr"
 file="$here/../workflows/skills.yml"
 job_of() { awk -v job="  $1:" '$0 == job {f=1; print; next} f && /^  [a-z0-9-]+:$/ {f=0} f' "$file"; }
 wired() { # description, job, regex
-  if job_of "$2" | grep -qE -- "$3"; then printf 'ok   skills.yml: %s\n' "$1"; else
+  # not a pipe: grep -q stops at its match, and under pipefail the writer's broken pipe would fail the check
+  if grep -qE -- "$3" <<<"$(job_of "$2")"; then printf 'ok   skills.yml: %s\n' "$1"; else
     printf 'FAIL skills.yml: %s\n' "$1"; fails=$((fails + 1))
   fi
 }
@@ -1078,7 +1079,7 @@ for event in push schedule workflow_dispatch; do dp_expect "$event" true; done
 rm -rf "$dp"
 e2e_steps=$(job_of ard-demo | grep -c "^        if: matrix.witness == 'local' && needs.changes.outputs.deal_page == 'true'\$" || true)
 tau2_steps=$(job_of tau2-live | grep -c "^        if: needs.changes.outputs.deal_page == 'true'\$" || true)
-if ((e2e_steps == 3 && tau2_steps == 4)) && ! { job_of ard-demo; job_of tau2-live; } | grep -q "event_name != 'pull_request'"; then
+if ((e2e_steps == 3 && tau2_steps == 4)) && ! grep -q "event_name != 'pull_request'" <<<"$(job_of ard-demo; job_of tau2-live)"; then
   printf 'ok   skills.yml: the end-to-end steps of ard-demo and tau2-live follow deal_page\n'
 else
   printf 'FAIL skills.yml: %s ard-demo and %s tau2-live steps follow deal_page, not 3 and 4\n' "$e2e_steps" "$tau2_steps"; fails=$((fails + 1))
@@ -1140,7 +1141,7 @@ paths "paths: skills-result.sh reaches skills" true skills .github/scripts/skill
 # Every place that gets the core for a -modfile build names the package it builds: `go get <module>@REF` names a module with
 # no package at its root, so go.sum gets nothing of what cmd/capsulectl imports and the build fails (capsule-evidence#1173).
 for f in examples/ard/setup.sh examples/quickstart/install_capsulectl.sh scripts/build-core-main.sh scripts/skills-check.sh; do
-  if grep -E 'go get -modfile=' "$here/../../$f" | grep -qv '/cmd/capsulectl@'; then
+  if grep -qv '/cmd/capsulectl@' < <(grep -E 'go get -modfile=' "$here/../../$f"); then
     printf 'FAIL %s: go get names the capsulectl module, not the cmd/capsulectl package\n' "$f"; fails=$((fails + 1))
   elif grep -q 'go get -modfile=' "$here/../../$f"; then printf 'ok   %s: go get names the package it builds\n' "$f"
   else printf 'FAIL %s: no go get -modfile to check\n' "$f"; fails=$((fails + 1)); fi
