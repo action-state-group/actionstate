@@ -29,6 +29,18 @@ func TestAShopsFileThatIsNoAnswerIsNoCard(t *testing.T) {
 	}
 }
 
+// Admitting an admitted order again with a file that is no answer still says so.
+func TestAnAdmittedOrderSaysItsLaterFileIsNoCard(t *testing.T) {
+	c := servedShopCard(t, standardhistory.Derivation5)
+	c.buyerFor(t)
+	dealID := packDeal(t, 900, 5000, v1Opening)
+	for range 2 {
+		res, err := admitWithCard(t, dealID, "--card", writeJSON(t, `{"a":1}`))
+		require.NoError(t, err, "%v", res)
+		assert.Contains(t, res["card_not_read"], "Ask the shop for the signed answer", "%v", res)
+	}
+}
+
 // A file that is no answer does not stand in for a card shown before: one that
 // could not be tied still holds its own order.
 func TestAFileThatIsNoAnswerDoesNotReplaceACard(t *testing.T) {

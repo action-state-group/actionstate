@@ -13,13 +13,12 @@ import (
 // historyAsk reports whether raw asks for the other party's History: its
 // subject names full_history (actionstate#4575).
 func historyAsk(raw []byte) bool {
-	var members struct {
-		Subject map[string]json.RawMessage `json:"subject"`
-	}
-	if json.Unmarshal(raw, &members) != nil {
+	// Member names match exactly, as the request reader matches them.
+	var members, subject map[string]json.RawMessage
+	if json.Unmarshal(raw, &members) != nil || json.Unmarshal(members["subject"], &subject) != nil {
 		return false
 	}
-	_, ok := members.Subject[string(evidencerequest.SubjectFullHistory)]
+	_, ok := subject[string(evidencerequest.SubjectFullHistory)]
 	return ok
 }
 

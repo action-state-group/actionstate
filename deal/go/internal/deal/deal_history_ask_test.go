@@ -128,6 +128,8 @@ func TestAHistoryRequestThatCannotBeSent(t *testing.T) {
 	assert.Contains(t, ask(`{"subject":{"full_history":"somebody else","full_history":null},"coverage":{"min_freshness":1}}`), "--request")
 	assert.Contains(t, ask(`{"subject":{"full_history":null}}`), "not a History request")
 	assert.Contains(t, ask(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"standard_history/3"}`), "derivation is")
+	// A member in another case is not the subject: nothing is written.
+	ask(`{"subject":{"checkpoints":null},"Subject":{"full_history":null},"coverage":{"min_freshness":1}}`)
 	assert.NoFileExists(t, path)
 }
 

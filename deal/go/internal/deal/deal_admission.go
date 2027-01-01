@@ -124,6 +124,8 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	cardNotRead := false
 	if !sale && shown.answer != nil && !isHistoryReply(shown.answer) {
 		shown, cardNotRead = cardFiles{}, true
+		// Said by every answer of this call, a repeated admission included.
+		s.cardNotRead = true
 	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
@@ -361,7 +363,6 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		}
 		return cli.Hint(cli.ErrRefused, "the "+rulesName(p.Digest)+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
-	s.cardNotRead = cardNotRead
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
 
