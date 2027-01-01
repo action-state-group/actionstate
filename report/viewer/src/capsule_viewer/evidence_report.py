@@ -40,6 +40,7 @@ import argparse
 import html as _html
 import json
 import re
+import shlex
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -546,10 +547,10 @@ def _page(bundle: Any, check: EvidenceFileCheck, source: str, witness_directory:
     if DEAL_EXTENSIONS.intersection(check.extensions):
         not_shown.append(
             "This page did not check whether the deal details follow the deal rules. To check that, run: "
-            f"<code>{DEAL_COMMAND} {_e(source or 'FILE.json')}</code>"
+            f"<code>{DEAL_COMMAND} {_e(shlex.quote(source or 'FILE.json'))}</code>"
         )
 
-    rerun = f"{RERUN_COMMAND} " + _e(source or "FILE.json")
+    rerun = f"{RERUN_COMMAND} " + _e(shlex.quote(source or "FILE.json"))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Evidence report</title><style>{_CSS}</style></head><body><main>
