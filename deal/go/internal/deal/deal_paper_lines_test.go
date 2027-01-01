@@ -26,7 +26,7 @@ func lampDeal(t *testing.T, terms string) (dealID string) {
 
 // fileMail notes a mail and returns what was answered of it, with the
 // refusal where there is one.
-func fileMail(t *testing.T, dealID, file, read string) (map[string]any, error) {
+func noteMail(t *testing.T, dealID, file, read string) (map[string]any, error) {
 	t.Helper()
 	args := []string{"--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "evidence", "--email", file}
 	if read != "" {
@@ -51,25 +51,25 @@ func TestAMissingReadingIsAskedBackOnce(t *testing.T) {
 	dealID := lampDeal(t, "Returns are accepted within 30 days.")
 	mail := kettleMail(t)
 	file := mail("Order confirmation SO-1001", lampMail, "")
-	paper, err := fileMail(t, dealID, file, "")
+	paper, err := noteMail(t, dealID, file, "")
 	require.ErrorContains(t, err, "This is an input to correct")
 	assert.Equal(t, paperAwaitingReading, paper["answer"])
-	paper, err = fileMail(t, dealID, file, "")
+	paper, err = noteMail(t, dealID, file, "")
 	require.NoError(t, err)
 	assert.Equal(t, paperAwaitingReading, paper["answer"])
 	assert.Equal(t, askNext[0], paper["next"].([]any)[0])
 
-	paper, err = fileMail(t, dealID, file, readingWith(termsUnchanged, ""))
+	paper, err = noteMail(t, dealID, file, readingWith(termsUnchanged, ""))
 	require.NoError(t, err)
 	require.Equal(t, paperConfirmed, paper["answer"], "%v", paper)
-	paper, err = fileMail(t, dealID, file, "")
+	paper, err = noteMail(t, dealID, file, "")
 	require.NoError(t, err)
 	assert.Equal(t, paperConfirmed, paper["answer"], "%v", paper)
 	assert.Equal(t, false, paper["recorded"])
 	assert.Contains(t, fmt.Sprint(paper["why"]), "already read")
 
 	// One changed byte is another mail.
-	changed, err := fileMail(t, dealID, mail("Order confirmation SO-1001", strings.Replace(lampMail, "Thank you.", "Thank you!", 1), ""), "")
+	changed, err := noteMail(t, dealID, mail("Order confirmation SO-1001", strings.Replace(lampMail, "Thank you.", "Thank you!", 1), ""), "")
 	// It is asked about, and the reading of the other bytes does not count.
 	if err != nil {
 		require.ErrorContains(t, err, "This is an input to correct")
@@ -94,7 +94,7 @@ func TestALineInTheSignedOfferNeedsNoAnswer(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := lampDeal(t, line)
-			paper, err := fileMail(t, dealID, kettleMail(t)("Order confirmation SO-1001", lampMail+tc.body, ""), readingWith(termsNotSure, tc.quoted))
+			paper, err := noteMail(t, dealID, kettleMail(t)("Order confirmation SO-1001", lampMail+tc.body, ""), readingWith(termsNotSure, tc.quoted))
 			require.NoError(t, err)
 			assert.Equal(t, tc.passes, paper["answer"] == paperConfirmed, "%v", paper)
 		})
@@ -108,11 +108,11 @@ func TestAYesToALineCarries(t *testing.T) {
 	dealID := lampDeal(t, "Returns are accepted within 30 days.")
 	mail := kettleMail(t)
 	read := readingWith(termsNotSure, line)
-	paper, err := fileMail(t, dealID, mail("Order confirmation SO-1001", lampMail+line, ""), read)
+	paper, err := noteMail(t, dealID, mail("Order confirmation SO-1001", lampMail+line, ""), read)
 	require.NoError(t, err)
 	require.NotEqual(t, paperConfirmed, paper["answer"], "%v", paper)
 	later := mail("Your order is on its way", lampMail+line, "")
-	paper, err = fileMail(t, dealID, later, read)
+	paper, err = noteMail(t, dealID, later, read)
 	require.NoError(t, err)
 	require.NotEqual(t, paperConfirmed, paper["answer"], "filed, not yet answered: %v", paper)
 
@@ -121,7 +121,7 @@ func TestAYesToALineCarries(t *testing.T) {
 	require.Contains(t, check["card"], line, "%v", check)
 	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", check["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", shownCardFile(t, check["card"].(string)))
 
-	paper, err = fileMail(t, dealID, mail("Your parcel", lampMail+line, ""), read)
+	paper, err = noteMail(t, dealID, mail("Your parcel", lampMail+line, ""), read)
 	require.NoError(t, err)
 	assert.Equal(t, paperConfirmed, paper["answer"], "%v", paper)
 	assert.Contains(t, fmt.Sprint(paper["why"]), "you said yes to it")

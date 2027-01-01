@@ -100,10 +100,10 @@ func (r noteReading) unsureOnly() bool {
 	return r.Terms == termsNotSure && !slices.Contains([]string{r.Account, r.Total, r.Currency, r.Quantity, r.DeliveryDate}, readDiffers)
 }
 
-// sentenceEnd ends a sentence; blankLine ends a paragraph.
+// quoteEnd ends a sentence; blankLine ends a paragraph.
 var (
-	sentenceEnd = regexp.MustCompile(`[.!?] `)
-	blankLine   = regexp.MustCompile(`\n[^\S\n]*\n`)
+	quoteEnd  = regexp.MustCompile(`[.!?] `)
+	blankLine = regexp.MustCompile(`\n[^\S\n]*\n`)
 )
 
 // sentences are the text's sentences, each with its line breaks and spaces
@@ -113,7 +113,7 @@ func sentences(text string) (out []string) {
 		rest := strings.Join(strings.Fields(paragraph), " ")
 		for rest != "" {
 			end := len(rest)
-			if at := sentenceEnd.FindStringIndex(rest); at != nil {
+			if at := quoteEnd.FindStringIndex(rest); at != nil {
 				end = at[0] + 1
 			}
 			out = append(out, rest[:end])
