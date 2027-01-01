@@ -53,6 +53,17 @@ def job_tests(files):
     return names, seen
 
 
+def bare_scripts(files, text):
+    """The shell scripts without an extension, known by their first line, that ``text`` names."""
+    found = set()
+    for f in files:
+        file = ROOT / f
+        if "." not in file.name and file.is_file() and SHELL_LINE.search(file.read_bytes().split(b"\n", 1)[0]):
+            if re.search(rf"(?<![A-Za-z0-9_.-]){re.escape(file.name)}(?![A-Za-z0-9_.-])", text):
+                found.add(f)
+    return found
+
+
 class MacOSBash3Paths(unittest.TestCase):
     def setUp(self):
         self.files = tracked()
@@ -75,7 +86,8 @@ class MacOSBash3Paths(unittest.TestCase):
         for test in tests:
             named |= set(re.findall(r"[A-Za-z0-9_.-]+\.(?:sh|bash)\b", (ROOT / test).read_text()))
         named |= set(re.findall(r"[A-Za-z0-9_.-]+\.(?:sh|bash)\b", job_text()))
-        scripts = sorted(f for f in self.files if pathlib.PurePath(f).name in named)
+        text = job_text() + "".join((ROOT / test).read_text() for test in tests)
+        scripts = sorted({f for f in self.files if pathlib.PurePath(f).name in named} | bare_scripts(self.files, text))
         self.assertTrue({"judge/report.sh", "examples/ard/setup.sh", "examples/latest_release.sh"} <= set(scripts))
         self.assertEqual([f for f in scripts if not self.covered(f)], [])
 
@@ -86,8 +98,9 @@ class MacOSBash3Paths(unittest.TestCase):
         named = set()
         for test in tests:
             named |= set(re.findall(r"[A-Za-z0-9_.-]+\.(?:sh|bash)\b", (ROOT / test).read_text()))
-        read = sorted(tests) + [f for f in self.files if pathlib.PurePath(f).name in named
-                                and f.startswith(("judge/", "compiler/", "examples/"))]
+        read = sorted(tests) + [f for f in self.files if pathlib.PurePath(f).name in named]
+        text = "".join((ROOT / test).read_text() for test in tests)
+        read += sorted(bare_scripts(self.files, text))
         run = subprocess.run(["bash", ".github/scripts/paths-changed.sh", ".github/workflows/skills.yml"], cwd=ROOT,
                              capture_output=True, text=True, check=True, input="")
         self.assertEqual(run.stdout.strip(), "false")
