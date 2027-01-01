@@ -1983,7 +1983,8 @@ def test_the_page_runtimes_go_file_may_change_only_what_the_build_records(prepar
 
 
 @pytest.mark.parametrize("changed", ["THIRD_PARTY_NOTICES.md", "evidence-graph.iife.js"])
-@pytest.mark.parametrize("stated,ok", [("2.0.0", True), ("1.9.0", False), ("`2.0.0`", False)])
+@pytest.mark.parametrize("stated,ok", [("2.0.0", True), ("1.9.0", False), ("`2.0.0`", False),
+                                       ("2.0.0 | MIT |\n | dep | 1.9.0", False)])
 def test_the_page_runtimes_notices_state_what_the_lockfile_has(prepared, changed, stated, ok):
     repo, _, commit = prepared
     prepare_like(repo)
@@ -1993,8 +1994,7 @@ def test_the_page_runtimes_notices_state_what_the_lockfile_has(prepared, changed
     (viewer / "ts" / "package-lock.json").write_text('{"packages": {"node_modules/dep": {"version": "2.0.0"}}}')
     notices = viewer / "go" / "pageruntime" / "THIRD_PARTY_NOTICES.md"
     row = f"| Component | Version |\n|---|---|\n| capsule-viewer `ts/src` | x |\n| dep (the verifier) | {stated} | MIT |\n"
-    if changed != notices.name:
-        notices.write_text(row)
+    notices.write_text(row if changed != notices.name else row.replace(f"| {stated} |", "| 1.0.0 |", 1))
     commit()
     prepare_like(repo)
     (notices.parent / changed).write_text(row if changed == notices.name else "built\n")

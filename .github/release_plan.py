@@ -752,25 +752,30 @@ OWN_MODULE = "github.com/action-state-group/actionstate/"
 
 NOTICES = "report/viewer/go/pageruntime/THIRD_PARTY_NOTICES.md"
 RUNTIME = "report/viewer/go/pageruntime/evidence-graph.iife.js"
-# The table's rows that are not a bundled package: its head, and the row of the page's own code.
-NOTICE_OWN = ("| Component |", "|---", "| capsule-viewer ")
-NOTICE_ROW = re.compile(r"\| (@?[a-z0-9._/-]+)(?: \([^|]*\))? \| ([^|]*?) \|")
+# A package's row. A release may change its version and nothing else of the file, so no row can be written another way
+# to get past the comparison with the lockfile; a new or reworded row is made on main before the cut.
+NOTICE_OWN = ("| Component |", "|---", "| capsule-viewer ")  # the head, and the row of the page's own code
+NOTICE_ROW = re.compile(r"(?m)^(\| (@?[a-z0-9._/-]+)(?: \([^|]*\))? \| )([0-9][0-9A-Za-z.+-]*)(?= \|)")
 
 
 def notice_problems(repo: Path, commit: str) -> list[str]:
-    """The rows of the page runtime's notices (written by hand) that do not state the version the commit bundles:
-    scripts/pageruntime.sh --write only names them. A row that cannot be read is one of them."""
-    notices, lock = blob(repo, commit, NOTICES), blob(repo, commit, "report/viewer/ts/package-lock.json")
-    if notices is None or lock is None:
+    """Why the page runtime's notices (written by hand) may not go with the commit's runtime: something other than a
+    row's version was changed, or a row does not state the version the commit bundles (scripts/pageruntime.sh --write
+    only names such a row)."""
+    notices, before = blob(repo, commit, NOTICES), blob(repo, f"{commit}^", NOTICES)
+    lock = blob(repo, commit, "report/viewer/ts/package-lock.json")
+    if notices is None or before is None or lock is None:
         return [f"{NOTICES}: cannot be checked: it or report/viewer/ts/package-lock.json is gone"]
-    packages, problems = json.loads(lock)["packages"], []
-    for line in notices.decode().splitlines():
-        if not line.startswith("|") or line.startswith(NOTICE_OWN):
-            continue
-        row = NOTICE_ROW.match(line)
-        locked = row and packages.get("node_modules/" + row[1], {}).get("version")
-        if not row or row[2] != locked:
-            problems.append(f"{NOTICES}: {line[:80]!r} does not state the version the lockfile has ({locked or 'none'})")
+    text, packages = notices.decode(), json.loads(lock)["packages"]
+    problems = []
+    if NOTICE_ROW.sub(r"\1", text) != NOTICE_ROW.sub(r"\1", before.decode()):
+        problems.append(f"{NOTICES}: a release changes only the versions of its rows")
+    problems += [f"{NOTICES}: cannot read the row {line[:80]!r}" for line in text.splitlines()
+                 if "|" in line and not line.startswith(NOTICE_OWN) and not NOTICE_ROW.match(line)]
+    for _, name, stated in NOTICE_ROW.findall(text):
+        locked = packages.get("node_modules/" + name, {}).get("version", "none")
+        if stated != locked:
+            problems.append(f"{NOTICES}: states {name} {stated}, the lockfile has {locked}")
     return problems
 
 
