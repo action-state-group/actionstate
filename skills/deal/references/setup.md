@@ -43,7 +43,7 @@ When an upgrade invalidates a pin, the person restores the trusted configuration
 
 Explain this in one message before enabling the schedule.
 
-Deal records stay on this device. With a witness, periodic checkpoints send hashes, size and time. They reveal activity and parts changed, not record contents. Some actions create separately timed stamps. A witness can establish that covered records existed by a time. It cannot establish who actually acted. Without a witness the checkpoints stay local unless a host was joined.
+Deal records stay on this device. The default witness is `https://witness.agentactioncapsule.org`, run by Action State, and is not independent of it. With a witness, periodic checkpoints send hashes, size and time. They reveal activity and parts changed, not record contents. Some actions create separately timed stamps. A witness can establish that covered records existed by a time. It cannot establish who actually acted. Without a witness the checkpoints stay local unless a host was joined.
 
 Schedule `deal tick --wait-up-to 5m` every five minutes through the host. If the scheduler has a shorter run limit, shorten both intervals together. Never omit the wait on a scheduled poll or use `--now` for the schedule.
 

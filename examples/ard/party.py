@@ -865,8 +865,8 @@ class Party:
             say = None
 
     def countersign(self, deal_id: str, service: dict[str, str], wait: float = 30, say=None) -> dict:
-        """The countersign upgrade on this party's own book for one deal (capsulectl ``skills/deal/ASSURANCE.md``,
-        "Switch a deal to countersign"): the withheld copy a countersigner is shown (waiting, as :meth:`bundle` does,
+        """The countersign upgrade on this party's own book for one deal
+        (``capsulectl deal countersign --help``): the withheld copy a countersigner is shown (waiting, as :meth:`bundle` does,
         for a checkpoint that covers the deal), ``capsulectl countersign request`` to the countersigner ``service``
         names (:func:`countersigner.env`), the only step that sends anything, then ``deal countersign``, which verifies
         it and keeps it with the deal. Returns the report's ``countersign``: capsulectl's stamp from the stored

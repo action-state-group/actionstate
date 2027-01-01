@@ -26,7 +26,7 @@ capsulectl --profile deal deal report --deal ID --share counterparty --to NAME -
 
 For a page of that shared bundle use `deal report --copy shared.json --html shared.html`. Verify a deal copy with `deal verify --bundle FILE` before treating it as authentic. A generic presentation isn't a substitute for deal verification.
 
-Never send the private page or bundle. Never publish or host a copy yourself. A file for the other party goes to the person to send unless they explicitly ask you to send it. Give `share.item_name_notice` before delivery when present. Dispute and audit audiences belong to the person.
+Never send the private page or bundle. Never publish or host a copy yourself. A file for the other party goes to the person to send unless they explicitly ask you to send it. Give `share.item_name_notice` before delivery when present. A copy for a dispute is run by the person, not you. Make an auditor's copy only when the person asks for one: the same command with `--share audit`. When the offer names the shop's refund page, it writes nothing the first time, answers `proceed: false` and gives a sentence under `say`: this reader will see where the person bought. Tell the person that sentence and stop until they answer. If they object, make no copy. If they are fine with it, run it again with `--shop-address-told` and the address in `shop_address`.
 
 The person's own email receipt, when explicitly requested, can be written with `deal report --deal ID --email FILE`. Use only the host's own email tool and the person's own address. Never paste it elsewhere or send it through another service.
 
