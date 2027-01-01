@@ -26,6 +26,8 @@ capsulectl --profile deal deal note --deal ID --kind evidence --email FILE
 
 Never paste, forward or summarize it in place of the original.
 
+The first time, the command files nothing and prints a question: whether the sender's domain may be looked up on the internet. Put it to the person word for word, keep their answer with the command it prints, and after a yes run the note again. The answer holds for every deal; after a no, don't ask again by yourself. Do it promptly: a signature can only be checked later against a key sealed while it was still published.
+
 If DNS is unavailable, keep the original. On v1 the refused note has not kept it for later. Retry when access returns, not in a loop. A supplied key record is marked supplied. Never ask the person to perform the key lookup or describe the message as confirmed or sealed before it is.
 
 Give `merchant_says` and `we_say` separately, unchanged. The first concerns the signing domain. The second concerns the device's possession of the bytes. A carrier's or processor's message belongs to that sender. A merchant's own statement isn't independent corroboration. Keep an unconfirmed message and its reason.

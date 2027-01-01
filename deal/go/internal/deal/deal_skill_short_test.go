@@ -35,7 +35,7 @@ func assertSays(t *testing.T, rel string, sentences ...string) {
 
 // shortSkillWords is what SKILL.md holds today. It is read whole at every
 // deal, so it grows only on purpose: a change that raises this says why.
-const shortSkillWords = 2300
+const shortSkillWords = 2350
 
 func TestTheDealSkillStaysShort(t *testing.T) {
 	assert.LessOrEqual(t, len(strings.Fields(readSkillText(t, "SKILL.md"))), shortSkillWords)

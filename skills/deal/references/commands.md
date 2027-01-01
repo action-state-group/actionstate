@@ -21,7 +21,7 @@ Use integer minor units for `price_minor`, `deposit_minor` and `amount_minor`. A
 
 If an unsent offer returns `statement_note` about the price row, correct that row before sending. Repeating a successful offer creates a different deal. After a failed write, the same offer command recovers its file.
 
-For an invoice purchase under business rules, record the payment term in `terms.conditions.payment_term` and the agreed account in `terms.conditions.bank_account` as soon as stated. Identify the payment by the seller's order number.
+For an invoice purchase under business rules, record the payment term in `terms.conditions.payment_term` and the agreed account in `terms.conditions.bank_account` as soon as stated. Pass it again in every check, and give the full number wherever the invoice or the seller shows one: a yes to an ending alone does not cover the full number. When the order is paid later on such an invoice and is within the person's limit, the check before accepting does not stop for terms only the seller set: say its `say`, which lists them, and accept. The first payment asks once about an account they have not confirmed. Identify the payment by the seller's order number.
 
 `handover` belongs to the seller. A simulation needs the shop's own statement that payment is a test. Only then use `"test_payment":"yes"` in the offer's conditions and every check.
 

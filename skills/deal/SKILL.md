@@ -168,7 +168,7 @@ Record the person's answer to this card, after they saw it.
 capsulectl --profile deal deal note --deal ID --kind approval --check CHECK_ID --choice OPTION --said "THEIR WORDS" --shown-card card.txt
 ```
 
-Use the exact `card` field and the words they typed or the button they pressed. Include `--shown-options JSON` if button labels differed. Never approve for them or reuse an earlier answer. On hold, stop. Open [Stops and answers](references/stops.md) for a replaced card, a named website, changed limits, a promised question or a held payment.
+Use the exact `card` field and the words they typed or the button they pressed. Include `--shown-options JSON` if button labels differed. Never approve for them or reuse an earlier answer. A yes to an order also covers the bank account its card names. When their answer does not clearly include the account, add `--left-open bank_account`: the first payment then asks. A yes there counts for the account only when they name or confirm it; record it with `--confirms bank_account`. On hold, stop. Open [Stops and answers](references/stops.md) for a replaced card, a named website, changed limits, a promised question or a held payment.
 
 When the person must press the button, show the passing check's `approval_text` even if silent. After an approved pause just name the button. After a no, ask them to press nothing.
 
