@@ -194,7 +194,11 @@ func (s *dealSession) settledAccounts(ctx context.Context, dealID string, keys [
 	// Only records that verify are read (actionstate#4496). What the read
 	// finds of an earlier deal is not the deciding deal's to keep.
 	bad, uncompared := s.badRecords, s.uncompared
+	// This read is for accounts only: an earlier deal whose sends do not match
+	// still says where it was paid, so that comparison is not given up.
+	s.sendsNotRead = true
 	events, err := s.verifiedEvents(ctx, dealID)
+	s.sendsNotRead = false
 	s.badRecords, s.uncompared = bad, uncompared
 	if err != nil {
 		return nil, err

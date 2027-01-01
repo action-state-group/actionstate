@@ -696,32 +696,6 @@ func TestARefundOnACancelWithAFeeIsNotBuilt(t *testing.T) {
 	msg := v1Err(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--sent", "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32))
 	assert.Contains(t, msg, "does not say who bears it")
 	assert.Contains(t, msg, "evidencebook#743")
-
-	// A refund sent before the rule still completes, with the amount its
-	// send recorded, and the user is told that amount is not checked. The
-	// guard is package deal's since #899 phase 3, so the send that predates
-	// it is stored here as such a run left it: open, on the fee-bearing
-	// check, reversing the leg received.
-	withSession(t, func(s *dealSession) {
-		var n int64
-		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT max(n) FROM deal_v1_events WHERE deal_id=?`, h.dealID).Scan(&n))
-		ref := strings.Repeat("71", 32)
-		_, err := s.db.ExecContext(t.Context(), `INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, ?, 4500, 'USD', 'ln.payment_hash', ?, ?, ?)`,
-			h.dealID, cancel, n, ref, `{"type":"ln.payment_hash","value":"`+ref+`"}`, received["digest"].(string))
-		require.NoError(t, err)
-	})
-	refundFile := filepath.Join(t.TempDir(), "refund.json")
-	args := []string{"--profile", "deal", "deal", "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received["digest"].(string), "--status", "settled", "--out", refundFile}
-	stdout, stderr := invokeSplit(t, args...)
-	assert.Contains(t, stdout, "settled")
-	assert.Contains(t, stderr, "is not checked (evidencebook#743)")
-	_, err := os.Stat(refundFile)
-	require.NoError(t, err, "the in-flight refund completed")
-	again, _ := invokeSplit(t, args...)
-	var first, second map[string]any
-	require.NoError(t, json.Unmarshal([]byte(stdout), &first))
-	require.NoError(t, json.Unmarshal([]byte(again), &second))
-	assert.Equal(t, first["digest"], second["digest"], "the same refund leg, written again")
 }
 
 // A person copies the check_id `deal check` printed: deal settle takes it,

@@ -127,6 +127,9 @@ type dealSession struct {
 	decides    string
 	badRecords map[string]bool
 	uncompared []string
+	// sendsNotRead, while set, is a read that takes no payment's figures: it
+	// does not hold the sends to their records (settledAccounts).
+	sendsNotRead bool
 	// journalRead and namedRead, while set, are the journal and the records the
 	// deals' steps name as one read found them, for a read of many deals
 	// (accountNotice). An append of a pending record reads the journal again.
@@ -1106,7 +1109,9 @@ func runDeal(c *cobra.Command, needDeal bool, fn func(ctx context.Context, s *de
 	}
 	home := s
 	// Said last, once the session is closed.
-	defer func() { err = sayShopNumberRefusal(c, p, sayCodedRefusal(c, sayRulesRefusal(c, p, err))) }()
+	defer func() {
+		err = sayShopNumberRefusal(c, p, sayCodedRefusal(c, sayRulesRefusal(c, p, sayAlteredRefusal(c, p, err))))
+	}()
 	defer func() { err = errors.Join(err, home.close()) }()
 	if needDeal {
 		if s, err = home.storeOfDeal(ctx, dealID); err != nil {
@@ -2098,6 +2103,12 @@ func dealNoteCommand() *cobra.Command {
 				if s.v1 && (ev.Approval.Approver == "user" || ev.Approval.Approver == "agent_card") && ev.Approval.Choice != "confirm_limits" && ev.Approval.ShownCard == "" {
 					return cli.InputError("on an x-deal-v1 deal the user's answer to a check is bound to the card it was given on: pass that card with --shown-card")
 				}
+				// A payment asked about because the total is unknown takes the
+				// person's words: an answer without them is no yes to it.
+				if verdict, _, ok := checkedCard(events, ev.Approval.Check); ok && ev.Approval.Approver != "user" && ev.Approval.Choice != "hold" &&
+					slices.ContainsFunc(verdict.Event.Check.Differences, func(d dealDifference) bool { return d.Rule == ruleTotalUnknown }) {
+					return cli.InputError("this check asks the person before paying: only their own words, recorded with --said, answer it")
+				}
 				// Typed records: the user's answer to an ask is bound to what
 				// they were shown, so it can stand as the check's approval.
 				if verdict, _, ok := checkedCard(events, ev.Approval.Check); ok && dealRecordSet(dealEvent{}, events) == recordsTyped &&
@@ -2943,6 +2954,19 @@ func dealCheckCommand() *cobra.Command {
 						result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleFailedPaymentBefore, Text: failedBefore, Seen: failedSeen})
 					}
 				}
+				// The total of the last 31 days cannot be worked out: the
+				// person is asked, as over a limit.
+				totalUnknown := ""
+				if snap.Action == "pay" {
+					ids, until, err := s.totalUnknown(ctx, dealID)
+					if err != nil {
+						return err
+					}
+					if len(ids) > 0 {
+						totalUnknown = totalUnknownLine(words, until)
+						result.Differences = append(result.Differences, dealDifference{Question: "safety", Rule: ruleTotalUnknown, Text: totalUnknown, Seen: ids})
+					}
+				}
 				settleCheck(&result, state)
 				result.Snapshot = snapped.CapsuleID
 				// The card, in the profile's words (capsule-cli#344): one tag,
@@ -2980,6 +3004,9 @@ func dealCheckCommand() *cobra.Command {
 				}
 				if failedBefore != "" {
 					card.Why = append([]string{failedBefore}, card.Why...)
+				}
+				if totalUnknown != "" {
+					card.Why = append([]string{totalUnknown}, card.Why...)
 				}
 				// Said on the card itself, so the person sees why it asks.
 				card.Why = append(unplaced, card.Why...)

@@ -1,0 +1,92 @@
+package deal
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/stretchr/testify/require"
+)
+
+// zzKeep copies the acting profile's store into out/name.
+func zzKeep(t *testing.T, out, name, config, dealID string) {
+	t.Helper()
+	dir := filepath.Dir(v1Profile(t).Connection.Database)
+	require.NoError(t, os.MkdirAll(filepath.Join(out, name, "store"), 0o700))
+	for _, f := range []string{"deal.db", "signing.seed", "checkpoint.seed"} {
+		raw, err := os.ReadFile(filepath.Join(dir, f))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(out, name, "store", f), raw, 0o600))
+	}
+	yaml, err := os.ReadFile(filepath.Join(config, "capsule", "profiles", "deal.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(out, name, "deal.yaml"), []byte(strings.ReplaceAll(string(yaml), dir, "@STORE@")), 0o600))
+	ids, err := json.Marshal(map[string]string{"Deal": dealID})
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(out, name, "ids.json"), append(ids, '\n'), 0o600))
+}
+
+func zzCheck(t *testing.T, dealID, ref string) string {
+	t.Helper()
+	out := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":500,"authorized_max_minor":500,"payment_ref":%q}`, ref)))
+	if out["proceed"] != true {
+		dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", out["check_id"].(string), "--choice", "proceed", "--said", "yes", "--shown-card", writeJSON(t, out["card"].(string)))
+	}
+	return out["check_id"].(string)
+}
+
+func TestMakePaidStores(t *testing.T) {
+	out := os.Getenv("FIXTURE_OUT")
+	require.NotEmpty(t, out)
+	for _, name := range []string{"paid", "interrupted"} {
+		t.Run(name, func(t *testing.T) {
+			h := agreedBoth(t, offerTo)
+			h.buyer.act(t)
+			dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
+			send := func(c string) []string {
+				return []string{"settle", "--deal", h.dealID, "--check", c, "--sent", "--payment-ref-type", "ln.payment_hash"}
+			}
+			one := zzCheck(t, h.dealID, "inv-1")
+			dealRun(t, send(one)...)
+			dealRun(t, "settle", "--deal", h.dealID, "--check", one, "--status", "settled", "--out", filepath.Join(t.TempDir(), "a.json"))
+			two := zzCheck(t, h.dealID, "inv-2")
+			dealRun(t, send(two)...)
+			dealRun(t, "settle", "--deal", h.dealID, "--check", two, "--status", "failed", "--out", filepath.Join(t.TempDir(), "b.json"))
+			three := zzCheck(t, h.dealID, "inv-3")
+			if name == "interrupted" {
+				dealapi.ZZDieAfterSend(true)
+				v1Err(t, send(three)...)
+				dealapi.ZZDieAfterSend(false)
+			} else {
+				dealRun(t, send(three)...)
+			}
+			zzKeep(t, out, name, h.buyer.party.config, h.dealID)
+		})
+	}
+	t.Run("refund", func(t *testing.T) {
+		h, check := buyerChecked(t, v1LnHash)
+		dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--sent", "--payment-ref-type", "ln.payment_hash")
+		paid := dealRun(t, "settle", "--deal", h.dealID, "--check", check, "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
+		h.seller.act(t)
+		received := dealRun(t, "settle", "--deal", h.dealID, "--payment-ref-type", "ln.payment_hash", "--payment-ref", v1LnHash,
+			"--received", "4500", "--receive-fee", "0", "--status", "settled", "--out", filepath.Join(t.TempDir(), "received.json"))["digest"].(string)
+		dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1Intent), "--opening", writeJSON(t, v1Opening))
+		dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"cancel","amount_minor":4500,"terms":{"item":"lamp","price_minor":4500,"currency":"USD"}}`))
+		var cancel string
+		withSession(t, func(s *dealSession) {
+			journal, err := s.v1DealJournal(t.Context(), h.dealID)
+			require.NoError(t, err)
+			cancel = checkDigest(t, journal)
+		})
+		dealRun(t, "settle", "--deal", h.dealID, "--check", cancel, "--reverses", received, "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32), "--sent")
+		zzKeep(t, out, "refund-seller", h.seller.party.config, h.dealID)
+		h.buyer.act(t)
+		dealRun(t, "settle", "--deal", h.dealID, "--reverses", paid["digest"].(string), "--payment-ref-type", "ln.payment_hash", "--payment-ref", strings.Repeat("71", 32),
+			"--received", "4470", "--receive-fee", "30", "--status", "settled", "--out", filepath.Join(t.TempDir(), "rr.json"))
+		zzKeep(t, out, "refund-buyer", h.buyer.party.config, h.dealID)
+	})
+}

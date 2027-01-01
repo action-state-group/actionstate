@@ -129,6 +129,8 @@ type shopHold struct {
 	// look sees an answer before it is written: with drop it is written nowhere,
 	// and only that it came.
 	look func(a *shopAnswer) (drop bool, err error)
+	// words are the person's, given with deal shop fetch --yes before a deal.
+	words string
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
@@ -664,12 +666,12 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 		page = c.address
 	}
 	switch c.found {
-	case shopFoundOn:
+	case shopFoundOn, shopFoundAskedOn:
 		shown = h.Origin
 		asked = shown + ", where the shop sent the reader on"
-	case shopFoundAsked:
+	case shopFoundAsked, shopFoundSaid:
 		shown = h.Origin
-		asked = shown + ", at the address the person gave"
+		asked = shown + ", at the address asked about"
 	case shopFoundStatus:
 		if u, err := url.Parse(c.address); err == nil {
 			shown = u.Scheme + "://" + u.Host

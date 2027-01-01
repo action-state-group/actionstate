@@ -1459,7 +1459,11 @@ func TestPinnedV1Settle(t *testing.T) {
 			openingRaw,
 		)
 		require.NoError(t, oAnsErr)
-		chkAns, _ := pg4AddBuyerCheck(t, hAns, "pay", 4500, "USD", "ORD-CLEAN-1", false, "")
+		// A check and a send made before the reference refusals, so what the
+		// send sealed is what it holds.
+		refuseAccountReferences = false
+		t.Cleanup(func() { refuseAccountReferences = true })
+		chkAns, _ := pg4AddBuyerCheck(t, hAns, "pay", 4500, "USD", acctRef, false, "")
 		hAns.buyer.now = hAns.buyer.now.Add(1 * time.Minute)
 		_, _, openSendErr := runSettleDirect(hAns.buyer, settleIn{
 			dealID: hAns.dealID,
@@ -1468,11 +1472,7 @@ func TestPinnedV1Settle(t *testing.T) {
 			ref:    paymentRefFlags{Type: "acp.order_id"},
 		}, map[string]string{"deal": hAns.dealID, "check": chkAns, "sent": "true", "payment-ref-type": "acp.order_id"})
 		require.NoError(t, openSendErr)
-		_, err := hAns.buyer.session.db.ExecContext(ctx,
-			`UPDATE deal_v1_sends SET ref_value=?, ref_json=? WHERE deal_id=? AND check_digest=?`,
-			acctRef, `{"type":"acp.order_id","value":"`+acctRef+`"}`, hAns.dealID, chkAns,
-		)
-		require.NoError(t, err)
+		refuseAccountReferences = true
 
 		dAns, err := hAns.buyer.session.v1DealOf(ctx, hAns.dealID)
 		require.NoError(t, err)
@@ -1580,44 +1580,6 @@ func TestPinnedV1Settle(t *testing.T) {
 			ErrorKind: k,
 			Error:     txt,
 			SafeError: safe,
-		})
-
-		// (b) Pre-#743 open send row on the fee-bearing cancel check -> settleAnswered succeeds and writes exact AmountNotChecked note to stderr.
-		var maxN int64
-		require.NoError(t, h.seller.session.db.QueryRowContext(ctx, `SELECT max(n) FROM deal_v1_events WHERE deal_id=?`, h.dealID).Scan(&maxN))
-		_, err = h.seller.session.db.ExecContext(ctx,
-			`INSERT INTO deal_v1_sends (deal_id, check_digest, event_n, amount_minor, currency, ref_type, ref_value, ref_json, reverses) VALUES (?, ?, ?, 4500, 'USD', 'ln.payment_hash', ?, ?, ?)`,
-			h.dealID, cancelDigest, maxN, refHash, `{"type":"ln.payment_hash","value":"`+refHash+`"}`, recRes.Digest,
-		)
-		require.NoError(t, err)
-		h.seller.now = h.seller.now.Add(1 * time.Minute)
-		feeRefFile := filepath.Join(h.seller.dir, "seller-refund-fee.json")
-		outFee, errFee, feeAnsErr := runSettleDirect(h.seller, settleIn{
-			dealID:   h.dealID,
-			check:    cancelDigest,
-			reverses: recRes.Digest,
-			status:   legSettled,
-			out:      feeRefFile,
-		}, map[string]string{"deal": h.dealID, "check": cancelDigest, "reverses": recRes.Digest, "status": legSettled, "out": feeRefFile})
-		require.NoError(t, feeAnsErr)
-		require.Contains(t, errFee, "is not checked (evidencebook#743)")
-		jcsFee, sumFee := pg4RawJCS(t, []byte(pg4NormPath(outFee, h.seller.dir)))
-		rawFeeF, fErr := os.ReadFile(feeRefFile)
-		require.NoError(t, fErr)
-		fFeeJCS, fFeeSum := pg4RawJCS(t, rawFeeF)
-		dSelFee, err := h.seller.session.v1DealOf(ctx, h.dealID)
-		require.NoError(t, err)
-		bookSelFee, err := h.seller.session.ownBookV1(ctx, dSelFee)
-		require.NoError(t, err)
-		bFeeJCS, _ := pg4JCS(t, bookSelFee[len(bookSelFee)-1])
-		fix.PayerFlows = append(fix.PayerFlows, pg4SettleFlowCase{
-			Name:          "seller_refund_cancel_fee_answered_amount_not_checked_note",
-			StdoutJCS:     jcsFee,
-			StdoutSHA256:  sumFee,
-			Stderr:        errFee,
-			OutFileJCS:    fFeeJCS,
-			OutFileSHA256: fFeeSum,
-			BookRecordJCS: bFeeJCS,
 		})
 	}
 

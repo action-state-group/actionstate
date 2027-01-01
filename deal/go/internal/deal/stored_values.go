@@ -67,8 +67,10 @@ func sealedRefusal(fact *dealapi.AlteredError) error {
 type sealedRecord struct {
 	id, dealID, recordType string
 	content                []byte
-	changed                bool
-	err                    error
+	// seq is the record's place in the journal, 0 for one not yet appended.
+	seq     uint64
+	changed bool
+	err     error
 }
 
 // sealedJournal is the journal's records by payload digest.
@@ -86,7 +88,7 @@ func (s *dealSession) sealedJournal(ctx context.Context) (map[string]sealedRecor
 	}
 	for _, r := range records {
 		for _, c := range r.Header.PayloadCommitments {
-			rec := sealedRecord{id: r.RecordID}
+			rec := sealedRecord{id: r.RecordID, seq: r.Seq}
 			payload, err := j.ResolvePayload(ctx, r.RecordID, c)
 			var gone *evidencebook.UnavailableError
 			switch {
@@ -252,6 +254,19 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	if err != nil {
 		return nil, false, err
 	}
+	// A refusal nothing can repair speaks to whoever holds the deal.
+	defer func() {
+		var refusal *alteredRefusal
+		if errors.As(err, &refusal) && refusal.fact.NoRepair {
+			refusal.fact.HeldBySeller = s.holdsAsSeller(ctx, dealID)
+			if s.holdsALimit() {
+				if sent, e := s.sentLately(ctx); e == nil && !sent[dealID].IsZero() {
+					refusal.fact.AsksUntil = sent[dealID].Add(totalWindow).Format("2 January")
+				}
+			}
+			err = sealedRefusal(refusal.fact)
+		}
+	}()
 	// A changed sealed record stops payments on every deal, so this deal's own
 	// refusal does not say the others go on.
 	if slices.ContainsFunc(slices.Collect(maps.Values(journal)), func(r sealedRecord) bool { return r.changed }) {
@@ -286,9 +301,24 @@ func (s *dealSession) verifyRead(ctx context.Context, dealID string) (_ []sealed
 	if err != nil {
 		return nil, false, err
 	}
+	if !s.sendsNotRead {
+		if err := s.sentAsSealed(ctx, dealID, steps, events, journal); err != nil {
+			return nil, false, err
+		}
+	}
 	named, err := s.namedRecords(ctx)
 	if err != nil {
 		return nil, false, err
+	}
+	// A payment sent that no step names would be counted nowhere: it is named
+	// before any other record of the deal that no step names.
+	if !s.sendsNotRead {
+		for _, digest := range slices.Sorted(maps.Keys(journal)) {
+			r := journal[digest]
+			if _, ok := named[digest]; !ok && r.dealID == dealID && sentCommitment(r) != "" {
+				return nil, false, sentAltered(dealID, r.id)
+			}
+		}
 	}
 	var unlisted []string
 	for _, digest := range slices.Sorted(maps.Keys(journal)) {

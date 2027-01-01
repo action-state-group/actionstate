@@ -43,6 +43,10 @@ const (
 	// shopFoundAsked is one that stands in a filed message. Its path may hold a
 	// key, so it is named by its digest alone, as one of shopFoundOn is.
 	shopFoundAsked = "address the person gave when asked about it"
+	// shopFoundSaid is one read with --yes: no sealed words show that they gave it.
+	shopFoundSaid = "address the assistant reports that the person gave"
+	// shopFoundAskedOn is where the shop sent the reader on to from there.
+	shopFoundAskedOn = shopFoundOn + " from one that was asked about"
 	// shopFoundNowhere is a read before the deal. Sealing the answer settles
 	// which of shopFoundWords and shopNotInWords it is.
 	shopFoundNowhere = "address not found on a page of this shop"
@@ -70,7 +74,7 @@ func shopKeptDetail(kind, detail string) bool {
 
 var (
 	shopReadDetail = regexp.MustCompile(`^` + shopReadHow + `(?:` +
-		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopNotInWords}, "|") +
+		strings.Join([]string{shopFoundFront, shopFoundList, shopFoundLink + "[1-9][0-9]*", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundUCP, shopFoundStatus, shopFoundAsked, shopFoundSaid, shopNotInWords}, "|") +
 		`), sha256:[0-9a-f]{64}, answer [1-9][0-9]* as (?:no type|[^\s,]+)$`)
 	shopOwnDetail = regexp.MustCompile(`^` + shopKeptBy + `answer [1-9][0-9]*$`)
 )
@@ -103,20 +107,34 @@ type shopAsked struct {
 }
 
 const (
-	shopAskThem = " Ask the person. If it should be read, they send you the address itself: record those words with `deal note --kind message`, from user, then run this again. A yes without the address doesn't count. Never read the shop's page in another way"
+	shopAskThem = " Ask the person: give them the link, which they can open themselves. If this tool should read it, they send you the address itself: record those words with `deal note --kind message`, from user, then run this again. A yes without the address doesn't count. Never read the shop's page in another way"
+	// shopNoLink is why an address asks after a page was opened from a message.
+	shopNoLink = "a page (%s) was opened from a message, such as an order's page, so this may belong to that order and isn't known as a link of the shop itself. If the shop's front page links it, read that page first. When you ask, name that page and say that it came from a message. Opening this address can pay, confirm, change or cancel an order."
+	// shopMayBeIt is why one asks in a new folder after a message led to the shop.
+	shopMayBeIt = "a message filed in deal %s links to this shop, and no page read in this folder links this address, so it may be what that message leads to, written another way. Opening it can pay, confirm, change or cancel an order. Read the shop's front page first, and follow its links. If that doesn't lead there, ask, and say that it may come from that message."
 	shopNotSent = "nothing was sent to the shop: "
 	shopNotOn   = "the shop sent the reader on, and nothing was sent to the address it named: "
 )
 
 // shopFound says where address was found, or refuses it. ds and events are the
 // folder's deal and its verified steps, nil before there is one. An address the
-// shop sent the reader on to is recorded as that, whatever else allows it.
-func (s *dealSession) shopFound(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, address string, sentOn bool) (string, error) {
-	if !sentOn {
+// shop sent the reader on to is recorded as that, whatever else allows it; from
+// is how the page that did so was found, "" for the first address.
+func (s *dealSession) shopFound(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, address, from string) (string, error) {
+	if from == "" {
 		return s.shopAllowed(ctx, h, ds, events, address, shopNotSent)
 	}
-	_, err := s.shopAllowed(ctx, h, ds, events, address, shopNotOn)
+	found, err := s.shopAllowed(ctx, h, ds, events, address, shopNotOn)
+	if address != h.Origin+"/" && (fromMessage(from) || fromMessage(found)) {
+		return shopFoundAskedOn, err
+	}
 	return shopFoundOn, err
+}
+
+// fromMessage is whether a page found so was opened from a filed message. Its
+// links are not counted as links of the shop itself.
+func fromMessage(found string) bool {
+	return found == shopFoundAsked || found == shopFoundSaid || found == shopFoundAskedOn
 }
 
 func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSession, events []sealedEvent, address, not string) (string, error) {
@@ -124,26 +142,58 @@ func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSess
 	if err != nil {
 		return "", err
 	}
+	// Once a page was opened from a message here, such as an order's page, links
+	// count on the shop's front page and in its lists alone: what else was read
+	// may be that order's page again.
+	strict, linked, link := "", "", "" // strict and linked name the page that came from a message
 	for _, a := range kept {
+		if fromMessage(a.Found) {
+			strict = fmt.Sprintf("answer %d of this folder, received %s", a.N, a.ReceivedAt.Local().Format("2 January 2006"))
+			if a.links(h, address) {
+				linked = strict
+			}
+			continue
+		}
 		// With a deal, a page counts as the deal's step holds it.
-		if (ds == nil || shopSealed(events, a)) && a.links(h, address) {
-			return shopFoundLink + fmt.Sprint(a.N), nil
+		if ds != nil && !shopSealed(events, a) || !a.links(h, address) {
+			continue
+		}
+		link = shopFoundLink + fmt.Sprint(a.N)
+		if a.Page == h.Origin+"/" || h.test() && isProductList(a.Page, h.Origin) || a.Found == shopFoundUCP {
+			return link, nil
 		}
 	}
 	papers, err := s.shopPapers(ctx, h, address)
 	if err != nil {
 		return "", err
 	}
+	linked = cli.FirstNonEmpty(linked, papers.linked, papers.from(address))
+	if link != "" && strict == "" && linked == "" {
+		return link, nil
+	}
 	front := address == h.Origin+"/"
 	switch {
 	case front && (papers.known || !papers.holds()):
 		return shopFoundFront, nil
 	case papers.holds():
-		return h.askedBack(ctx, ds, events, address, not+papers.why())
+		found, err := h.askedBack(ctx, ds, events, address, not+papers.why())
+		if front && err == nil { // the front page is the shop's own, and no order's
+			if found = shopFoundWords; ds == nil {
+				found = shopFoundFront
+			}
+		}
+		return found, err
 	case not == shopNotOn:
-		return shopFoundOn, nil
+		if papers.from(address) != "" {
+			return shopFoundAskedOn, nil
+		}
+		return shopFoundOn, nil // a link of this shop may lead to what such a page links too: its menu
+	case linked != "" || link != "":
+		return h.askedBack(ctx, ds, events, address, not+fmt.Sprintf(shopNoLink, cli.FirstNonEmpty(linked, strict)))
 	case h.test() && isProductList(address, h.Origin):
 		return shopFoundList, nil
+	case ds == nil && papers.named != "":
+		return h.askedBack(ctx, nil, nil, address, not+fmt.Sprintf(shopMayBeIt, papers.named))
 	case ds == nil:
 		return shopFoundNowhere, nil
 	case h.inWords(events, address):
@@ -153,13 +203,24 @@ func (s *dealSession) shopAllowed(ctx context.Context, h *shopHold, ds *dealSess
 }
 
 // askedBack is the answer for an address that stands in a filed paper: the
-// person's words count only where they came after they were to be asked.
+// person's words count only where they came after they were to be asked. Before
+// a deal they come with the command, as no deal can hold them yet.
 func (h *shopHold) askedBack(ctx context.Context, ds *dealSession, events []sealedEvent, address, why string) (string, error) {
-	if ds == nil || len(events) == 0 {
-		return "", cli.InputError(why + " Ask the person. It can be read once this purchase's deal is recorded, the folder is tied to it (deal shop seal) and the person has sent you the address itself. Never read the shop's page in another way")
-	}
 	key := digestBytesHex([]byte(address))
 	asked, ok := h.Asked[key]
+	if ds == nil || len(events) == 0 {
+		if ok && h.says(h.words, address) {
+			return shopFoundSaid, nil
+		}
+		if h.Asked == nil {
+			h.Asked = map[string]shopAsked{}
+		}
+		h.Asked[key] = shopAsked{}
+		if err := h.save(ctx); err != nil {
+			return "", err
+		}
+		return "", cli.InputError(why + " Ask the person: give them the link, which they can open themselves. If this tool should read it, they send you the address itself: run this again with --yes and those words. A yes without the address doesn't count. Never read the shop's page in another way")
+	}
 	if at := slices.IndexFunc(events, func(se sealedEvent) bool { return se.Event.N == asked.N && se.Digest == asked.Digest }); ok && at >= 0 {
 		if h.inWords(events[at+1:], address) {
 			return shopFoundAsked, nil
@@ -219,13 +280,18 @@ func (h *shopHold) inWords(events []sealedEvent, address string) bool {
 		case e.Kind == "message" && e.Message != nil && e.Message.From == "user":
 			said = e.Message.Text
 		}
-		return slices.ContainsFunc(addressesIn(said, shopHost(h.Origin), sentenceEnd), func(given string) bool {
-			if !strings.Contains(given, "//") {
-				given = "https://" + given
-			}
-			normal, err := h.readAddress(given)
-			return err == nil && normal == address
-		})
+		return h.says(said, address)
+	})
+}
+
+// says is whether the person's words hold address.
+func (h *shopHold) says(words, address string) bool {
+	return slices.ContainsFunc(addressesIn(words, shopHost(h.Origin), sentenceEnd), func(given string) bool {
+		if !strings.Contains(given, "//") {
+			given = "https://" + given
+		}
+		normal, err := h.readAddress(given)
+		return err == nil && normal == address
 	})
 }
 
@@ -236,19 +302,24 @@ func isProductList(address, origin string) bool {
 
 // links is whether address is a link on this page: an href, or an address of
 // the shop in the page's JSON. Only a page read without the cart's cookies has
-// links that count, so one of a cart or an order never does.
+// links that count, so one of a cart or an order never does. What a page opened
+// from a message links is compared as what a message holds is: a hit only asks.
 func (a *shopAnswer) links(h *shopHold, address string) bool {
 	if a.Type != shopTypePage || a.Found == "" || a.Found == shopFoundStatus {
 		return false
 	}
 	base, err := url.Parse(a.Page)
-	if err != nil {
+	want, werr := url.Parse(address)
+	if err != nil || werr != nil {
 		return false
 	}
 	is := func(ref string) bool {
 		u, err := base.Parse(strings.TrimSpace(ref))
 		if err != nil {
 			return false
+		}
+		if fromMessage(a.Found) {
+			return looseAddress(u) == looseAddress(want)
 		}
 		normal, err := h.readAddress(u.String())
 		return err == nil && normal == address
@@ -333,6 +404,34 @@ type shopPapers struct {
 	// known is that an earlier purchase here names exactly this host as its
 	// seller's website.
 	known bool
+	// opened are the pages opened from a message in any deal, by the digest of
+	// their address, and linked is one of them that links this address. Both name
+	// the page by its answer, its deal and its day.
+	opened map[string]string
+	linked string
+	// named is the deal with a filed message that links to the shop beyond its
+	// front page, or, with no such message found, with such a page of this shop.
+	named string
+	mail  bool // named is a message's
+}
+
+// from names the page at address, also with or without www. or a last slash,
+// when it was opened from a message.
+func (p shopPapers) from(address string) string {
+	at, query := address, ""
+	if i := strings.Index(address, "?"); i >= 0 {
+		at, query = address[:i], address[i:]
+	}
+	scheme, rest, _ := strings.Cut(at, "://")
+	rest = strings.TrimSuffix(strings.TrimPrefix(rest, "www."), "/")
+	for _, www := range []string{"", "www."} {
+		for _, end := range []string{"", "/"} {
+			if page := p.opened[digestBytesHex([]byte(scheme+"://"+www+rest+end+query))]; page != "" {
+				return page
+			}
+		}
+	}
+	return ""
 }
 
 func (p shopPapers) holds() bool { return p.filed != "" || p.unread != "" }
@@ -345,6 +444,7 @@ func (p shopPapers) why() string {
 }
 
 func (s *dealSession) shopPapers(ctx context.Context, h *shopHold, address string) (p shopPapers, err error) {
+	p.opened = map[string]string{}
 	stores, err := s.profileStores(ctx)
 	if err != nil {
 		return p, err
@@ -357,19 +457,41 @@ func (s *dealSession) shopPapers(ctx context.Context, h *shopHold, address strin
 	return p, nil
 }
 
+// read takes in one step of a deal. leads is whether a text leads to the shop
+// beyond its front page.
+func (p *shopPapers) read(h *shopHold, address, id string, e dealEvent, leads func(string) bool) {
+	if p.filed == "" && paperHolds(e, address) {
+		p.filed = id
+	}
+	if !p.mail && paperSays(e, true, leads) {
+		p.named, p.mail = id, true
+	}
+	if page := pageFromMessage(e); page != nil {
+		_, rest, _ := strings.Cut(e.Evidence.Detail, ", sha256:")
+		digest, _, _ := strings.Cut(rest, ",")
+		answer, _, _ := strings.Cut(e.Evidence.About, ":")
+		_, day := shopKeptWhere(e.Evidence)
+		p.opened[digest] = answer + " in deal " + id + ", received " + day
+		if page.links(h, address) {
+			p.linked = p.opened[digest]
+		}
+		origin, err := url.Parse(page.Page)
+		if p.named == "" && (err != nil || bareHost(origin.Host) == bareHost(shopHost(h.Origin))) {
+			p.named = id
+		}
+	}
+	if o := e.Open; e.Kind == "open" && o != nil && id != h.Deal && o.Intent.PartyRole != dealRoleSeller {
+		at, err := time.Parse(time.RFC3339, e.At)
+		site, oerr := shopOrigin("https://" + strings.ToLower(o.Who.Domain))
+		p.known = p.known || err == nil && !at.After(h.CreatedAt) && oerr == nil && shopHost(site) == shopHost(h.Origin)
+	}
+}
+
 // papersOf reads the papers of one store's deals, each x-deal-v1 deal's held to
 // its sealed records. It writes nothing.
 func (s *dealSession) papersOf(ctx context.Context, h *shopHold, address string, p *shopPapers) error {
-	read := func(id string, e dealEvent) {
-		if p.filed == "" && paperHolds(e, address) {
-			p.filed = id
-		}
-		if o := e.Open; e.Kind == "open" && o != nil && id != h.Deal && o.Intent.PartyRole != dealRoleSeller {
-			at, err := time.Parse(time.RFC3339, e.At)
-			site, oerr := shopOrigin("https://" + strings.ToLower(o.Who.Domain))
-			p.known = p.known || err == nil && !at.After(h.CreatedAt) && oerr == nil && shopHost(site) == shopHost(h.Origin)
-		}
-	}
+	leads := beyondFront(h.Origin)
+	read := func(id string, e dealEvent) { p.read(h, address, id, e, leads) }
 	older, err := s.index.steps(ctx, stepFilter{Kinds: []string{"open", "evidence", "message"}})
 	if err != nil {
 		return err
@@ -416,6 +538,21 @@ func (s *dealSession) papersOf(ctx context.Context, h *shopHold, address string,
 	return nil
 }
 
+// pageFromMessage is the page a step holds that was opened from a filed message,
+// nil where it holds none. The record names the page by
+// its shop and a digest, so a link written from the page's own place on is not
+// known: it is read from a place so deep that it meets no address of the shop.
+func pageFromMessage(e dealEvent) *shopAnswer {
+	f := e.Evidence
+	if f == nil || f.Wrapped == nil || !shopKeptDetail(f.Wrapped.Type, f.Detail) || !slices.ContainsFunc([]string{shopFoundAsked, shopFoundSaid, shopFoundAskedOn}, func(found string) bool { return strings.HasPrefix(f.Detail, shopReadHow+found+", ") }) {
+		return nil
+	}
+	_, media, _ := strings.Cut(f.Detail, " as ")
+	_, rest, _ := strings.Cut(f.About, ": GET ")
+	origin, _, _ := strings.Cut(rest, ", HTTP ")
+	return &shopAnswer{Type: f.Wrapped.Type, Found: shopFoundAsked, Page: origin + strings.Repeat("/-", 32) + "/", ContentType: media, body: f.Wrapped.Object}
+}
+
 // paperHolds is whether what the step filed from someone else holds address,
 // also written another way that asks the shop for the same.
 func paperHolds(e dealEvent, address string) bool {
@@ -424,7 +561,7 @@ func paperHolds(e dealEvent, address string) bool {
 		return true
 	}
 	want := looseAddress(u)
-	in := func(text string) bool {
+	return paperSays(e, false, func(text string) bool {
 		return slices.ContainsFunc(addressesIn(text, u.Host, sentenceEnd+"*_"), func(given string) bool {
 			if _, rest, ok := strings.Cut(given, "//"); ok {
 				given = rest
@@ -432,7 +569,26 @@ func paperHolds(e dealEvent, address string) bool {
 			got, err := url.Parse("https://" + given)
 			return err == nil && looseAddress(got) == want
 		})
+	})
+}
+
+// beyondFront is whether a text holds the shop's host with more than its front
+// page, also inside another address, as a mail's click counter writes it.
+func beyondFront(origin string) func(string) bool {
+	at := regexp.MustCompile(`(?:^|[^a-z0-9.-])(?:www\.)?` + regexp.QuoteMeta(bareHost(shopHost(origin))) + `\.?(?::[0-9]+)?[/?#\\][^\s<>"&]*[\p{L}\p{N}%]`)
+	plain := strings.NewReplacer("%25", "%", "%3a", ":", "%2f", "/", "%3f", "?", "%23", "#")
+	return func(text string) bool {
+		text = strings.ToLower(text)
+		for range 3 { // one counter's address can stand inside another's
+			text = plain.Replace(text)
+		}
+		return at.MatchString(text)
 	}
+}
+
+// paperSays is whether a text the step filed from someone else is one. With
+// papers, an object of a type only deal shop keeps is none.
+func paperSays(e dealEvent, papers bool, in func(text string) bool) bool {
 	// Everything the step holds is looked at, also where its kind has no such
 	// member: a hit only asks a question.
 	if e.Message != nil && e.Message.From == "counterparty" && in(e.Message.Text) {
@@ -440,7 +596,7 @@ func paperHolds(e dealEvent, address string) bool {
 	}
 	f := e.Evidence
 	return f != nil && (f.Email != nil && slices.ContainsFunc(mailTexts(f.Email.Raw), in) ||
-		f.Wrapped != nil && !(slices.Contains(shopTypes, f.Wrapped.Type) && shopKeptDetail(f.Wrapped.Type, f.Detail)) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
+		f.Wrapped != nil && !(slices.Contains(shopTypes, f.Wrapped.Type) && (papers || shopKeptDetail(f.Wrapped.Type, f.Detail))) && slices.ContainsFunc(mailTexts(f.Wrapped.Object), in))
 }
 
 // looseAddress is one form for the ways to write an address that ask a shop

@@ -32,10 +32,44 @@ type AlteredError struct {
 	// DealID is then the other deal that names it, "" when no deal does (whose
 	// it is cannot be told), and Kind is not set.
 	Elsewhere bool
+	// NoRepair is that the message also says nothing can repair the deal, and
+	// what to do with the folder.
+	NoRepair bool
+	// HeldBySeller, with NoRepair, is that the deal's holder is its seller.
+	HeldBySeller bool
+	// AsksUntil, with NoRepair, is the date until which this deal makes a
+	// payment on another deal ask the person first, "" when it does not.
+	AsksUntil string
+}
+
+// CheckFirst is what the holder of a deal nothing can repair does before
+// money goes to the other side again.
+func CheckFirst(seller bool) string {
+	if seller {
+		return "Check your bank or card before you send this buyer money again."
+	}
+	return "Check your bank or card before you pay this seller again."
+}
+
+// noRepair ends a refusal nothing can repair. No older copy is offered, since
+// going on from one signs a second history (evidencebook#2889).
+func noRepair(seller bool) string {
+	held := " " + CheckFirst(seller) + " " +
+		"A refund, or that something agreed was not met, can't be recorded on this deal: take it up with the seller directly. "
+	if seller {
+		held = " " + CheckFirst(seller) + " " +
+			"A refund, or that something agreed was not met, can't be recorded on this deal: take it up with the buyer directly. "
+	}
+	return held + "Nothing can repair this yet. Keep the folder as it is, don't put an older copy back, " +
+		"and don't send it to anyone (it holds your signing keys). " +
+		"Report only this message at https://github.com/action-state-group/actionstate/issues."
 }
 
 func (e *AlteredError) Error() string {
 	text := e.sentence()
+	if e.NoRepair {
+		text += noRepair(e.HeldBySeller)
+	}
 	if e.Reference != "" {
 		text += " Payment reference: " + e.Reference + "."
 	}
@@ -71,6 +105,8 @@ func (e *AlteredError) sentence() string {
 	others := "Your other deals are not blocked by this."
 	if e.SealedChanged {
 		others = "Until this is fixed, your agent can't pay on your other deals either."
+	} else if e.AsksUntil != "" {
+		others = "Until " + e.AsksUntil + ", your agent asks you before every payment on your other deals."
 	}
 	return fmt.Sprintf("The contents of record %s (%s) in deal %s no longer match what was sealed. "+
 		"This can't tell you who changed it, when, or whether it was damage. "+

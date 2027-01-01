@@ -1,0 +1,1 @@
+- The payment check also checks the stored payment state against the sealed records.

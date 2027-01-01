@@ -150,6 +150,23 @@ func (s *dealSession) recheckAtSend(ctx context.Context, dealID string, events [
 		// memory, the pinned materiality), not what was paid.
 		return recheckRefusal(dealID, "your check no longer passes now", now.Verdict, added)
 	}
+	// A total that became unknown after the check was not asked about.
+	if snap.Action == "pay" {
+		ids, until, err := s.totalUnknown(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		var asked []string
+		for _, d := range orig.Differences {
+			if d.Rule == ruleTotalUnknown {
+				asked = append(asked, d.Seen...)
+			}
+		}
+		if slices.ContainsFunc(ids, func(id string) bool { return !slices.Contains(asked, id) }) {
+			words, _ := cli.ActiveWording(s.p)
+			return recheckRefusal(dealID, "your check no longer passes now", "pause", []string{totalUnknownLine(words, until)})
+		}
+	}
 	if len(s.p.RulesChecker.Command) == 0 {
 		if s.contract != nil && sealed != nil {
 			// The check read the counterparty's History through a rules

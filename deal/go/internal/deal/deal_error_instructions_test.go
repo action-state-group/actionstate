@@ -39,6 +39,8 @@ const (
 // one. A follow-up issue of #3151 takes them. Keyed by the start of the message.
 var errorInstructionsLeft = map[string]string{
 	"run deal check again with the payment's own reference":       refusedInput,
+	"--yes is for a folder tied to no deal":                       refusedInput,
+	" Ask the person: give them the link, which they can open":    refusedInput,
 	"Not recorded: \"\" contains this deal's bank account number": refusedInput,
 	" Ask them, then run this again with -- yes or -- no.":        refusedInput,
 	// Only the agent knows which account it will pay, so it must answer this

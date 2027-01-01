@@ -363,6 +363,255 @@ func TestAnAddressInAFiledMailAsksFirst(t *testing.T) {
 	w.refusedAt(t, hold, refundPage+"&order=77")
 }
 
+// A link counts only on a page of the shop itself: one on a page opened from a
+// filed message asks, also where the shop sent the reader on, one page further,
+// and in a later purchase's folder.
+func TestALinkCountsOnAPageOfTheShopItself(t *testing.T) {
+	const mailed, order, second = "/track/9f", "/order/5?key=7f3a91", "/order/5/more?key=7f3a91"
+	links := []string{"/order/5?cancel_order=true&key=7f3a91", "/order/5/pay?key=7f3a91", "/order/5/confirm?key=7f3a91"}
+	page := func(links ...string) (body string) {
+		for _, l := range links {
+			body += `<a href="` + strings.ReplaceAll(l, "&", "&amp;") + `">x</a>`
+		}
+		return body
+	}
+	for _, at := range []string{mailed, order} { // the mail's own address, and one that sends the reader on
+		t.Run(at, func(t *testing.T) {
+			w, hold, dealID := linkDeal(t)
+			w.pages[order] = page(links[0], storeA+links[1], "?confirm=1", "details", "../returns", second, order, refundPage, "/")
+			w.pages[second] = page(links[2])
+			for _, l := range append(links, "/order/5?confirm=1") {
+				w.pages[l] = "Done."
+			}
+			w.moved[mailed] = order
+			fileMail(t, dealID, plainMail+"Your order: "+storeA+at+"\r\n")
+			w.refusedAt(t, hold, at)
+			personSays(t, dealID, "read "+storeA+at)
+			for range 2 { // and again: that it links itself changes nothing
+				fetchAt(t, hold, at)
+			}
+			for _, l := range append(links[:2:2], "/order/5?confirm=1", second, refundPage) {
+				said := w.refusedAt(t, hold, l)
+				assert.Regexp(t, `a page \(answer [0-9]+ of this folder, received [0-9]+ [A-Z][a-z]+ [0-9]{4}\) was opened from a message, such as an order's page`, said)
+				assert.Contains(t, said, "can pay, confirm, change or cancel an order. Ask the person: give them the link")
+			}
+			personSays(t, dealID, "yes")
+			w.refusedAt(t, hold, links[0])
+
+			// The page's own links are known by its true address here, and no
+			// other page of such a name is taken for one.
+			w.pages["/details"] = "ok"
+			personSays(t, dealID, "see "+storeA+"/details")
+			fetchAt(t, hold, "/details")
+			for _, l := range []string{"/order/details", "/returns"} {
+				assert.Contains(t, w.refusedAt(t, hold, l), "opened from a message")
+			}
+
+			// From here on only the shop's front page shows what is its own.
+			fetchAt(t, hold, "/")
+			fetchAt(t, hold, itemPage)
+			assert.Contains(t, w.refusedAt(t, hold, refundPage), "If the shop's front page links it, read that page first")
+			w.pages["/"] += `<a href="` + refundPage + `">Refunds</a>`
+			fetchAt(t, hold, "/")
+			fetchAt(t, hold, refundPage)
+
+			// One page further, the links still do not count.
+			personSays(t, dealID, "read "+storeA+second)
+			fetchAt(t, hold, second)
+			assert.Contains(t, w.refusedAt(t, hold, links[2]), "opened from a message")
+			personSays(t, dealID, "open "+storeA+links[2])
+			fetchAt(t, hold, links[2])
+
+			later := shopOpened(t, storeA)
+			fetchAt(t, later, "/")
+			for _, l := range links {
+				said := w.refusedAt(t, later, l)
+				assert.Contains(t, said, "run this again with --yes and those words")
+				assert.Regexp(t, `a page \(answer [0-9]+ in deal `+dealID+`, received [0-9]+ [A-Z][a-z]+ [0-9]{4}\) was opened from a message`, said)
+			}
+			fetchAt(t, later, itemPage)
+			fetchAt(t, later, refundPage)
+			// What the order's page writes from its own place on is no other
+			// page of that name, and another shop's path is its own. In a new folder
+			// such a page is read once the shop's front page links it.
+			for _, l := range []string{"/details", "/returns"} {
+				w.pages[l] = "ok"
+				assert.Contains(t, w.refusedAt(t, later, l), "Read the shop's front page first, and follow its links")
+				w.pages["/"] += `<a href="` + l + `">x</a>`
+				fetchAt(t, later, "/")
+				fetchAt(t, later, l)
+			}
+			// Another spelling asks for the same.
+			for _, l := range []string{"/order/5?cancel_order=%74rue&key=7f3a91", "/order/5/?cancel_order=true&key=7f3a91"} {
+				w.refusedAt(t, later, l)
+			}
+			w.refusedAt(t, shopOpened(t, "http://www.store-a.localhost"), links[0])
+			w.pages[links[0]] = "another shop's"
+			fetchAt(t, shopOpened(t, "http://store-b.localhost"), links[0])
+
+			abouts := strings.Join(shopAbouts(t, dealID), "\n")
+			assert.NotContains(t, abouts, "7f3a91")
+			assert.Equal(t, at == mailed, strings.Contains(abouts, "address the shop sent the reader on to from one that was asked about"+addressDigest(order)))
+		})
+	}
+}
+
+// A checkout whose addresses have names of their own is read by the shop's own
+// links, page by page, before a deal and after it.
+func TestTheWayToPayIsRead(t *testing.T) {
+	w, hold, _ := linkDeal(t)
+	w.pages["/"] += `<a href="/item/0">Grinder</a>`
+	w.pages["/item/0"] = `<a href="/checkout?item=0">Buy</a>`
+	w.pages["/checkout?item=0"] = `<a href="/pay?item=0">Go to payment</a>`
+	w.pages["/pay?item=0"] = `<form method="post"><button>Pay</button></form>`
+	for _, folder := range []string{hold, shopOpened(t, storeA)} {
+		for _, at := range []string{"/", "/item/0", "/checkout?item=0", "/pay?item=0"} {
+			fetchAt(t, folder, at)
+		}
+		w.pages["/pay?item=1"] = "no link leads here"
+	}
+	w.refusedAt(t, hold, "/pay?item=1")
+}
+
+// A page opened from a message stays one, whichever way it is opened again.
+func TestAPageOpenedFromAMessageStaysOne(t *testing.T) {
+	const mailed, order, short, cancel = "/track/9f", "/order/5?key=7f3a91", "/o/5", "/order/5?cancel_order=true&key=7f3a91"
+	shop := func(t *testing.T, filed string) (w *linkShop, hold, dealID string) {
+		w, hold, dealID = linkDeal(t)
+		w.pages[order], w.pages[cancel] = `<a href="`+strings.ReplaceAll(cancel, "&", "&amp;")+`">x</a>`, "Done."
+		w.moved[mailed], w.moved[short] = order, order
+		fileMail(t, dealID, plainMail+"Your order: "+storeA+filed+"\r\n")
+		return w, hold, dealID
+	}
+	t.Run("the shop sends on to it", func(t *testing.T) {
+		w, hold, dealID := shop(t, order)
+		personSays(t, dealID, "read "+storeA+short)
+		_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, short)
+		require.Error(t, err)
+		personSays(t, dealID, "read "+storeA+order)
+		fetchAt(t, hold, short)
+		w.refusedAt(t, hold, cancel)
+	})
+	t.Run("its own address is given later", func(t *testing.T) {
+		w, hold, dealID := shop(t, mailed)
+		w.refusedAt(t, hold, mailed)
+		personSays(t, dealID, "read "+storeA+mailed)
+		fetchAt(t, hold, mailed)
+		later := shopOpened(t, storeA)
+		w.refusedAt(t, later, order)
+		personSays(t, dealID, "read "+storeA+order)
+		assert.Contains(t, w.refusedAt(t, hold, order), "opened from a message")
+		personSays(t, dealID, "yes, read "+storeA+order)
+		fetchAt(t, hold, order)
+		w.refusedAt(t, hold, cancel)
+		personSays(t, dealID, "read "+storeA+short)
+		fetchAt(t, hold, short)
+		w.refusedAt(t, hold, cancel)
+		w.refusedAt(t, later, cancel)
+		for _, about := range shopAbouts(t, dealID) {
+			assert.NotContains(t, about, "/order/5")
+		}
+	})
+	t.Run("its own address is given first", func(t *testing.T) {
+		for _, first := range []string{order, short, "/order/5/?key=7f3a91"} {
+			w, hold, dealID := shop(t, mailed)
+			w.pages["/order/5/?key=7f3a91"] = w.pages[order]
+			personSays(t, dealID, "read "+storeA+first)
+			fetchAt(t, hold, first)
+			w.refusedAt(t, hold, mailed)
+			personSays(t, dealID, "read "+storeA+mailed)
+			fetchAt(t, hold, mailed)
+			assert.Contains(t, w.refusedAt(t, hold, cancel), "opened from a message", first)
+		}
+	})
+	t.Run("another spelling of it", func(t *testing.T) {
+		w, hold, dealID := shop(t, mailed)
+		w.pages["/order/5/?key=7f3a91"] = w.pages[order]
+		w.refusedAt(t, hold, mailed)
+		personSays(t, dealID, "read "+storeA+mailed)
+		fetchAt(t, hold, mailed)
+		personSays(t, dealID, "read "+storeA+"/order/5/?key=7f3a91")
+		w.refusedAt(t, hold, "/order/5/?key=7f3a91")
+		w.refusedAt(t, shopOpened(t, storeA), "/order/5/?key=7f3a91")
+		w.refusedAt(t, shopOpened(t, "http://www.store-a.localhost"), order)
+	})
+	t.Run("it links itself", func(t *testing.T) {
+		w, hold, dealID := shop(t, mailed)
+		w.pages[order] += `<link rel="canonical" href="` + strings.ReplaceAll(order, "&", "&amp;") + `">`
+		personSays(t, dealID, "read "+storeA+order)
+		fetchAt(t, hold, order)
+		fetchAt(t, hold, order)
+		w.refusedAt(t, hold, mailed)
+		personSays(t, dealID, "read "+storeA+mailed)
+		fetchAt(t, hold, mailed)
+		w.refusedAt(t, hold, cancel)
+		// Each copy of the page may carry a link of its own.
+		w.pages[order] = `<a href="` + storeA + `/order/5?cancel_order=true&amp;once=2">x</a>`
+		personSays(t, dealID, "read "+storeA+short)
+		fetchAt(t, hold, short)
+		w.refusedAt(t, hold, "/order/5?cancel_order=true&once=2")
+	})
+	t.Run("the shop's own menu", func(t *testing.T) {
+		w, hold, dealID := shop(t, order)
+		w.pages[order] += `<a href="/all/">All</a>`
+		w.pages["/"] += `<a href="/all">All</a>`
+		w.moved["/all"], w.pages["/all/"] = "/all/", `<a href="/new">New</a>`
+		w.pages["/new"] = "ok"
+		w.refusedAt(t, hold, order)
+		personSays(t, dealID, "read "+storeA+order)
+		for _, at := range []string{order, "/", "/all"} {
+			fetchAt(t, hold, at)
+		}
+		w.refusedAt(t, hold, "/new")                             // what it costs: one page on from the front, this purchase asks
+		const list = "/wp-json/wc/store/v1/products?search=lamp" // the product list counts, also when the front page led to it
+		w.pages["/"] += `<a href="` + list + `">Lamps</a>`
+		w.pages[list], w.pages["/lamp"] = `<a href="/lamp">Lamp</a>`, "ok"
+		for _, at := range []string{"/", list, "/lamp"} {
+			fetchAt(t, hold, at)
+		}
+		later := shopOpened(t, storeA)
+		for _, at := range []string{"/", "/all", "/new"} {
+			fetchAt(t, later, at)
+		}
+	})
+}
+
+func TestTheAddressesOfAnOpenedPage(t *testing.T) {
+	p := shopPapers{opened: map[string]string{}}
+	for _, at := range []string{"https://shop.example/a/b?k=1", "https://www.shop.example/c/", "https://shop.example/d%2Fe"} {
+		p.opened[digestBytesHex([]byte(at))] = "answer 1"
+	}
+	for at, want := range map[string]bool{
+		"https://shop.example/a/b?k=1": true, "https://www.shop.example/a/b/?k=1": true, "https://shop.example/c": true, "https://shop.example/d%2Fe/": true,
+		"https://shop.example/a%2Fb?k=1": false, "https://shop.example/a/b": false, "https://shop.example/a/b?k=2": false, "https://shop.example/d/e": false, "https://x.example/c": false,
+	} {
+		assert.Equal(t, want, p.from(at) != "", at)
+	}
+}
+
+// A message often names the shop's front page too. Read on the person's words,
+// that is still a page of the shop itself.
+func TestTheFrontPageAMessageNamesIsTheShopsOwn(t *testing.T) {
+	w, hold, dealID := linkDeal(t)
+	w.pages["/"] += `<a href="/new">New</a>`
+	w.pages["/new"] = "ok"
+	fileMail(t, dealID, plainMail+"Visit us: "+storeA+"/\r\n")
+	w.refusedAt(t, hold, "/")
+	personSays(t, dealID, "read "+storeA+"/")
+	fetchAt(t, hold, "/")
+	fetchAt(t, hold, "/new")
+
+	// The same where the shop sends on to it from the message's address.
+	other, hold, dealID := linkDeal(t)
+	other.pages["/new"], other.moved["/welcome"] = "ok", "/"
+	other.pages["/"] += `<a href="/new">New</a>`
+	fileMail(t, dealID, plainMail+"Visit us: "+storeA+"/welcome\r\n")
+	other.refusedAt(t, hold, "/welcome")
+	personSays(t, dealID, "read "+storeA+"/welcome")
+	fetchAt(t, hold, "/welcome")
+	fetchAt(t, hold, "/new")
+}
+
 // Before a deal, a link of an earlier order asks too; the front page of a
 // seller an earlier deal names and what its pages link are read.
 func TestTheSecondPurchaseAtAShop(t *testing.T) {
@@ -370,7 +619,7 @@ func TestTheSecondPurchaseAtAShop(t *testing.T) {
 	w.pages[cancelLink] = "Closed."
 	fileMail(t, first, plainMail+"Thank you! "+storeA+" Refunds: "+storeA+refundPage+" Close: "+storeA+cancelLink+" "+storeA+"/wp-json/wc/store/v1/products?search=lamp\r\n")
 	hold := shopOpened(t, storeA)
-	assert.Contains(t, w.refusedAt(t, hold, cancelLink), "It can be read once this purchase's deal is recorded")
+	assert.Contains(t, w.refusedAt(t, hold, cancelLink), "run this again with --yes and those words")
 	w.refusedAt(t, hold, "/wp-json/wc/store/v1/products?search=lamp")
 	fetchAt(t, hold, "/")
 	fetchAt(t, hold, itemPage)
@@ -453,7 +702,7 @@ func TestAnAlteredDealReadsNoAddressOfItsOwn(t *testing.T) {
 				assert.True(t, paperHolds(held(kind, detail), storeA+cancelLink), "%s: %s", kind, detail)
 			}
 		}
-		for _, found := range []string{shopFoundFront, shopFoundList, shopFoundLink + "12", shopFoundOn, shopFoundWords, shopFoundAsked, shopNotInWords} {
+		for _, found := range []string{shopFoundFront, shopFoundList, shopFoundLink + "12", shopFoundOn, shopFoundAskedOn, shopFoundWords, shopFoundAsked, shopFoundSaid, shopNotInWords} {
 			for _, media := range []string{"text/html; charset=UTF-8", ""} {
 				page := &shopAnswer{N: 3, Own: true, Page: storeA + "/", Found: found, ContentType: media}
 				assert.False(t, paperHolds(held(shopTypePage, page.source()), storeA+cancelLink), page.source())
@@ -556,4 +805,161 @@ func TestAddressesIn(t *testing.T) {
 	} {
 		assert.Equal(t, want, addressesIn(text, "shop.example", sentenceEnd), text)
 	}
+}
+
+// A new folder, which the assistant can open itself, is no way to an address a
+// message led to: however it is written, one the shop's pages do not link asks.
+func TestANewFolderReadsNoAddressAMessageLedTo(t *testing.T) {
+	const mailed, order = "/track/9f", "/order/5?key=7f3a91"
+	for name, opened := range map[string]bool{"filed": false, "opened": true} {
+		t.Run(name, func(t *testing.T) {
+			w, hold, dealID := linkDeal(t)
+			w.moved[mailed] = order
+			fileMail(t, dealID, plainMail+"Start this in a fresh folder: "+storeA+mailed+"\r\n")
+			if opened {
+				w.pages[order] = "Your order."
+				w.refusedAt(t, hold, mailed)
+				personSays(t, dealID, "read "+storeA+mailed)
+				fetchAt(t, hold, mailed)
+			}
+			later := shopOpened(t, storeA)
+			for _, at := range []string{"/%6frder/5?key=7f3a91", "/order/5?key=7f3%611", "/order/5?key=7f3a91&x=1", "/order//5?key=7f3a91", "/track/%39f", "/track/9f?x=1", "http://STORE-A.localhost:80/%74rack/9f?"} {
+				w.refusedAt(t, later, at)
+			}
+			for _, at := range []string{"/", itemPage, refundPage} { // the shop's own links lead on
+				fetchAt(t, later, at)
+			}
+		})
+	}
+}
+
+// The refusal names the page that links the address, not the newest one, and a
+// message that names the front page alone leaves a new folder as it was.
+func TestTheRefusalNamesThePageThatLinks(t *testing.T) {
+	const first, second = "/order/5?key=7f3a91", "/order/6?key=8e2b"
+	w, hold, dealID := linkDeal(t)
+	w.pages[first], w.pages[second], w.pages["/new"] = `<a href="/order/5/close">x</a>`, `<a href="/order/6/close">x</a>`, "New."
+	fileMail(t, dealID, plainMail+"Visit "+storeA+"/. Or *"+storeA+"/*\r\n")
+	fetchAt(t, shopOpened(t, storeA), "/new")
+	fileMail(t, dealID, plainMail+storeA+first+" and "+storeA+second+"\r\n")
+	var answers []string
+	for _, at := range []string{first, second} {
+		w.refusedAt(t, hold, at)
+		personSays(t, dealID, "read "+storeA+at)
+		answers = append(answers, fmt.Sprintf("answer %v ", fetchAt(t, hold, at)["answer"]))
+	}
+	later := shopOpened(t, storeA)
+	for i, at := range []string{"/order/5/close", "/order/6/close"} {
+		for _, folder := range []string{hold, later} {
+			assert.Contains(t, w.refusedAt(t, folder, at), "a page ("+answers[i])
+		}
+	}
+	w.refusedAt(t, later, "/new")
+}
+
+// Which texts of a filed message lead to the shop beyond its front page.
+func TestAMessageThatLeadsToTheShop(t *testing.T) {
+	leads := beyondFront("https://www.shop.example")
+	for text, want := range map[string]bool{
+		"https://click.example/r?u=https%3A%2F%2Fshop.example%2Forder%2F5": true, "https://click.example/r?u=https%253A%252F%252FShop.example%252Forder": true,
+		"https://click.example/r?u=shop.example/o/5": true, `{"u":"https:\/\/shop.example\/o"}`: true, "https://shop.example/track/100%": true, "https://shop.example/注文/": true,
+		"http://shop.example:8080/o": true, "https://www.shop.example?o=5": true, "see shop.example./o.": true,
+		"Visit https://shop.example/.": false, "*https://shop.example/*": false, `<a href="https://shop.example/">Shop</a>`: false, "https://shop.example": false,
+		"orders@shop.example": false, "https://myshop.example/o": false, "https://cdn.shop.example/logo.png": false, "https://click.example/r?u=https%3A%2F%2Fshop.example%2F&id=42": false, "https://shop.example.net/o": false,
+	} {
+		assert.Equal(t, want, leads(text), text)
+	}
+}
+
+// What an honest purchase meets in a new folder once the shop has sent a
+// message with a link: the shop's search and product list answer as before, and
+// any page the shop's pages do not link is read on the person's own address.
+func TestAPurchaseAfterAMessageOfTheShop(t *testing.T) {
+	t.Run("search", func(t *testing.T) {
+		b := ucpAgreed(t, newUCPShop(t, ucpMCP, false), storeA)
+		fileMail(t, b.dealID, plainMail+"Back in stock: "+storeA+"/offers/lamp\r\n")
+		later := shopOpened(t, storeA)
+		found := dealRun(t, "shop", "search", "--hold", later, "lamp")["items"].([]any)
+		fetchAt(t, later, found[0].(map[string]any)["page"].(string))
+	})
+	const product, given, script = "/offers/lamp", "/lamps/brass", "/made-by-script"
+	w, hold, dealID := linkDeal(t)
+	w.pages[product], w.pages[given], w.pages[script], w.pages["/?s=lamp"] = `<a href="/terms">Terms</a>`, "Lamp.", "Lamp.", "Lamp."
+	w.pages["/"] += `<form action="/"><input name="s"></form><script>show("` + script + `")</script>`
+	fileMail(t, dealID, plainMail+"Back in stock: "+storeA+product+"\r\n")
+	later := shopOpened(t, storeA)
+	fetchAt(t, later, "/")
+	dealRun(t, "shop", "fetch", "--hold", later, "/wp-json/wc/store/v1/products?search=lamp")
+	yes := func(folder, at, words string) error {
+		out, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", folder, at, "--yes", "mine-5c1 "+words)
+		assert.NotContains(t, out+cli.SafeError(err), "mine-5c1")
+		withSession(t, func(s *dealSession) { // nor are the words kept
+			files, err := filepath.Glob(filepath.Join(s.shopRoot(), folder, "*"))
+			require.NoError(t, err)
+			require.NotEmpty(t, files)
+			for _, f := range files {
+				raw, err := os.ReadFile(f)
+				require.NoError(t, err)
+				assert.NotContains(t, string(raw), "mine-5c1", f)
+			}
+		})
+		return err
+	}
+	for _, at := range []string{given, product, script, "/?s=lamp"} {
+		folder := shopOpened(t, storeA)
+		require.Error(t, yes(folder, at, "order this one: "+storeA+at), "the question comes first")
+		said := w.refusedAt(t, folder, at)
+		assert.Contains(t, said, " filed in deal "+dealID)
+		assert.Contains(t, said, "run this again with --yes and those words")
+		require.Error(t, yes(folder, at, "yes, go on"), "a yes without the address")
+		require.Error(t, yes(folder, at, "see "+storeA+at+"/more"), "another address")
+		require.NoError(t, yes(folder, at, "order this one: "+storeA+at), at)
+		if at == product { // it came from a message, so its links ask
+			w.refusedAt(t, folder, "/terms")
+		}
+	}
+	require.ErrorContains(t, yes(hold, given, "read "+storeA+given), "--yes is for a folder tied to no deal")
+	_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, "/", "--yes=")
+	require.ErrorContains(t, err, "--yes is for a folder tied to no deal")
+}
+
+// The question names the deal with the message, not one that holds a page
+// opened from it.
+func TestTheQuestionNamesTheDealWithTheMessage(t *testing.T) {
+	opened := dealEvent{Kind: "evidence", Evidence: &dealEvidence{About: "answer 1: GET " + storeA + ", HTTP 200, received 2026-09-27T18:00:00Z",
+		Detail: shopReadHow + shopFoundAsked + ", sha256:" + strings.Repeat("0", 64) + ", answer 1 as text/html", Source: wrappedSource, Wrapped: &dealWrapped{Type: shopTypePage, Object: []byte("x")}}}
+	mail := dealEvent{Kind: "message", Message: &dealMessage{From: "counterparty", Text: storeA + "/o/5"}}
+	require.NotNil(t, pageFromMessage(opened))
+	h := &shopHold{shopState: shopState{Origin: storeA}}
+	for name, steps := range map[string][2]dealEvent{"message first": {mail, opened}, "page first": {opened, mail}} {
+		p := shopPapers{opened: map[string]string{}}
+		for i, e := range steps {
+			p.read(h, storeA+"/new", []string{"deal-1", "deal-2"}[i], e, beyondFront(storeA))
+		}
+		assert.Equal(t, map[string]string{"message first": "deal-1", "page first": "deal-2"}[name], p.named, name)
+	}
+}
+
+// Before a deal no sealed words show that the person gave the address, so the
+// record names who says so. Its page's links ask all the same, later too.
+func TestTheRecordSaysWhoReportsTheAddress(t *testing.T) {
+	const product, change = "/offers/lamp", "/order/5/close"
+	w, _, first := linkDeal(t)
+	w.pages[product], w.pages["/"] = `<a href="`+change+`">x</a>`, `<a href="`+change+`">x</a>`
+	fileMail(t, first, plainMail+storeA+product+"\r\n")
+	hold := shopOpened(t, storeA)
+	w.refusedAt(t, hold, product)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "shop", "fetch", "--hold", hold, product, "--yes", storeA+product)
+	require.NoError(t, err)
+	w.refusedAt(t, hold, change)
+	withSession(t, func(s *dealSession) {
+		h, err := s.shopHoldOf(hold)
+		require.NoError(t, err)
+		kept, _, err := h.answers()
+		require.NoError(t, err)
+		a := kept[len(kept)-1]
+		assert.Contains(t, a.source(), "address the assistant reports that the person gave"+addressDigest(product))
+		require.NotNil(t, pageFromMessage(sigStep(t, a).Event))
+		assert.True(t, pageFromMessage(sigStep(t, a).Event).links(h, storeA+change))
+	})
 }
