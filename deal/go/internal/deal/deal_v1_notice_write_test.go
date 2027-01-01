@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
@@ -52,6 +53,11 @@ func checkedOffer(key string) string {
 // page says what was prepared or received (#4283).
 func TestSettleSentWritesTheApprovalNotice(t *testing.T) {
 	for name, c := range map[string]struct{ intent, says, buyerPage, sellerPage string }{
+		// The person raised their limit for this order (#4675): their page says
+		// it was above it; the statement and the seller's page are as before.
+		"raised for this order": {`{"verbatim":"buy the lamp, at most 40 dollars","max_total_minor":4000}`, xdealv1.SaysAllowedWithinLimit,
+			"Your agent prepared a statement for the seller. It says you had allowed your agent to buy, and that this payment of $45.00 is within your limit. It does not give the limit. This page can't tell whether it was sent.",
+			"and that this payment is within their limit."},
 		"within the limit": {v1BuyerIntent, xdealv1.SaysAllowedWithinLimit,
 			"Your agent prepared a statement for the seller. It says you had allowed your agent to buy, and that this payment of $45.00 is within your limit. It does not give the limit. This page can't tell whether it was sent.",
 			"and that this payment is within their limit."},
@@ -68,6 +74,10 @@ func TestSettleSentWritesTheApprovalNotice(t *testing.T) {
 				path := filepath.Join(t.TempDir(), "page.html")
 				dealRun(t, "report", "--deal", h.dealID, "--html", path)
 				return withoutViewerRuntime(mustRead(t, path))
+			}
+			if name == "raised for this order" {
+				asked := dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"up to 45","max_total_minor":4500}`))
+				dealRun(t, "note", "--deal", h.dealID, "--kind", "approval", "--check", asked["capsule_id"].(string), "--choice", "confirm_limits", "--said", "yes")
 			}
 			check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, fmt.Sprintf(payInput, `,"payment_ref":"`+strings.Repeat("ab", 32)+`"`)))
 			require.Equal(t, "pass", check["verdict"], "%v", check)
@@ -92,6 +102,19 @@ func TestSettleSentWritesTheApprovalNotice(t *testing.T) {
 			assert.Equal(t, int64(4500), body.AmountMinor)
 			assert.Contains(t, out["reader_notice"], "does not know this statement", "%v", out)
 			assert.Contains(t, page(), c.buyerPage)
+			// Said on the person's own page only, and no copy for someone else
+			// holds the earlier limit because of it (#4675).
+			raisedLine := "Your limit was $40.00. You raised it to $45.00 for this order, and that is the limit the statement means."
+			if name == "raised for this order" {
+				assert.Contains(t, page(), raisedLine)
+				for _, audience := range []string{dealprofile.AudienceCounterparty, dealprofile.AudienceAudit} {
+					shared := filepath.Join(t.TempDir(), "shared.json")
+					dealRun(t, "report", "--deal", h.dealID, "--share", audience, "--bundle", shared, "--to", "a referee")
+					assert.NotContains(t, mustRead(t, shared), "Your limit was", audience)
+				}
+			} else {
+				assert.NotContains(t, page(), "Your limit was")
+			}
 			// Asked again for the check, the store gives the same record,
 			// written or not.
 			withSession(t, func(s *dealSession) {
@@ -360,4 +383,45 @@ func TestAnOfferSaysWhatKeepsItsPriceRowUnread(t *testing.T) {
 	assert.NotContains(t, unmarked, "amount_minor")
 	extra := strings.Replace(checkedOffer(h.seller.party.signer), `"currency": "USD"}, "recomputed": true,`, `"currency": "USD", "note": "x"}, "recomputed": true,`, 1)
 	assert.Equal(t, "The seller's page can't match your payment to this offer, because the price line holds more than an amount and a currency. If your agent sends the seller a statement about your approval, it will still show there, but the page will not read the payment.", note(extra))
+}
+
+// The buyer's page names an earlier limit only for a raise over the amount,
+// confirmed before it was sent, and the limit in force at the payment; a
+// statement kept by an earlier version is read the same way (#4675).
+func TestTheLimitAPaymentWasRaisedOver(t *testing.T) {
+	raise := func(from, to int64, proceed bool) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "approval", Approval: &dealApproval{Choice: "confirm_limits", Proceed: proceed, Limits: &dealLimits{
+			Previous: dealLimitSet{MaxTotalMinor: &from}, New: dealLimitSet{MaxTotalMinor: &to},
+		}}}}
+	}
+	lower := func(to int64) sealedEvent {
+		return sealedEvent{Event: dealEvent{Kind: "intent", Intent: &dealIntent{Verbatim: "less", MaxTotalMinor: &to}}}
+	}
+	amount := int64(24000)
+	approval := sealedEvent{CapsuleID: "ap", Digest: "d"}
+	paid := sealedEvent{Event: dealEvent{Act: &dealAct{AuthorizedBy: "ap", AmountMinor: &amount}}}
+	for name, c := range map[string]struct {
+		currency string
+		limit    int64
+		events   []sealedEvent
+		from, to int64
+	}{
+		"raised for this order":    {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), paid}, 22000, 24000},
+		"raised twice":             {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), raise(24000, 25000, true), paid}, 22000, 25000},
+		"raised then lowered":      {"USD", 22000, []sealedEvent{approval, raise(22000, 30000, true), lower(25000), paid}, 0, 0},
+		"send not in the record":   {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true)}, 0, 0},
+		"lowered below it":         {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), lower(20000), paid}, 0, 0},
+		"raised after the payment": {"USD", 22000, []sealedEvent{approval, paid, raise(22000, 24000, true)}, 0, 0},
+		"inside the usual limit":   {"USD", 30000, []sealedEvent{approval, raise(30000, 40000, true), paid}, 0, 0},
+		"another currency":         {"EUR", 22000, []sealedEvent{approval, raise(22000, 24000, true), paid}, 0, 0},
+		"the raise was declined":   {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, false), paid}, 0, 0},
+		"no raise":                 {"USD", 22000, []sealedEvent{approval, paid}, 0, 0},
+	} {
+		opened := sealedEvent{Event: dealEvent{Kind: "open", Open: &dealOpen{Intent: dealIntent{MaxTotalMinor: &c.limit}, Terms: dealTerms{Currency: c.currency}}}}
+		n := xdealv1.ApprovalNoticeBody{AmountMinor: amount, Currency: "USD", Approval: xdealv1.RefTo("d")}
+		from, to, ok, err := raisedFor(n, append([]sealedEvent{opened}, c.events...))
+		require.NoError(t, err, name)
+		assert.Equal(t, c.from != 0, ok, name)
+		assert.Equal(t, [2]int64{c.from, c.to}, [2]int64{from, to}, name)
+	}
 }

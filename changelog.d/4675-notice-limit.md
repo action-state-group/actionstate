@@ -1,0 +1,1 @@
+- **Your receipt says when you raised your limit for an order (#4675).** Beside the statement prepared for the seller, which speaks of the limit in force at the payment, it now says what your limit was and what you raised it to, also for a payment made before this change. The signed statement, its meaning and the copies for others are unchanged.

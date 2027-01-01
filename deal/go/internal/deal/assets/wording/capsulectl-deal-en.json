@@ -512,6 +512,7 @@
     "report.approval_notice.prepared.approved_or_allowed": "Your agent prepared a statement for the seller about this payment of {amount}. This record does not show whether you approved the payment itself or had allowed it beforehand. This page can't tell whether it was sent.",
     "report.approval_notice.prepared.approved_within_limit": "Your agent prepared a statement for the seller. It says you approved this payment of {amount}, within your limit. It does not give the limit. This page can't tell whether it was sent.",
     "report.approval_notice.prepared.none": "This record shows no statement about your approval prepared for the seller.",
+    "report.approval_notice.raised_limit": "Your limit was {limit}. You raised it to {raised} for this order, and that is the limit the statement means.",
     "report.approval_notice.signature.none": "○ No signature by the person for this statement is in this copy.",
     "report.approval_notice.signature.not_checked": "○ A signature came with it that your tool could not check: this version does not check a person's signature.",
     "report.attach_failed": "I couldn't make the receipt page this time; the record itself is saved.",
