@@ -4,6 +4,7 @@ package actionstate
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -147,9 +148,15 @@ func limitsChecked(exe string, packs Packs) bool {
 		return false
 	}
 	rc := p.RulesChecker
+	if rc.Protocol != "" {
+		var ok bool
+		if rc, ok = adaptedChecker(rc); !ok {
+			return false
+		}
+	}
 	if len(rc.Command) < 4 || rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" ||
 		!slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}) ||
-		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) || rc.Protocol != "" {
+		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
 		return false
 	}
 	// A deal check runs no checker whose timeout it refuses.
@@ -185,6 +192,59 @@ func limitsChecked(exe string, packs Packs) bool {
 	theirs, terr := guard.PurchaseLimits(chosen)
 	stated, serr := guard.PurchaseLimits(packs.Buyer)
 	return terr == nil && serr == nil && theirs == stated
+}
+
+// adaptedChecker is the rules checker a `check-adapter` contract pin runs, read
+// as the deal check reads it (deal/go, check_plugin.go adapterInnerPin, which
+// this module cannot import): the inner pin file, held to the SHA-256 the
+// adapter's arguments state. Any other contract pin runs no rules checker.
+func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, bool) {
+	var none cli.ProfileRulesChecker
+	if outer.Protocol != cli.CheckProtocol || len(outer.Command) < 2 || outer.Command[1] != "check-adapter" ||
+		outer.SHA256 == "" || outer.SHA256 != fileSHA(outer.Command[0]) {
+		return none, false
+	}
+	fs := flag.NewFlagSet("check-adapter", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	file := fs.String("inner-pin", "", "")
+	sum := fs.String("inner-pin-sha256", "", "")
+	if fs.Parse(outer.Command[2:]) != nil || fs.NArg() > 0 || !filepath.IsAbs(*file) {
+		return none, false
+	}
+	if fileSHA(*file) != *sum {
+		return none, false
+	}
+	raw, err := os.ReadFile(*file)
+	if err != nil {
+		return none, false
+	}
+	var f struct {
+		Command           []string `json:"command"`
+		SHA256            string   `json:"sha256"`
+		Timeout           string   `json:"timeout"`
+		DefinitionDigest  string   `json:"definition_digest"`
+		DefinitionDigests []string `json:"definition_digests"`
+		Roles             map[string]struct {
+			Pack              string   `json:"pack"`
+			DefinitionDigest  string   `json:"definition_digest"`
+			DefinitionDigests []string `json:"definition_digests"`
+		} `json:"roles"`
+	}
+	if json.Unmarshal(raw, &f) != nil {
+		return none, false
+	}
+	inner := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout,
+		DefinitionDigest: f.DefinitionDigest, DefinitionDigests: f.DefinitionDigests}
+	if len(f.DefinitionDigests) > 0 {
+		inner.DefinitionDigest = ""
+	}
+	for role, r := range f.Roles {
+		if inner.Roles == nil {
+			inner.Roles = map[string]cli.ProfileRulesRole{}
+		}
+		inner.Roles[role] = cli.ProfileRulesRole(r)
+	}
+	return inner, true
 }
 
 // checkersPack is the pack the check would choose for a buyer, as the engine

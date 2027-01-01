@@ -284,6 +284,29 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) {
 		p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
 	}), "a buyer pinned to other rules")
+	// a check-adapter contract pin runs the checker its inner pin file names
+	adapter := filepath.Join(home, "capsulectl-deal")
+	require.NoError(t, os.WriteFile(adapter, []byte("the adapter"), 0o700))
+	adapted := func(more ...string) func(*cli.Profile) {
+		inner, err := json.Marshal(map[string]any{
+			"command": append([]string{exe, "check", "--emit", "external-check-result/v0"}, more...),
+			"sha256":  sha256Hex([]byte("the checker")),
+			"roles":   map[string]any{"buyer": map[string]any{"pack": packs.Buyer.ID, "definition_digest": packs.Buyer.DefinitionDigest}},
+		})
+		require.NoError(t, err)
+		file := filepath.Join(home, "inner-pin.json")
+		require.NoError(t, os.WriteFile(file, inner, 0o600))
+		return func(p *cli.Profile) {
+			p.RulesChecker = cli.ProfileRulesChecker{Protocol: cli.CheckProtocol, SHA256: sha256Hex([]byte("the adapter")),
+				Command: []string{adapter, "check-adapter", "--inner-pin", file, "--inner-pin-sha256", sha256Hex(inner)}}
+		}
+	}
+	assert.Equal(t, limits, pinned(adapted()), "an adapter around the capping check")
+	assert.Equal(t, limitsNotChecked, pinned(adapted("--unchecked-caps", "per_action,window")), "an adapter around a check with no caps")
+	stale := adapted()
+	require.NoError(t, os.WriteFile(filepath.Join(home, "inner-pin.json"), []byte("{}"), 0o600))
+	assert.Equal(t, limitsNotChecked, pinned(stale), "an inner pin file that changed")
+
 	// with no role pinned the check chooses its own default, which a pin
 	// holding only the installed rules' digest never accepts
 	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.Roles = nil }), "a flat pin of the installed rules")
