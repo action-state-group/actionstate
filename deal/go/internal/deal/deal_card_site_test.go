@@ -5,10 +5,12 @@ package deal
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -99,9 +101,18 @@ func TestACardTheWebsiteSettlesIsNotTriedAgain(t *testing.T) {
 	c.buyerFor(t)
 	named := ucpProfile(t, c.signer)
 	for name, site := range map[string]http.HandlerFunc{
-		"404":         siteAnswers(404, ""),
-		"a redirect":  siteAnswers(302, named),
-		"too large":   siteAnswers(200, named+strings.Repeat(" ", shopProfileLimit)),
+		"404":        siteAnswers(404, ""),
+		"a redirect": siteAnswers(302, named),
+		"too large":  siteAnswers(200, named+strings.Repeat(" ", shopProfileLimit)),
+		"600":        siteAnswers(600, ""),
+		"a redirect to no address": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", "https://%zz/")
+			w.WriteHeader(302)
+		},
+		"compressed, and not": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Encoding", "gzip")
+			_, _ = io.WriteString(w, named)
+		},
 		"another key": siteAnswers(200, ucpProfile(t, strings.Repeat("11", 32))),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -122,6 +133,13 @@ func TestAnAddressOrCertificateOfNoShopIsNotUnreached(t *testing.T) {
 	assert.NotErrorAs(t, err, &siteUnreached{}, "an address inside the person's network, by the real client")
 
 	shopWebsite(t, siteAnswers(200, ""))
+	dial := shopProfileHTTP.Transport.(*http.Transport).DialContext
+	for _, fault := range []error{&net.DNSError{Err: "no such host", Name: "kettle.example", IsNotFound: true}, syscall.ECONNREFUSED} {
+		shopProfileHTTP.Transport.(*http.Transport).DialContext = (&net.Dialer{Control: func(string, string, syscall.RawConn) error { return fault }}).DialContext
+		_, err = shopProfileBytes(t.Context(), "127.0.0.1")
+		require.ErrorAs(t, err, &siteUnreached{}, "%v", fault)
+	}
+	shopProfileHTTP.Transport.(*http.Transport).DialContext = dial
 	shopProfileHTTP.Transport.(*http.Transport).TLSClientConfig.ServerName = "other.test"
 	_, err = shopProfileBytes(t.Context(), "kettle.example")
 	require.Error(t, err)
@@ -157,7 +175,8 @@ func TestTryingTheWebsiteAgainIsOfferedOnlyWhereItHelps(t *testing.T) {
 			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.Equal(t, tc.again, res["retryable"] == true, "%v", res["reason"])
 			assert.Equal(t, tc.again, strings.Contains(res["reason"].(string), strings.TrimSpace(siteTryAgain)))
-			assert.Contains(t, res["reason"], "couldn't reach this shop's website")
+			assert.True(t, strings.HasPrefix(res["reason"].(string), "I couldn't reach this shop's website"), "%v", res["reason"])
+			assert.Equal(t, 1, strings.Count(res["reason"].(string), "website"))
 			assert.Contains(t, res["reason"], tc.says)
 			assert.NotContains(t, res["reason"], "key")
 		})

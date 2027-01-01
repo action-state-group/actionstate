@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -535,6 +534,22 @@ func publicAddressOnly(_, address string, _ syscall.RawConn) error {
 // busy or out of order. Asking again can go another way.
 type siteUnreached struct{ error }
 
+// passingFault is whether a request failed for a reason that can be gone the
+// next time: no name found, no connection, one that broke off, or no time left.
+// An address this tool doesn't ask, a certificate that isn't the site's and an
+// answer that can't be read are the same the next time.
+func passingFault(err error) bool {
+	if errors.Is(err, errNotPublicAddress) {
+		return false
+	}
+	var connection *net.OpError
+	if errors.As(err, &connection) {
+		return connection.Op == "dial" || connection.Op == "read" || connection.Op == "write"
+	}
+	var timed net.Error
+	return errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &timed) && timed.Timeout()
+}
+
 // shopProfileBytes is the business profile the shop at domain publishes, as
 // read. An error says why none could be read.
 func shopProfileBytes(ctx context.Context, domain string) ([]byte, error) {
@@ -546,25 +561,22 @@ func shopProfileBytes(ctx context.Context, domain string) ([]byte, error) {
 	resp, err := shopProfileHTTP.Do(req)
 	if err != nil {
 		unreached := errors.New("the shop's website " + domain + " could not be reached for its keys")
-		// An address this tool doesn't ask, or a certificate that isn't the
-		// site's, is the same the next time.
-		var certificate *tls.CertificateVerificationError
-		if errors.Is(err, errNotPublicAddress) || errors.As(err, &certificate) {
-			return nil, unreached
+		if passingFault(err) {
+			return nil, siteUnreached{unreached}
 		}
-		return nil, siteUnreached{unreached}
+		return nil, unreached
 	}
 	defer func() { _ = resp.Body.Close() }()
-	if code := resp.StatusCode; code == http.StatusTooManyRequests || code >= http.StatusInternalServerError {
+	if code := resp.StatusCode; code == http.StatusTooManyRequests || code/100 == 5 {
 		return nil, siteUnreached{fmt.Errorf("the shop's website %s could not be read for its keys now (HTTP %d)", domain, code)}
 	} else if code != http.StatusOK {
 		return nil, fmt.Errorf("%s publishes no keys at %s (HTTP %d)", domain, shopProfilePath, code)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, shopProfileLimit+1))
-	if err != nil {
+	if err != nil && passingFault(err) {
 		return nil, siteUnreached{errors.New("the profile at " + domain + shopProfilePath + " broke off")}
 	}
-	if len(raw) > shopProfileLimit {
+	if err != nil || len(raw) > shopProfileLimit {
 		return nil, errors.New("the profile at " + domain + shopProfilePath + " could not be read")
 	}
 	return raw, nil

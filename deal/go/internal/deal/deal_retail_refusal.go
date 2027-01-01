@@ -228,7 +228,10 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 			next = w.Line(nextKey, v)
 		}
 	}
-	cardSaid := false
+	cardSaid := card != nil && card.Unreached
+	if cardSaid {
+		add("retail.refused.card_unreached", "", nil)
+	}
 	for _, r := range dec.Rows {
 		// Of several failed rows that decide NO, the evaluator marks only the
 		// first: a failed row counts whatever its effect.
@@ -290,9 +293,6 @@ func refusedOrderReason(w cli.Wording, dec admission.Decision, order retailWire,
 			key := "retail.refused.card"
 			if card.State == servedCardUntied {
 				key = "retail.refused.card_unchecked"
-			}
-			if card.Unreached {
-				key = "retail.refused.card_unreached"
 			}
 			add(key, "", map[string]string{"why": card.Reason})
 		}
