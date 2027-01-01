@@ -404,10 +404,10 @@ func TestShopCompareRefuses(t *testing.T) {
 func TestShopCheckWithoutArticleNumber(t *testing.T) {
 	amount, one := int64(4500), int64(1)
 	cb := &xdealv1.CheckBody{AmountMinor: &amount, Terms: &dealprofile.Terms{Item: "lamp", Currency: "USD", Quantity: &one, Conditions: map[string]string{shopSKUCondition: "LAMP-1"}}}
-	_, err := approvedIn(cb)
+	_, err := approvedIn(cb, shopSKUCondition)
 	require.NoError(t, err)
 	cb.Terms.Conditions = map[string]string{"test_payment": "yes"}
-	_, err = approvedIn(cb)
+	_, err = approvedIn(cb, shopSKUCondition)
 	require.ErrorContains(t, err, "article number")
 }
 

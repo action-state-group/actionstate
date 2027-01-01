@@ -26,12 +26,12 @@ const olderEngine = `echo run >> "$0.runs"
 case " $* " in *" --matched-capsule-id "*) echo 'usage: capsule-engine guard check [--pack ID] [--limits PROFILE.json] < external-check-input.json' >&2; exit 1 ;; esac
 ` + `printf '%s' '{"schema":"external-check-result/v0","ruleset_id":"example-rules/1.0.0","definition_digest":"` + exampleRulesDigest + `","verdict":"allow","findings":[]}'`
 
-func pinGuardCheck(t *testing.T, name, body string) string {
+func pinGuardCheck(t *testing.T, name, body, limit string) string {
 	t.Helper()
 	// The checker that runs is a copy, so "$0" is not this path.
 	path := stubChecker(t, name, "")
 	stubChecker(t, name, strings.ReplaceAll(body, "$0", path))
-	pinChecker(t, map[string]any{"command": []string{path, "guard", "check"}, "timeout": "3s"})
+	pinChecker(t, map[string]any{"command": []string{path, "guard", "check"}, "timeout": limit})
 	return path
 }
 
@@ -48,7 +48,7 @@ func paidFawnDeal(t *testing.T) {
 func TestTheCheckNamesTheEarlierDealARepeatMatched(t *testing.T) {
 	dealFixture(t)
 	paidFawnDeal(t)
-	pinGuardCheck(t, "rules-echo", echoMatched)
+	pinGuardCheck(t, "rules-echo", echoMatched, "60s")
 	id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
 	line, _ := check["rules_matched_deal"].(string)
@@ -78,7 +78,7 @@ func TestTheCardSaysARepeatUnderTheSetupPagesPin(t *testing.T) {
 		paidFawnDeal(t)
 		path := stubChecker(t, "rules-emit", "")
 		stubChecker(t, "rules-emit", strings.ReplaceAll(body, "$0", path)) // the checker that runs is a copy
-		pinChecker(t, map[string]any{"command": []string{path, "check", "--emit", "external-check-result/v0", "--pack", "asg/everyday/0.3.8", "--unchecked-caps", "per_action,window"}, "timeout": "3s"})
+		pinChecker(t, map[string]any{"command": []string{path, "check", "--emit", "external-check-result/v0", "--pack", "asg/everyday/0.3.8", "--unchecked-caps", "per_action,window"}, "timeout": "60s"})
 		id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
 		got := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
 		require.Equal(t, "evaluated", got["rules"].(map[string]any)["status"], "%v", got["rules"])
@@ -142,10 +142,17 @@ func TestAnOlderGuardCheckIsRunWithoutTheFlag(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealFixture(t)
-			path := pinGuardCheck(t, "rules-older", tc.body)
+			limit := "60s"
+			if name == "timeout" {
+				limit = "3s"
+			}
+			path := pinGuardCheck(t, "rules-older", tc.body, limit)
 			id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
 			check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
 			assert.Equal(t, tc.status, check["rules"].(map[string]any)["status"], "%v", check)
+			if name == "timeout" {
+				assert.Contains(t, check["rules"].(map[string]any)["reason"], "did not answer within 3s")
+			}
 			assert.NotContains(t, check, "rules_matched_deal")
 			runs, err := os.ReadFile(path + ".runs")
 			require.NoError(t, err)
@@ -171,7 +178,7 @@ func TestTheEarlierDealLine(t *testing.T) {
 func TestTheCheckNamesAnEarlierV1Act(t *testing.T) {
 	paidDeal(t, paymentOffer)
 	legacyV0(t)
-	pinGuardCheck(t, "rules-echo", echoMatched)
+	pinGuardCheck(t, "rules-echo", echoMatched, "60s")
 	id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
 	check := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))
 	assert.Contains(t, check["rules_matched_deal"], "The earlier one, in another deal: $", "%v", check)

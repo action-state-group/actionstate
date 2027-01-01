@@ -35,7 +35,7 @@ func TestACheckerThatRefusesTheMatchedFlagIsRunAsPinned(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dealFixture(t)
 			path := stubChecker(t, "rules-emit", tc.body)
-			pinChecker(t, map[string]any{"command": []string{path, "check", "--emit", "external-check-result/v0"}, "timeout": "3s"})
+			pinChecker(t, map[string]any{"command": []string{path, "check", "--emit", "external-check-result/v0"}, "timeout": "60s"})
 			id := dealRun(t, "open", "--input", writeJSON(t, fawnOpen))["deal_id"].(string)
 			got := dealRun(t, "check", "--deal", id, "--input", writeJSON(t, fawnPay))["rules"].(map[string]any)
 			assert.Equal(t, tc.status, got["status"], "%v", got)

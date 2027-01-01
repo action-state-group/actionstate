@@ -493,7 +493,8 @@ func pageLayoutIs(object []byte, skipped []string) bool {
 // a number or as a string of exactly that number, and the shop's own numbers
 // known holds, each only as the value of its own member. An object that is not
 // exactly one JSON value (a decoder alone would take a stream of several) is
-// returned unchanged.
+// returned unchanged. MCP gives a tool's answer a second time, as JSON in a
+// text: that text is read the same way, and stands after the object.
 func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers) []byte {
 	opts := []jsontext.Options{jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true)}
 	if !jsontext.Value(object).IsValid(opts...) {
@@ -502,6 +503,7 @@ func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers
 	out := bytes.Clone(object)
 	dec := jsontext.NewDecoder(bytes.NewReader(object), opts...)
 	for {
+		start := int(dec.InputOffset())
 		tok, err := dec.ReadToken()
 		if err != nil {
 			if err != io.EOF {
@@ -510,6 +512,21 @@ func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers
 			return out
 		}
 		raw, end := tok.String(), int(dec.InputOffset())
+		if tok.Kind() == '"' && mcpTextPlace.MatchString(string(dec.StackPointer())) && strings.HasPrefix(raw, "{") && jsontext.Value(raw).IsValid(opts...) {
+			start += bytes.IndexByte(object[start:end], '"') + 1
+			copy(out[start:end-1], bytes.Repeat([]byte(" "), end-1-start))
+			out = append(append(out, '\n'), blankShownNumbers([]byte(raw), shown, known...)...)
+			continue
+		}
+		for _, k := range known {
+			for _, tail := range k.inAddress(dec.StackPointer()) {
+				if at := bytes.Index(out[start:end], []byte("variant="+tail)); at >= 0 {
+					if at += start + len("variant="); !isDigits(string(object[at+len(tail)])) {
+						copy(out[at:at+len(tail)], strings.Repeat(" ", len(tail)))
+					}
+				}
+			}
+		}
 		v, err := strconv.ParseInt(raw, 10, 64)
 		amount := err == nil && shown[v]
 		its := slices.ContainsFunc(known, func(k shopNumbers) bool { return k.at(dec.StackPointer(), raw) })
@@ -529,6 +546,9 @@ func blankShownNumbers(object []byte, shown map[int64]bool, known ...shopNumbers
 		}
 	}
 }
+
+// mcpTextPlace is where MCP repeats a tool's answer.
+var mcpTextPlace = regexp.MustCompile(`^/result/content/[0-9]+/text$`)
 
 // wrappedShownAmounts are the minor-unit amounts a deal's copies show in the
 // clear: what was asked, approved and paid, and a received close's price.

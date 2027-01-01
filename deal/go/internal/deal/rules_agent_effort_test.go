@@ -51,6 +51,8 @@ fi
 
 const effortInput = `{"agent_effort":{"searched":true},"record":{"n":1},"schema":"external-check-input/v0"}`
 
+// effortChecker is a stub that answers at once: its limit is long, so that a
+// loaded machine does not fail the test (actionstate#4566).
 func effortChecker(t *testing.T, body string) (cli.Profile, string) {
 	t.Helper()
 	// Each run is counted and its input kept, the last one as <path>.input.
@@ -63,7 +65,7 @@ func effortChecker(t *testing.T, body string) (cli.Profile, string) {
 	_, sum, cleanup, err := privateExecutableCopy(path)
 	require.NoError(t, err)
 	cleanup()
-	return cli.Profile{RulesChecker: cli.ProfileRulesChecker{Command: []string{path, "guard", "check"}, SHA256: sum, Timeout: "2s"}}, path
+	return cli.Profile{RulesChecker: cli.ProfileRulesChecker{Command: []string{path, "guard", "check"}, SHA256: sum, Timeout: "60s"}}, path
 }
 
 func runs(t *testing.T, path string) int {
@@ -126,6 +128,9 @@ func TestOtherRefusalsAreNotRetried(t *testing.T) {
 		"its line and another error":    {refuses("capsulectl actionstate: external-check-input-v0.schema.json: the input does not validate: at '/': additionalProperties; at '/record': type"), "refused"},
 	} {
 		p, path := effortChecker(t, c.body+checkerPrints("allow", passFinding))
+		if c.cause == "timeout" {
+			p.RulesChecker.Timeout = "2s"
+		}
 		got := runRulesChecker(context.Background(), p, dealRoleBuyer, []byte(effortInput), nil, false)
 		assert.Equal(t, "not_evaluated", got.Status, name)
 		assert.Equal(t, c.cause, got.Cause, name)

@@ -403,6 +403,9 @@ func (h *shopHold) orderOf(check string) orderKnown {
 	if p != nil && p.Done {
 		return orderExists
 	}
+	if known := h.checkoutOrder(check); known != orderNone {
+		return known
+	}
 	known := orderUnknown
 	st, err := readShopOrder(filepath.Join(h.dir, "order-"+check+".json"))
 	if errors.Is(err, os.ErrNotExist) {
@@ -439,7 +442,8 @@ func (s *dealSession) closeFailed(ctx context.Context, in settleIn) error {
 			var ref struct {
 				Origin string `json:"origin"`
 			}
-			ours = json.Unmarshal(send.RefJSON, &ref) == nil && isTestShop(ref.Origin)
+			_, _, other := s.shopApproved(ctx, in.dealID, in.check, ucpItemCondition) // nil: a checkout of deal shop, at a real shop too
+			ours = other == nil || json.Unmarshal(send.RefJSON, &ref) == nil && isTestShop(ref.Origin)
 		}
 	}
 	switch {
@@ -450,7 +454,7 @@ func (s *dealSession) closeFailed(ctx context.Context, in settleIn) error {
 	case in.noOrder == "":
 		return nil
 	case !ours || known == orderNone:
-		return cli.InputError("--no-order is only for a payment at a test shop when it is not known whether the shop has its order, and that is not so here. Nothing was recorded")
+		return cli.InputError("--no-order is only for a payment at a test shop, or one whose payment link was given, when it is not known whether the shop has its order, and that is not so here. Nothing was recorded")
 	}
 	ds, events, err := s.shopDeal(ctx, in.dealID)
 	if err != nil {
@@ -965,7 +969,7 @@ func shopPageCmd(ctx context.Context, c *cobra.Command, s *dealSession, _ []stri
 		if b.check, err = ds.shopCheck(ctx, h.Deal, check); err != nil {
 			return err
 		}
-		if _, b.want, err = ds.shopApproved(ctx, h.Deal, b.check); err != nil {
+		if _, b.want, err = ds.shopApproved(ctx, h.Deal, b.check, shopSKUCondition); err != nil {
 			return err
 		}
 		b.step = stepOf(events, b.check)
