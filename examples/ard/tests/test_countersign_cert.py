@@ -255,4 +255,13 @@ def test_a_folder_named_from_inside_its_home_is_matched_in_full(tmp_path, monkey
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cs, "is_ours", lambda d, pid: asked.append(d) is not None)
     cs._kill(Path("countersigner"), 4242, 0.01)
-    assert asked == [tmp_path.resolve() / "countersigner"]
+    assert set(asked) == {tmp_path.resolve() / "countersigner"}
+
+
+def test_a_countersigner_of_an_earlier_command_that_outlives_the_kill_is_an_error(tmp_path, monkeypatch):
+    """``down`` in a later command has no child to wait for: one still listed after both signals has not stopped."""
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: True)
+    monkeypatch.setattr(cs.os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(cs, "_started", {})
+    with pytest.raises(cs.CountersignerError, match="did not stop"):
+        cs._kill(tmp_path, 4242, 0.01)

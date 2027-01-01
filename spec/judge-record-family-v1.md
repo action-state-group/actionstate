@@ -437,7 +437,7 @@ table is the schema-level unification that convergence did not itself produce.
 **On "tau2 fixtures".** No judge-shaped tau2 fixture exists anywhere today
 to validate against directly — the existing tau2 airline data holds raw
 conversation transcripts and a separate `hand_labels.json` (`{sim_id, hand_label, predicted}`), not
-`judge_judgment`-shaped records, and it is not in this repository. `evaluation-report/v1`'s
+`judge_judgment`-shaped records, in `engine/python/capsule_engine/examples/data/tau2_airline/`. `evaluation-report/v1`'s
 positive fixture (`testdata/judge/evaluation-report/pos-example-org-evaluation-report.json`) is instead built
 from content shaped like that conversation family, with `hand_label: true` rewritten onto
 `verdict: "met"` — the one-line rewrite this family's schema requires — documented in

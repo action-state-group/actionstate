@@ -367,6 +367,8 @@ def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
             except subprocess.TimeoutExpired:
                 raise CountersignerError(f"the countersigner (process {pid}) did not stop") from None
         del _started[pid]
+    elif is_ours(d, pid):  # started by an earlier command: nothing to wait for, but it must be gone
+        raise CountersignerError(f"the countersigner (process {pid}) did not stop")
 
 
 def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambda *_: None) -> dict[str, str]:

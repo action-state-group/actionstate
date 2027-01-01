@@ -315,7 +315,40 @@ def _until(pred, seconds, step=3):
     return pred()
 
 
-def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
+@pytest.fixture
+def only_the_schedule_stamps(monkeypatch):
+    """evidencebook#2033, on CI's hosted leg, which keeps the one-a-minute schedule: over the whole first story (deal
+    steps, delivery, card, agreement and ruling) no party asks for a stamp off it, and each party's stamps are a
+    schedule's interval apart. The story runs once: its sellers' records end with an adverse ruling."""
+    if os.environ.get("ARD_E2E_WITNESS") != "hosted":
+        yield
+        return
+    import party as pt
+
+    asked, cuts = [], {}
+    stamp, fed = pt.Party.stamp, pt.Party._fed
+
+    def recorded_stamp(self, kind="deal"):
+        asked.append((self.name, kind))
+        return stamp(self, kind)
+
+    def recorded_fed(self, tick, kind, began_at=None):
+        if tick.get("state") == "ticked":
+            cuts.setdefault(self.name, []).append(time.monotonic())
+        return fed(self, tick, kind, began_at)
+
+    monkeypatch.setattr(pt.Party, "stamp", recorded_stamp)
+    monkeypatch.setattr(pt.Party, "_fed", recorded_fed)
+    yield
+    assert not asked, asked
+    assert {"maya", "kestrel", "alder", "adjudicator"} <= set(cuts), sorted(cuts)
+    assert any(len(made) > 1 for made in cuts.values()), cuts
+    for name, made in cuts.items():
+        gaps = [b - a for a, b in zip(made, made[1:])]
+        assert all(gap > 45 for gap in gaps), (name, gaps)
+
+
+def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world, only_the_schedule_stamps):
     import adjudicator as adj
     import buyer
     import flow
@@ -1131,32 +1164,3 @@ def test_a_checkpoint_comes_by_the_one_a_minute_schedule(world, monkeypatch):
     p.note(flow.JOINED, {"operator": p.profile, "key_id": p.key_id})  # something new for the next checkpoint
     p.wait_checkpoint()
     assert time.monotonic() - started > 45, "the checkpoint did not wait for the schedule's minute"
-
-
-@pytest.mark.skipif(os.environ.get("ARD_E2E_WITNESS") != "hosted", reason="about ten minutes: CI's hosted leg only")
-def test_a_whole_purchase_is_stamped_only_by_the_schedule(world, monkeypatch):
-    """evidencebook#2033: from the first deal step through delivery, the card, the agreement and the ruling, no party
-    asks for a stamp off the schedule, and each party's stamps are a schedule's interval apart."""
-    import party as pt
-
-    _real_schedule(monkeypatch)
-    began, asked, cuts = time.monotonic(), [], {}
-    stamp, fed = pt.Party.stamp, pt.Party._fed
-
-    def recorded_stamp(self, kind="deal"):
-        asked.append((self.name, kind))
-        return stamp(self, kind)
-
-    def recorded_fed(self, tick, kind, began_at=None):
-        if tick.get("state") == "ticked":
-            cuts.setdefault(self.name, []).append((time.monotonic(), kind))
-        return fed(self, tick, kind, began_at)
-
-    monkeypatch.setattr(pt.Party, "stamp", recorded_stamp)
-    monkeypatch.setattr(pt.Party, "_fed", recorded_fed)
-    test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world)
-    assert not asked, asked
-    assert {"maya", "kestrel", "alder", "adjudicator"} <= set(cuts), sorted(cuts)
-    for name, made in cuts.items():
-        gaps = [b - a for (a, _), (b, _) in zip(made, made[1:])]
-        assert all(gap > 45 for gap in gaps), (name, gaps)
