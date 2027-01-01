@@ -54,6 +54,7 @@ var readinessLimits = map[string]string{"13.3": "This version covers goods only 
 	"13.6": "This pack does not take an accepted cancel request as proof that a credit is due; the bank may."}
 
 func addReadinessFlag(cmd *cobra.Command) {
+	addDisputeFlags(cmd)
 	cmd.Flags().String(readinessFlag, "", "Which records an x-deal-v1 deal's file holds of what the card rules ask in one kind of dispute: `REASON` is a code or a word ("+readinessNames()+"). Writes nothing")
 	cmd.Flags().Bool("json", false, "With --dispute-readiness: the same rows as one JSON object, instead of lines")
 	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {

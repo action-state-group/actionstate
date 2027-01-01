@@ -495,7 +495,10 @@ A retail checkout is almost always the second shape.
     - when the user wants to send it to the other side, make a shared copy,
       never the user's own: `deal report --deal ID --share counterparty --to
       NAME --bundle FILE`. It is put on record before the file is written. It
-      is the only copy to make for someone else ([SKILL.md](../SKILL.md#what-you-say-voice-and-say),
+      is the only copy for the other side. For a bank or card issuer that
+      decides a dispute there is the dispute copy, made only after the
+      person's yes and sent by the person; make no other copy for someone
+      else ([SKILL.md](../SKILL.md#what-you-say-voice-and-say),
       "A report goes out only when asked"), except a copy for an auditor.
     - only when the user asks for a copy for an auditor: the same command with
       `--share audit`. When the offer names the shop's refund page, it writes

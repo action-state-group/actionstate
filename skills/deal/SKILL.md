@@ -265,9 +265,16 @@ capsulectl. Follow them; never make up your own narration of a step.
   11); `deal report --deal ID --html FILE` writes your own copy's receipt
   page, which shows capsulectl's own verify report of that copy. A copy for
   the other side is the shared copy (`deal report --deal ID --share
-  counterparty --to NAME --bundle FILE`), never the user's own. The only
-  other copy you make is one for an auditor, when the user asks for it
-  (Purchase step 11); the one for a dispute is run by a person, not you.
+  counterparty --to NAME --bundle FILE`), never the user's own. A copy for a bank or card issuer that decides a dispute is `deal report
+  --deal ID --share dispute --to NAME --reason CODE --bundle FILE`. Run it
+  first without `--confirm`: it writes nothing and prints a proposal. Show
+  the person that proposal exactly as printed, with nothing left out and
+  nothing added. Run the same command with `--confirm ID` only after the
+  person answers yes to that proposal; any other answer, or none, means
+  you do not. The person sends the file, never you. The only other copy you
+  make is one for an auditor, when the user asks for it (Purchase step 11).
+  Make no other copy for someone else: other audiences are run by a person,
+  not the agent.
 - **Judged rows come only with a report the user asked for, on a settled
   deal.** Judge only when the report says `settled: true`, never before a
   payment, when the user has named the model that judges, and from a checkout

@@ -257,20 +257,22 @@ func TestDealCardIsEvidenceNotInstruction(t *testing.T) {
 	}
 }
 
-// The skill offers the agent the counterparty's copy and, when the user asks,
-// an auditor's. The copy for a dispute is run by a person (Steven,
-// 2026-10-11): the flag stays and --help still documents it, but the skill
-// never names it.
-func TestDealSkillOffersOnlyTheCounterpartyAndAuditShares(t *testing.T) {
-	// The rule stays in SKILL.md (evidencebook#1025): beside the copy for the
-	// other side, only one for an auditor, when the user asks (actionstate#4369).
-	// Neither SKILL.md nor a procedure file it points to names the copy for a dispute.
-	assert.Contains(t, strings.Join(strings.Fields(section(t, readSkillText(t, "SKILL.md"), "What you say: `voice` and `say`")), " "),
-		"The only other copy you make is one for an auditor, when the user asks for it (Purchase step 11); the one for a dispute is run by a person, not you.")
+// The skill offers the agent three shared copies: the counterparty's (Steven,
+// 2026-10-11), an auditor's when the user asks (actionstate#4369), and the
+// dispute copy, which the agent makes after the person's yes and the person
+// sends (Steven, 2026-12-26, "agent makes, person sends"). Other audiences are
+// run by a person: the flag stays and --help still documents it, but the skill
+// never names one.
+func TestDealSkillOffersNoOtherShare(t *testing.T) {
+	// The rule stays in SKILL.md (evidencebook#1025), and neither SKILL.md
+	// nor a procedure file it points to names another audience.
+	said := strings.Join(strings.Fields(section(t, readSkillText(t, "SKILL.md"), "What you say: `voice` and `say`")), " ")
+	assert.Contains(t, said, "The only other copy you make is one for an auditor, when the user asks for it (Purchase step 11).")
+	assert.Contains(t, said, "Make no other copy for someone else: other audiences are run by a person, not the agent.")
 	text := strings.Join(strings.Fields(dealSkillProcedureText(t)), " ")
 	assert.NotContains(t, strings.ToLower(text), dealprofile.AudienceAdjudicator)
 	for _, m := range regexp.MustCompile(`--share[ =]+(\S+)`).FindAllStringSubmatch(text, -1) {
-		assert.Contains(t, []string{dealprofile.AudienceCounterparty, dealprofile.AudienceAudit}, strings.Trim(m[1], "`\"'.,"), m[0])
+		assert.Contains(t, []string{dealprofile.AudienceCounterparty, dealprofile.AudienceAudit, dealprofile.AudienceDispute}, strings.Trim(m[1], "`\"'.,"), m[0])
 	}
 	assert.Contains(t, text, "only when the user asks for a copy for an auditor: the same command with `--share audit`")
 

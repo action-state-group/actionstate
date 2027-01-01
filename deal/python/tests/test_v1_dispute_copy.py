@@ -37,3 +37,9 @@ def test_dispute_copy(case):
     with pytest.raises(StageError) as err:
         verify_dispute_copy(bundle, DEFINITION)
     assert case["want"] in str(err.value)
+
+
+# The copy Go's writer (`deal report --share dispute`) wrote, actionstate#4114.
+def test_written_copy():
+    got = verify_dispute_copy((VECTORS / "written.json").read_bytes(), None)
+    assert got.row_set == "not_evaluable"
