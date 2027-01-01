@@ -61,7 +61,7 @@ func v1ReportFlagRefusal(c *cobra.Command) error {
 	case f.Changed("witness-directory") && !f.Changed("html"):
 		return cli.InputError("--witness-directory checks the witness time your --html page says; use it with --html")
 	case f.Changed("html") && f.Changed("share") && f.Lookup("share").Value.String() != dealprofile.AudienceKeep:
-		return cli.InputError("--html writes your own copy's receipt page; a copy for someone else goes to --bundle with --share")
+		return cli.InputError("--html writes your own copy's receipt page; a copy for someone else goes to --bundle with --share, and `deal report --html PAGE --copy BUNDLE` then writes that copy's page")
 	case f.Changed("email"):
 		return cli.InputError("--email writes an x-deal-v0 deal's receipt email; it does not apply to an x-deal-v1 report")
 	case f.Changed("from-bundle") || f.Changed("directory"):
