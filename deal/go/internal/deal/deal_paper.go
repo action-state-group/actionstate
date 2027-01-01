@@ -1002,8 +1002,13 @@ func readPaperText(name string, raw []byte) paperText {
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n\n")
 	out.readable = body != "" || htmlText != ""
 	out.pdf = parts.pdf
-	out.pictures = parts.inside + max(len(parts.named), parts.images)
-	out.unloaded = parts.away + max(0, len(parts.named)-parts.images)
+	out.pictures = parts.inside + parts.images
+	out.unloaded = parts.away
+	for id := range parts.named {
+		if !parts.ids[id] {
+			out.unloaded++
+		}
+	}
 	out.attached = parts.unread + out.pictures + out.unloaded
 	out.words = wordCount([]byte(body))
 	out.files = len(parts.files)
@@ -1020,11 +1025,12 @@ type mailText struct {
 	unread               int
 	// pdf says one of those is a PDF.
 	pdf bool
-	// inside counts the pictures written into the markup, named holds the parts
-	// it takes pictures from, each once, away counts those from elsewhere, images the inline picture parts,
-	// words the words the markup shows.
+	// inside counts the pictures written into the markup, away those from
+	// elsewhere, images the inline picture parts, words the words the markup
+	// shows. named holds the parts the markup takes pictures from, each once,
+	// and ids the picture parts that are in the mail.
 	inside, away, images, words int
-	named                       map[string]bool
+	named, ids                  map[string]bool
 	// shown says the mail has an HTML part a person is shown.
 	shown bool
 }
@@ -1040,6 +1046,14 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 			part, err := r.NextRawPart()
 			if err == io.EOF { // only the closing boundary: a wrapped one is a part cut off
 				return true
+			}
+			if err == nil && strings.HasPrefix(strings.ToLower(strings.TrimSpace(part.Header.Get("Content-Type"))), "image/") {
+				if id := strings.Trim(strings.ToLower(strings.TrimSpace(part.Header.Get("Content-ID"))), "<>"); id != "" {
+					if t.ids == nil {
+						t.ids = map[string]bool{}
+					}
+					t.ids["cid:"+id] = true
+				}
 			}
 			if err != nil || !t.read(part.Header.Get("Content-Type"), part.Header.Get("Content-Transfer-Encoding"), part.Header.Get("Content-Disposition"), part, depth+1) {
 				return false
