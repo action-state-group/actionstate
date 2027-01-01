@@ -167,7 +167,7 @@ func runV1Report(c *cobra.Command) error {
 	// A dispute copy is made in two steps, not written here
 	// (deal_v1_dispute_copy.go).
 	if share, _ := c.Flags().GetString("share"); share == dealprofile.AudienceDispute {
-		return runDisputeCopy(c)
+		return overOwnCheckpoint(c, runDisputeCopy)
 	}
 	return overOwnCheckpoint(c, writeV1Report)
 }

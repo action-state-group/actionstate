@@ -98,6 +98,7 @@ func TestDisputeCopyRefusals(t *testing.T) {
 	assert.ErrorContains(t, dealRunErr(t, args("--side", "merchant")...), "not your side")
 	assert.ErrorContains(t, dealRunErr(t, args("--to", "Kettle Shop")...), "not for the other party")
 	assert.ErrorContains(t, dealRunErr(t, args("--out", out)...), "does not take --out")
+	assert.ErrorContains(t, dealRunErr(t, args("--shop-address-told", "post")...), "does not take --shop-address-told")
 	assert.ErrorContains(t, dealRunErr(t, "report", "--deal", dealID, "--reason", "13.7"), "--reason goes with --share dispute")
 }
 
@@ -239,6 +240,36 @@ func TestDisputeCopyRetryIsRecordedOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, string(first), string(again))
 	assert.Len(t, dealRun(t, "disclosures", "--deal", dealID)["disclosures"], 1)
+}
+
+// A copy that would carry a tracking number is made only after the person
+// agreed to it, at the proposal and at the yes.
+func TestDisputeCopyAsksBeforeATrackingNumber(t *testing.T) {
+	dealID := paidByCard(t)
+	dealRun(t, "note", "--deal", dealID, "--kind", "message", "--input", writeJSON(t, `{"from":"user","text":"it is unused"}`))
+	// The return states a row, so a row of the report relies on it
+	// and it travels with the copy.
+	dealRun(t, "perform", "--deal", dealID, "--act", "return_unused", "--observed", "carrier_scan", "--statement", "paid_as_agreed=cannot_tell",
+		"--carrier", "Post", "--tracking", "R123", "--confirm", "--out", filepath.Join(t.TempDir(), "return.json"))
+	checkpointDeals(t)
+	out := filepath.Join(t.TempDir(), "d.json")
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+	assert.ErrorContains(t, dealRunErr(t, args...), trackingNotShared)
+	agreed := append(args, "--include-tracking-numbers")
+	id := dealRun(t, agreed...)["proposal_id"].(string)
+	assert.ErrorContains(t, dealRunErr(t, append(args, "--confirm", id)...), trackingNotShared)
+	assert.NoFileExists(t, out)
+	dealRun(t, append(agreed, "--confirm", id)...)
+	assert.FileExists(t, out)
+}
+
+// A book past its checkpoint gets one here where nobody is sent it, as for
+// any other copy (actionstate#4560).
+func TestDisputeCopyMakesItsOwnCheckpoint(t *testing.T) {
+	dealID := paidByCard(t)
+	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", filepath.Join(t.TempDir(), "s.json"))
+	dealRun(t, "report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7",
+		"--bundle", filepath.Join(t.TempDir(), "d.json"))
 }
 
 // The other side is refused as the reader by any name or key held for them.

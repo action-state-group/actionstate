@@ -41,6 +41,11 @@ type disputeRequest struct {
 	Reason string
 	// Out is the file the copy is to be written to (rule 7's destination).
 	Out string
+	// Tracking is the person's yes to a copy that holds a tracking number.
+	Tracking bool
+	// mayCheckpoint is whether a book past its checkpoint may still get one
+	// here (overOwnCheckpoint).
+	mayCheckpoint bool
 }
 
 // disputeProposal is the copy as the person is asked about it. ID binds the
@@ -141,6 +146,11 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep,
 		Nonce: hex.EncodeToString(nonce), AsOf: at.Format("2006-01-02T15:04:05Z")})
 	if err != nil {
+		if req.mayCheckpoint && notCheckpointed(err) {
+			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {
+				return none, need
+			}
+		}
 		return none, v1ReportError(req.DealID, s.p, err)
 	}
 	// What the rules ask is read from every record you hold, as
@@ -244,6 +254,18 @@ func (s *dealSession) buildDisputeCopy(ctx context.Context, req disputeRequest, 
 	// what cannot be written.
 	if err := v1GateScrubbed(proposed, events, dealprofile.AudienceAdjudicator, v1OwnIDs(req.DealID, carried)...); err != nil {
 		return none, err
+	}
+	// A tracking number can identify a person: the reader gets one only after
+	// the person agreed to it (--include-tracking-numbers), as on every copy
+	// for someone who is not the other side.
+	if !req.Tracking {
+		var v any
+		if err := json.Unmarshal(proposed, &v); err != nil {
+			return none, err
+		}
+		if holdsTracking(v) {
+			return none, cli.InputError(trackingNotShared)
+		}
 	}
 	manifest := []xdealv1.ManifestEntry{{Digest: agreement.Digest}}
 	for _, digest := range slices.Sorted(maps.Keys(named)) {
@@ -446,7 +468,11 @@ func (s *dealSession) recordDisputeShare(ctx context.Context, p disputeProposal,
 	for _, r := range records {
 		if r.Record.Audience == dealprofile.AudienceDispute && r.Record.Receipt == hex.EncodeToString(sum[:]) {
 			// Listed; a failure may have come before its checkpoint, and
-			// no file goes out until one covers it.
+			// no file goes out until one covers it. An account learnt since
+			// it was listed still keeps it in.
+			if err := s.refuseAccounts(ctx, []string{p.DealID}, file); err != nil {
+				return err
+			}
 			return s.checkpointDisclosures(ctx, p.DealID)
 		}
 	}
@@ -828,7 +854,7 @@ func (s *dealSession) sealDisputeYes(ctx context.Context, p disputeProposal) ([]
 
 // disputeRefused are the report flags a dispute copy does not take.
 var disputeRefused = []string{"out", "html", "email", "withheld", "read-only", "judged", "judged-pack", "from-bundle", "directory",
-	includeAgentClaimsFlag, includeTrackingFlag, includeUnauthorizedFlag, "terms-pack", "ruling", "binding", "revocation", "guest-run", "witness-directory"}
+	includeAgentClaimsFlag, includeUnauthorizedFlag, shopAddressToldFlag, "terms-pack", "ruling", "binding", "revocation", "guest-run", "witness-directory"}
 
 func addDisputeFlags(cmd *cobra.Command) {
 	cmd.Flags().String("reason", "", "With --share dispute: the reason of the dispute, a code or a word as --dispute-readiness takes it")
@@ -849,7 +875,7 @@ func addDisputeFlags(cmd *cobra.Command) {
 // runDisputeCopy is `deal report --share dispute`: without --confirm it shows
 // the proposed copy and writes nothing at --bundle; with --confirm ID, after
 // the person's yes, it records the yes and writes the copy.
-func runDisputeCopy(c *cobra.Command) (err error) {
+func runDisputeCopy(c *cobra.Command, mayCheckpoint bool) (err error) {
 	if i := slices.IndexFunc(disputeRefused, c.Flags().Changed); i >= 0 {
 		return cli.InputError("--share dispute does not take --" + disputeRefused[i])
 	}
@@ -874,7 +900,8 @@ func runDisputeCopy(c *cobra.Command) (err error) {
 	p = s.p
 	defer func() { err = errors.Join(err, s.close()) }()
 	req := disputeRequest{DealID: dealID, Reader: xdealv1.DisputeReader{Name: flag("to"), Key: strings.ToLower(flag("reader-key"))},
-		Reason: code, Out: flag("bundle")}
+		Reason: code, Out: flag("bundle"), mayCheckpoint: mayCheckpoint}
+	req.Tracking, _ = c.Flags().GetBool(includeTrackingFlag)
 	side := flag("side")
 	if id := flag("confirm"); id != "" {
 		made, err := s.confirmDisputeCopy(ctx, req, side, id)
