@@ -520,6 +520,18 @@ func TestWrappedObjectInCopies(t *testing.T) {
 		}
 	}
 
+	// The copies of an x-deal-v1 deal, the auditor's too, hold nothing of the
+	// object: neither its headers nor the commitment to them.
+	_, _, v1, _ := shopChecked(t)
+	dealRun(t, "note", "--deal", v1, "--kind", "evidence", "--object", object, "--headers", headers, "--object-type", "x-example.order")
+	for _, audience := range skuCopies[:2] { // no adjudicator is named
+		raw, err := skuCopy(t, v1, audience)
+		require.NoError(t, err, audience)
+		for _, private := range []string{"ZQ7341", "req-88412", "orchidwillow", "carrier_headers", "x-example.order"} {
+			assert.NotContains(t, raw, private, audience)
+		}
+	}
+
 	dealFixture(t)
 	other := retailDeal(t)
 	for _, leak := range leaks {

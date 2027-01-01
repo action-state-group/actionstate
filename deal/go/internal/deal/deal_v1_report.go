@@ -388,7 +388,9 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 		// The shop's confirmation beside what was agreed, on your own copy
 		// alone, never in the sealed payload (actionstate#3826).
 		if withheld, _ := c.Flags().GetBool("withheld"); !withheld && agreementRole(snap.Book.Agreement) != xdealv1.RoleSeller {
-			result["confirmation"] = v1ConfirmationOf(s.withAgreedTotal(ctx, dealID, events)).withShopWords(events)
+			said := v1ConfirmationOf(s.withAgreedTotal(ctx, dealID, events)).withShopWords(events)
+			said.Lines = append(slices.Clone(said.Lines), shopSignatureLines(events)...)
+			result["confirmation"] = said
 		}
 		// What held each order and what the person answered, for the holder's
 		// own copy alone (evidencebook#2107). The withheld form is the one a

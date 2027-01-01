@@ -162,6 +162,11 @@ func (h *shopHold) mayHavePaid(check string, not func(string) error) error {
 	} else if given {
 		return not("the shop's payment link was given for this check, and the person may have paid there. Run deal shop link --check again to see what the shop says")
 	}
+	if seen, err := h.orderSeen(check); err != nil {
+		return ucpSay(err)
+	} else if seen.Order {
+		return not("the shop showed an order for this check already")
+	}
 	return nil
 }
 
@@ -234,14 +239,22 @@ type ucpLinkState struct {
 	Key string `json:"key,omitempty"`
 }
 
+// ofCheckout is whether the answer can say what became of a checkout: a read of
+// it, or the call that completed it. A page may hold the same words.
+func (a *shopAnswer) ofCheckout() bool { return a.Type == shopTypeCheckout || a.Type == shopTypeOrder }
+
 // checkoutOrder is what the folder says of an order from the checkout a check
 // approves: every kept answer is read, since an older one may come after it.
 func (h *shopHold) checkoutOrder(check string) orderKnown {
+	seen, serr := h.orderSeen(check)
+	if seen.Order { // its answer may not have been kept
+		return orderExists
+	}
 	var pair ucpOpened
 	compared, err := readShopState(h.pairFile(check), &pair)
 	given, lerr := readShopState(h.linkFile(check), &ucpLinkState{})
 	known := orderNone
-	if err != nil || lerr != nil || given { // the person may have paid there
+	if err != nil || lerr != nil || serr != nil || given { // the person may have paid there
 		known = orderUnknown
 	}
 	kept, damaged, err := h.answers()
@@ -252,10 +265,13 @@ func (h *shopHold) checkoutOrder(check string) orderKnown {
 		return known
 	}
 	for _, a := range kept {
+		if !a.ofCheckout() {
+			continue
+		}
 		said, _ := h.UCP.readUCP(a.Status, "", a.body)
 		if d, err := readUCPCheckout(said); err != nil || d.ID != pair.ID {
 			continue
-		} else if d.Status == ucpCompleted {
+		} else if d.ordered() {
 			return orderExists
 		} else if d.Status == ucpInProgress {
 			known = orderUnknown
@@ -307,5 +323,5 @@ func ucpLinkNext(result, why, settle string) string {
 	case linkOrdered:
 		return "the shop shows this checkout as completed or in progress. Ask the person for the order number. The payment stays open; do not buy again for it"
 	}
-	return "it is not known whether the person paid. Ask them. The payment stays open; never buy again for it. This command can be run again: it orders nothing twice. " + noOrderNext
+	return "it is not known whether the person paid. Ask them. The payment stays open; do not buy again for it. This command can be run again: it orders nothing twice. " + noOrderNext
 }

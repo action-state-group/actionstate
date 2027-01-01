@@ -298,6 +298,9 @@ type droppedAnswer struct {
 	// Found how each part came out.
 	Step  int64  `json:"step,omitempty"`
 	Found string `json:"found,omitempty"`
+	// Asked is the request of an answer to reading an order again, without a
+	// private part; there is no Tool then.
+	Asked string `json:"asked,omitempty"`
 }
 
 func (h *shopHold) dropped() ([]droppedAnswer, error) {
@@ -321,9 +324,17 @@ func (h *shopHold) dropped() ([]droppedAnswer, error) {
 	return out, nil
 }
 
-func (d droppedAnswer) about() string { return pageAbout(d.N, d.Tool, d.Origin, d.ReceivedAt) }
+func (d droppedAnswer) about() string {
+	if d.Asked != "" {
+		return fmt.Sprintf("answer %d, not kept: %s, received %s", d.N, d.Asked, d.ReceivedAt.Format(time.RFC3339))
+	}
+	return pageAbout(d.N, d.Tool, d.Origin, d.ReceivedAt)
+}
 
 func (d droppedAnswer) detail() string {
+	if d.Asked != "" {
+		return "read again after the payment and not kept: it holds payment data"
+	}
 	if d.Step == 0 {
 		return "not compared, there was no approval yet, and not kept: it holds payment data"
 	}

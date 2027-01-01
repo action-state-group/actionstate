@@ -250,14 +250,14 @@ func (h *shopHold) browserGone() bool { return h.free(shopWatchLock) && h.free(s
 func (h *shopHold) profile() string { return filepath.Join(h.dir, shopProfileDir) }
 
 // cleanShopBrowser runs the clean-up when a payment was closed and the deal's
-// folder has a browser's profile, which holds the shop's session. It says what
+// folder holds the shop's session, its own or in a browser's profile. It says what
 // failed and returns nothing: the payment stays closed.
 func (s *dealSession) cleanShopBrowser(ctx context.Context, dealID string, say io.Writer) {
 	h, _ := s.shopHoldOfDeal(dealID)
 	if h == nil {
 		return
 	}
-	if _, err := os.Stat(h.profile()); err == nil {
+	if _, err := os.Stat(h.profile()); err == nil || len(h.Cookies) > 0 || h.Nonce != "" {
 		s.cleanShopHolds(ctx, say)
 	}
 }

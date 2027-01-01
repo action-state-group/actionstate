@@ -25,7 +25,8 @@ type ucpTalk struct {
 	h      *shopHold
 	events []sealedEvent
 	way    ucpWay
-	last   ucpDoc // the checkout read last
+	last   ucpDoc   // the checkout read last
+	hide   []string // further private values no output may repeat
 }
 
 // ucpNoAnswer is no answer of the shop, or one that is a refusal or cannot be
@@ -78,6 +79,7 @@ func (u *ucpTalk) send(ctx context.Context, kind string, c *ucpCall) (*shopAnswe
 	if kind == shopTypePage {
 		c.found = shopFoundUCP
 	}
+	c.signs = true
 	a, err := u.h.send(ctx, kind, c, 0)
 	if a == nil {
 		return nil, ucpNoAnswer{err}
@@ -237,7 +239,11 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 		return cli.InputError("this takes one of two: --input opens a checkout, --check compares the open one with a pay check. Nothing was sent")
 	case ds == nil:
 		return cli.InputError("nothing was sent: this folder is tied to no deal yet (deal shop seal ties it)")
-	case check != "":
+	}
+	if err := h.readOnly(noCheckout); err != nil {
+		return err
+	}
+	if check != "" {
 		return shopCheckoutCompare(ctx, c, h, ds, events, check)
 	}
 	in, err := readUCPInput(path)
@@ -282,7 +288,7 @@ func shopCheckout(ctx context.Context, c *cobra.Command, s *dealSession, _ []str
 // gives stays whole. A single word of a name or a town stays: it may be the
 // item's own.
 func (u *ucpTalk) print(c *cobra.Command, out any, done bool) error {
-	hide := []string{u.last.Link, u.last.ID}
+	hide := append([]string{u.last.Link, u.last.ID, u.last.Order.Page}, u.hide...)
 	for _, se := range u.events {
 		if told := se.Event.Disclosure; told != nil {
 			for _, f := range told.Fields {

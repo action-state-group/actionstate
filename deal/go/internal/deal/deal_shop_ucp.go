@@ -148,6 +148,8 @@ type ucpCall struct {
 	// follows is whether the reader wants to be told where in this shop it is
 	// sent on to, with an empty answer too.
 	follows bool
+	// signs is whether the answer is one a shop may sign.
+	signs bool
 }
 
 // call is the request for do. id is the checkout's (none for a search or a new
@@ -443,6 +445,12 @@ type ucpDoc struct {
 	Fulfillment struct {
 		Methods []ucpMethod `json:"methods"`
 	} `json:"fulfillment"`
+	// Order is there once the checkout became one. Page opens it for whoever
+	// has the address.
+	Order struct {
+		ID   string `json:"id"`
+		Page string `json:"permalink_url"`
+	} `json:"order"`
 	Links []struct {
 		Type string `json:"type"`
 		URL  string `json:"url"`
