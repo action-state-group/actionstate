@@ -18,6 +18,7 @@ import flow
 import party as pt
 import seed
 import wire
+import link
 
 ROOT = Path(__file__).resolve().parents[3]
 PACK = "ard-demo-deal-terms"
@@ -105,6 +106,29 @@ def test_a_seller_takes_no_offer_that_does_not_name_its_pack(tmp_path, change):
     with pytest.raises(pt.Refused, match="the seller did not take the offer: an offer that does not cite"):  # actionstate#4634
         wire.wait(tmp_path, agent.buyer_of(DEAL), DEAL, "agree", 5)
     assert wire.withdraw(tmp_path, "kestrel", DEAL) == "withdrawn"
+
+
+@pytest.mark.parametrize("words,said", [
+    (["$1.00", "$200.00"], "an offer at $1.00, not the listed $200.00: not taken"),
+    # the hosted image has no words command: its failure text is not an amount
+    (["The viewer's words command could not run, so the amount cannot be shown."] * 2,
+     "an offer at another price than the listed one: not taken"),
+])
+def test_an_offer_at_another_price_is_refused_and_the_buyer_reads_why(tmp_path, monkeypatch, words, said):
+    agent = _offered(tmp_path, listed())
+    offer = json.loads(wire.path(tmp_path, "kestrel", DEAL, "offer").read_text())
+    offer["agent_input"]["body"]["terms_rows"]["rows"][0]["owed"]["amount_minor"] = 1
+    wire.store(tmp_path, "kestrel", DEAL, "offer", json.dumps(offer).encode())
+    monkeypatch.setattr(flow.screens, "amounts", lambda *m: words)
+    agent._offers()
+    assert agent.party.sealed == []
+    # the buyer over MCP: its wait ends on the refusal, not at its time limit (actionstate#4634)
+    buyer = link.SellerLink.__new__(link.SellerLink)
+    buyer.home, buyer.me = tmp_path, agent.buyer_of(DEAL)
+    buyer.sync = lambda seller: None
+    with pytest.raises(wire.NotTaken) as refused:
+        buyer.wait("kestrel", DEAL, "agree", 60)
+    assert str(refused.value) == f"the seller did not take the offer: {said}"
 
 
 @pytest.mark.parametrize("lost", ["agreed", "hand-over"])
