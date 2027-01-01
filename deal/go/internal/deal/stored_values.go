@@ -421,7 +421,7 @@ func (s *dealSession) verifySteps(ctx context.Context, dealID string, steps []st
 				}
 			default:
 				if !sealedAsStep(dealID, r.content, events, ev, key) {
-					return bad()
+					return nil, stepRefusal(dealID, id, kind, r.content, st.digest)
 				}
 			}
 		}
