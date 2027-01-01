@@ -372,6 +372,7 @@
     "card.why.unattributed_pick": "I have no record that you named {what}",
     "card.why.under_floor": "it's below the lowest price you'll take, {floor}",
     "class.address": "address",
+    "class.address.delivery": "delivery address",
     "class.credential": "login",
     "class.email": "email",
     "class.home_address": "home address",

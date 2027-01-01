@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -113,6 +114,24 @@ func (in *ucpInput) disclosed() []dealDisclosureField {
 		}
 	}
 	return out
+}
+
+// deliveryWords is w for a deal with a shop that has an interface for agents: a
+// checkout there takes one address, the one it delivers to.
+func deliveryWords(w cli.Wording, events []sealedEvent) cli.Wording {
+	if !slices.ContainsFunc(events, func(se sealedEvent) bool {
+		e := se.Event.Evidence
+		if e == nil || e.Wrapped == nil {
+			return false
+		}
+		asked := shopAbout.FindStringSubmatch(e.About)
+		return asked != nil && (strings.HasSuffix(asked[2], "#"+ucpDoSearch) || strings.HasSuffix(asked[2], "#"+ucpDoCreate))
+	}) {
+		return w
+	}
+	w.Entries = maps.Clone(w.Entries)
+	w.Entries["class.address"] = w.Entries["class.address.delivery"]
+	return w
 }
 
 // choose is the update that picks the delivery of a checkout just opened with

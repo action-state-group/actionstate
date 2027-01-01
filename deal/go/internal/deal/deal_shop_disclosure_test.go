@@ -415,7 +415,7 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 	assert.Contains(t, held["reason"].(string)+held["next"].(string), "phone")
 	require.Len(t, lines(), 3)
 	check, _ := b.run("check", "--deal", b.dealID, "--input", writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["name","email","phone","address"]}`))
-	assert.Contains(t, check["card"], "phone")
+	assert.Contains(t, check["card"], "name, email, phone and delivery address", "the question and the report name them alike")
 	b.yes(check)
 	_, err = b.open(withPhone)
 	require.NoError(t, err)

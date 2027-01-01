@@ -62,7 +62,8 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	}
 	add := func(kind, at, say string) { papers = append(papers, v1Paper{Kind: kind, At: at, Say: say}) }
 	rested := usedAuthorizations(events)
-	answered := map[string]bool{} // by the disclosure an answer names; "" for an older version's, which names none
+	asked := deliveryWords(w, events) // as the question named the details
+	answered := map[string]bool{}     // by the disclosure an answer names; "" for an older version's, which names none
 	for _, se := range events {
 		if e := se.Event.Evidence; e != nil && (e.Gave != "" || orderAnswer(e)) {
 			answered[se.Event.Evidence.Gave] = true
@@ -115,11 +116,12 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			classes := make([]string, len(d.Fields))
 			for i, f := range d.Fields {
 				classes[i] = f.Class
-				if f.Class == "address" && d.Order == toldCheckout {
-					classes[i] = "delivery_address" // "email and address" reads as one thing
-				}
 			}
-			v["kinds"] = disclosureWords(w, classes)
+			words := w
+			if d.Order == toldCheckout {
+				words = asked
+			}
+			v["kinds"] = disclosureWords(words, classes)
 			key := "papers.given.noted"
 			switch {
 			case d.Order == toldCheckout && answered[se.CapsuleID]:
@@ -154,7 +156,7 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			if namedRecipient(snap.DisclosingTo) && snap.Recipient != nil {
 				v["who"] = short(dealDisclosure{To: snap.DisclosingTo, Who: snap.Recipient}.recipient(dealWho{}))
 			}
-			v["kinds"] = disclosureWords(w, snap.Disclosing)
+			v["kinds"] = disclosureWords(asked, snap.Disclosing)
 			say := w.Line("papers.allowed", v)
 			if !rested[se.CapsuleID] {
 				say += " " + w.Line("papers.allowed.ungiven", nil)
