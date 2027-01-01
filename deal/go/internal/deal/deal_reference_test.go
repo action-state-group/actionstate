@@ -109,7 +109,9 @@ func TestAnOldOffersAccountIsNoReference(t *testing.T) {
 	})
 	// One written as no check would take it.
 	assert.True(t, writesAccount("order-12345:67890", "12345:67890"))
-	assert.False(t, writesAccount("A-1234", "ending 1234"))
+	for _, ending := range []string{"ending 1234", "ending  1234", " ending 1234", "1234 "} {
+		assert.False(t, writesAccount("A-1234", ending), "%q", ending)
+	}
 }
 
 // A payment sent under an account that only an earlier step holds: no refusal

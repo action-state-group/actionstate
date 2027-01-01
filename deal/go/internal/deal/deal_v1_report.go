@@ -770,6 +770,7 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 		if err != nil {
 			return nil, err
 		}
+		state.holdAccountAsIn(*se.Event.Snapshot)
 		if !accountNotCompared(state, *se.Event.Snapshot) {
 			continue
 		}
@@ -797,7 +798,7 @@ func (s *dealSession) v1PaidNotes(ctx context.Context, w cli.Wording, dealID str
 		line := events[j].Event.Act.Description
 		if line == "" {
 			agreed := state.agreed.Conditions[bankAccountCondition]
-			if !accountEnding.MatchString(agreed) && !accountFingerprint.MatchString(agreed) && numbersIn(agreed) < accountMinDigits {
+			if !isEnding(agreed) && !accountFingerprint.MatchString(agreed) && numbersIn(agreed) < accountMinDigits {
 				continue
 			}
 			line = paidAccount{kind: paidNotSaid}.say(w)
@@ -1947,7 +1948,7 @@ func carriesFullAccount(bundle []byte) bool {
 		return false
 	}
 	a, ok := b.Extensions.Deal.Book.Offer.AgentInput.Body.Terms.Conditions[bankAccountCondition].(string)
-	return ok && !accountFingerprint.MatchString(a) && !accountEnding.MatchString(a) && numbersIn(a) >= 4
+	return ok && !accountFingerprint.MatchString(a) && !isEnding(a) && numbersIn(a) >= 4
 }
 
 // approvalNoticeLines are what the seller's page says of the person's

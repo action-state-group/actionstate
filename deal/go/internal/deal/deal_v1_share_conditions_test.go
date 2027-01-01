@@ -255,6 +255,22 @@ func TestACheckFingerprintsTheAccount(t *testing.T) {
 // actionstate#3827: the recheck at the send compares the account in the form
 // the check sealed it, so an unchanged one is not read as changed.
 func TestTheSendRecheckComparesTheSealedAccountForm(t *testing.T) {
+	t.Run("as it is read now", func(t *testing.T) { sendAfterCheck(t, func() {}) })
+	// A form this version would write otherwise is still the one compared.
+	t.Run("read in another form since", func(t *testing.T) {
+		sendAfterCheck(t, func() {
+			withSession(t, func(s *dealSession) {
+				_, err := s.db.ExecContext(t.Context(), `UPDATE deal_account_keys SET account_key = ?`, bytes.Repeat([]byte{7}, 32))
+				require.NoError(t, err)
+			})
+		})
+	})
+}
+
+// sendAfterCheck checks a payment to the agreed account, runs since, and
+// records the payment as sent.
+func sendAfterCheck(t *testing.T, since func()) {
+	t.Helper()
 	const account = "GB29NWBK60161331926819"
 	h := agreedBoth(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
 	h.buyer.act(t)
@@ -273,6 +289,7 @@ func TestTheSendRecheckComparesTheSealedAccountForm(t *testing.T) {
 		require.NoError(t, err)
 		digest = checkDigest(t, journal)
 	})
+	since()
 	dealRun(t, "settle", "--deal", h.dealID, "--check", digest, "--sent", "--payment-ref-type", "ln.payment_hash")
 }
 
@@ -408,7 +425,7 @@ func TestAFullNumberAgainstAnAgreedEndingSaysItCannotTell(t *testing.T) {
 // the full account number is in its file.
 func TestTheOwnPageSaysItHoldsTheFullAccount(t *testing.T) {
 	const line = "full number is in the offer record inside this file. Share this file only with someone who may see that number."
-	for account, full := range map[string]bool{"GB29NWBK60161331926819": true, "account ending 6819": false} {
+	for account, full := range map[string]bool{"GB29NWBK60161331926819": true, "account ending 6819": false, "account ending  6819 ": false} {
 		h := placeDealOffering(t, offerWithConditions(`{"bank_account": "`+account+`"}`))
 		file := filepath.Join(t.TempDir(), "report.html")
 		dealRun(t, "report", "--deal", h.dealID, "--html", file)

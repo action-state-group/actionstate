@@ -36,7 +36,7 @@ func statedAccount(terms *dealTerms) string {
 	if n, ok := normalizedAccount(value); ok {
 		return n
 	}
-	if accountEnding.MatchString(value) || accountFingerprint.MatchString(value) || numbersIn(value) < 4 {
+	if isEnding(value) || accountFingerprint.MatchString(value) || numbersIn(value) < 4 {
 		return ""
 	}
 	// As fingerprintAccount compares a value no check would take as input.

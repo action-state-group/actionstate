@@ -221,7 +221,8 @@ func packState(name string, standing func(*admission.Pack) (packStanding, error)
 		a.state, a.path = packInstalled, held
 		a.next = "the person has not approved this pack, or an earlier approval no longer counts: ask with deal pack approve --pack PATH --show-card, and write no offer before their yes"
 	default:
-		a.state, a.next = packNone, "stop: write no offer, and name, fetch or pick no pack"
+		// No pack is named, so that none is fetched or picked.
+		a = packAnswer{state: packNone, next: "stop: write no offer, and name, fetch or pick no pack"}
 	}
 	if st.fault != "" && a.usable() {
 		a.stop, a.restore = unpayablePinStop(st.fault, st.approval != ""), ""

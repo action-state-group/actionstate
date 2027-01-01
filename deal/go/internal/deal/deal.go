@@ -1850,6 +1850,12 @@ func dealNoteCommand() *cobra.Command {
 				}
 				ev.Approval.ShownOptions = shown
 			}
+			if open, _ := c.Flags().GetStringSlice("left-open"); len(open) > 0 {
+				if !slices.Equal(open, []string{bankAccountCondition}) {
+					return cli.InputError("--left-open takes only bank_account")
+				}
+				ev.Approval.LeftOpen = open
+			}
 		case kind == "platform_approval":
 			p := &dealPlatformApproval{}
 			p.Check, _ = c.Flags().GetString("check")
@@ -2082,6 +2088,13 @@ func dealNoteCommand() *cobra.Command {
 						return err
 					}
 				}
+				if err := judgeLeftOpen(events, ev.Approval); err != nil {
+					return err
+				}
+				confirms, _ := c.Flags().GetStringSlice("confirms")
+				if err := judgeConfirms(events, ev.Approval, confirms); err != nil {
+					return err
+				}
 				// x-deal-v1: a proposal noted before the list was fixed changes
 				// its limits on a yes, never the list.
 				if l := ev.Approval.Limits; s.v1 && l != nil && !reflect.DeepEqual(l.New.OrderedRepresentations, l.Previous.OrderedRepresentations) {
@@ -2278,6 +2291,10 @@ func dealNoteCommand() *cobra.Command {
 			case "approval":
 				out["proceed"] = ev.Approval.Proceed && ev.Approval.Reason == ""
 				out["reason"] = ev.Approval.Reason
+				if len(ev.Approval.LeftOpen) > 0 && ev.Approval.Proceed && ev.Approval.Reason == "" {
+					out["left_open"] = ev.Approval.LeftOpen
+					out["next"] = "the bank account stays in this order, marked open: go on with this order, not a new one without the account, and give the account the invoice states at the payment check, which compares the two and asks about it"
+				}
 				if state, err := foldDeal(append(events, se)); err == nil {
 					cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 						if hold != nil && hold.say != "" {
@@ -2411,6 +2428,8 @@ func dealNoteCommand() *cobra.Command {
 	cmd.Flags().String("choice", "", "approval: the option id the user chose, or confirm_limits for an intent note")
 	cmd.Flags().String("said", "", "approval: the user's own words")
 	cmd.Flags().String("shown-options", "", "approval: JSON object of option id to the label the host showed for it, such as {\"hold\":\"Don't buy\",\"proceed\":\"Buy anyway\"}; sealed beside the card's option ids (the card's own labels are the default)")
+	cmd.Flags().StringSlice("confirms", nil, "approval: bank_account, when the person's answer to a payment's card covers what the card says of the account they had left open; without it that yes is refused")
+	cmd.Flags().StringSlice("left-open", nil, "approval: bank_account, when the person's yes to an order does not clearly include the account its card names. Without it the yes covers that account; with it the first payment asks")
 	cmd.Flags().String("shown-card", "", "approval: a file holding the exact card text the answer was given on, as `deal check` returned it")
 	cmd.Flags().String("platform", "", "platform_approval: the platform whose own approval interaction you observed (a name you choose)")
 	cmd.Flags().String("mechanism", "", "platform_approval: that platform's approval mechanism (a name you choose)")
@@ -2638,6 +2657,7 @@ func dealCheckCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			state.holdOrderAccount()
 			known := snap.Action == representAction || slices.Contains(dealPointsOfNoReturn[events[0].Event.Open.Type], snap.Action)
 			if known && !dealFinallyClosed(events) && (state.leg || snap.Action == representAction) {
 				if err := checkInputRefusal(snap, raw, undecoded, state, events, s.v1); err != nil {
@@ -2725,6 +2745,7 @@ func dealCheckCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				legState.holdOrderAccount()
 				if !legState.leg && snap.Action != representAction {
 					return cli.InputError("no merchant is in play on this errand yet: seal the user's pick or switch (deal note --kind intent with who) or your choice under their delegation (deal note --kind chose with who) before checking")
 				}
@@ -2817,6 +2838,7 @@ func dealCheckCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				before.holdOrderAccount()
 				if err := s.fingerprintState(ctx, dealID, events, &before); err != nil {
 					return err
 				}
@@ -2855,6 +2877,7 @@ func dealCheckCommand() *cobra.Command {
 				state.memory = memory
 				state.materiality = predicate
 				state.pickerUnknown = pickerUnknown
+				state.holdOrderAccount()
 				if err := s.fingerprintState(ctx, dealID, events, &state); err != nil {
 					return err
 				}
@@ -3078,6 +3101,15 @@ func dealCheckCommand() *cobra.Command {
 				out["proceed"] = result.Verdict == "pass"
 				out["card"] = result.Card
 				out["options"] = result.Options
+				if asks := state.openAccountAsked(snap, result); asks != "" {
+					out["account_still_open"] = asks + " A yes counts for this account only when the person names or confirms the account in answer to this card; a general go-ahead to pay, or anything said before the card, does not. Show the card. Only when their answer to it covers what the card says of the account, record it with: " +
+						"capsulectl --profile " + s.p.Name + " deal note --deal " + dealID + " --kind approval --check " + checked.CapsuleID +
+						" --choice proceed --said \"" + wordsPlaceholder + "\" --shown-card CARD_FILE --confirms bank_account"
+				}
+				if state.leavesAccountOpen(snap, result, result.Card) {
+					// For the agent: without the flag a yes covers the account too.
+					out["account_left_open"] = "a yes to this card also covers the bank account it names. Whenever their answer does not clearly include the account, record it with --left-open bank_account: the account stays in this order, marked open, the invoice is still compared with it, and the first payment asks about it. Do not make a new order or offer without the account"
+				}
 				out["differences"] = result.Differences
 				if overAgreedLine(result) != "" && snap.TaxMinor == nil && snap.ShippingMinor == nil {
 					out["listed_lines_note"] = "If the checkout lists tax or shipping, a check may give them as tax_minor and shipping_minor: they only word the question and never let a payment pass."
@@ -3149,7 +3181,7 @@ func dealCheckCommand() *cobra.Command {
 				// (design section 8).
 				cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
 					if result.Verdict == "pass" {
-						lines := coverage.payLines(w)
+						lines := append(coverage.payLines(w), orderTermLines(w, cardState, snap, events, result)...)
 						// The first payment to a shop's address is shown, and nothing is asked.
 						if to := result.Receiving; to != nil && to.FirstTime {
 							lines = append(lines, receivingLine(w, to))
@@ -3886,12 +3918,22 @@ var (
 	notASCIIAlnum      = regexp.MustCompile(`[^A-Z0-9]+`)
 )
 
+// spacedAccount is an account as given with single spaces, none at the ends: an
+// ending with a space more is that ending, not a number.
+func spacedAccount(value string) string { return strings.Join(strings.Fields(value), " ") }
+
+// isEnding is whether an account is given by its last four alone, however it is spaced.
+func isEnding(value string) bool { return accountEnding.MatchString(spacedAccount(value)) }
+
+// sameAccountText is whether two accounts are written alike, spaces and case aside.
+func sameAccountText(a, b string) bool { return strings.EqualFold(spacedAccount(a), spacedAccount(b)) }
+
 // normalizedAccount is value without spaces, hyphens, dots and slashes,
 // letters upper case, when that is an account number: four or more digits,
 // other than an ending. "account ending 4471" stays as written.
 func normalizedAccount(value string) (string, bool) {
-	n := strings.ToUpper(accountSeparators.Replace(value))
-	if accountEnding.MatchString(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
+	n := strings.ToUpper(accountSeparators.Replace(spacedAccount(value)))
+	if isEnding(value) || !accountNumber.MatchString(n) || len(nonDigit.ReplaceAllString(n, "")) < 4 {
 		return "", false
 	}
 	return n, true
@@ -3935,11 +3977,11 @@ func checkAccountInput(terms *dealTerms) error {
 	if terms == nil {
 		return nil
 	}
-	value := terms.Conditions[bankAccountCondition]
+	value := spacedAccount(terms.Conditions[bankAccountCondition])
 	switch {
 	case accountFingerprint.MatchString(value):
 		return cli.InputError("terms.conditions.bank_account: give the account number itself, not a fingerprint of it")
-	case !accountAlone(value) && !accountEnding.MatchString(value) && numbersIn(value) >= 4:
+	case !accountAlone(value) && !isEnding(value) && numbersIn(value) >= 4:
 		return cli.InputError("terms.conditions.bank_account: give the account number alone, or only \"ending\" and its last four digits")
 	}
 	return nil
@@ -3999,11 +4041,14 @@ func (s *dealSession) fingerprintAccount(ctx context.Context, dealID string, eve
 	if terms == nil {
 		return nil
 	}
-	value := terms.Conditions[bankAccountCondition]
+	value := spacedAccount(terms.Conditions[bankAccountCondition])
+	if value != terms.Conditions[bankAccountCondition] {
+		terms.Conditions[bankAccountCondition] = value
+	}
 	n, ok := accountText(value)
 	// An offer signed with an account no check would take as input, and that
 	// reads as none, is never carried on in full, nor compared.
-	if !ok && (accountFingerprint.MatchString(value) || accountEnding.MatchString(value) || numbersIn(value) < 4) {
+	if !ok && (accountFingerprint.MatchString(value) || isEnding(value) || numbersIn(value) < 4) {
 		return nil
 	}
 	key, err := s.accountKey(ctx, dealID, events)
@@ -4079,11 +4124,12 @@ const (
 // compareAccounts reads two accounts as written or sealed, never as a check
 // says them: what a user typed can then pass for no such saying.
 func compareAccounts(a, b string) (change accountChange, endingA, endingB string) {
+	a, b = spacedAccount(a), spacedAccount(b)
 	ending := func(v string) string {
 		switch {
 		case accountFingerprint.MatchString(v):
 			return v[len("ending "):len("ending 0000")]
-		case accountEnding.MatchString(v):
+		case isEnding(v):
 			return v[len(v)-4:]
 		}
 		return ""
@@ -4107,7 +4153,7 @@ func compareAccounts(a, b string) (change accountChange, endingA, endingB string
 func shortAccount(v string) string {
 	switch {
 	case unreadAccount(v):
-		return "not written as one account number"
+		return unreadAccountShown
 	case accountFingerprint.MatchString(v):
 		return v[:len("ending 0000")]
 	}
@@ -4118,6 +4164,7 @@ func shortAccount(v string) string {
 // number by its last four, never its digest, and marked when the other side
 // reads the same.
 func shownAccounts(a, b string) (string, string) {
+	a, b = spacedAccount(a), spacedAccount(b)
 	x, y := shortAccount(a), shortAccount(b)
 	if unreadAccount(a) || unreadAccount(b) {
 		return x, y

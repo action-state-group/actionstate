@@ -55,7 +55,7 @@ func isIBAN(v string) bool {
 func writesAccount(ref, account string) bool {
 	n, ok := normalizedAccount(account)
 	if !ok {
-		if numbersIn(account) < accountMinDigits || accountFingerprint.MatchString(account) || accountEnding.MatchString(account) {
+		if numbersIn(account) < accountMinDigits || accountFingerprint.MatchString(account) || isEnding(account) {
 			return false
 		}
 		n = referenceForm(account)
