@@ -26,7 +26,7 @@
 // are the ones that change.
 package receipt
 
-//go:generate go run ./internal/gen
+//go:generate go -C internal/gen run . ../..
 
 import (
 	_ "embed"
@@ -78,7 +78,7 @@ var (
 	kitCSS []byte
 	//go:embed kit-dark.css
 	kitDarkCSS []byte
-	//go:embed receipt.css
+	//go:embed receipt-page.css
 	receiptCSS []byte
 	styles     = [][]byte{kitCSS, kitDarkCSS, receiptCSS}
 )

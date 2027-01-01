@@ -69,6 +69,10 @@ type Sources struct {
 	// (ts/src/page-skeleton.json, capsule-viewer#1282): the block ids and
 	// their order, compiled into every script as SKELETON.
 	Skeleton string
+	// Strip takes the source comments out of a shipped script or stylesheet,
+	// by its file name (actionstate#4671). The generator (../gen) sets it; nil
+	// ships each as written.
+	Strip func(name string, code []byte) ([]byte, error)
 }
 
 // DefaultSources are the inputs of a capsule-viewer checkout, from the
@@ -148,6 +152,19 @@ func Outputs(s Sources) (map[string][]byte, error) {
 		return nil, err
 	}
 	own = StripLicence(own)
+	strip := s.Strip
+	if strip == nil {
+		strip = func(_ string, code []byte) ([]byte, error) { return code, nil }
+	}
+	if css, err = strip(StyleCopies[0], css); err != nil {
+		return nil, err
+	}
+	if dark, err = strip(StyleCopies[1], dark); err != nil {
+		return nil, err
+	}
+	if own, err = strip(PageCSS, own); err != nil {
+		return nil, err
+	}
 	packValue, err := decode(pack)
 	if err != nil {
 		return nil, fmt.Errorf("wording-en.json: %w", err)
@@ -168,6 +185,11 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	skeleton, err := decode(skeletonRaw)
 	if err != nil {
 		return nil, fmt.Errorf("page-skeleton.json: %w", err)
+	}
+	// The skeleton's "about" is a note to us, not something a script reads, so
+	// it does not ship.
+	if o, ok := skeleton.(object); ok && s.Strip != nil {
+		skeleton = o.without("about")
 	}
 	shared, err := os.ReadFile(s.Shared)
 	if err != nil {
@@ -211,6 +233,7 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	}
 	out := make(map[string][]byte, 2*len(Kinds)+2+len(StyleCopies))
 	var manifests object
+	var unstripped []byte
 	for _, kind := range Kinds {
 		raw, err := os.ReadFile(filepath.Join(s.Dir, "manifest-"+kind+".json"))
 		if err != nil {
@@ -246,12 +269,20 @@ func Outputs(s Sources) (map[string][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
+		// The npm package's copy is made from the script as written: its
+		// build minifies it, and typescript needs its ending as it is.
+		if kind == Kinds[0] {
+			unstripped = script
+		}
+		if script, err = strip("receipt_"+kind+".js", script); err != nil {
+			return nil, err
+		}
 		out["receipt_"+kind+".js"] = script
 		final := mo.withExecutable(digest(script), digest(css), digest(dark), digest(own))
 		out["manifest-"+kind+".json"] = append([]byte(indented(final)), '\n')
 		manifests = append(manifests, member{kind, final})
 	}
-	ts, err := typescript(out["receipt_"+Kinds[0]+".js"], manifests)
+	ts, err := typescript(unstripped, manifests)
 	if err != nil {
 		return nil, err
 	}
@@ -268,12 +299,19 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	// module) and return them beside the scripts that inline them.
 	out[StyleCopies[0]] = css
 	out[StyleCopies[1]] = dark
+	if s.Strip != nil {
+		out[PageCSS] = own
+	}
 	return out, nil
 }
 
 // StyleCopies are the generated copies of the kit stylesheet and its dark
 // overrides, in that order, relative to Dir.
 var StyleCopies = []string{"kit.css", "kit-dark.css"}
+
+// PageCSS is the generated copy of receipt.css without its comments, the bytes
+// the package embeds and the manifests pin; written when Strip is set.
+const PageCSS = "receipt-page.css"
 
 // TSSeal is where the seal's shape list is written for the History page,
 // relative to the receipt package's directory.
@@ -468,6 +506,17 @@ type text string
 
 // literal is a number, true, false or null, written as it was read.
 type literal string
+
+// without is o less its member key.
+func (o object) without(key string) object {
+	kept := make(object, 0, len(o))
+	for _, m := range o {
+		if m.key != key {
+			kept = append(kept, m)
+		}
+	}
+	return kept
+}
 
 func (o object) get(key string) (jsonValue, bool) {
 	for _, m := range o {

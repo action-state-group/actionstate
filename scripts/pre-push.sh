@@ -402,6 +402,12 @@ fi
 if touches '^report/viewer/'; then
   step "viewer check" "ASG_CHECK_BASE=\"${base:-}\" bash report/viewer/scripts/ci-local.sh"
 fi
+# The receipt generator is a module of its own (actionstate#4671), so the viewer's ./... does not reach it. It runs on
+# what the generator reads or writes; count=1, as its test reads files outside its module.
+if [[ -f report/viewer/go/receipt/internal/gen/go.mod ]] &&
+  touches '^report/viewer/(go/receipt/|src/capsule_viewer/static/kit(-dark)?\.css$|ts/src/(wording/dealing\.en\.json|page-skeleton\.json|receipt-core(-words)?\.generated\.ts|seal-shapes\.ts|amount-format\.generated\.ts)$)'; then
+  step "receipt generator" "cd report/viewer/go && go -C receipt/internal/gen vet ./... && go -C receipt/internal/gen test -count=1 ./..."
+fi
 if touches '^\.github/(neutrality_scan_skills|test_neutrality_scan_skills)\.py$'; then
   step "skills neutrality scanner tests" "python3 .github/neutrality_scan_skills.py --self-test && uv run -q --with pyyaml python .github/test_neutrality_scan_skills.py"
 fi

@@ -312,15 +312,18 @@ describe.skipIf(executablePath === undefined)(
         "unilateral",
       ]) {
         const script = repo("go", "receipt", `receipt_${kind}.js`);
-        // The stylesheet is embedded as a JSON string literal.
-        const literal = /var RECEIPT_CSS = ("(?:[^"\\]|\\.)*");/.exec(script);
+        // The stylesheet is embedded as a string literal, in either quote.
+        const literal =
+          /var RECEIPT_CSS=("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')[;,]/.exec(
+            script,
+          );
         expect(literal, kind).not.toBeNull();
-        const css = JSON.parse(literal![1]!) as string;
+        const css = new Function(`return ${literal![1]!};`)() as string;
         expect(css, kind).toContain(
-          "[data-receipt-module] { background: transparent; }",
+          "[data-receipt-module]{background:transparent}",
         );
         expect(css, kind).not.toMatch(
-          /\] \{ background: var\(--cv-color-paper\)/,
+          /\]\s*\{\s*background:\s*var\(--cv-color-paper\)/,
         );
       }
     });

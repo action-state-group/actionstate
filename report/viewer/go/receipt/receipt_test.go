@@ -18,7 +18,6 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/emitter"
 	"github.com/action-state-group/actionstate/report/viewer/go/pageruntime"
 	"github.com/action-state-group/actionstate/report/viewer/go/presentation"
-	"github.com/action-state-group/actionstate/report/viewer/go/receipt/internal/writer"
 )
 
 func sum(b []byte) string {
@@ -26,35 +25,22 @@ func sum(b []byte) string {
 	return hex.EncodeToString(s[:])
 }
 
-// The committed scripts and manifests are what `go generate` writes from
-// receipt_core.js, the manifests, the wording pack and the kit stylesheet.
-func TestGeneratedFilesAreCurrent(t *testing.T) {
-	out, err := writer.Outputs(writer.DefaultSources("."))
+// What ships is held to its inputs by the generator's own test
+// (internal/gen), which takes the comments out as `go generate` does.
+func shipped(t *testing.T, name string) []byte {
+	b, err := os.ReadFile(name)
 	require.NoError(t, err)
-	require.Len(t, out, 2*len(Kinds)+4+len(writer.StyleCopies))
-	for name, want := range out {
-		got, err := os.ReadFile(name)
-		require.NoError(t, err)
-		assert.Equal(t, string(want), string(got), "%s is stale: run go generate ./receipt", name)
-	}
+	return b
 }
 
 func TestModulePinsItsScriptAndStylesheet(t *testing.T) {
-	src := writer.DefaultSources(".")
-	// The kit stylesheet, pinned unchanged (the kit's other modules share it),
-	// then the receipt's dark overrides, scoped to a receipt (#391), then the
-	// receipt's own rules, also scoped to a receipt (#429).
-	kit, err := os.ReadFile(src.KitCSS)
-	require.NoError(t, err)
-	kit = writer.StripLicence(kit)
-	dark, err := os.ReadFile(src.KitDarkCSS)
-	require.NoError(t, err)
-	dark = writer.StripLicence(dark)
-	assert.Contains(t, string(dark), "@supports (color: light-dark(#000, #fff)) {\n  [data-receipt-module] {")
-	assert.Contains(t, string(dark), "--cv-color-surface: light-dark(#ffffff, ")
-	own, err := os.ReadFile(filepath.Join(src.Dir, "receipt.css"))
-	require.NoError(t, err)
-	assert.Contains(t, string(own), "[data-receipt-module] .cv-receipt-word { overflow-wrap: normal; }")
+	// The kit stylesheet, pinned as its copy here (the kit's other modules
+	// share it), then the receipt's dark overrides, scoped to a receipt (#391),
+	// then the receipt's own rules, also scoped to a receipt (#429).
+	kit, dark, own := shipped(t, "kit.css"), shipped(t, "kit-dark.css"), shipped(t, "receipt-page.css")
+	assert.Contains(t, string(dark), "light-dark(#000,#fff)")
+	assert.Contains(t, string(dark), "--cv-color-surface: light-dark(#ffffff,")
+	assert.Contains(t, string(own), "[data-receipt-module] .cv-receipt-word{overflow-wrap:normal}")
 	ids := map[string]string{
 		Unilateral: "capsuleviewer.receipt.unilateral/v0",
 		Seller:     "capsuleviewer.receipt.seller/v0",
@@ -71,7 +57,7 @@ func TestModulePinsItsScriptAndStylesheet(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, ids[kind], id)
 		// The script registers its own module and no other.
-		assert.Contains(t, string(m.Code), `var KIND = "`+kind+`"; // @generated KIND`)
+		assert.Contains(t, string(m.Code), `var KIND="`+kind+`";`)
 		var manifest map[string]interface{}
 		require.NoError(t, json.Unmarshal(m.Manifest, &manifest))
 		assert.Equal(t, "module-slot", manifest["executable"].(map[string]interface{})["carrier"])
@@ -93,17 +79,9 @@ func TestModuleReturnsCopies(t *testing.T) {
 }
 
 // Styles returns, for every kind, exactly the stylesheets its manifest pins,
-// in style_sha256 order, and the generated copies are the sources' bytes.
+// in style_sha256 order, and they are the generated files' bytes.
 func TestStylesAreThoseTheManifestPins(t *testing.T) {
-	src := writer.DefaultSources(".")
-	kit, err := os.ReadFile(src.KitCSS)
-	require.NoError(t, err)
-	kit = writer.StripLicence(kit)
-	dark, err := os.ReadFile(src.KitDarkCSS)
-	require.NoError(t, err)
-	dark = writer.StripLicence(dark)
-	own, err := os.ReadFile(filepath.Join(src.Dir, "receipt.css"))
-	require.NoError(t, err)
+	kit, dark, own := shipped(t, "kit.css"), shipped(t, "kit-dark.css"), shipped(t, "receipt-page.css")
 	for _, kind := range Kinds {
 		m, err := Module(kind)
 		require.NoError(t, err)
@@ -151,7 +129,7 @@ func TestOfflinePageCarriesEachModule(t *testing.T) {
 			Audience: "keep", CoreRuntimeSHA256: pageruntime.SHA256, Modules: []emitter.Module{m},
 		})
 		require.NoError(t, err, kind)
-		assert.True(t, strings.Contains(page, `var KIND = "`+kind+`"`), kind)
+		assert.True(t, strings.Contains(page, `var KIND="`+kind+`";`), kind)
 	}
 }
 
@@ -419,5 +397,5 @@ func TestDealReceiptDrawsThePageSkeleton(t *testing.T) {
 
 	deal, err := Module(Deal)
 	require.NoError(t, err)
-	assert.Contains(t, string(deal.Code), `"attribute": "`+skeleton.Attribute+`"`, "the deal script carries the skeleton it was generated from")
+	assert.Contains(t, string(deal.Code), `"attribute":"`+skeleton.Attribute+`"`, "the deal script carries the skeleton it was generated from")
 }

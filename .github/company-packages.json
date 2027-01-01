@@ -19,6 +19,7 @@
   "judge/go": {"kind": "go", "path": "judge/go", "unpublished": true},
   "judge/tests/aacverify": {"kind": "go", "path": "judge/tests/aacverify", "unpublished": true},
   "test/interop": {"kind": "go", "path": "test/interop", "unpublished": true},
+  "report/viewer/go/receipt/internal/gen": {"kind": "go", "path": "report/viewer/go/receipt/internal/gen", "unpublished": true},
   "python/countersign": {"kind": "python", "manifest": "python/countersign/pyproject.toml", "unpublished": true, "reason": "waits for capsule-anchor on PyPI (module-paths.md section 1)"},
   "examples/tau2-live": {"kind": "python", "manifest": "examples/tau2-live/pyproject.toml", "unpublished": true},
   "report/viewer/pyproject": {"kind": "python", "manifest": "report/viewer/pyproject.toml", "unpublished": true},

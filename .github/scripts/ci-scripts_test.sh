@@ -428,6 +428,24 @@ prepush_plan "pre-push: an engine Result fixture runs the Result producer check 
   "engine check|AAC Result vectors" engine/python/tests/fixtures/evidence-result/coverage-report-result.json
 prepush_plan "pre-push: a viewer change alone runs the viewer's own light check (evidencebook#1629)" \
   "viewer check" report/viewer/ts/src/browser.ts
+prepush_plan "pre-push: a receipt source runs the receipt generator's check too (actionstate#4671)" \
+  "viewer check|receipt generator" report/viewer/go/receipt/receipt_core.js
+check_plan "pre-push: a kit stylesheet the generator reads runs its check" \
+  'receipt generator: ' report/viewer/src/capsule_viewer/static/kit.css
+# A checkout without the nested module (a branch cut before it) has no such step.
+nm=$(mktemp -d)
+git clone -q --shared "$here/../.." "$nm/repo"
+cp "$here/../../scripts/pre-push.sh" "$nm/repo/scripts/"
+rm -f "$nm/repo/report/viewer/go/receipt/internal/gen/go.mod"
+echo report/viewer/go/receipt/receipt_core.js > "$nm/changed"
+if got=$(cd "$nm/repo" && PRE_PUSH_CHANGED=$nm/changed ASG_GATE_CPUS=2 bash scripts/pre-push.sh --plan) &&
+  grep -q '^viewer check:' <<<"$got" && ! grep -q '^receipt generator:' <<<"$got"; then
+  echo 'ok   pre-push: without the generator module its step is not planned (actionstate#4671)'
+else
+  printf 'FAIL pre-push: the plan without the generator module:\n%s\n' "${got:-}"
+  fails=$((fails + 1))
+fi
+rm -rf "$nm"
 prepush_plan "pre-push: the log library's pin alone runs the AAC vectors and the TS tests, as the capsule pin does" \
   "AAC vectors|TS tests" .github/cll-ref
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \

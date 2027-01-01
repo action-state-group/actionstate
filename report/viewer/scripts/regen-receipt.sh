@@ -42,7 +42,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 kinds=(unilateral seller bilateral deal provider)
-outputs=(go/receipt/kit.css go/receipt/kit-dark.css
+outputs=(go/receipt/kit.css go/receipt/kit-dark.css go/receipt/receipt-page.css
   ts/src/receipt-core.generated.ts ts/src/receipt-core-words.generated.ts ts/src/seal-shapes.ts
   ts/src/amount-format.generated.ts)
 manifests=()
