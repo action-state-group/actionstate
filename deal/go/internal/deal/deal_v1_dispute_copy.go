@@ -310,31 +310,6 @@ func (p disputeProposal) states(other disputeProposal) bool {
 	return errA == nil && errB == nil && bytes.Equal(a, b)
 }
 
-// disputeLeafStated is the copy as the older-reader notice reads it. A dispute
-// copy has no completeness certificate: its log's leaf format is stated by the
-// inclusion proof of the person's yes.
-func disputeLeafStated(file []byte) []byte {
-	var copied struct {
-		Extensions struct {
-			Deal struct {
-				Book struct {
-					Disclosure struct {
-						Inclusion json.RawMessage `json:"inclusion"`
-					} `json:"disclosure"`
-				} `json:"book"`
-			} `json:"x-deal-v1"`
-		} `json:"extensions"`
-	}
-	if json.Unmarshal(file, &copied) != nil {
-		return file
-	}
-	stated, err := json.Marshal(map[string]any{"completeness_certificate": copied.Extensions.Deal.Book.Disclosure.Inclusion})
-	if err != nil {
-		return file
-	}
-	return stated
-}
-
 // dropDisputeCopy removes the kept proposal of a copy that was written.
 func (s *dealSession) dropDisputeCopy(dealID string) error {
 	name, err := disputeFileName(s.p, dealID)
@@ -913,7 +888,6 @@ func runDisputeCopy(c *cobra.Command) (err error) {
 			return err
 		}
 		result := map[string]any{"deal_id": dealID, "bundle": made.Out, "share": dealprofile.AudienceDispute}
-		addReaderNotice(c, result, disputeLeafStated(made.Sealed))
 		return cli.Output(c, cli.Speak(result, p, func(w cli.Wording) cli.Narration {
 			return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.dispute.written", cli.V{"file": made.Out})}
 		}))

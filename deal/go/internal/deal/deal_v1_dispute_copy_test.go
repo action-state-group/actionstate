@@ -222,9 +222,7 @@ func TestDisputeCopyRetryIsRecordedOnce(t *testing.T) {
 	})
 	raw, err := os.ReadFile(name)
 	require.NoError(t, err)
-	said, notice := noticeOf(t, append(append([]string{"deal"}, args...), "--confirm", id)...)
-	assert.Equal(t, 1, said)
-	assert.Equal(t, newerFormatNotice, notice)
+	dealRun(t, append(args, "--confirm", id)...)
 	first, err := os.ReadFile(out)
 	require.NoError(t, err)
 	// As if the process had stopped before the file was written: the proposal
