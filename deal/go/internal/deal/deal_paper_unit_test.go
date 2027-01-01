@@ -104,11 +104,11 @@ func TestAnUnplacedPaymentAsksBesideTheAgreedTotal(t *testing.T) {
 // invoice was handed to the check or noted.
 func TestThePaymentNamesTheFiledPapersPrice(t *testing.T) {
 	for _, way := range []string{"paper", "note"} {
-		for body, named := range map[string]string{
-			"50 x Laptop at $880.00 each\r\nTotal: $44,000.00\r\n": "$ 880.00",
-			"Laptop $880 each\r\n":                                 "$ 880",
-			"50 x Laptop at $880.00 each: $40,000.00\r\n":          "$ 880.00",
-			"The laptops: USD 44,000.00\r\n":                       "USD 44,000.00",
+		for body, named := range map[string][]string{
+			"50 x Laptop at $880.00 each\r\nTotal: $44,000.00\r\n": {"which states $880.00, $44,000.00, agreed $800.00 and $40,000.00,"},
+			"Laptop $880 each\r\n":                                 {"which states $880.00, agreed $800.00,"},
+			"50 x Laptop at $880.00 each: $40,000.00\r\n":          {"which states $880.00, agreed $800.00,"},
+			"The laptops: USD 44,000.00\r\n":                       {"which states $44,000.00, agreed $40,000.00,"},
 		} {
 			h := placeDealOffering(t, func(key string) string {
 				offer := strings.Replace(offerWithConditions(`{"quantity": "50"}`)(key), `"currency": "USD"`, `"currency": "USD", "price_minor": 80000`, 1)
@@ -122,7 +122,9 @@ func TestThePaymentNamesTheFiledPapersPrice(t *testing.T) {
 			}
 			paid := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":4000000,"authorized_max_minor":4000000,"payment_ref":"`+v1LnHash+`"}`))
 			require.Equal(t, "pause", paid["verdict"], "%s %q: %v", way, body, paid)
-			assert.Contains(t, paid["card"], named, "%s %q", way, body)
+			for _, n := range named {
+				assert.Contains(t, paid["card"], n, "%s %q", way, body)
+			}
 		}
 	}
 }

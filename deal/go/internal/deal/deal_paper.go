@@ -76,6 +76,17 @@ func differingPapers(r dealCheckResult) []string {
 	return slices.Compact(names)
 }
 
+// wholeDigits are the digits of an amount before its point.
+var wholeDigits = regexp.MustCompile(`(^|[^0-9.])([0-9]+)([0-9]{3})($|[^0-9])`)
+
+// grouped sets an amount's thousands apart, as a card writes them.
+func grouped(amounts string) string {
+	for wholeDigits.MatchString(amounts) {
+		amounts = wholeDigits.ReplaceAllString(amounts, "${1}${2},${3}${4}")
+	}
+	return amounts
+}
+
 // unreadPDF says a check asks about a paper whose PDF of that kind was not
 // read.
 func unreadPDF(r dealCheckResult, kind string) bool {
@@ -369,7 +380,9 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	says := ""
 	for _, f := range answer.Fields {
 		if f.Field == "amount" && f.Result != fieldSame {
-			says = f.Mail
+			if f.Mail != "" {
+				says = grouped(f.Mail) + ", agreed " + grouped(f.Record)
+			}
 		}
 	}
 	record := &dealPaper{Says: says, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
@@ -695,7 +708,6 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				// cannot be told.
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed unit price and another one beside it")
-				shown["amount"] = paperField{Mail: strings.Join(read.wrongUnit, ", ")}
 			case len(read.wrongUnit) > 0:
 				differ("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
 			case len(read.wrongTotal) > 0 && !read.equal:
@@ -705,13 +717,26 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				// and never passed without asking.
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states an amount that is not the agreed total, and does not say clearly what it is an amount of")
-				shown["amount"] = paperField{Mail: strings.Join(read.unsure, ", ")}
 			case read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced):
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed total and another amount beside it")
-				shown["amount"] = paperField{Mail: strings.Join(slices.Concat(read.wrongTotal, read.unsure), ", ")}
 			case whole && read.equal && len(read.unsure) == 0 && !read.loose:
 				same("amount")
+			}
+			// Every amount of the paper that is not the agreed one is named,
+			// whichever of them decided the answer.
+			if others := slices.Concat(read.wrongUnit, read.wrongTotal, read.unsure); len(others) > 0 {
+				was := shown["amount"]
+				was.Mail = strings.Join(others, ", ")
+				var agreed []string
+				if len(read.wrongUnit) > 0 && unit != nil {
+					agreed = append(agreed, formatMoney(*unit, terms.Currency))
+				}
+				if len(read.wrongTotal)+len(read.unsure) > 0 || len(agreed) == 0 {
+					agreed = append(agreed, formatMoney(*total, terms.Currency))
+				}
+				was.Record = strings.Join(agreed, " and ")
+				shown["amount"] = was
 			}
 		}
 	}
@@ -1475,7 +1500,11 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			if labelled && !unitBefore.MatchString(before) && !(same && (n == total || unit != nil && n == *unit)) {
 				read.unplaced = true
 			}
+			// In the money form the record is shown in, where the figure was read.
 			written := strings.TrimSpace(mark + " " + text[figure[0]:figure[1]])
+			if ok {
+				written = formatMoney(n, code)
+			}
 			if same && n > total && !partTotal.MatchString(before) {
 				read.over = true
 			}
