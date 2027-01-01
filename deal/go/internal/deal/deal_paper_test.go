@@ -131,6 +131,7 @@ func TestAPaperWithNoFigureAsksNothing(t *testing.T) {
 	}
 	picture := ask("agree", "%PDF-1.7 ...", `{"seller":"shop.example"}`) // an invoice as a picture: nothing can be searched
 	assert.Equal(t, "reading_fits_paper_not_checked", picture["answer"], "%v", picture)
+	assert.Contains(t, fmt.Sprint(picture["why"]), "I can't read a PDF yet", "%v", picture)
 	asked := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, pay))
 	assert.Equal(t, "pause", asked["verdict"], "%v", asked)
 }
@@ -410,4 +411,21 @@ func TestAMailRefusedForDNSIsNotFiled(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, state.paperOpen)
 	})
+}
+
+// A PDF is not read: the answer says so, and it is never the same or a
+// difference.
+func TestAPDFIsNotReadAndTheAnswerSaysSo(t *testing.T) {
+	bare := readPaperText("invoice.pdf", []byte("%PDF-1.7 account 11112222"))
+	assert.True(t, bare.pdf)
+	assert.False(t, bare.readable)
+	for _, media := range []string{"application/pdf", "application/octet-stream"} {
+		got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n"+
+			"--b\r\nContent-Type: text/plain\r\n\r\nsee attached\r\n--b\r\nContent-Type: "+media+"\r\nContent-Disposition: attachment\r\n\r\n%PDF account 11112222\r\n--b--\r\n"))
+		assert.True(t, got.pdf, media)
+		assert.True(t, got.readable, media)
+		assert.Equal(t, 1, got.attached, media)
+		accounts, _ := paperAccounts(got.text)
+		assert.Empty(t, accounts, media)
+	}
 }

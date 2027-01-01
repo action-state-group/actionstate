@@ -3303,7 +3303,7 @@ func dealCheckCommand() *cobra.Command {
 	cmd.Flags().String(saidFlag, "", "With --approve: the person's own words")
 	cmd.Flags().String(shownCardFlag, "", "With --approve: a file holding the exact card text they answered")
 	cmd.Flags().Bool("ask", false, "Only ask what was agreed: --input states what a paper says (seller, amount, currency, bank_account, order_number, date, quantity). Nothing is sealed or recorded, and it never allows a payment")
-	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail, a text file, or a PDF, of which only the text layer is read: it can show a difference, never that something is the same): kept, compared and answered. With --about-to and --reading")
+	cmd.Flags().String(paperFlag, "", "A paper the other side sent, as it is (a mail or a text file; a PDF is kept and not read): kept, compared and answered. With --about-to and --reading")
 	cmd.Flags().String(aboutToFlag, "", "With --paper: pay, agree or ship, what you are about to do")
 	cmd.Flags().String(readingFlag, "", "With --paper: what you read from it, as JSON (seller, amount, currency, bank_account, order_number, date, quantity)")
 	cmd.Flags().Bool("summary", false, "Print only what is needed to ask the user and go on (the card, its options and the ids), leaving out the long rules, materiality and differences blocks; the sealed check is the same")

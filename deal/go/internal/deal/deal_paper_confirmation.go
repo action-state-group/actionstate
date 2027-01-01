@@ -236,7 +236,7 @@ func confirmationHolds(events []sealedEvent, e dealEvidence, text paperText, a p
 	if m == nil || m.KeySource != "dns" || a.Answer == paperDiffers || a.FollowsDiffers || a.amountUnsure || !signedByShop(m.DKIM, dealShop(events)) {
 		return false
 	}
-	if !text.readable || text.layer || text.attached > text.pictures+text.unloaded || text.senderUnread || text.shownMore || text.files > 0 || text.pictures+text.unloaded > 0 && text.words < minWordsBesidePictures {
+	if !text.readable || text.attached > text.pictures+text.unloaded || text.senderUnread || text.shownMore || text.files > 0 || text.pictures+text.unloaded > 0 && text.words < minWordsBesidePictures {
 		return false
 	}
 	return !slices.ContainsFunc(confirmationCompared(events, e), func(v comparedValue) bool { return v.Result == "differs" })

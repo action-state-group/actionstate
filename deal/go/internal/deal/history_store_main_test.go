@@ -16,7 +16,6 @@ import (
 // package a private HOME: doctor heals the per-user plugin root's ancestry,
 // and a test that sets no HOME of its own must never chmod the real one.
 func TestMain(m *testing.M) {
-	RunPDFChild()
 	keepGoCaches()
 	home, err := testtmp.MkdirTemp("capsulectl-home-")
 	if err == nil {

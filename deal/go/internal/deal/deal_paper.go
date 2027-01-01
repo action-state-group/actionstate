@@ -163,8 +163,8 @@ type paperText struct {
 	shownMore bool
 	// attached counts the attached files that are not text, so were not read.
 	attached int
-	// layer says the text is a PDF's text layer, not what its pages show.
-	layer bool
+	// pdf says the paper is a PDF or carries one: its words are not read.
+	pdf bool
 	// pictures are the mail's pictures that are in it, unloaded those that are
 	// elsewhere, both also counted in attached; words are the words of its
 	// visible text.
@@ -610,13 +610,13 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 			a.Why = append(a.Why, "this is a mail and who sent it could not be read")
 		}
 	}
-	if text.layer {
-		a.Why = append(a.Why, "the PDF's text layer was read, not the picture of its pages: it can show a difference, never that something is the same")
+	if text.pdf {
+		a.Why = append(a.Why, "not compared: I can't read a PDF yet, so nothing written in the PDF was checked")
 	}
 	// A file not wholly read, or a mail whose two versions disagree, shows
 	// nothing to be the same.
 	// Digits of another script are numbers this program does not read.
-	whole := text.readable && !text.layer && text.attached == 0 && !text.partsDiffer &&
+	whole := text.readable && text.attached == 0 && !text.partsDiffer &&
 		!strings.ContainsFunc(plainForm(text.text), func(r rune) bool { return r > unicode.MaxASCII && unicode.IsNumber(r) })
 	if text.readable {
 		accounts, others := paperAccounts(text.text)
@@ -721,7 +721,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		a.Why = append(a.Why, "no agreement is recorded for this deal")
 	case len(stated) == 0:
 		a.Answer = paperNoFigures
-	case !text.readable || text.layer || text.attached > 0:
+	case !text.readable || text.attached > 0:
 		a.Answer = paperNotChecked
 		a.Why = append(a.Why, "the program could not read all of this paper")
 	case len(open) > 0:
@@ -844,10 +844,7 @@ func readPaperText(name string, raw []byte) paperText {
 	// Markup and picture files draw what they say: not read as text.
 	ext := strings.ToLower(filepath.Ext(name))
 	if bytes.HasPrefix(start, []byte("%pdf")) {
-		if text, ok := pdfText(raw); ok {
-			return paperText{text: text, readable: true, layer: true}
-		}
-		return paperText{}
+		return paperText{pdf: true}
 	}
 	if bytes.HasPrefix(start, []byte("<")) && !mailHeader.Match(raw) ||
 		slices.Contains([]string{".pdf", ".svg", ".xml", ".html", ".htm"}, ext) ||
@@ -895,7 +892,8 @@ func readPaperText(name string, raw []byte) paperText {
 	}
 	// Every version and every attached text is searched: one call.
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n\n")
-	out.readable = body != "" || htmlText != "" || parts.layers > 0
+	out.readable = body != "" || htmlText != ""
+	out.pdf = parts.pdf
 	out.pictures = parts.inside + max(parts.named, parts.images)
 	out.unloaded = parts.away + max(0, parts.named-parts.images)
 	out.attached = parts.unread + out.pictures + out.unloaded
@@ -904,7 +902,6 @@ func readPaperText(name string, raw []byte) paperText {
 	if parts.shown { // what a person is shown
 		out.words = parts.words
 	}
-	out.layer = parts.layers > 0
 	return out
 }
 
@@ -913,9 +910,8 @@ func readPaperText(name string, raw []byte) paperText {
 type mailText struct {
 	plain, marked, files []string
 	unread               int
-	// layers counts the attached PDFs whose text layer is among files, of the
-	// pdfs tried.
-	layers, pdfs int
+	// pdf says one of those is a PDF.
+	pdf bool
 	// inside counts the pictures written into the markup, named those it takes
 	// from a part, away those from elsewhere, images the inline picture parts,
 	// words the words the markup shows.
@@ -923,9 +919,6 @@ type mailText struct {
 	// shown says the mail has an HTML part a person is shown.
 	shown bool
 }
-
-// maxMailPDFs is the most attached PDFs of one mail that are tried.
-const maxMailPDFs = 3
 
 func (t *mailText) read(contentType, encoding, disposition string, body io.Reader, depth int) bool {
 	media, params, err := mime.ParseMediaType(cli.FirstNonEmpty(contentType, "text/plain"))
@@ -972,17 +965,8 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 		return false
 	}
 	if isPDF {
-		text, ok := "", false
-		if t.pdfs < maxMailPDFs && bytes.HasPrefix(octets, []byte("%PDF")) {
-			t.pdfs++
-			text, ok = pdfText(octets)
-		}
-		if ok {
-			t.files = append(t.files, text)
-			t.layers++
-		} else {
-			t.unread++
-		}
+		t.pdf = t.pdf || media == "application/pdf" || bytes.HasPrefix(octets, []byte("%PDF"))
+		t.unread++
 		return true
 	}
 	if media == "text/plain" {
@@ -1223,7 +1207,7 @@ func statedFields(aboutTo string, text paperText, paper askPaper, item string) m
 	both := func() map[string]bool { return map[string]bool{"bank_account": true, "amount": true} }
 	// The paper a payment is made against, one with a file nobody read, and
 	// one the search below cannot be run on: a scan, a picture, a PDF.
-	if aboutTo == "pay" || text.attached > 0 || !text.readable || text.layer || len(paper.other) > 0 {
+	if aboutTo == "pay" || text.attached > 0 || !text.readable || len(paper.other) > 0 {
 		return both()
 	}
 	if paper.Account != "" {
