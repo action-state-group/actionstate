@@ -479,6 +479,90 @@ def _check_deal_id(r: Record, place: str) -> None:
         raise _err(STAGE_RECORD, f"a {t} record carries no deal_id: it predates or spans deals")
 
 
+_REFEREE_MEMBERS = ("backup_adjudicator", "adjudicator_statement", "backup_adjudicator_statement")
+
+
+def _given(v: Any) -> Any:
+    """A member's value, an absent one read as null. By type: a deep copy of a
+    record copies the absent marker too."""
+    return None if isinstance(v, type(ABSENT)) else v
+
+
+def backup_named(agreement_body: Any) -> bool:
+    """Whether an agreement's body names a backup adjudicator (Go
+    ``BackupNamed``).
+
+    It is the one place that decides which rulings count when a backup is
+    named: none does. This version does not work out which of the referee's
+    and the backup's rulings counts (PROFILE.md "One ruling counts"; the full
+    rule is https://github.com/action-state-group/actionstate/issues/4452), so
+    no ruling of such a deal reads as final: rows, disputes and remedies are
+    computed as with no ruling, and a report states the ruling provisional."""
+    return _given(agreement_body.get("backup_adjudicator", ABSENT)) is not None
+
+
+def counts_as_final(ruling_body: Any, backup: bool) -> bool:
+    """Whether a ruling is one to apply: marked final, on a deal with no backup
+    adjudicator (:func:`backup_named`), and not stepped_in."""
+    return bool(ruling_body["final"]) and not backup and not ruling_body.get("stepped_in")
+
+
+def stepped_in_unnamed(ruling_body: Any, backup: bool) -> bool:
+    """A ruling marked stepped_in on a deal that names no backup adjudicator.
+    PROFILE.md refuses it, so it is read as no ruling."""
+    return bool(ruling_body.get("stepped_in")) and not backup
+
+
+def same_referee_members(a: Any, b: Any) -> bool:
+    """Whether two records of one deal (an offer or an agreement) state the
+    same backup and referee statements; an absent backup is a null one. A
+    statement is about its adjudicator, so with one the adjudicator is the same."""
+    if (_given(a.get("adjudicator_statement", ABSENT)) or _given(b.get("adjudicator_statement", ABSENT))) \
+            and not _same_adjudicator(a.get("adjudicator", ABSENT), b.get("adjudicator", ABSENT)):
+        return False
+    return all(_given(a.get(k, ABSENT)) == _given(b.get(k, ABSENT)) for k in _REFEREE_MEMBERS)
+
+
+def same_agreed_deal(a: Any, b: Any) -> bool:
+    """Whether two agreements are the two sides' of one deal's terms: one
+    offer, and the same referee members. A reader that compared another's offer
+    digest with one it holds calls this; one that pairs an agreement with its
+    offer, the proof sender and a copy's relied-on agreement call
+    :func:`same_referee_members`."""
+    return a["offer"]["digest"] == b["offer"]["digest"] and same_referee_members(a, b)
+
+
+def _check_referees(body: Any) -> None:
+    """Go ``checkReferees`` (actionstate#668)."""
+    adj = _given(body.get("adjudicator", ABSENT))
+    raw_backup = body.get("backup_adjudicator", ABSENT)
+    backup = _given(raw_backup)
+    st = _given(body.get("adjudicator_statement", ABSENT))
+    backup_st = _given(body.get("backup_adjudicator_statement", ABSENT))
+    if backup is not None and adj is None:
+        why = "a backup adjudicator is named only beside an adjudicator"
+    elif backup is not None and backup["key_id"] == adj["key_id"]:
+        why = "the backup adjudicator's key differs from the adjudicator's"
+    elif (backup is not None) != (backup_st is not None):
+        why = "backup_adjudicator_statement is present exactly when a backup adjudicator is named"
+    elif (raw_backup is not ABSENT or backup_st is not None) and st is None:
+        why = "a record with referee members carries adjudicator_statement"
+    elif st is not None and adj is None:
+        why = "adjudicator_statement is about an adjudicator: none is named"
+    else:
+        return
+    raise _err(STAGE_RECORD, why)
+
+
+def _check_own_ties(body: Any) -> None:
+    own = _given(body.get("own_ties", ABSENT))
+    if (own is not None) != (_given(body.get("adjudicator_statement", ABSENT)) is not None):
+        raise _err(STAGE_RECORD, "an agreement carries own_ties exactly when it carries adjudicator_statement")
+    if own is not None and (own["backup_adjudicator"] is None) != (
+            _given(body.get("backup_adjudicator_statement", ABSENT)) is None):
+        raise _err(STAGE_RECORD, "own_ties.backup_adjudicator is null exactly when no backup adjudicator is named")
+
+
 def _check_messages(m: Any) -> None:
     if m is not None and m["sent"] is None and m["seen"] is None:
         raise _err(STAGE_RECORD, "messages names at least one message")
@@ -489,6 +573,7 @@ def _check_body(r: Record) -> None:
     if t == TYPE_PROPOSE:
         _check_witnesses(body["witnesses"])
         _check_forums(body["adjudicator"], body["forums"])
+        _check_referees(body)
         if body["messages"] is not None and body["conversation"] == "":
             raise _err(STAGE_RECORD, "an offer that names messages carries their conversation")
         _check_messages(body["messages"])
@@ -501,6 +586,8 @@ def _check_body(r: Record) -> None:
         _check_witnesses(body["witnesses"])
         if body["kind"] == KIND_AGREEMENT:
             _check_forums(body["adjudicator"], body["forums"])
+            _check_referees(body)
+            _check_own_ties(body)
             layer = body["counterparty_layer"] is True
             seen_null = r.block["seen"] is None
             key_null = body["counterparty_key"] is None
@@ -847,6 +934,8 @@ def check_ruling(ruling: Any, agreement: Any) -> None:
         raise _err(STAGE_AGREEMENT, "the ruling is of another deal")
     if r.body["forum"] not in (a.body["forums"] or ()):
         raise _err(STAGE_AGREEMENT, f"the ruling's forum {r.body['forum']} is not one the agreement accepts")
+    if stepped_in_unnamed(r.body, backup_named(a.body)):
+        raise _err(STAGE_AGREEMENT, "the ruling is marked stepped_in, and the agreement names no backup adjudicator")
 
 
 def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) -> None:
@@ -878,6 +967,8 @@ def check_agreement(agreement: Any, offer: Any, held_acceptor_agreement: str) ->
         raise _err(STAGE_AGREEMENT, "the agreement's witnesses are not the offer's")
     if not _same_adjudicator(ag["adjudicator"], of["adjudicator"]):
         raise _err(STAGE_AGREEMENT, "the agreement's adjudicator is not the offer's")
+    if not same_referee_members(ag, of):
+        raise _err(STAGE_AGREEMENT, "the agreement's backup adjudicator and referee statements are not the offer's")
     if sorted(ag["forums"] or ()) != sorted(of["forums"] or ()):
         raise _err(STAGE_AGREEMENT, "the agreement's forums are not the offer's")
     if ag["side"] == SIDE_OFFERER:

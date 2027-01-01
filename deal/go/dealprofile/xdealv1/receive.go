@@ -601,7 +601,7 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 				return false, err
 			}
 			_, theirs, found := heldAgreement(records, r.SenderKey, func(b BookRead) bool { return RefTo(b.Digest) == n.Agreement })
-			return found && theirs.Offer == a.Offer && theirs.Role != a.Role, nil
+			return found && theirs.Offer == a.Offer && theirs.Role != a.Role && sameAgreedDeal(&theirs, &a), nil
 		}
 		ag, isAgree := asAgree(rec.Body)
 		if !isAgree {
@@ -649,12 +649,12 @@ func (p *ReceiveProfile) Admit(ctx context.Context, r evidencebook.ReceivedRecor
 		// from the other role: an agreement of our own role is not the other
 		// half of this deal, and holding it would read as stamped by both
 		// (evidencebook#884).
-		return a.CounterpartyKey.V != nil && *a.CounterpartyKey.V == r.SenderKey && gag.Offer.Digest == a.Offer.Digest && gag.Role != a.Role, nil
+		return a.CounterpartyKey.V != nil && *a.CounterpartyKey.V == r.SenderKey && gag.Role != a.Role && sameAgreedDeal(&gag, &a), nil
 	}
 	// At an offerer holding only its offer: the acceptor's book answers it,
 	// from the key it was sent to, in the role the offer did not take.
 	of, offer, ok := o.offerByDigest(gag.Offer.Digest)
-	return ok && offer.Block.DealID == r.DealID && of.To.V != nil && *of.To.V == r.SenderKey && gag.Role != of.Role, nil
+	return ok && offer.Block.DealID == r.DealID && of.To.V != nil && *of.To.V == r.SenderKey && gag.Role != of.Role && sameReferees(&gag, &of), nil
 }
 
 // heldGenesis is the record held at position 1 of logID from senderKey, read
@@ -792,8 +792,11 @@ func (p *ReceiveProfile) ProofSender(ctx context.Context, checkpointKeyID, logID
 		deal := b.Record.Block.DealID
 		var expected string
 		if a, ours := o.agreement(deal); ours && a.CounterpartyKey.V != nil {
+			if !sameRefereeMembers(&ag, &a) {
+				continue
+			}
 			expected = *a.CounterpartyKey.V
-		} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); ok && offer.Block.DealID == deal && of.To.V != nil {
+		} else if of, offer, ok := o.offerByDigest(ag.Offer.Digest); ok && offer.Block.DealID == deal && of.To.V != nil && sameReferees(&ag, &of) {
 			expected = *of.To.V
 		}
 		if expected == "" && ag.Adjudicator.V != nil && o.caseParty(deal, ag.Offer.Digest, ag.Adjudicator.V.KeyID, h.SenderKey) {
@@ -865,7 +868,7 @@ func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut fu
 	// or, while we hold only our offer, the offer.
 	var mine string
 	if a, held := o.agreement(in.DealID); held {
-		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || ag.Offer.Digest != a.Offer.Digest {
+		if a.CounterpartyKey.V == nil || *a.CounterpartyKey.V != h.SenderKey || !sameAgreedDeal(&ag, &a) {
 			return false, nil
 		}
 		if mine, err = p.holderKey(ctx, in.DealID); err != nil {
@@ -873,7 +876,7 @@ func (p *ReceiveProfile) canAct(ctx context.Context, in CanActInput, leaveOut fu
 		}
 	} else {
 		of, offer, at, ok := o.offerAt(ag.Offer.Digest)
-		if !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey {
+		if !ok || offer.Block.DealID != in.DealID || of.To.V == nil || *of.To.V != h.SenderKey || !sameReferees(&ag, &of) {
 			return false, nil
 		}
 		if mine, err = p.offerKey(ctx, o.journalSeq[at]); err != nil || mine == "" {

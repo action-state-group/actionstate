@@ -98,6 +98,9 @@ func sealedRulingOf(path string, g xdealv1.GatheredCase, me string) (xdealv1.Rul
 	case read.Record.Block.DealID != g.DealID || body.Row != g.Row || body.Keys != g.Keys:
 		return bad("is not a ruling on this case's deal and row")
 	}
+	if err := xdealv1.CheckRuling(read.Record, g.Agreement); err != nil {
+		return bad("is refused: " + err.Error())
+	}
 	return *body, nil
 }
 

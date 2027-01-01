@@ -60,6 +60,10 @@ func TestDealOfferRefusalPointsAtTheHelpThatNamesTheMembers(t *testing.T) {
 		if name == "conversation" || name == "messages" || name == "replaces" || name == "sharing" {
 			continue
 		}
+		// The referee members (#668), likewise.
+		if name == "backup_adjudicator" || name == "adjudicator_statement" || name == "backup_adjudicator_statement" {
+			continue
+		}
 		if name == "counter_to" {
 			assert.Contains(t, help, "--counter-to")
 			continue

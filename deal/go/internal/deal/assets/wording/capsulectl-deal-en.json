@@ -708,6 +708,7 @@
     "say.rules_offer.selling": "selling",
     "say.rules_offer.shopping": "shopping",
     "say.ruling": "The referee ruled on the dispute over \"{row}\": found for {who}. Ruling {digest}.",
+    "say.ruling_not_counted": "This deal names a backup referee, and this version can't tell which ruling counts. No ruling is treated as final.",
     "say.sale.new": "Listed: {item} at {price}; I'll keep each buyer in their own thread.",
     "say.sale.new.no_price": "Listed: {item}; I'll keep each buyer in their own thread.",
     "say.settle.held_not_shown": "I haven't paid. My last check before paying found something the card didn't show you. Here's the updated card.",

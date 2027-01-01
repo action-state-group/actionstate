@@ -1,0 +1,1 @@
+- Readers in Go and Python take the referee members of an offer and agreement (`backup_adjudicator`, the two statements, `own_ties`) and a ruling's `dispute` and `stepped_in`. Nothing writes them yet. The Rust crate does not take them and refuses a record that carries one. A reader of v0.49.0 or older refuses a record that carries one (#668).

@@ -992,6 +992,11 @@ func forkedFinals(held []evidencebook.HeldRecord, adjudicator, logID string) ([]
 			continue
 		}
 		rb, _ := bodyOf[RulingBody](b.Record.Body)
+		// A stepped_in ruling is none here: refused with no backup, and with
+		// one no ruling counts.
+		if rb != nil && rb.SteppedIn != "" {
+			rb = nil
+		}
 		nodes[h.Digest] = node{prev: h.Prev, ruling: rb}
 		followed[h.Prev] = true
 	}

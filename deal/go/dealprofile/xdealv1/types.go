@@ -177,6 +177,22 @@ type Adjudicator struct {
 	RulesURL    string `json:"rules_url"`
 }
 
+// RefereeStatement is what the party that proposes a referee states about it
+// (proposed, actionstate#668): its own words, not the referee's.
+type RefereeStatement struct {
+	Operator  string `json:"operator"`
+	Ties      string `json:"ties"`
+	FeePayer  string `json:"fee_payer"`
+	RecordURL string `json:"record_url"`
+}
+
+// OwnTies are one side's own ties to each referee, "none" when it has none.
+// BackupAdjudicator is null exactly when no backup is named.
+type OwnTies struct {
+	Adjudicator       string       `json:"adjudicator"`
+	BackupAdjudicator Null[string] `json:"backup_adjudicator"`
+}
+
 // Witness names a witness by its verified key id, with its URL only as a
 // hint where to find it (Steven, #482 Q1): a moved witness stays the
 // same witness, and two URLs of one witness are one witness.
@@ -205,6 +221,11 @@ type ProposeBody struct {
 	AgreeBy     string            `json:"agree_by"`
 	TermsRows   TermsRows         `json:"terms_rows"`
 	Adjudicator Null[Adjudicator] `json:"adjudicator"`
+	// The referee members of actionstate#668; absent, the backup reads as
+	// null.
+	BackupAdjudicator          Null[Adjudicator] `json:"backup_adjudicator,omitzero"`
+	AdjudicatorStatement       *RefereeStatement `json:"adjudicator_statement,omitzero"`
+	BackupAdjudicatorStatement *RefereeStatement `json:"backup_adjudicator_statement,omitzero"`
 	// Forums are the forums both sides accept for a dispute: the recourse
 	// clause (#404). Empty exactly when Adjudicator is null.
 	Forums        []string    `json:"forums"`
@@ -266,6 +287,12 @@ type AgreeBody struct {
 	Intent      *Ref              `json:"intent,omitzero"`
 	Witnesses   []Witness         `json:"witnesses,omitzero"`
 	Adjudicator Null[Adjudicator] `json:"adjudicator,omitzero"`
+	// The offer's referee members (actionstate#668), and this side's own
+	// ties to each referee.
+	BackupAdjudicator          Null[Adjudicator] `json:"backup_adjudicator,omitzero"`
+	AdjudicatorStatement       *RefereeStatement `json:"adjudicator_statement,omitzero"`
+	BackupAdjudicatorStatement *RefereeStatement `json:"backup_adjudicator_statement,omitzero"`
+	OwnTies                    *OwnTies          `json:"own_ties,omitzero"`
 	// Forums are the agreement's recourse clause, the offer's. An agreement
 	// always carries the member: with a null adjudicator set it to an empty,
 	// non-nil slice, since a nil one is left out (omitzero, as decline and
@@ -472,6 +499,11 @@ type RulingBody struct {
 	// ruling (PROFILE.md section 5, evidencebook#2006): RFC 3339 UTC to the
 	// second with Z, later than the ruling's at. Absent states none.
 	ChallengeBy string `json:"challenge_by,omitzero"`
+	// Dispute and SteppedIn belong to a deal that names a backup referee
+	// (actionstate#668). This release reads them and applies no rule of
+	// theirs.
+	Dispute   *Ref   `json:"dispute,omitzero"`
+	SteppedIn string `json:"stepped_in,omitzero"`
 }
 
 // ChallengeDecisionBody is a challenge_decision record's body (PROFILE.md

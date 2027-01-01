@@ -26,11 +26,14 @@ from cll.checkpoint.core import InclusionProof, verify_inclusion
 from ..check import StageError, _go_quote
 from . import exact, gotime, rawjson
 from .book_links import verify_relied_links
-from .check import check as _check_record, decode as _decode_record, digest as _record_digest, replaced
+from .check import (check as _check_record, decode as _decode_record, digest as _record_digest,
+                    replaced, same_referee_members)
 from ..keys import commit_text
 from ..names import (AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_DISPUTE,
                      AUDIENCE_KEEP)
-from .names import ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE
+from .names import (
+    KIND_AGREEMENT, ROLE_BUYER, ROLE_SELLER, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE,
+)
 from .report import ROWS_LISTED, ROWS_NOT_STARTED, ROWS_WITHHELD, SIDE_ADJUDICATOR
 from .report_verify import STAGE_REPORT, ReportRead, verify_report
 from .payment import _settlement_member
@@ -270,6 +273,8 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"the offer {sent.digest} is not the offer {ag['offer']['digest']} the agreement cites")
         if sent.key_id != offerer:
             raise _bad("the offer is not signed by the deal's offerer")
+        if not same_referee_members(ag, sent.record.body):
+            raise _bad("the agreement's backup adjudicator and referee statements are not the offer's")
         if sent.record.record_type == TYPE_PROPOSE:
             term_names = sent.record.body["terms_rows"].get("named") or {}
         # The offer travels whole, and an ask is a way to reach the offerer: an
@@ -298,6 +303,9 @@ def _verify_bundle(report: bytes, ext: bytes, dispute: bool) -> ReportRead:
             raise _bad(f"relied_on {rid} is the counterparty's, and the report counted none of its book")
         # An adjudicator's copy names no counterparty prefix: its records sit
         # in one book at least.
+        if b.key_id != first.key_id and b.record.record_type == TYPE_AGREE and b.record.body["kind"] == KIND_AGREEMENT:
+            if not same_referee_members(b.record.body, ag):
+                raise _bad(f"relied_on {rid} is an agreement that states another referee than the holder's")
         if theirs and counterpart_log != "" and b.log_id != counterpart_log:
             raise _bad(f"relied_on {rid} is in another counterparty book than {counterpart_log}")
         if theirs:

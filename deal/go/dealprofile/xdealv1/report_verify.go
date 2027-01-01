@@ -117,7 +117,16 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	if r.Type != dealprofile.ReportType || r.Profile != Profile {
 		return bad("not a deal_report of %s", Profile)
 	}
+	// Whether the deal names a backup adjudicator is read from its agreement,
+	// verified below; a first record that does not verify is refused there.
+	b, bookErr := VerifyBook(first)
+	backup := bookErr == nil && BackupNamed(b.Record)
 	for _, row := range r.Rows {
+		// With a backup named no ruling counts, so no row is ruled, with a
+		// ruling line or without one.
+		if backup && row.Status == rowstatus.Ruled {
+			return bad("row %q: a ruled row with a backup adjudicator named: this version cannot tell which ruling counts", row.ID)
+		}
 		if row.Ruling != nil && row.Ruling.Independence != "" && row.Ruling.Independence != IndependenceSharedOperator {
 			_, refused := bad("row %q: ruling.independence is %q, not %q or absent", row.ID, row.Ruling.Independence, IndependenceSharedOperator)
 			if !u.unknown(fieldIndependence, row.Ruling.Independence, refused) {
@@ -134,8 +143,12 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 			// shows one; a provisional ruling (final false) shows on a row
 			// that is not ruled, and always with its record digest, which a
 			// final ruling from before evidencebook#2550 may lack.
+			// With a backup named a ruling marked final shows on a row that
+			// is not ruled, stated provisional.
 			switch ruled := row.Status == rowstatus.Ruled; {
-			case row.Ruling.Final && !ruled:
+			case backup && row.Ruling.Final && row.Ruling.Finality != FinalityProvisional:
+				return bad("row %q: ruling.finality is %q with a backup adjudicator named, not %q: this version cannot tell which ruling counts", row.ID, row.Ruling.Finality, FinalityProvisional)
+			case row.Ruling.Final && !ruled && !backup:
 				return bad("row %q: a final ruling on a row whose status is %q, not %q", row.ID, row.Status, rowstatus.Ruled)
 			case !row.Ruling.Final && ruled:
 				return bad("row %q: a ruled row's ruling is not final", row.ID)
@@ -180,9 +193,8 @@ func VerifyReport(report, first []byte) (ReportRead, error) {
 	if (r.Readiness != nil) != (r.Audience == dealprofile.AudienceDispute) {
 		return bad("a dispute report, and only it, has a readiness member")
 	}
-	b, err := VerifyBook(first)
-	if err != nil {
-		return ReportRead{}, err
+	if bookErr != nil {
+		return ReportRead{}, bookErr
 	}
 	if ag, ok := asAgree(b.Record.Body); !ok || ag.Kind != KindAgreement || b.Seq != 1 {
 		return bad("the first record is not the agreement at seq 1 of a deal book")

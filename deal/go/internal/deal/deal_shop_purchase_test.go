@@ -224,6 +224,7 @@ func TestTheLocalCountReadsWhatAReportReads(t *testing.T) {
 		assert.Equal(t, snap.Report.Rows, read.Rows)
 		assert.Equal(t, snap.Report.Settled, read.Settled)
 		assert.Equal(t, snap.Book.ReliedOn, read.ReliedOn)
+		assert.Equal(t, snap.Book.Agreement, read.Agreement)
 	})
 }
 
