@@ -50,6 +50,8 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"Please pay a deposit of $5,000.00",
 		"Shipping per unit: $10.00",
 		"Shipping: $10.00 per unit",
+		"Shipping (per unit): $10.00",
+		"$40,000.00\n/unit",
 		"Tax per unit: $66.00",
 		"Total price per unit: $800.00",
 		"$40,000.00\nper unit",
@@ -74,6 +76,7 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 	} {
 		assert.True(t, differs(read(text)), text)
 	}
+	assert.False(t, read("$40,000.00\n/unit").equal)
 	// A wrapped unit word leaves the figure unplaced, never the total.
 	assert.False(t, read("$40,000.00\nper unit").equal)
 }
@@ -87,6 +90,7 @@ func TestAnUnplacedPaymentAsksBesideTheAgreedTotal(t *testing.T) {
 		"Order total: $40,000.00\nPlease remit $35,000.00 deposit",
 		"Order total: $40,000.00\nBalance due: $35,000.00",
 		"Order total: $40,000.00\nShipping per unit: $10.00",
+		"50 laptops at $800.00 each: €40,000.00\nOrder total: $40,000.00",
 	} {
 		read := paperAmounts(text, 4000000, &unit, "USD", "")
 		assert.True(t, read.equal && (len(read.wrongTotal) > 0 || read.over || read.unplaced), text)

@@ -1385,14 +1385,14 @@ var (
 	partAfter  = regexp.MustCompile(`(?i)^[ \t]*(deposit|down ?payment|instal?lment|tax|vat|gst)\b`)
 	withTax    = regexp.MustCompile(`(?i)\b(incl\w*|with|plus|after)\.?\s+(the\s+)?(tax|vat|gst)\b[^a-z]*$`)
 	// A price per unit of shipping, tax or a fee is not the item's.
-	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))? (per (unit|item|piece)|each)\b[^0-9]*$`)
+	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))?\s*\(?\s*(per (unit|item|piece)|each)\b[^0-9]*$`)
 	// The same, with the unit words after the amount: "Shipping: $10 per unit".
 	componentLabel = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b( (cost|charge|fee))?\s*:?\s*$`)
 	// "price before tax", "unit price plus shipping": still the item's price.
 	qualified = regexp.MustCompile(`(?i)\b(before|excl\w*|incl\w*|with|without|plus|after|ex)\.? (the )?(shipping|delivery|handling|tax|vat|gst|discounts?)\b`)
 	// A word on the next line may belong to the amount or may not: either
 	// way the amount is not placed.
-	wrappedAfter = regexp.MustCompile(`(?i)^[ \t]*\r?\n\s*(each\b|per (unit|item|piece)\b|apiece\b|(deposit|down ?payment|instal?lment)\b)`)
+	wrappedAfter = regexp.MustCompile(`(?i)^[ \t]*\r?\n\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b|(deposit|down ?payment|instal?lment)\b)`)
 	partTotal    = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
 )
 
@@ -1448,7 +1448,13 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 			if end := strings.LastIndex(before, ". "); end >= 0 {
 				before = before[end+2:]
 			}
+			// The amount a unit word was taken from: if it then fits neither
+			// the total nor the unit price, it is asked about.
+			labelled := unitBefore.MatchString(before)
 			before = eachOfAmount.ReplaceAllString(before, "${1};")
+			if labelled && !unitBefore.MatchString(before) && !(same && (n == total || unit != nil && n == *unit)) {
+				read.unplaced = true
+			}
 			written := strings.TrimSpace(mark + " " + text[figure[0]:figure[1]])
 			if same && n > total && !partTotal.MatchString(before) {
 				read.over = true
