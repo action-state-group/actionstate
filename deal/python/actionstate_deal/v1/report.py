@@ -18,7 +18,7 @@ from agent_action_capsule.canonical import jcs
 from .. import row_status, standard_history_card
 from ..names import AUDIENCE_ADJUDICATOR, AUDIENCE_AUDIT, AUDIENCE_COUNTERPARTY, AUDIENCE_KEEP, REPORT_TYPE
 from ..report import normalize_referee
-from .check import digest, utc_second
+from .check import backup_named, digest, utc_second
 from . import golenient
 from .gotypes import NIL_RAW
 from .names import LEG_PAYER, PROFILE, ROLE_BUYER, ROLE_SELLER, TYPE_CHALLENGE_DECISION, TYPE_SETTLE, VALUE_NOT_MET
@@ -399,11 +399,14 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
         row["late"]["disputes"].append({"side": disputes[i]["side"], "record": r.record_id})
     rulings = inp.get("rulings") or []
 
-    def ruling_line(k: int, final: bool) -> dict:
+    def ruling_line(k: int) -> dict:
+        # The line carries the ruling's own final mark, and the finality of the
+        # ruling as it counts (rulings[k]["final"], counts_as_final).
+        final = rulings[k]["final"]
         r, _ = rec(src.rulings[k])
         against = r.record.body["against"]
         return {"record": r.record_id, "digest": digest(r.record), "value": rulings[k]["value"],
-                "against": against if isinstance(against, str) else None, "final": final,
+                "against": against if isinstance(against, str) else None, "final": bool(r.record.body["final"]),
                 "remedy_due": rulings[k].get("remedy_due"),
                 # The producer's finality (evidencebook#2593), as Go gives it: the
                 # mark, challenge_by and the time each challenge held as of as_of
@@ -418,16 +421,22 @@ def _report_row(b: _Books, agreed: dict, inp: dict, src: _Sources, legs: list[tu
         for k, ru in enumerate(rulings):
             if not ru["final"]:
                 continue
-            row["ruling"] = ruling_line(k, True)
+            row["ruling"] = ruling_line(k)
             body = rec(src.rulings[k])[0].record.body
             if body["remedy"] is not None and body["remedy"]["amount_minor"] is not None:
                 row["remedy"] = REMEDY_NOT_COUNTED
             break
-    elif (k := _provisional_ruling(inp, res.status)) is not None:
+    else:
+        k = _provisional_ruling(inp, res.status)
+        # With a backup named no ruling counts, and the report still shows
+        # one, on a row not reached too: the first marked final, else the latest.
+        if backup_named(b.own[0].record.body) and rulings:
+            k = next((i for i, ref in enumerate(src.rulings) if rec(ref)[0].record.body["final"]), len(rulings) - 1)
         # A provisional ruling shows on the receipt with its digest, labeled
         # by final false; it is not applied, so status and remedy are
         # rowstatus's (evidencebook#2550).
-        row["ruling"] = ruling_line(k, False)
+        if k is not None:
+            row["ruling"] = ruling_line(k)
     owing, owing_book = b.counterpart, "c"
     if own_role == agreed["owed_by"]:
         owing, owing_book = b.own, "o"

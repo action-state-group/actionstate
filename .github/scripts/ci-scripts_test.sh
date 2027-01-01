@@ -399,7 +399,7 @@ prepush_plan "pre-push: capsulectl's go.mod runs its module checks" "$cc|library
 prepush_plan "pre-push: deal/go's go.mod runs the module checks, its root package and the deal browser tests (the viewer pin)" \
   "$dc|library versions agree|antislop|deal tests|internal/deal 1/1|deal browser tests|deal-v1 differential|.github helper tests|release-set drift tests" deal/go/go.mod
 prepush_plan "pre-push: the x-deal-v1 Rust report code runs the differential (actionstate#3903)" \
-  "$rs|deal-v1 differential" deal/rust/src/v1/report.rs
+  "rust vocabulary|rust fmt|rust clippy|deal gofmt|deal go mod tidy|deal go vet|rust tests|deal tests|internal/deal 1/1|deal-v1 differential" deal/rust/src/v1/report.rs
 for f in deal/go/dealprofile/xdealv1/report.go deal/go/dealprofile/report.go deal/python/actionstate_deal/v1/report.py \
   deal/python/actionstate_deal/report.py deal/python/actionstate_deal/_data/x-deal-v1-types.json \
   deal/rust/schemas/vendor/x-deal-v1/x-deal-v1.schema.json testdata/deal-v1/x.json test/interop/parallel.py \

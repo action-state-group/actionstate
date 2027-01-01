@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..check import _go_quote
-from .check import Record, _record_of, decode, digest, utc_second
+from .check import Record, _record_of, decode, digest, utc_second, same_referee_members, same_agreed_deal
 from .names import KIND_AGREEMENT, SIDE_ACCEPTOR, SIDE_OFFERER, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE, TYPE_SETTLE, TYPE_STATEMENT
 
 __all__ = [
@@ -221,6 +221,8 @@ def _start_input(b: StartBooks) -> StartInput:
     own = own_rec.body
     if own["offer"]["digest"] != offer_digest:
         raise bad("the holder's agreement does not cite the offer")
+    if not same_referee_members(own, offer.body):
+        raise bad("the holder's agreement does not name the offer's referee and backup")
     layer = own["counterparty_layer"] is True
     fields: dict[str, Any] = {"at": b.at, "side": own["side"], "agree_by": offer.body["agree_by"],
                               "counterparty_layer": layer}
@@ -251,7 +253,7 @@ def _start_input(b: StartBooks) -> StartInput:
         raise bad("the counterpart's book does not open with its agreement")
     cp = cp_rec.body
     fields["counterpart_agreement_held"] = True
-    fields["same_offer_and_rows"] = cp["offer"]["digest"] == offer_digest and cp["rows_digest"] == own["rows_digest"]
+    fields["same_offer_and_rows"] = same_agreed_deal(cp, own) and cp["rows_digest"] == own["rows_digest"]
     seen = offerer_book[0][0].block["seen"]
     fields["offerer_names_acceptor"] = isinstance(seen, str) and seen == acceptor_book[0][1].record_id
     offerer = offerer_book[0][0].body

@@ -451,6 +451,9 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 			return bad("the offer is not signed by the deal's offerer")
 		}
 		if of, ok := asPropose(sent.Record.Body); ok {
+			if !sameReferees(&ag, &of) {
+				return bad("the agreement's backup adjudicator and referee statements are not the offer's")
+			}
 			termNames = of.TermsRows.Named
 			if termNames == nil {
 				termNames = map[string]Named{}
@@ -493,6 +496,13 @@ func verifyReportBundle(report, ext []byte, dispute bool) (ReportRead, *FullCopy
 			// An adjudicator's copy names no counterparty prefix: its
 			// records sit in one book at least.
 			return bad("relied_on %s is in another counterparty book than %s", id, counterpartLog)
+		}
+		// By key, not side: a counterparty that is also the adjudicator signs
+		// with one key.
+		if theirs, ok := asAgree(b.Record.Body); ok && theirs.Kind == KindAgreement && b.KeyID != first.KeyID {
+			if !sameRefereeMembers(&theirs, &ag) {
+				return bad("relied_on %s is an agreement that states another referee than the holder's", id)
+			}
 		}
 		if side == other {
 			counterpartLog = b.LogID

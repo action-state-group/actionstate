@@ -33,12 +33,17 @@ func notWrittenYet(body xdealv1.Body) error {
 	case xdealv1.TypePropose:
 		var b xdealv1.ProposeBody
 		err = json.Unmarshal(raw, &b)
-		refused = b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
+		refused = offerHasUnwritten(b) || b.Conversation != "" || b.Messages != nil || b.Replaces != nil || b.Sharing != nil ||
 			slices.ContainsFunc(b.TermsRows.Rows, func(r xdealv1.Row) bool { return r.Kind == xdealv1.RowKindSharing })
 	case xdealv1.TypeAgree:
 		var b xdealv1.AgreeBody
 		err = json.Unmarshal(raw, &b)
-		refused = b.Messages != nil || b.JournalPin != nil
+		refused = b.Messages != nil || b.JournalPin != nil || b.BackupAdjudicator.Present ||
+			b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil || b.OwnTies != nil
+	case xdealv1.TypeRuling:
+		var b xdealv1.RulingBody
+		err = json.Unmarshal(raw, &b)
+		refused = b.Dispute != nil || b.SteppedIn != ""
 	case xdealv1.TypeAsk:
 		var b xdealv1.AskBody
 		err = json.Unmarshal(raw, &b)
@@ -50,9 +55,15 @@ func notWrittenYet(body xdealv1.Body) error {
 		return err
 	}
 	if refused {
-		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice and the sharing term are not written by this release")
+		return inputError("conversation, messages, replaces, journal_pin, sent_message, approval_notice, the sharing term, the referee members, and a ruling's dispute and stepped_in are not written by this release")
 	}
 	return nil
+}
+
+// offerHasUnwritten is whether an offer carries a referee member
+// (actionstate#668): this release reads them and writes none.
+func offerHasUnwritten(b xdealv1.ProposeBody) bool {
+	return b.BackupAdjudicator.Present || b.AdjudicatorStatement != nil || b.BackupAdjudicatorStatement != nil
 }
 
 // Offer seals an offer, or a counter-offer when body.CounterTo is set, in the
@@ -390,6 +401,12 @@ func (s *Store) Agree(ctx context.Context, cad *evidencebook.Cadence, offerDiges
 		return Agreement{}, err
 	} else if pending {
 		return Agreement{}, coded(CodeAgreeDeclineUnfinished, "", "you began to decline this offer and it did not finish: call Store.DeclineOffer again to finish it. A declined offer has no deal to agree to.")
+	}
+	// An agreement to an offer with referee members carries them, which this
+	// release does not write: refused before anything is changed, and before an earlier agreement of the
+	// deal is returned in answer to it.
+	if prop.AdjudicatorStatement != nil || prop.BackupAdjudicator.Present {
+		return Agreement{}, inputError("this offer states a referee's ties or names a backup referee, which this release does not write: you cannot agree to it with this version")
 	}
 	// An agreement already sealed is returned again, never sealed twice.
 	if err := s.repairIfStopped(ctx, d); err != nil {

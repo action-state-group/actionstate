@@ -20,7 +20,7 @@ from typing import Any
 
 from agent_action_capsule.canonical import jcs
 from capsule_evidence_store.errors import DeletedError, NotFoundError, UnavailableError
-from .check import Record, decode, digest, encode, ref_to
+from .check import Record, decode, digest, encode, ref_to, same_agreed_deal, same_referee_members
 from .names import (
     KIND_AGREEMENT, KIND_CANCELLATION, KIND_DECLINE, LEG_PAYER, PROFILE, TYPE_AGREE, TYPE_PERFORM, TYPE_PROPOSE,
     TYPE_CHALLENGE_DECISION, TYPE_RULING, TYPE_SETTLE, ROLE_SELLER, TYPE_APPROVAL_NOTICE,
@@ -352,9 +352,10 @@ class ReceiveProfile:
             return True
         a = o.agreement(r.deal_id)
         if a is not None:
-            return _counterparty_key(a) == r.sender_key and gag["offer"]["digest"] == a["offer"]["digest"]
+            return _counterparty_key(a) == r.sender_key and same_agreed_deal(gag, a)
         found = o.offer_by_digest(gag["offer"]["digest"])
-        return found is not None and found[1].block["deal_id"] == r.deal_id and _to(found[0]) == r.sender_key
+        return found is not None and found[1].block["deal_id"] == r.deal_id and _to(found[0]) == r.sender_key \
+            and same_referee_members(gag, found[0])
 
     def _admit_notice(self, o: Any, rec: Any, sender_key: str) -> bool:
         """A notice from the buyer our agreement names, about the agreement of
@@ -372,7 +373,7 @@ class ReceiveProfile:
             theirs = b.record.body
             if (ref_to(b.digest) == rec.body["agreement"] and b.record.record_type == TYPE_AGREE
                     and theirs["kind"] == KIND_AGREEMENT and theirs["offer"] == a["offer"]
-                    and theirs["role"] != a["role"]):
+                    and theirs["role"] != a["role"] and same_agreed_deal(theirs, a)):
                 return True
         return False
 
@@ -439,10 +440,13 @@ class ReceiveProfile:
             expected = ""
             a = o.agreement(deal)
             if a is not None and _counterparty_key(a) is not None:
+                if not same_referee_members(ag, a):
+                    continue
                 expected = _counterparty_key(a)
             else:
                 found = o.offer_by_digest(ag["offer"]["digest"])
-                if found is not None and found[1].block["deal_id"] == deal and _to(found[0]) is not None:
+                if found is not None and found[1].block["deal_id"] == deal and _to(found[0]) is not None \
+                        and same_referee_members(ag, found[0]):
                     expected = _to(found[0])
             if not expected and isinstance(ag["adjudicator"], dict) \
                     and o.case_party(deal, ag["offer"]["digest"], ag["adjudicator"]["key_id"], k):
@@ -494,12 +498,13 @@ class ReceiveProfile:
         # mine is the key theirs has to name: the one that sealed our agreement, or, while we hold only our
         # offer, the offer.
         if a is not None:
-            if _counterparty_key(a) != sender or ag["offer"]["digest"] != a["offer"]["digest"]:
+            if _counterparty_key(a) != sender or not same_agreed_deal(ag, a):
                 return False
             mine = self._holder_key(inp.deal_id)
         else:
             found = o.offer_at(ag["offer"]["digest"])
-            if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender:
+            if found is None or found[1].block["deal_id"] != inp.deal_id or _to(found[0]) != sender \
+                    or not same_referee_members(ag, found[0]):
                 return False
             mine = self._offer_key(o.journal_seq[found[2]])
             if mine is None:

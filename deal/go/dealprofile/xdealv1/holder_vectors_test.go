@@ -284,11 +284,16 @@ func TestHolderTranscripts(t *testing.T) {
 		{"book-links", testBookLinks},
 		{"refunds-of-counted-records", testRefundsOfCountedRecords},
 		{"approval-notice", testApprovalNoticeAdmitted},
+		{"approval-notice-another-referee", testApprovalNoticeOfAnotherReferee},
 	}
 	type transcript struct {
 		Name  string `json:"name"`
 		Steps []txOp `json:"steps"`
+		// Readers is set on a transcript Rust does not have (docs/PORT-PARITY.md).
+		Readers []string `json:"readers,omitempty"`
 	}
+	// The referee members are Go's and Python's (actionstate#668).
+	lacksRust := map[string]bool{"approval-notice-another-referee": true}
 	var out []transcript
 	ran := map[string]bool{}
 	for _, sc := range scenarios {
@@ -296,7 +301,11 @@ func TestHolderTranscripts(t *testing.T) {
 		holderTx = &steps
 		t.Run(sc.name, func(t *testing.T) { ran[sc.name] = true; sc.run(t) })
 		holderTx = nil
-		out = append(out, transcript{Name: sc.name, Steps: steps})
+		tr := transcript{Name: sc.name, Steps: steps}
+		if lacksRust[sc.name] {
+			tr.Readers = []string{"go", "python"}
+		}
+		out = append(out, tr)
 	}
 	if len(ran) < len(scenarios) {
 		// A -run filter ran only some scenarios: check each against its

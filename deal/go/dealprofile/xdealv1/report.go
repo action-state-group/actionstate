@@ -764,7 +764,9 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 		r, _ := rec(src.disputes[i])
 		row.Late.Disputes = append(row.Late.Disputes, ReportLateDispute{Side: in.Disputes[i].Side, Record: r.RecordID})
 	}
-	rulingLine := func(k int, final bool) (*ReportRuling, *RulingBody, error) {
+	// The line carries the ruling's own final mark, and the finality of the
+	// ruling as it counts (in.Rulings[k].Final, countsAsFinal).
+	rulingLine := func(k int) (*ReportRuling, *RulingBody, error) {
 		r, _ := rec(src.rulings[k])
 		body, _ := bodyOf[RulingBody](r.Record.Body)
 		d, err := Digest(r.Record)
@@ -783,18 +785,18 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 				made = append(made, ch)
 			}
 		}
-		fin, err := rulingFinality(final, body.ChallengeBy, made, asOf)
+		fin, err := rulingFinality(ru.Final, body.ChallengeBy, made, asOf)
 		if err != nil {
 			return nil, nil, fmt.Errorf("xdealv1: report: row %s's ruling finality: %w", agreed.ID, err)
 		}
-		return &ReportRuling{Record: r.RecordID, Digest: d, Value: ru.Value, Against: body.Against.V, Final: final, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy, Finality: fin}, body, nil
+		return &ReportRuling{Record: r.RecordID, Digest: d, Value: ru.Value, Against: body.Against.V, Final: body.Final, RemedyDue: ru.RemedyDue, ChallengeBy: body.ChallengeBy, Finality: fin}, body, nil
 	}
 	if res.Status == rowstatus.Ruled {
 		for k, ru := range in.Rulings {
 			if !ru.Final {
 				continue
 			}
-			line, body, err := rulingLine(k, true)
+			line, body, err := rulingLine(k)
 			if err != nil {
 				return ReportRow{}, err
 			}
@@ -805,15 +807,31 @@ func reportRow(b RowBooks, agreed Row, in rowstatus.Input, src rowSources, legs 
 			}
 			break
 		}
-	} else if k := provisionalRuling(in, res.Status); k >= 0 {
+	} else {
+		k := provisionalRuling(in, res.Status)
+		// With a backup named no ruling counts, and the report still shows
+		// one, on a row not reached too: the first marked final, else the
+		// latest.
+		if BackupNamed(b.Own[0].Record) {
+			k = len(in.Rulings) - 1
+			for i, ref := range src.rulings {
+				r, _ := rec(ref)
+				if body, ok := bodyOf[RulingBody](r.Record.Body); ok && body.Final {
+					k = i
+					break
+				}
+			}
+		}
 		// A provisional ruling shows on the receipt with its digest, labeled
 		// by Final false; it is not applied, so status and remedy are
 		// rowstatus's (evidencebook#2550).
-		line, _, err := rulingLine(k, false)
-		if err != nil {
-			return ReportRow{}, err
+		if k >= 0 {
+			line, _, err := rulingLine(k)
+			if err != nil {
+				return ReportRow{}, err
+			}
+			row.Ruling = line
 		}
-		row.Ruling = line
 	}
 	// A remedy held for the row, ruled or not (Q5), is one of the records
 	// the row relied on.
@@ -956,6 +974,8 @@ type LocalReading struct {
 	Settled bool
 	// ReliedOn are the book pairs of the records the rows rely on, by record id.
 	ReliedOn map[string]json.RawMessage
+	// Agreement is the deal's agreement book pair, as the report carries it.
+	Agreement json.RawMessage
 }
 
 // localNonce fills the nonce a report's copy needs: a LocalReading gives none out.
@@ -968,7 +988,7 @@ const localNonce = "000000000000000000000000000000000000000000000000000000000000
 // rules that read the count refuse on what such a record says.
 func (p *StatusProvider) ReadLocal(ctx context.Context, logID, asOf string) (LocalReading, error) {
 	s, err := p.snapshot(ctx, logID, ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: localNonce, AsOf: asOf}, false)
-	return LocalReading{Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
+	return LocalReading{Agreement: s.Book.Agreement, Rows: s.Report.Rows, Settled: s.Report.Settled, ReliedOn: s.Book.ReliedOn}, err
 }
 
 // ErrReceivedChanged is a received record that is no longer as it was received.

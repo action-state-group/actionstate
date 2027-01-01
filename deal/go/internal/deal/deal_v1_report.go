@@ -672,6 +672,15 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			result["bundle"] = out
 		}
 	}
+	if slices.ContainsFunc(snap.Report.Rows, func(r xdealv1.ReportRow) bool { return r.Ruling != nil }) {
+		notCounted, err := s.rulingNotCounted(ctx, dealID)
+		if err != nil {
+			return err
+		}
+		if notCounted {
+			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.ruling_not_counted", nil)) })
+		}
+	}
 	return cli.Output(c, result)
 }
 

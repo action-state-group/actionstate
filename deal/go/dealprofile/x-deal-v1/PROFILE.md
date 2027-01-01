@@ -1272,8 +1272,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
   ruling, which a page labels provisional and never shows as decided. A provisional ruling leaves
   the row's `status` and `remedy` as rowstatus gives them, since it is not applied. The one exception to
   "a ruled row with `final` true" is a ruling not known to count with a backup named (above): the report
-  shows it with `final` true on a row that is not `ruled`. `VerifyReport` refuses that today, as
-  backups are not built yet; it changes with them. `digest` is the
+  shows it with `final` true on a row that is not `ruled`. `VerifyReport` accepts that case,
+  with `finality` `provisional`, and, until a reader works out which ruling counts
+  (actionstate#4452), refuses a ruled row when a backup is named.
+  `digest` is the
   ruling's record digest (section 2, "Digest"), the one a challenge names and the same on both
   parties' receipts; `record` stays its record id. A report writes `digest` on every ruling; one
   built before it (evidencebook#2550) carries none on a final ruling, and a reader never shows
@@ -1516,7 +1518,7 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
 
 ### The dispute copy (`dispute`; proposed, actionstate#3542)
 
-Nothing reads or writes this yet. The Go, Python and Rust readers ship before anything writes it.
+The Go and Python readers read it and nothing writes it yet: they ship before anything writes it. The Rust crate does not take these members and refuses a record that carries one. They do not read `book.attachments` yet.
 The rules of this subsection are numbered so that each can be checked. For the `dispute` audience they replace this section's report and bundle rules on which rows are listed, which records every row relies on, when the offer is carried and which payloads the bundle holds.
 
 *The audience and what it can carry*

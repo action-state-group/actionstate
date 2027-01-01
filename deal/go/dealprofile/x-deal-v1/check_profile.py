@@ -431,6 +431,8 @@ def check_ruling(ruling, ag):
         raise bad("agreement", "the ruling is of another deal")
     if ruling["body"]["forum"] not in ab["forums"]:
         raise bad("agreement", f"the ruling's forum {ruling['body']['forum']} is not one the agreement accepts")
+    if ruling["body"].get("stepped_in") and ab.get("backup_adjudicator") is None:
+        raise bad("agreement", "the ruling is marked stepped_in, and the agreement names no backup adjudicator")
 
 
 def check_book(records):

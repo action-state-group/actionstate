@@ -1081,20 +1081,47 @@ func (s *dealSession) countDeal(ctx context.Context, d *v1Deal, own *retailOwn) 
 		if row.Status == rowstatus.InDisagreement {
 			conflicting = true
 		}
-		if row.Ruling == nil {
-			continue
-		}
-		ruling, err := reliedOnRecord(read.ReliedOn, row.Ruling.Record)
-		if err != nil {
-			return err
-		}
-		own.Verdicts = append(own.Verdicts, retailVerdict{At: ruling.Record.Block.At, Adverse: row.Ruling.Against != nil && *row.Ruling.Against == shopRole,
-			Final: row.Ruling.Final, Adjudicator: ruling.KeyID})
 	}
+	verdicts, err := reportVerdicts(read.Rows, xdealv1.ReportBook{Agreement: read.Agreement}, read.ReliedOn, shopRole)
+	if err != nil {
+		return err
+	}
+	own.Verdicts = append(own.Verdicts, verdicts...)
 	if conflicting {
 		own.Conflicting++
 	}
 	return nil
+}
+
+// reportVerdicts are the rulings on a report's rows as admission counts them,
+// adverse when against shopRole. With a backup adjudicator named in the
+// deal's agreement no ruling is known to count (xdealv1.BackupNamed): none is
+// a verdict, final or adverse.
+func reportVerdicts(rows []xdealv1.ReportRow, book xdealv1.ReportBook, reliedOn map[string]json.RawMessage, shopRole string) ([]retailVerdict, error) {
+	// With no ruling there is nothing to decide, and no agreement is read.
+	if !slices.ContainsFunc(rows, func(r xdealv1.ReportRow) bool { return r.Ruling != nil }) {
+		return nil, nil
+	}
+	agreement, err := xdealv1.VerifyBook(book.Agreement)
+	if err != nil {
+		return nil, fmt.Errorf("the deal's agreement: %w", err)
+	}
+	if xdealv1.BackupNamed(agreement.Record) {
+		return nil, nil
+	}
+	var out []retailVerdict
+	for _, row := range rows {
+		if row.Ruling == nil {
+			continue
+		}
+		ruling, err := reliedOnRecord(reliedOn, row.Ruling.Record)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, retailVerdict{At: ruling.Record.Block.At, Adverse: row.Ruling.Against != nil && *row.Ruling.Against == shopRole,
+			Final: row.Ruling.Final, Adjudicator: ruling.KeyID})
+	}
+	return out, nil
 }
 
 // reliedOnRecord is the record a report row relies on, read from the book

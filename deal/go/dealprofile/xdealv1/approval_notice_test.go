@@ -3,6 +3,7 @@
 package xdealv1
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"testing"
@@ -201,4 +202,33 @@ func testApprovalNoticeAdmitted(t *testing.T) {
 	assert.True(t, d.seller.receive(withSignatures(t, second, `[{"record_digest":"`+sent.Digest+`"}]`), nil).Record.Stored)
 	_, err = d.seller.receiveRaw(withSignatures(t, d.offerPair, `[]`), nil)
 	require.Error(t, err, "only a notice's pair carries person signatures")
+}
+
+// A party's agreement held because we ruled on the deal as its adjudicator was
+// not paired with ours: a notice about one that states another backup is
+// refused (actionstate#668).
+func testApprovalNoticeOfAnotherReferee(t *testing.T) {
+	d := newPaymentDeal(t, nil, true)
+	d.seller.receive(d.offerPair, nil)
+	rb := journalBlock(TypeRuling, "2026-11-13T10:00:00Z", true)
+	rb.Seq = 1
+	ruling := Record{Block: rb, Body: &RulingBody{Row: "as_described", Keys: RulingKeys{Buyer: d.buyer.key(), Seller: d.seller.key()},
+		Against: Some(RoleSeller), Value: ValueNotMet, Read: RulingRead{Buyer: NullOf[string](), Seller: Some(d.sellerAgID)},
+		Forum: fxForum, RulesDigest: fxAdjudicator.RulesDigest, Final: false}}
+	d.seller.seal(CaseLogID(d.offerDigest, d.seller.key()), ruling)
+
+	body := *d.buyerAg.Body.(*AgreeBody)
+	adjudicator, backup := fxAdjudicator, fxAdjudicator
+	adjudicator.KeyID, backup.KeyID = d.seller.key(), newParty(t, "backup").key()
+	body.Adjudicator, body.BackupAdjudicator = Some(adjudicator), Some(backup)
+	body.AdjudicatorStatement, body.BackupAdjudicatorStatement = stated(), stated()
+	body.OwnTies = &OwnTies{Adjudicator: "none", BackupAdjudicator: Some("none")}
+	other := Record{Block: d.buyerAg.Block, Body: &body}
+	_, otherPair := d.buyer.seal("deal/"+hex.EncodeToString(seed("another referee")[:16]), other)
+	assert.True(t, d.seller.receive(otherPair, nil).Record.Stored)
+
+	notice := d.notice(t, '1', SaysApprovedWithinLimit)
+	notice.Body.(*ApprovalNoticeBody).Agreement = RefTo(mustDigest(t, other))
+	_, err := d.seller.receiveRaw(d.buyer.sendOfferWith(notice, nil), nil)
+	require.ErrorIs(t, err, evidencebook.ErrRefused)
 }

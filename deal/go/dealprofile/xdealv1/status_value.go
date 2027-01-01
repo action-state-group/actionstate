@@ -882,8 +882,9 @@ func effectiveRuling(b StatusBooks, row string, conflicting bool) *RulingBody {
 		return nil
 	}
 	never := decisionsIn(entries, challenged).never
+	backup := BackupNamed(b.Own[0].Record)
 	for _, e := range entries {
-		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row && rb.Final && !never[e.digest] {
+		if rb, ok := bodyOf[RulingBody](e.rec.Body); ok && rb.Row == row && countsAsFinal(rb, backup) && !never[e.digest] {
 			return rb
 		}
 	}

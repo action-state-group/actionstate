@@ -138,6 +138,25 @@ def against(r, pairs):
     return {"kind": "against", "check": check, "record": json.dumps(rec), "with": json.dumps(other), "held": held}
 
 
+def members(r, n):
+    """The vectors of the referee members (actionstate#668), each as it is,
+    then mutated. Rust does not have these members
+    (testdata/deal-v1/referee is a set its tests do not read), so only Go and
+    Python are compared on them."""
+    all_ = cases("referee/vectors.json")
+    picks = [(c, False) for c in all_] + [(r.choice(all_), True) for _ in range(n)]
+    for c, change in picks:
+        rec = copy.deepcopy(c["record"])
+        if change:
+            rec = mutate(r, rec)
+        if "with" in c:
+            check = "ruling" if c["record"]["x-deal-v1"]["record_type"] == "ruling" else "agreement"
+            yield {"kind": "against", "check": check, "record": json.dumps(rec), "with": json.dumps(c["with"]),
+                   "held": ""}
+        else:
+            yield {"kind": "check", "record": json.dumps(rec)}
+
+
 def all_cases(name):
     return json.loads((VECTORS / name).read_text())["cases"]
 
@@ -399,6 +418,9 @@ def main():
     a = ap.parse_args()
     signed = signed_pairs()
     reqs = [q for _, q, _ in signed] + requests(random.Random(a.seed), a.n)
+    start = len(reqs)
+    reqs += list(members(random.Random(a.seed), a.n // 10))
+    rust_lacks = set(range(start, len(reqs)))
     marked = []
     for name, case, asked, *want in marked_cases():
         marked.append((name, case, range(len(reqs), len(reqs) + len(asked)), *want))
@@ -412,7 +434,7 @@ def main():
     go, rs = answers["go"], answers["rust"]
     if len(go) != len(lines) or len(rs) != len(lines):
         sys.exit(f"answer counts differ: {len(lines)} asked, Go {len(go)}, Rust {len(rs)}")
-    bad = [(i, reqs[i]["kind"], g, s) for i, (g, s) in enumerate(zip(go, rs)) if g != s and i not in as_written]
+    bad = [(i, reqs[i]["kind"], g, s) for i, (g, s) in enumerate(zip(go, rs)) if g != s and i not in as_written | rust_lacks]
     kinds = {}
     for q, g in zip(reqs, go):
         k = (q["kind"], g.startswith(('{"error"', '{"stage"')) or g.startswith('"') and g != '"ok"')

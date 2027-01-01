@@ -158,7 +158,7 @@ func CheckCase(dispute []byte, copies []CaseCopy, adjudicatorKey string) (Case, 
 			if !namesCounterparty(cc.ag, o.key) || !namesCounterparty(o.ag, cc.key) {
 				return Case{}, caseErr("the two copies' agreements do not name each other's keys")
 			}
-			if !sameAdjudicator(cc.ag.Adjudicator, o.ag.Adjudicator) ||
+			if !sameAdjudicator(cc.ag.Adjudicator, o.ag.Adjudicator) || !sameAgreedDeal(&cc.ag, &o.ag) ||
 				!slices.Equal(sortedCopy(cc.ag.Forums), sortedCopy(o.ag.Forums)) {
 				return Case{}, caseErr("the two copies' agreements name different adjudicator terms or forums")
 			}
@@ -294,6 +294,8 @@ func SealRuling(ctx context.Context, shelf *evidencebook.Shelf, c Case, body Rul
 		return SealedRuling{}, err
 	}
 	switch {
+	case body.Dispute != nil || body.SteppedIn != "":
+		return SealedRuling{}, caseErr("a ruling's dispute and stepped_in are not written by this release")
 	case body.Row != c.Row:
 		return SealedRuling{}, caseErr("the ruling is on row %s, the case on row %s", body.Row, c.Row)
 	case body.Keys != c.Keys:
