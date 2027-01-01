@@ -61,8 +61,8 @@ their own machine, never yours:
    `--trusted-key` refuses. There, write `--trusted-cose-key DEAL_COSE_KEY` in
    place of `--trusted-key DEAL_PUBLIC_KEY`, with the `cose_key` value of
    `record-key.json` in the deal folder ([Record key](record-key.md)).
-3. Pin the check that runs before each payment, with their key as its
-   approver. These three commands do it, with the key from step 1 in place of
+3. Set up the rules check (pin the check that runs before each payment),
+   with their key as its approver. These three commands do it, with the key from step 1 in place of
    PERSON_PUBLIC_KEY. The first two write the pin's files and compute the
    hashes in them; the third sets the pin.
 

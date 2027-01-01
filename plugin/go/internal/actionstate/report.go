@@ -4,16 +4,20 @@ package actionstate
 
 import (
 	"context"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/engine/go/guard"
 	"github.com/action-state-group/actionstate/engine/go/pack"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // capsulectlBinary is the core that handed this plugin its command line
@@ -114,6 +118,268 @@ func readyMessage(cmp comparison, p pack.Pack, limits string, receipts bool) str
 	return b.String()
 }
 
+// statedLimits is the closing message's line about spending limits: the limits
+// themselves only while the pinned rules check applies them.
+func statedLimits(exe string, packs Packs, limits string) string {
+	if state := rulesState(exe, packs); state != "" {
+		return state
+	}
+	return limits
+}
+
+// ownExecutable is this plugin's own file, as the rules checker pin names it.
+func ownExecutable() string {
+	exe, _ := os.Executable()
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return exe
+}
+
+// rulesState says what stands for the spending limits the closing message
+// states: "" while a buyer's purchase is checked against them, else the one
+// sentence for the state the deal profile's rules check is in. exe is this
+// plugin's own file. It is stricter than the install check's pin test, which
+// asks only whether the pin is the install's.
+func rulesState(exe string, packs Packs) string {
+	p, err := cli.LoadProfile(dealProfile)
+	if err != nil {
+		if path, perr := cli.ProfilePath(dealProfile); perr == nil {
+			if _, serr := os.Lstat(path); serr == nil {
+				return rulesWouldNotRun
+			}
+		}
+		return limitsNotChecked
+	}
+	rc := p.RulesChecker
+	if len(rc.Command) == 0 {
+		return limitsNotChecked
+	}
+	if rc.Protocol == cli.CheckProtocol {
+		// A contract pin other than check-adapter configures no rules checker.
+		if len(rc.Command) < 2 || rc.Command[1] != "check-adapter" {
+			return limitsNotChecked
+		}
+		var ok bool
+		if rc, ok = adaptedChecker(rc); !ok {
+			return rulesWouldNotRun
+		}
+	}
+	// A deal check runs only an executable under a trusted plugin root.
+	if len(rc.Command) == 0 || rc.SHA256 == "" {
+		return rulesWouldNotRun
+	}
+	checked, err := cli.CheckedTrustedPath(rc.Command[0])
+	if err != nil || rc.SHA256 != fileSHA(checked) {
+		return rulesWouldNotRun
+	}
+	if _, err := cli.RulesTimeout(rc.Timeout); err != nil {
+		return rulesWouldNotRun
+	}
+	// The deal check runs what the command resolves to, so that is compared.
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	if checked != exe || filepath.Base(exe) != "capsulectl-actionstate" {
+		return rulesOwnLimits
+	}
+	var args []string
+	switch {
+	case len(rc.Command) >= 4 && slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}):
+		args = rc.Command[4:]
+	case len(rc.Command) >= 3 && slices.Equal(rc.Command[1:3], []string{"guard", "check"}):
+		args = rc.Command[3:]
+	default:
+		return rulesWouldNotRun
+	}
+	// The flags are read as `guard check` reads them.
+	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	named := fs.String("pack", "", "")
+	limitsFile := fs.String("limits", "", "")
+	unchecked := fs.String("unchecked-caps", "", "")
+	fs.Bool("matched-capsule-id", false, "")
+	if fs.Parse(args) != nil || fs.NArg() > 0 {
+		return rulesWouldNotRun
+	}
+	var rolePack string
+	var roleDigests []string
+	// A deal check sends the checker a pin only for a profile that pins roles.
+	if len(rc.Roles) > 0 {
+		role := rc.ForRole("buyer")
+		rolePack, roleDigests = role.Pack, role.PinnedDigests()
+	}
+	chosen, ok := checkersPack(*named, rolePack, roleDigests)
+	if !ok {
+		return rulesWouldNotRun
+	}
+	buyer := rc.ForRole("buyer")
+	if accepted := buyer.PinnedDigests(); len(accepted) > 0 && !slices.Contains(accepted, chosen.DefinitionDigest) {
+		return rulesWouldNotRun
+	}
+	if !engineTakes(chosen, *limitsFile, *unchecked) {
+		return rulesWouldNotRun
+	}
+	if *unchecked != "" {
+		// A period still checked would make "is not" false.
+		if !slices.Contains(strings.Split(*unchecked, ","), "window") {
+			return rulesOwnLimits
+		}
+		return rulesLeaveLimitsOut
+	}
+	if *limitsFile != "" && setsCaps(chosen, *limitsFile) {
+		return rulesOwnLimits
+	}
+	theirs, terr := guard.PurchaseLimits(chosen)
+	stated, serr := guard.PurchaseLimits(packs.Buyer)
+	if terr != nil || serr != nil || theirs != stated {
+		return rulesOwnLimits
+	}
+	return ""
+}
+
+// adaptedChecker is the rules checker a `check-adapter` contract pin runs, read
+// as the deal check reads it (deal/go, check_plugin.go adapterInnerPin, which
+// this module cannot import): the inner pin file, held to the SHA-256 the
+// adapter's arguments state. Any other contract pin runs no rules checker.
+func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, bool) {
+	var none cli.ProfileRulesChecker
+	if outer.Protocol != cli.CheckProtocol || len(outer.Command) < 2 || outer.Command[1] != "check-adapter" {
+		return none, false
+	}
+	// The outer pin's own hash gates the send alone: a deal check runs the
+	// inner checker, whatever the adapter's file is now.
+	fs := pflag.NewFlagSet("check-adapter", pflag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	file := fs.String("inner-pin", "", "")
+	sum := fs.String("inner-pin-sha256", "", "")
+	if fs.Parse(outer.Command[2:]) != nil || fs.NArg() > 0 || !filepath.IsAbs(*file) {
+		return none, false
+	}
+	if fileSHA(*file) != *sum {
+		return none, false
+	}
+	raw, err := os.ReadFile(*file)
+	if err != nil {
+		return none, false
+	}
+	var f struct {
+		Command           []string `json:"command"`
+		SHA256            string   `json:"sha256"`
+		Timeout           string   `json:"timeout"`
+		Kind              string   `json:"kind"`
+		DefinitionDigest  string   `json:"definition_digest"`
+		DefinitionDigests []string `json:"definition_digests"`
+		Roles             map[string]struct {
+			Pack              string   `json:"pack"`
+			DefinitionDigest  string   `json:"definition_digest"`
+			DefinitionDigests []string `json:"definition_digests"`
+		} `json:"roles"`
+	}
+	if cli.DecodeJSONAs("the adapter's inner pin", raw, &f) != nil {
+		return none, false
+	}
+	inner := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout,
+		DefinitionDigest: f.DefinitionDigest, DefinitionDigests: f.DefinitionDigests}
+	if len(f.DefinitionDigests) > 0 {
+		inner.DefinitionDigest = ""
+	}
+	for role, r := range f.Roles {
+		if inner.Roles == nil {
+			inner.Roles = map[string]cli.ProfileRulesRole{}
+		}
+		inner.Roles[role] = cli.ProfileRulesRole(r)
+	}
+	return inner, true
+}
+
+// engineTakes says whether the check would start with these limits and unchecked
+// caps periods on the chosen pack, asked of the engine the check runs.
+func engineTakes(chosen pack.Pack, limitsFile, unchecked string) bool {
+	e, err := guard.NewEngine(chosen)
+	if err != nil {
+		return false
+	}
+	if limitsFile != "" {
+		raw, err := os.ReadFile(limitsFile)
+		if err != nil {
+			return false
+		}
+		prof, err := guard.DecodeProfile(raw)
+		if err != nil {
+			return false
+		}
+		if e, err = e.WithPersonProfile(prof); err != nil {
+			return false
+		}
+	}
+	if unchecked == "" {
+		return true
+	}
+	var keys []string
+	for _, period := range strings.Split(unchecked, ",") {
+		switch period {
+		case "per_action":
+			keys = append(keys, guard.CapsKeyPerAction)
+		case "window":
+			keys = append(keys, guard.CapsKeyWindow)
+		default:
+			return false
+		}
+	}
+	_, err = e.WithUncheckedCaps(keys...)
+	return err == nil
+}
+
+// setsCaps says whether the limits file, which engineTakes accepted, sets a
+// spending cap on purchases for the chosen pack. One that sets none leaves the
+// pack's own, which the closing message states.
+func setsCaps(chosen pack.Pack, limitsFile string) bool {
+	raw, err := os.ReadFile(limitsFile)
+	if err != nil {
+		return true
+	}
+	prof, err := guard.DecodeProfile(raw)
+	if err != nil {
+		return true
+	}
+	// A profile names a pack without its version.
+	name := chosen.ID[:max(strings.LastIndex(chosen.ID, "/"), 0)]
+	for _, byClass := range prof.Packs[name].Caps {
+		if _, set := byClass["money.purchase"]; set {
+			return true
+		}
+	}
+	return false
+}
+
+// checkersPack is the pack the check would choose for a buyer, as the engine
+// chooses it: the --pack named, else the pack the buyer role's pin names, else
+// the engine's own buyer default (kept when the pin's digests allow it).
+func checkersPack(named, rolePack string, roleDigests []string) (pack.Pack, bool) {
+	id := named
+	if id == "" {
+		id = rolePack
+	}
+	def, err := pack.LoadEveryday041()
+	if err != nil {
+		return pack.Pack{}, false
+	}
+	if id == "" && (len(roleDigests) == 0 || slices.Contains(roleDigests, def.DefinitionDigest)) {
+		return def, true
+	}
+	for _, e := range pack.Embedded() {
+		p, err := e.Load()
+		if err != nil {
+			continue
+		}
+		if (id == "" || p.ID == id) && (named != "" || len(roleDigests) == 0 || slices.Contains(roleDigests, p.DefinitionDigest)) {
+			return p, true
+		}
+	}
+	return pack.Pack{}, false
+}
+
 func reportCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "report",
@@ -197,6 +463,7 @@ func runReport(c *cobra.Command, _ []string) error {
 	if err != nil {
 		return cli.InputError("the installed rules set no spending limit to state: " + err.Error())
 	}
+	limits = statedLimits(ownExecutable(), packs, limits)
 	if err = os.MkdirAll(outDir, 0o755); err != nil {
 		return err
 	}

@@ -118,7 +118,7 @@ describe("point 3: the Checkup claims only what its pack and its record say", ()
     for (const lie of [
       "Checked by this page: everything verified",
       "What the checks answered (99 checks)",
-      "$9.99 paid out in this period",
+      "$9.99 recorded as paid out in this period",
     ]) {
       const p = page.ownerDocument.createElement("p");
       p.textContent = lie;

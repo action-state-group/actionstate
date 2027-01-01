@@ -119,7 +119,9 @@ func TestASellersCalledOffThreadClaimsNothingAboutPayment(t *testing.T) {
 	assert.NotContains(t, closed["say"], words("say.close.nothing_paid"))
 }
 
-// listings reads `deal list` with args into each deal's say line by id.
+// listings reads `deal list` with args into each deal's say line by id. The
+// list's closing line, which says whose record this is (actionstate#4576),
+// follows one of them, once; it is checked here and taken off.
 func listings(t *testing.T, args ...string) map[string]string {
 	t.Helper()
 	raw := dealListOf(t, args...)
@@ -134,11 +136,20 @@ func listings(t *testing.T, args ...string) map[string]string {
 		deals = r.Deals
 	}
 	byID := map[string]string{}
+	said, closing := 0, 0
 	for _, d := range deals {
 		say, _ := d["say"].(string)
-		byID[d["deal_id"].(string)] = say
 		plainSay(t, "listing", map[string]any{"say": say})
+		if say != "" {
+			said++
+		}
+		line, found := strings.CutSuffix(say, "\nAs recorded by you and your agent; payments are not checked with a bank or on chain.")
+		if found {
+			closing++
+		}
+		byID[d["deal_id"].(string)] = line
 	}
+	assert.Equal(t, min(said, 1), closing, args)
 	return byID
 }
 

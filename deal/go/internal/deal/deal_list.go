@@ -245,8 +245,18 @@ func dealListCommand() *cobra.Command {
 	return cmd
 }
 
-// sayListings fills each listing's line.
+// sayListings fills each listing's line, and puts under the last one whose
+// word the list's payments are (actionstate#4576).
 func sayListings(w cli.Wording, list []dealListing) {
+	defer func() {
+		// A deal whose state is not worked out has no line, and gets none.
+		for i := len(list) - 1; i >= 0; i-- {
+			if list[i].Say != "" {
+				list[i].Say += "\n" + w.Line("say.list.whose", cli.V{})
+				return
+			}
+		}
+	}()
 	for i := range list {
 		if list[i].Version == dealVersionV1 {
 			list[i].Say = strings.Join(append(slices.Clone(list[i].PaymentsSent), v1ListingSay(w, list[i])), " ")
