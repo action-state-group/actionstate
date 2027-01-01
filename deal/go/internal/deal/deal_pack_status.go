@@ -225,7 +225,7 @@ func packState(name string, standing func(*admission.Pack) (packStanding, error)
 		a = packAnswer{state: packNone, next: "stop: write no offer, and name, fetch or pick no pack"}
 	}
 	if st.fault != "" && a.usable() {
-		a.stop, a.restore = unpayablePinStop(st.fault, st.approval != ""), ""
+		a.stop, a.restore = unpayablePinStop(st.fault, sideOf(false), st.approval != ""), ""
 		a.next = "stop: tell the person what stop says. Write no offer and ask for no approval until it is fixed"
 	}
 	return a, nil

@@ -805,10 +805,10 @@ func payablePinFault(pin cli.ProfileRulesChecker) string {
 
 // unpayablePinStop is what a profile with a pin that can never pay is told, before the person is asked
 // (approved false) and at the admit of an order (approved true: the rules are approved already).
-func unpayablePinStop(fault string, approved bool) string {
-	what := "The retail rules were not approved and no order can be paid. "
+func unpayablePinStop(fault string, side rulesSide, approved bool) string {
+	what := "The " + side.rules + " rules were not approved and no " + side.order + " can be " + side.done + ". "
 	if approved {
-		what = "The retail rules were approved earlier, but no order can be paid. "
+		what = "The " + side.rules + " rules were approved earlier, but no " + side.order + " can be " + side.done + ". "
 	}
 	return "this profile's check plugin pin can never send a payment: " + fault + ". " + what +
 		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, \"The retail rules: the person's approver key\", step 3: \"Pin the check that runs before each payment, with their key as its approver\"; a step the person runs on their own machine, never the agent), then run `deal pack approve` again"
@@ -816,8 +816,10 @@ func unpayablePinStop(fault string, approved bool) string {
 
 // noApproverStop is what a profile with no approver key is told: the agent
 // cannot approve the pack itself, so retail admission stays off.
-const noApproverStop = "this profile has no approver key pinned for its check plugin, so the person cannot approve the retail rules and no retail order can be admitted: " +
-	"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+func noApproverStop(side rulesSide) string {
+	return "this profile has no approver key pinned for its check plugin, so the person cannot approve the " + side.rules + " rules and no " + side.rules + " order can be admitted: " +
+		"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+}
 
 func dealPackApproveCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -1005,15 +1007,16 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 }
 
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, approvalPath string) error {
+	side := sideOf(isSellerPack(p))
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
 	}
 	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop)
+		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop(side))
 	}
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, false))
+		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, side, false))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -1065,7 +1068,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		if _, _, err := checker.SealActionRecord(ctx, actionDigest, record); err != nil {
 			return err
 		}
-		return s.refusedByRules(packKey(p, "retail.refused.answered_no"), "the person refused the retail rules: no approval was sealed, and no retail order can be admitted")
+		return s.refusedByRules(packKey(p, "retail.refused.answered_no"), "the person refused the "+side.rules+" rules: no approval was sealed, and no "+side.rules+" order can be admitted")
 	}
 	// Checked before anything is sealed as run, so a stale answer leaves no
 	// record of an approval.
@@ -1073,7 +1076,7 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 		return err
 	}
 	if askedBeforeWithdrawal(entries, appr.AnswerID, p.Digest) {
-		return s.refusedByRules(packKey(p, "retail.refused.old_answer"), "this answer was asked for before the approval was withdrawn, so it does not approve the retail rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
+		return s.refusedByRules(packKey(p, "retail.refused.old_answer"), "this answer was asked for before the approval was withdrawn, so it does not approve the "+side.rules+" rules again: run `deal pack approve --pack PACK` for a new request and have the person answer that")
 	}
 	record["decision"], record["ran"] = "allow_by_human", true
 	pub, _, err := checker.SealActionRecord(ctx, actionDigest, record)

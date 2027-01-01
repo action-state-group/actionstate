@@ -108,13 +108,14 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return s.refusedByRules(packKey(p, "retail.refused.selling"), p.ID+" is for purchases: deal "+dealID+" is a sale (this side is the seller), so it is not admitted under it")
 		}
 	}
+	side := sideOf(sale)
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
-		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.record_unreadable"), "no retail order is admitted: "+err.Error())
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.record_unreadable"), "no "+side.rules+" order is admitted: "+err.Error())
 	}
 	approval, terms, err := s.standingApprovalAt(ctx, checker, entries, p)
 	if err != nil {
@@ -122,7 +123,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	// After the record is read, so the message says whether the rules were approved only when that is known.
 	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.unpayable_pin_admit"), unpayablePinStop(fault, approval != ""))
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.unpayable_pin_admit"), unpayablePinStop(fault, side, approval != ""))
 	}
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
@@ -136,12 +137,12 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the retail rules again")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the "+side.rules+" rules again")
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the shop was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the "+side.party+" was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
@@ -174,7 +175,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	}
 	list := s.readDenyList(ctx, checker, entries)
 	if !list.held {
-		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.deny_unreadable"), "the person's deny list cannot be read (none is held), so no retail order is admitted: run `deal pack approve --pack PACK` again")
+		return s.refusedOrder(ctx, d, packKey(p, "retail.refused.deny_unreadable"), "the person's deny list cannot be read (none is held), so no "+side.rules+" order is admitted: run `deal pack approve --pack PACK` again")
 	}
 	facts, err := s.retailFacts(ctx, d, events, isBusinessPack(p))
 	if err != nil {
@@ -186,7 +187,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if err != nil {
 		if facts.wire.Operator.DenyListed {
 			// Whatever the person's records say, they cannot admit this shop.
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied"), "the shop is on the person's deny list, so the retail rules do not admit this order")
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied"), "the "+side.party+" is on the person's deny list, so the "+side.rules+" rules do not admit this order")
 		}
 		return err
 	}
@@ -883,14 +884,19 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	if !ok {
 		return f, cli.InputError("deal " + d.DealID + "'s offer is not an x-deal-v1 propose record")
 	}
+	side := sideOf(d.Role == dealRoleSeller)
 	if prop.Terms.PriceMinor == nil || *prop.Terms.PriceMinor <= 0 {
-		return f, s.refusedNoPrice(ctx, d, business, "the retail rules pack is for purchases: deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
+		what := "the retail rules pack is for purchases"
+		if d.Role == dealRoleSeller {
+			what = "the selling rules read the price"
+		}
+		return f, s.refusedNoPrice(ctx, d, business, what+": deal "+d.DealID+"'s offer states no price (terms.price_minor absent or 0), so it is not admitted under it. "+
 			"The offer is sealed, so editing the file does not change it: make a new offer whose terms carry price_minor, the item's price in the currency's smallest unit, record the intent with its opening on that new deal (deal note --kind intent --opening), then admit it")
 	}
 	cur := strings.ToUpper(prop.Terms.Currency)
 	scale, ok := dealprofile.AssetScale(cur)
 	if !ok {
-		return f, cli.InputError("deal " + d.DealID + "'s offer is priced in " + strconv.Quote(prop.Terms.Currency) + ", a currency with no known scale: the retail rules cannot read its amount")
+		return f, cli.InputError("deal " + d.DealID + "'s offer is priced in " + strconv.Quote(prop.Terms.Currency) + ", a currency with no known scale: the " + side.rules + " rules cannot read its amount")
 	}
 	f.wire.Now = cli.Clock().UTC().Truncate(time.Second).Format(time.RFC3339)
 	// The limit is read against the order's total, not one unit's price.
@@ -933,7 +939,7 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 	}
 	f.shop = counterpartyKeys(st.open.Who, st.open.Channel)
 	if len(f.shop) == 0 {
-		return f, cli.InputError("deal " + d.DealID + "'s opening names the shop by no identifier the deny list and your own records match by (a per-party identifier, or a domain that is not a marketplace's): seal the opening with the shop's domain, email, phone or profile id")
+		return f, cli.InputError("deal " + d.DealID + "'s opening names the " + side.party + " by no identifier the deny list and your own records match by (a per-party identifier, or a domain that is not a marketplace's): seal the opening with the " + side.party + "'s domain, email, phone or profile id")
 	}
 	if slices.ContainsFunc(f.shop, func(k string) bool { return strings.HasPrefix(k, "domain:") }) {
 		if f.domain, err = dealprofile.Normalize("domain", st.open.Who.Domain); err != nil {
@@ -1598,5 +1604,8 @@ func admittedNoCard(w cli.Wording, ev *dealAdmission) string {
 func (s *dealSession) refusedNoPrice(ctx context.Context, d *v1Deal, business bool, msg string) error {
 	w, _ := cli.ActiveWording(s.p)
 	w = packWords(w, business)
+	if d.Role == dealRoleSeller {
+		w = prefixWords(w, sellingKeyPrefix)
+	}
 	return &rulesRefusal{error: cli.InputError(msg), reason: w.Line("retail.refused.no_price", map[string]string{"money": s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")}), requirement: "input"}
 }
