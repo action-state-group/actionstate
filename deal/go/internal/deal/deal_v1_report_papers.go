@@ -252,17 +252,23 @@ func filedKey(p dealPaper) string {
 // paperOutcome says what came of comparing a paper.
 func paperOutcome(w cli.Wording, p dealPaper) string {
 	key := "papers.filed.not_compared"
+	// A difference is said to be the paper's only where the program read it
+	// there; nothing of an unread PDF is.
 	switch {
-	case p.Answer == paperDiffers && p.Says != "":
-		key = "papers.filed.differs.says"
-	case p.Answer == paperDiffers && p.Left:
-		key = "papers.filed.differs.part"
-	case p.Answer == paperDiffers:
-		key = "papers.filed.differs"
 	case p.PDF == "file":
 		key = "papers.filed.pdf"
+	case p.Answer == paperDiffers && p.Says != "" && slices.Contains(p.Own, "amount"):
+		key = "papers.filed.differs.says"
+	case p.Answer == paperDiffers && len(p.Own) > 0 && p.Left:
+		key = "papers.filed.differs.part"
+	case p.Answer == paperDiffers && len(p.Own) > 0:
+		key = "papers.filed.differs"
 	case p.PDF == "mail":
 		key = "papers.filed.pdf.mail"
+	case p.Answer == paperDiffers && p.Earlier:
+		key = "papers.filed.differs.earlier"
+	case p.Answer == paperDiffers:
+		key = "papers.filed.differs.reading"
 	case p.Answer == paperArrived || p.Answer == paperNotChecked:
 		key = "papers.filed.unread"
 	case p.Answer == paperNothing && len(p.Same) == 1:

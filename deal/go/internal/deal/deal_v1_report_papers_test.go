@@ -443,10 +443,14 @@ func TestAnAdjudicatorsCopyCarriesNoFiledPaper(t *testing.T) {
 // Each outcome of a filed paper says only what was compared.
 func TestAFiledPapersOutcomeSaysOnlyWhatWasCompared(t *testing.T) {
 	w := cli.BuiltinWording()
+	account, amount := []string{"bank_account"}, []string{"amount"}
 	for want, p := range map[string]dealPaper{
-		"it states $999.00 where you agreed $5.00":                                           {Answer: paperDiffers, Says: "$999.00", Agreed: "$5.00"},
-		"it differs from what you agreed":                                                    {Answer: paperDiffers},
-		"part of it differs from what you agreed, and part couldn't be compared":             {Answer: paperDiffers, Left: true},
+		"it states $999.00 where you agreed $5.00":                                           {Answer: paperDiffers, Says: "$999.00", Agreed: "$5.00", Own: amount},
+		"it differs from what you agreed":                                                    {Answer: paperDiffers, Says: "$10.00", Own: account},
+		"part of it differs from what you agreed, and part couldn't be compared":             {Answer: paperDiffers, Own: account, Left: true},
+		"what your agent read in it differs from what was agreed":                            {Answer: paperDiffers},
+		"its account is not the one of an earlier deal with this seller":                     {Answer: paperDiffers, Earlier: true},
+		"not compared: this tool can't read a PDF, so nothing written in it was checked":     {Answer: paperDiffers, PDF: "file"},
 		"it couldn't be compared with what you agreed":                                       {Answer: paperNotCompared},
 		"its amount is the same as you agreed; nothing else in it was compared":              {Answer: paperNothing, Same: []string{"amount"}},
 		"its account and amount are the same as you agreed; nothing else in it was compared": {Answer: paperNothing, Same: []string{"account", "amount"}},

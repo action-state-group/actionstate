@@ -127,6 +127,10 @@ type dealPaper struct {
 	// of the paper, was not compared.
 	Same []string `json:"same,omitempty"`
 	Left bool     `json:"left,omitempty"`
+	// Own are the fields the program itself found the paper to differ on;
+	// Earlier says the account differs only from an earlier deal's.
+	Own     []string `json:"own,omitempty"`
+	Earlier bool     `json:"earlier,omitempty"`
 	// PDF says a PDF was not read: "file" for the paper itself, "mail" for
 	// one a mail carries, whose own text was compared.
 	PDF string `json:"pdf,omitempty"`
@@ -153,7 +157,10 @@ type paperAnswer struct {
 	Reading json.RawMessage `json:"reading,omitempty"`
 	Why     []string        `json:"why"`
 	// pdf is the record's PDF.
-	pdf            string
+	pdf string
+	// own and earlier are the record's Own and Earlier.
+	own            []string
+	earlier        bool
 	Fields         []paperField `json:"fields"`
 	Next           []string     `json:"next"`
 	FollowsDiffers bool         `json:"follows_differs,omitempty"`
@@ -388,7 +395,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 	for _, f := range answer.Fields {
 		left = left || f.Result == fieldNotCompared
 		// The sender is who filed it, not something written in it.
-		if f.Result == fieldSame && f.Field != "sender" {
+		if f.Result == fieldSame && f.Field != "sender" && f.Field != "order_number" {
 			matched = append(matched, strings.ReplaceAll(strings.TrimPrefix(f.Field, "bank_"), "_", " "))
 		}
 		if f.Field == "amount" && f.Result != fieldSame {
@@ -397,7 +404,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			}
 		}
 	}
-	record := &dealPaper{Says: says, Agreed: agreed, Same: matched, Left: left, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
+	record := &dealPaper{Own: answer.own, Earlier: answer.earlier, Says: says, Agreed: agreed, Same: matched, Left: left, PDF: answer.pdf, Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence
@@ -631,6 +638,11 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 	}
 	terms = withOfferRows(terms, offer)
 	view := askDeal{askDealRef: askDealRef{DealID: a.DealID}, events: events, state: state, store: s}
+	// written is a difference the program found in the paper itself.
+	written := func(field, why string, values paperField) {
+		a.own = append(a.own, field)
+		differ(field, why, values)
+	}
 	// What the agent read can only add a difference.
 	if a.Reading != nil {
 		values, err := s.askCompare(ctx, view, terms, paper)
@@ -650,7 +662,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 		}
 	}
 	if text.readable {
-		senderCheck(state.who, text, differ, a)
+		senderCheck(state.who, text, written, a)
 		if text.senderUnread {
 			a.Why = append(a.Why, "this is a mail and who sent it could not be read")
 		}
@@ -682,7 +694,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				case v.Result == askMatches:
 					agreedOne = true
 				case v.Result == askDiffers:
-					differ("bank_account", "the paper itself names another account than the agreed one", paperField{Record: v.Agreed, Mail: v.Paper})
+					written("bank_account", "the paper itself names another account than the agreed one", paperField{Record: v.Agreed, Mail: v.Paper})
 				case v.Result == askNotAgreed:
 					another = true
 				}
@@ -695,6 +707,7 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 			}
 			switch seen {
 			case askDiffers:
+				a.earlier = true
 				differ("bank_account", "the account is not the one of an earlier deal with this seller", paperField{Record: "an earlier deal's account", Mail: paperLastFour(accounts[0])})
 			case askMatches:
 				a.Why = append(a.Why, "no account was agreed here; it is the account of an earlier deal with this seller")
@@ -721,9 +734,9 @@ func (s *dealSession) comparePaper(ctx context.Context, c *cobra.Command, events
 				a.amountUnsure = true
 				a.Why = append(a.Why, "the paper states the agreed unit price and another one beside it")
 			case len(read.wrongUnit) > 0:
-				differ("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
+				written("amount", "the paper itself states another unit price, or another currency, than agreed", paperField{Record: formatMoney(*unit, terms.Currency), Mail: strings.Join(read.wrongUnit, ", ")})
 			case len(read.wrongTotal) > 0 && !read.equal:
-				differ("amount", "the paper itself states another total, or another currency, than agreed", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(read.wrongTotal, ", ")})
+				written("amount", "the paper itself states another total, or another currency, than agreed", paperField{Record: formatMoney(*total, terms.Currency), Mail: strings.Join(read.wrongTotal, ", ")})
 			case len(read.unsure) > 0 && !read.equal:
 				// Which amount it is cannot be told: never called different,
 				// and never passed without asking.
