@@ -187,20 +187,23 @@ func addStatementNotice(c *cobra.Command, result map[string]any) { //nolint:anti
 }
 
 // raisedFor is the person's limit before they raised it over the amount of n,
-// and the limit in force when it was paid, read from the deal as it stood at
-// each step before the payment was sent; ok is false when no earlier limit in
-// the payment's currency was below the amount, or the limit at the payment does
-// not cover it. The buyer's own page says so beside the statement, which is
+// and what they raised it to, read from the deal as it stood at each step
+// before the payment was sent; ok is false when the record does not show that
+// send, when no earlier limit in the payment's currency was below the amount,
+// or when what they last raised it to is not the limit the payment was sent
+// under. The buyer's own page says so beside the statement, which is
 // about the limit in force when the payment was authorized (PROFILE section 5,
 // #4675).
 func raisedFor(n xdealv1.ApprovalNoticeBody, events []sealedEvent) (from, to int64, ok bool, err error) {
 	approval := v1EventByDigest(events, n.Approval.Digest)
-	if sent := slices.IndexFunc(events, func(se sealedEvent) bool {
+	sent := slices.IndexFunc(events, func(se sealedEvent) bool {
 		a := se.Event.Act
 		return a != nil && approval != "" && a.AuthorizedBy == approval && a.AmountMinor != nil && *a.AmountMinor == n.AmountMinor
-	}); sent >= 0 {
-		events = events[:sent]
+	})
+	if sent < 0 {
+		return 0, 0, false, nil
 	}
+	events = events[:sent]
 	var was, is dealLimitSet
 	for i := range events {
 		state, err := foldDeal(events[:i+1])
@@ -208,15 +211,19 @@ func raisedFor(n xdealv1.ApprovalNoticeBody, events []sealedEvent) (from, to int
 			return 0, 0, false, err
 		}
 		was, is = is, state.limits()
-		if !ok && was.MaxTotalMinor != nil && is.MaxTotalMinor != nil && *is.MaxTotalMinor > *was.MaxTotalMinor &&
-			n.AmountMinor > *was.MaxTotalMinor && strings.EqualFold(was.Currency, n.Currency) && strings.EqualFold(is.Currency, n.Currency) {
+		if was.MaxTotalMinor == nil || is.MaxTotalMinor == nil || *is.MaxTotalMinor <= *was.MaxTotalMinor ||
+			!strings.EqualFold(was.Currency, n.Currency) || !strings.EqualFold(is.Currency, n.Currency) {
+			continue
+		}
+		if !ok && n.AmountMinor > *was.MaxTotalMinor {
 			from, ok = *was.MaxTotalMinor, true
 		}
+		to = *is.MaxTotalMinor
 	}
-	if !ok || is.MaxTotalMinor == nil || *is.MaxTotalMinor < n.AmountMinor || !strings.EqualFold(is.Currency, n.Currency) {
+	if !ok || is.MaxTotalMinor == nil || *is.MaxTotalMinor != to || to < n.AmountMinor || !strings.EqualFold(is.Currency, n.Currency) {
 		return 0, 0, false, nil
 	}
-	return from, *is.MaxTotalMinor, true, nil
+	return from, to, true, nil
 }
 
 // preparedNoticeLines are what the buyer's own page says was prepared for the

@@ -407,14 +407,15 @@ func TestTheLimitAPaymentWasRaisedOver(t *testing.T) {
 		from, to int64
 	}{
 		"raised for this order":    {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), paid}, 22000, 24000},
-		"raised twice":             {"USD", 22000, []sealedEvent{raise(22000, 24000, true), raise(24000, 25000, true)}, 22000, 25000},
-		"raised then lowered":      {"USD", 22000, []sealedEvent{raise(22000, 30000, true), lower(25000)}, 22000, 25000},
-		"lowered below it":         {"USD", 22000, []sealedEvent{raise(22000, 24000, true), lower(20000)}, 0, 0},
+		"raised twice":             {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), raise(24000, 25000, true), paid}, 22000, 25000},
+		"raised then lowered":      {"USD", 22000, []sealedEvent{approval, raise(22000, 30000, true), lower(25000), paid}, 0, 0},
+		"send not in the record":   {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true)}, 0, 0},
+		"lowered below it":         {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, true), lower(20000), paid}, 0, 0},
 		"raised after the payment": {"USD", 22000, []sealedEvent{approval, paid, raise(22000, 24000, true)}, 0, 0},
-		"inside the usual limit":   {"USD", 30000, []sealedEvent{raise(30000, 40000, true)}, 0, 0},
-		"another currency":         {"EUR", 22000, []sealedEvent{raise(22000, 24000, true)}, 0, 0},
-		"the raise was declined":   {"USD", 22000, []sealedEvent{raise(22000, 24000, false)}, 0, 0},
-		"no raise":                 {"USD", 22000, nil, 0, 0},
+		"inside the usual limit":   {"USD", 30000, []sealedEvent{approval, raise(30000, 40000, true), paid}, 0, 0},
+		"another currency":         {"EUR", 22000, []sealedEvent{approval, raise(22000, 24000, true), paid}, 0, 0},
+		"the raise was declined":   {"USD", 22000, []sealedEvent{approval, raise(22000, 24000, false), paid}, 0, 0},
+		"no raise":                 {"USD", 22000, []sealedEvent{approval, paid}, 0, 0},
 	} {
 		opened := sealedEvent{Event: dealEvent{Kind: "open", Open: &dealOpen{Intent: dealIntent{MaxTotalMinor: &c.limit}, Terms: dealTerms{Currency: c.currency}}}}
 		n := xdealv1.ApprovalNoticeBody{AmountMinor: amount, Currency: "USD", Approval: xdealv1.RefTo("d")}
