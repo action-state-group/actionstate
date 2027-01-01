@@ -115,6 +115,9 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			classes := make([]string, len(d.Fields))
 			for i, f := range d.Fields {
 				classes[i] = f.Class
+				if f.Class == "address" && d.Order == toldCheckout {
+					classes[i] = "delivery_address" // "email and address" reads as one thing
+				}
 			}
 			v["kinds"] = disclosureWords(w, classes)
 			key := "papers.given.noted"

@@ -391,7 +391,7 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 	stopAt(t, "details recorded", 1, func() { _, _ = b.open(ucpPeople) })
 	require.Zero(t, w.opened)
 	require.Len(t, lines(), 1)
-	assert.Contains(t, lines()[0], "may have been sent to the seller to open a checkout: ")
+	assert.Contains(t, lines()[0], "may have been sent to the seller to open a checkout: name, email and delivery address. ")
 	assert.Contains(t, lines()[0], "No answer to that is on record.")
 
 	// The answer came and the run stopped before it was sealed: the next run
@@ -407,6 +407,21 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 	assert.Contains(t, got[1], "given to the seller to open a checkout: ")
 	assert.Contains(t, got[2], "given to the seller to open a checkout: ")
 
+	// A field more is asked about before it goes, and is in the line.
+	withPhone := strings.Replace(ucpPeople, `"address_country":"US"`, `"address_country":"US","phone_number":"+1 217 555 0142"`, 1)
+	b.tell()
+	held, err := b.open(withPhone)
+	require.Error(t, err)
+	assert.Contains(t, held["reason"].(string)+held["next"].(string), "phone")
+	require.Len(t, lines(), 3)
+	check, _ := b.run("check", "--deal", b.dealID, "--input", writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["name","email","phone","address"]}`))
+	assert.Contains(t, check["card"], "phone")
+	b.yes(check)
+	_, err = b.open(withPhone)
+	require.NoError(t, err)
+	require.Len(t, lines(), 4)
+	assert.Contains(t, lines()[3], "given to the seller to open a checkout: name, email, phone and delivery address.")
+
 	// The next one gets no answer, and a search takes its number.
 	b.tell()
 	w.silent = true
@@ -414,8 +429,8 @@ func TestWhatACheckoutGaveTheShopIsItsOwn(t *testing.T) {
 	require.Error(t, err)
 	w.silent = false
 	b.must("shop", "search", "--hold", b.hold, "a", "lamp")
-	require.Len(t, lines(), 4)
-	assert.Contains(t, lines()[3], "may have been sent")
+	require.Len(t, lines(), 5)
+	assert.Contains(t, lines()[4], "may have been sent")
 
 	// Word for word what an order would give: still no order's yes.
 	var in shopOrderInput
