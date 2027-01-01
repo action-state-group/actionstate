@@ -146,3 +146,18 @@ func assertCardChecked(t *testing.T, res map[string]any) {
 	assert.NotContains(t, said, "signature")
 	assert.NotContains(t, said, "they sent it")
 }
+
+// A node book answers its own history too: a request that names whose history
+// it wants is not answered.
+func TestANodeRefusesAHistoryRequestThatNamesSomebody(t *testing.T) {
+	dealFixture(t)
+	_, err := nodeAppend(t, "--book", "goose/node", "--type", "goose_joined", "--statement", writeJSON(t, `{"node":"n1"}`))
+	require.NoError(t, err)
+	for _, subject := range []string{`{"full_history":"somebody else"}`, `{"full_history":"somebody else","full_history":null}`} {
+		reply := filepath.Join(t.TempDir(), "reply.json")
+		got, err := nodeVerb(t, "respond", "--request", writeJSON(t, `{"subject":`+subject+`,"coverage":{"min_freshness":1}}`), "--requester", "peer-1", "--output", reply)
+		require.NoError(t, err)
+		assert.NotEqual(t, "artifact", got["outcome"], "%s: %v", subject, got)
+		assert.Contains(t, got["reason"], "request_malformed", "%s: %v", subject, got)
+	}
+}
