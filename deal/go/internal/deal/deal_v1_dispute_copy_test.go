@@ -1,6 +1,8 @@
 package deal
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -8,10 +10,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
 const disputeWritten = "../../../../testdata/deal-v1/dispute-copy/written.json"
@@ -302,6 +306,24 @@ func TestDisputeCopyMakesItsOwnCheckpoint(t *testing.T) {
 	assert.NotNil(t, written["witnessed"])
 	assert.Nil(t, written["checkpoint_made"], "the yes is to the book as it was shown")
 	assert.FileExists(t, out)
+}
+
+// A copy already written is never reported as failed because its witness
+// answer could not be looked up.
+func TestDisputeCopySaysUnknownWhereTheLookupFails(t *testing.T) {
+	dealID := paidByCard(t)
+	withSession(t, func(s *dealSession) {
+		var out bytes.Buffer
+		c := &cobra.Command{}
+		c.SetOut(&out)
+		c.SetContext(context.Background())
+		err := s.sayDisputeCopy(c, disputeSaid{DealID: dealID, Bundle: "d.json"},
+			disputeProposal{DealID: "no-such-deal", Report: json.RawMessage(`{}`)}, noCheckpoint,
+			func(cli.Wording) string { return "written" })
+		require.NoError(t, err)
+		assert.Contains(t, out.String(), `"unknown"`)
+		assert.Contains(t, out.String(), "d.json")
+	})
 }
 
 // The other side is refused as the reader by any name or key held for them.
