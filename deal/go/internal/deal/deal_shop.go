@@ -405,6 +405,9 @@ func (s *dealSession) follow(ctx context.Context, h *shopHold, ds *dealSession, 
 			return nil, before, shopFailed("GET %s: the shop keeps sending the reader on and gives no page", h.Origin)
 		case r.N != 0:
 			before = append(before, r.N)
+			if _, err := h.bodyFile(ctx, r); err != nil { // it may say what the last page doesn't
+				return nil, before, err
+			}
 		}
 		address = r.next
 	}
