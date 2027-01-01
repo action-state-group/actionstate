@@ -623,8 +623,8 @@ class SellerAgent:
             # the buyer is told why, so it does not wait out its time for an agreement (actionstate#4634); kept before it is
             # handed over, so a stop between the two never ends in both a refusal and an agreement
             self._mark(deal_id, "offer-refusal", refused)
+            wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back, as soon as it reads why
             wire.hand_json(self.home, self.name, self.buyer_of(deal_id), deal_id, "refused", {"reason": refused})
-            wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
             self.say(refused, once=f"{deal_id}.offer.refused")
             self._mark(deal_id, "offer")
             return

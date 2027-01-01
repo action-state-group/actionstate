@@ -300,7 +300,14 @@ def test_a_buyers_wait_for_anything_but_the_agreement_ignores_a_refusal(tmp_path
 
 def test_a_refusal_once_kept_stands_when_the_step_is_tried_again(tmp_path, monkeypatch):
     agent = _offered(tmp_path, {})
-    monkeypatch.setattr(wire, "hand_json", lambda *a: (_ for _ in ()).throw(OSError("stopped")))
+    released, real = [], wire.release
+    monkeypatch.setattr(wire, "release", lambda *a: released.append(True) or real(*a))
+
+    def stopped(*a):
+        assert released, "the offer is released before the buyer is told"
+        raise OSError("stopped")
+
+    monkeypatch.setattr(wire, "hand_json", stopped)
     with pytest.raises(OSError):
         agent._take_offer(DEAL, wire.path(tmp_path, "kestrel", DEAL, "offer"), agent.party, cast.SELLERS["kestrel"]["price_msat"])
     monkeypatch.undo()
