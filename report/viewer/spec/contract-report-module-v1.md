@@ -129,9 +129,13 @@ rules bind it:
     (capsule-viewer#1464, evidencebook#1681; Sherlock2's ruling). It is an object whose `deployer`
     and `agent_under_test` are each read on their own: only a non-empty string is drawn, and a line
     whose key is absent, blank or not a string reads "Not stated by the producer" while the other
-    still shows. Other keys are ignored. It is the only source of either line: they are never read
+    still shows. Apart from `entries` below, other keys are ignored. It is the only source of either line: they are never read
     from a file name, a host or a signer key (a signer says who sealed, not who deployed). No sealed
     record checks it: it is worded as the producer's statement.
+    `entries` is read on a rule report's first screen only: a string of decimal digits, the number of
+    entries of the agent's tool-call log the report covers. It is drawn as the log owner's statement.
+    Absent or in another shape, nothing is drawn. Nor is it drawn when the file has a declaration that
+    cannot be read: that screen then draws no note.
   - `x-case-set-comparison` (document): the EU sentence on this report beside its companion report.
     It is read only when `companion_pack` is a string. When `result` is a string, `same_members` a
     boolean and `members.here`, `members.there` and `members.in_both` non-negative whole numbers, the

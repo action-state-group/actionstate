@@ -101,6 +101,7 @@ const RECORD_MEMBERS = [
   "reread_verified",
   "already_retained",
   "tier_a",
+  "newly_recorded",
   "retained",
   "refused",
   "anomalies",
@@ -265,6 +266,12 @@ function read(record: unknown, checkpointsRaw: unknown): Pass {
       at: r.time(o["at"], `${p}.at`),
     });
   });
+  // A pass's own count of its new entries (#4186) must be the number it lists.
+  if (
+    top["newly_recorded"] !== undefined &&
+    r.nat(top["newly_recorded"], "record.newly_recorded") !== tier_a.length
+  )
+    r.refuse("record.newly_recorded", "is not the number of tier_a entries");
   const gaps: Gap[] = [];
   r.list(top["gaps"], "record.gaps").forEach((e, i) => {
     const p = `record.gaps[${i}]`;

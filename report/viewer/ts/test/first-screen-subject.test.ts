@@ -11,9 +11,11 @@ import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, unknown>;
 
-async function subject(
-  mutate?: (source: Obj) => void,
-): Promise<{ line: string; stated: string | undefined }> {
+async function subject(mutate?: (source: Obj) => void): Promise<{
+  line: string;
+  stated: string | undefined;
+  notes: readonly string[] | undefined;
+}> {
   const source = JSON.parse(
     readFileSync(
       resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
@@ -27,6 +29,9 @@ async function subject(
   return {
     line: root.querySelector(".cv-first-subject")!.textContent!,
     stated: root.querySelector(".cv-first-stated")?.textContent ?? undefined,
+    notes: [...root.querySelectorAll(".cv-first-note")].map(
+      (node) => node.textContent!,
+    ),
   };
 }
 
@@ -60,4 +65,23 @@ it("draws nothing without them", async () => {
     (result.agent_input as Obj)["x-deployment"] = { deployer: "  " };
   });
   expect(got.stated).toBeUndefined();
+});
+
+const deployment = (value: Obj) => (source: Obj) => {
+  const result = (source.disclosures as Obj).result as Obj;
+  (result.agent_input as Obj)["x-deployment"] = value;
+};
+
+it("says how many entries the report covers, in the owner's name (#4186)", async () => {
+  const tail =
+    " The number comes from the log's owner, and this page can't show whether entries are missing.";
+  const said = async (entries: string) =>
+    (await subject(deployment({ entries }))).notes?.[0];
+  const head = "This report covers ";
+  const log = " from the agent's tool-call log";
+  expect(await said("4")).toBe(`${head}4 entries${log}.${tail}`);
+  expect(await said("1")).toBe(`${head}1 entry${log}.${tail}`);
+  expect((await subject(deployment({ entries: "four" }))).notes).not.toContain(
+    `${head}four entries${log}.${tail}`,
+  );
 });

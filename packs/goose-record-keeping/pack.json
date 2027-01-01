@@ -36,16 +36,17 @@
     }
   ],
   "contract": "goose-record-keeping/v1",
-  "contract_ref": "goose-record-keeping@0.1.0",
+  "contract_ref": "goose-record-keeping@0.2.0",
   "fields": [
     "record_type",
     "statement.anomalies",
     "statement.gaps",
+    "statement.newly_recorded",
     "statement.refused"
   ],
   "outcome_statement": "The holder's book shows the agent host's tool-call log was imported with no declared gap and no late or refused row. The book records what the host wrote down when each pass read it; it does not show what the agent did that the host did not write, or that the host's own log is true.",
   "pack_id": "goose-record-keeping",
-  "pack_version": "0.1.0",
+  "pack_version": "0.2.0",
   "resolution_rule": "every clause is met",
   "title": "Goose agent record-keeping"
 }

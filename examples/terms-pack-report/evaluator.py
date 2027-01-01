@@ -106,6 +106,26 @@ def undecided_state(rule, records):
     return "UNKNOWN" if untyped else "GAP"
 
 
+def entries_covered(records):
+    """What the import passes say they newly recorded: {"entries"}, or None when there is no pass
+    or one does not say (passes made before the count carry none). Each entry is counted by the one pass that
+    committed it first; rows_read would count an entry again on every later read."""
+    passes, total = 0, 0
+    for r in records:
+        fields = r.get("fields")
+        if not isinstance(fields, dict) or fields.get("record_type") != "backfill_import":
+            continue
+        count, present = _path(r, "statement.newly_recorded")
+        if isinstance(count, str) and count.isascii() and count.isdigit():
+            count = int(count)
+        if not present or type(count) is not int or count < 0:
+            return None
+        listed, has_list = _path(r, "statement.tier_a")
+        if has_list and (not isinstance(listed, list) or len(listed) != count):
+            return None
+        passes, total = passes + 1, total + count
+    return {"entries": str(total)} if passes else None
+
 def evaluate(pack, inputs, generated_at):
     missing = [k for k in ("derivation", "response", "records") if k not in inputs]
     if missing:
@@ -124,6 +144,10 @@ def evaluate(pack, inputs, generated_at):
         claim_extras={c["id"]: {"evidence_state": undecided_state(c["rule"], inputs["records"])}
                       for c in pack["clauses"] if verdicts[c["id"]] == "not_evaluable"})
     document["view"]["title"] = pack["title"]
+    covered = entries_covered(inputs["records"])
+    if covered:
+        # The producer's statement of what the report covers, which the page shows as such.
+        document["x-deployment"] = covered
     return document
 
 

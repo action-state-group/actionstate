@@ -1,0 +1,1 @@
+- The rule report's first screen says how many entries of the log it covers, as the log's owner states, and that the page cannot show whether entries are missing. The import timeline reads `newly_recorded` and refuses a number that is not its entries (actionstate#4186).

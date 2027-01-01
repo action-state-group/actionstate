@@ -1,6 +1,6 @@
 # A report over a holder's records, asked for by a pack's digest
 
-An auditor wants to know whether the tool-call log of someone else's Goose agent reached that agent's book without a gap. The holder will not hand over its book, and the auditor will not take the holder's word for a verdict. So the auditor writes down the terms (a Terms Pack), names them by their SHA-256, and asks for the three fields the terms read. The holder answers with only those fields, proven to be in its log at a signed checkpoint. The auditor runs the terms over the answer, signs the Result, and builds one bundle that a machine verifies and a person reads as a page.
+An auditor wants to know whether the tool-call log of someone else's Goose agent reached that agent's book without a gap. The holder will not hand over its book, and the auditor will not take the holder's word for a verdict. So the auditor writes down the terms (a Terms Pack), names them by their SHA-256, and asks for the three fields the terms read and for one number the report states: how many entries each import pass committed for the first time. The holder answers with only those fields, proven to be in its log at a signed checkpoint. The auditor runs the terms over the answer, signs the Result, and builds one bundle that a machine verifies and a person reads as a page.
 
 Every command below runs offline against the latest released `capsulectl` and its book plugin (step 1 asks GitHub which release that is, so the page names no version). No judge and no model is called, so no key is needed. Nothing is built from source.
 
@@ -146,7 +146,7 @@ Each pass sealed one `backfill_import` record whose statement names its gaps, la
 capsulectl book cll checkpoint create --profile holder | jq -c '{checkpoint, log_id}'
 ```
 
-Now the holder opts the pack in. The file names the pack, who may be answered it, the form of the question, and the only fields an answer reveals of each record: here a record's type and the three lists the terms read, never the rest of the statement.
+Now the holder opts the pack in. The file names the pack, who may be answered it, the form of the question, and the only fields an answer reveals of each record: here a record's type, the three lists the terms read and the number of entries an import pass committed for the first time, never the rest of the statement.
 
 ```sh
 mkdir -p $QS/holder-store/book/derivations
@@ -156,7 +156,7 @@ jq -n --slurpfile p $P/pack.json \
 capsulectl book doctor --profile holder | jq -r '.findings[] | select(.check == "terms_packs_served") | .detail'
 ```
 
-**Expect:** `6f9866750bae33a8cb02a834cd63d0ad61c5e053a5865545e021f1335f5ef382 (forms full_history, 1 granted)`. That digest is the pack's. A pack not listed here is refused `derivation_unsupported`, whatever digest a requester names.
+**Expect:** `0774f5f0c158fa9d62aa411fcd5f7183e6d8ccb043f708882e9e8de4892931c6 (forms full_history, 1 granted)`. That digest is the pack's. A pack not listed here is refused `derivation_unsupported`, whatever digest a requester names.
 
 ## 3. The auditor asks, by digest
 
@@ -196,7 +196,7 @@ jq -c '{proven, rows: (.records | length)}' $QS/inputs.json
 jq -c '.records[] | .fields' $QS/inputs.json
 ```
 
-**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps` and `refused`. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
+**Expect:** `"proven":true`, five rows (the window-open record, two import passes and two index records the log keeps), and for each import pass the `statement` with `anomalies`, `gaps`, and `refused`, and `newly_recorded` (the number of entries that pass committed for the first time) when the book plugin writes it: releases up to `actionstate/v0.52.x` do not, and their report then states no total. The second pass shows its gap. `proven` means each row's digest was checked in the holder's log at a signed checkpoint. The values on a row are the holder's word.
 
 ## 4. Run the terms and build the report
 

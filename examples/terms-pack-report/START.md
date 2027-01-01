@@ -9,7 +9,7 @@ and no model API key is needed (the commands make their own signing keys). You n
 asks them about it (the auditor), who does not take the holder's word for the verdict. Trying it alone, you are both, so
 the commands make two profiles, one for each.
 
-**What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.1.0, despite its
+**What the pack checks.** [`goose-record-keeping`](../../packs/goose-record-keeping/pack.json) version 0.2.0, despite its
 name not specific to Goose, has three terms: the log was imported, no gap was declared, no row arrived late or was
 refused. It checks what the import could see of the log on its way into the book, not what your agent did: a call that
 was already gone from the log when it was read cannot be noticed. Packs about what an agent did are the
@@ -87,7 +87,8 @@ jq -n --slurpfile p "$P/pack.json" --arg a "$AUDITOR" '{document: $p[0], recipie
 its digest. A reader can also mark a row as a spend request, a handoff, a payment page or an approval; a marked row, and
 the rows within 30 minutes of one, are then sealed as records of their own as well. The reader in step 2 marks none, so
 this run seals none. The last file is the holder's permission: the auditor may ask by this pack,
-and is shown only the pack's four fields.
+and is shown only the pack's five fields: each record's type, the three lists the terms read, and how many entries
+an import pass committed for the first time.
 
 If the reader could not read part of the log, the `Digested` line counts the gaps: the import is recorded all the same,
 and the report will count that term as Not met. If no `Digested` line appears, stop here: the message above says

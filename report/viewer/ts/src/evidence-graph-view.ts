@@ -1211,10 +1211,24 @@ async function ruleReportFirstScreen(
   // A pack's plain name reads as words; a namespaced reference stays as it is.
   const spoken = (id: string): string =>
     id.includes(":") ? id : id.replaceAll("-", " ");
-  // The producer's own statement, and the period the Result's case set states (#3749).
-  const deployer = object(
+  // The producer's own statements, and the period the Result's case set states (#3749).
+  const deployment = object(
     object(resultDocument(input.context, result))["x-deployment"],
-  )["deployer"];
+  );
+  const deployer = deployment["deployer"];
+  // How many entries of the log the report covers (#4186), as its owner says.
+  const decimal = (value: unknown): string | undefined =>
+    typeof value === "string" && /^[0-9]+$/u.test(value) ? value : undefined;
+  const entries = decimal(deployment["entries"]);
+  const covers =
+    entries === undefined
+      ? []
+      : [
+          firstScreenWord(
+            entries === "1" ? "subject.entries.one" : "subject.entries",
+            { entries },
+          ),
+        ];
   const period = casePeriodOf(result);
   const tiles = stripTiles(root);
   const plain = ruleHeadline(tiles);
@@ -1306,7 +1320,7 @@ async function ruleReportFirstScreen(
     counts: tiles,
     ...(input.notice === undefined ? {} : { story: input.notice }),
     ...(input.imported === undefined ? {} : { imported: input.imported }),
-    notes: input.notes,
+    notes: [...covers, ...input.notes],
     ...(alone === undefined ? {} : { alone }),
     ...(models.length === 0
       ? {}

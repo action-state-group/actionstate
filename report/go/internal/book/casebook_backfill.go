@@ -175,8 +175,8 @@ func caseOwners(ctx context.Context, shelf *evidencebook.Shelf, base string) (ma
 		if !ok || r.Header.RecordType != recordTypeBackfillImport {
 			continue
 		}
-		var st backfillImport
-		if err = json.Unmarshal(r.Header.Statement, &st); err != nil {
+		st, err := readBackfillImport(r.Header.Statement)
+		if err != nil {
 			return nil, fmt.Errorf("backfill import record %s: %w", r.RecordID, err)
 		}
 		for _, e := range st.TierA {

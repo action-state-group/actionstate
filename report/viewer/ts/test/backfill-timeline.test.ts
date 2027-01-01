@@ -113,6 +113,10 @@ describe("the backfill timeline", () => {
   it("refuses what the record shape does not allow", () => {
     const cases: [string, (r: Record<string, any>) => void][] = [
       ["record.first_pass", (r) => (r["first_pass"] = "yes")],
+      [
+        "record.newly_recorded",
+        (r) => (r["newly_recorded"] = r["tier_a"].length + 1),
+      ],
       ["record.horizons", (r) => (r["horizons"] = "x")],
       ["record.anomalies[0].digest", (r) => (r["anomalies"][0].digest = "a")],
       ["record.imported_at", (r) => (r["imported_at"] = "2026-11-05T10:00:00")],
@@ -125,6 +129,12 @@ describe("the backfill timeline", () => {
     expect(() => backfillTimelineHtml(rec(), undefined, "x" as any)).toThrow(
       BackfillTimelineRefused,
     );
+  });
+
+  it("reads a pass whose count of new entries is the number it lists (#4186)", () => {
+    const r = rec();
+    r["newly_recorded"] = r["tier_a"].length;
+    expect(() => backfillTimelineHtml(r)).not.toThrow();
   });
 
   it("never lets caller text become markup", () => {

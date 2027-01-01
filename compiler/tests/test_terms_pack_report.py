@@ -36,10 +36,10 @@ GENERATED_AT = "2026-11-23T00:00:00Z"
 GAP = {"source": "goose.tool_calls", "from_cursor": "6", "to_cursor": "7", "reason": "expired"}
 
 
-def import_row(gaps=(), anomalies=(), refused=(), rows_read="5"):
+def import_row(gaps=(), anomalies=(), refused=(), newly=5):
     return {"digest": "d" * 64, "leaf_index": 0, "fields": {
         "record_type": "backfill_import",
-        "statement": {"anomalies": list(anomalies), "gaps": list(gaps), "refused": list(refused), "rows_read": rows_read}}}
+        "statement": {"anomalies": list(anomalies), "gaps": list(gaps), "refused": list(refused), "newly_recorded": newly}}}
 
 
 def other_row():
@@ -66,7 +66,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(len(v), len(PACK["clauses"]))
 
     def test_a_declared_gap_is_not_met_and_only_that_clause(self):
-        v, _ = verdicts(answer(import_row(), import_row(gaps=[GAP], rows_read="2")))
+        v, _ = verdicts(answer(import_row(), import_row(gaps=[GAP], newly=2)))
         self.assertEqual(v["record_keeping.no_declared_gaps"], "not_met")
         self.assertEqual(v["record_keeping.passes_present"], "met")
         self.assertEqual(v["record_keeping.no_late_or_refused_rows"], "met")
@@ -222,12 +222,42 @@ class ThePack(unittest.TestCase):
         self.assertEqual(out, DERIVATION)
 
     def test_the_pack_declares_the_fields_its_rules_read_and_nothing_else(self):
-        read = {"record_type"}
+        # statement.newly_recorded is no rule's: the report states what it covers with it (evaluator.entries_covered).
+        read = {"record_type", "statement.newly_recorded"}
         for clause in PACK["clauses"]:
             read.update(clause["rule"].get("paths", []))
             read.add("record_type")
         self.assertEqual(set(PACK["fields"]), read)
         self.assertEqual(PACK["fields"], sorted(PACK["fields"]))
+
+    def test_the_result_states_the_entries_the_passes_newly_recorded(self):
+        records = [import_row(), other_row(), import_row(newly=2)]
+        self.assertEqual(evaluator.entries_covered(records), {"entries": "7"})
+
+    def test_the_book_discloses_the_count_as_a_decimal_string(self):
+        self.assertEqual(evaluator.entries_covered([import_row(newly="4")]), {"entries": "4"})
+
+    def test_a_pass_made_before_the_count_still_gets_its_report_without_the_total(self):
+        old = import_row()
+        del old["fields"]["statement"]["newly_recorded"]
+        v, doc = verdicts(answer(old, other_row()))
+        self.assertEqual(set(v.values()), {"met"})
+        self.assertNotIn("x-deployment", doc)
+
+    def test_a_session_read_twice_covers_its_entries_once(self):
+        records = [import_row(newly=4), import_row(newly=0)]
+        self.assertEqual(evaluator.entries_covered(records), {"entries": "4"})
+
+    def test_no_total_unless_every_pass_says_its_count(self):
+        old = import_row()
+        del old["fields"]["statement"]["newly_recorded"]
+        for records in ([], [other_row()], [old], [import_row(), old], [import_row(newly=-1)], [import_row(newly=True)]):
+            self.assertIsNone(evaluator.entries_covered(records))
+
+    def test_a_count_that_is_not_the_listed_entries_states_nothing(self):
+        row = import_row(newly=2)
+        row["fields"]["statement"]["tier_a"] = [{}]
+        self.assertIsNone(evaluator.entries_covered([row]))
 
     def test_clause_ids_are_unique_and_share_one_group(self):
         ids = [c["id"] for c in PACK["clauses"]]
