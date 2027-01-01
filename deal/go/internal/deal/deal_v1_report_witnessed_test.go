@@ -3,7 +3,6 @@
 package deal
 
 import (
-	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
@@ -239,7 +238,7 @@ func TestAHostMembersReportsDisturbNoSend(t *testing.T) {
 
 func hostMemberReports(t *testing.T, grows bool) {
 	t.Helper()
-	key, requests := hostWitness(t)
+	key, requests, away := hostWitnessAway(t)
 	dealID := noLayerAgreedWith(t, func(o string) string { return o }, func() {
 		hostDir := filepath.Join(t.TempDir(), "host")
 		out, err := invoke(t, "", "deal", "host", "init", "--dir", hostDir, "--witness-url", hostTestWitness, "--witness-key", hex.EncodeToString(key))
@@ -247,17 +246,14 @@ func hostMemberReports(t *testing.T, grows bool) {
 		dealRun(t, "host", "join", "--host-dir", hostDir, "--accept-witness", hostTestWitness)
 	})
 	now := clockAt(t, cli.Clock())
-	answer := dealSendToHostWitness
-	refused := 0
-	dealSendToHostWitness = func(context.Context, hostSettings, []byte) (evidencebook.WitnessReceipt, error) {
-		refused++
-		return evidencebook.WitnessReceipt{}, errors.New("the witness is away")
-	}
+	away.Store(true)
+	before := requests.Load()
 	say(t, dealID)
 	assert.Equal(t, true, dealRun(t, "report", "--deal", dealID)["checkpoint_made"])
 	*now = now.Add(7 * time.Minute)
 	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
-	require.Positive(t, refused, "a request is outstanding")
+	refused := requests.Load()
+	require.Greater(t, refused, before, "a request is outstanding")
 	if grows {
 		dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=not_met", "--out", filepath.Join(t.TempDir(), "s.json"))
 	}
@@ -265,12 +261,12 @@ func hostMemberReports(t *testing.T, grows bool) {
 	assert.Equal(t, grows, second["checkpoint_made"] == true)
 	assert.Equal(t, "none_held", witnessedStatus(second))
 
-	dealSendToHostWitness = answer
+	away.Store(false)
 	for range 3 { // the host's own retries and interval
 		*now = now.Add(70 * time.Minute)
 		dealRun(t, "tick")
 	}
-	require.Positive(t, requests.Load())
+	require.Greater(t, requests.Load(), refused)
 	for _, command := range []string{"report", "settlement"} {
 		out := dealRun(t, command, "--deal", dealID)
 		assert.NotContains(t, out, "checkpoint_made")
@@ -328,6 +324,6 @@ func TestAHostsReceiptThroughALaterStampSaysWhatItCovers(t *testing.T) {
 // A proof that reads and does not verify is a failed one; one that can't be
 // read is not known.
 func TestAProofThatDoesNotVerifyIsNotOneThatCannotBeRead(t *testing.T) {
-	assert.Equal(t, "failed", witnessedReadError(errors.Join(errStampProofFails, evidencebook.ErrInvalid))["status"])
-	assert.Equal(t, "unknown", witnessedReadError(os.ErrPermission)["status"])
+	assert.Equal(t, "failed", witnessedReadError(errors.Join(errStampProofFails, evidencebook.ErrInvalid)).Status)
+	assert.Equal(t, "unknown", witnessedReadError(os.ErrPermission).Status)
 }

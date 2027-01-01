@@ -53,21 +53,58 @@ func readStampProof(path string) (*entryProof, error) {
 }
 
 // v1Witnessed is the witnessed member for the copy value, given its proof.
-func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.Directory, rows witnessRows) map[string]any {
-	withheld := func(reason string) map[string]any { return map[string]any{"status": "withheld", "reason": reason} }
-	failed := func(reason string) map[string]any { return map[string]any{"status": "failed", "reason": reason} }
+func v1Witnessed(value map[string]interface{}, proof *entryProof, dir *witness.Directory, rows witnessRows) witnessedAnswer {
 	if dir == nil {
-		return withheld("no witness directory was given (--witness-directory)")
+		return witnessWithheld("no witness directory was given (--witness-directory)")
 	}
 	raw, err := json.Marshal(value)
 	if err != nil {
-		return failed("the copy could not be read")
+		return witnessFailed("the copy could not be read")
 	}
 	vb, err := evidencebook.VerifyBundle(raw)
 	if err != nil {
-		return failed("the copy does not verify")
+		return witnessFailed("the copy does not verify")
 	}
 	return checkpointOfCopy(vb).witnessed(proof, dir, rows)
+}
+
+// witnessedAnswer is the witnessed member: a status, why where it is not
+// verified, and the members of the row it reports on (deal_witnessed_row.go).
+type witnessedAnswer struct {
+	At               string   `json:"at,omitempty"`
+	AtBounds         string   `json:"at_bounds,omitempty"`
+	ForkDetection    string   `json:"fork_detection,omitempty"`
+	IndependentOf    []string `json:"independent_of,omitzero"` // [] where the row has none
+	OwnWitness       bool     `json:"own_witness,omitempty"`
+	OwnWitnessDomain string   `json:"own_witness_domain,omitempty"`
+	Reason           string   `json:"reason,omitempty"`
+	Status           string   `json:"status"`
+	Via              string   `json:"via,omitempty"`
+	Witness          *string  `json:"witness,omitempty"` // "" where the row has no name
+	WitnessName      string   `json:"witness_name,omitempty"`
+}
+
+func witnessWithheld(reason string) witnessedAnswer {
+	return witnessedAnswer{Status: "withheld", Reason: reason}
+}
+
+func witnessFailed(reason string) witnessedAnswer {
+	return witnessedAnswer{Status: "failed", Reason: reason}
+}
+
+// ofRow is the answer with the members of the row for tsURL, when dir lists it.
+func (a witnessedAnswer) ofRow(rows witnessRows, dir *witness.Directory, tsURL string) witnessedAnswer {
+	members, listed := rows.rowMembers(dir, tsURL)
+	if !listed {
+		return a
+	}
+	name, _ := members["witness"].(string)
+	a.Witness = &name
+	a.IndependentOf, _ = members["independent_of"].([]string)
+	a.OwnWitness, _ = members["own_witness"].(bool)
+	a.OwnWitnessDomain, _ = members["own_witness_domain"].(string)
+	a.WitnessName, _ = members["witness_name"].(string)
+	return a
 }
 
 // witnessedUntimed is why a receipt that verifies is still withheld.
@@ -90,18 +127,16 @@ func checkpointOfCopy(vb evidencebook.VerifiedBundle) restsOn {
 
 // witnessed is the witnessed member for the checkpoint at, given a proof of it
 // and the directory its receipts are checked under.
-func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witnessRows) map[string]any {
-	withheld := func(reason string) map[string]any { return map[string]any{"status": "withheld", "reason": reason} }
-	failed := func(reason string) map[string]any { return map[string]any{"status": "failed", "reason": reason} }
+func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witnessRows) witnessedAnswer {
 	v, err := evidencebook.VerifyStampProof(*proof.StampProof)
 	if err != nil {
-		return failed("the stamp proof does not verify: " + err.Error())
+		return witnessFailed("the stamp proof does not verify: " + err.Error())
 	}
 	if reason := stampProofOf(at, v); reason != "" {
-		return failed(reason)
+		return witnessFailed(reason)
 	}
 	if len(proof.WitnessReceipts) == 0 {
-		return withheld("no witness receipt is held for this checkpoint yet")
+		return witnessWithheld("no witness receipt is held for this checkpoint yet")
 	}
 	var (
 		seen          time.Time
@@ -120,7 +155,7 @@ func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witn
 		check, _, when, ok, err := evidencebook.VerifyWitnessReceiptTime(proof.StampProof.ShelfCheckpoint, rc, *dir)
 		switch {
 		case err != nil:
-			return failed("the stamp proof's shelf checkpoint does not verify")
+			return witnessFailed("the stamp proof's shelf checkpoint does not verify")
 		case check.State == evidencebook.WitnessVerified && ok:
 			if !verified || when.Before(seen) {
 				best, seen, verified = rc.TSURL, when, true
@@ -135,25 +170,25 @@ func (at restsOn) witnessed(proof *entryProof, dir *witness.Directory, rows witn
 	}
 	switch {
 	case verified:
-		member := rows.withRow(map[string]any{"status": "verified"}, dir, best)
-		member["at"] = seen.Format(time.RFC3339)
+		member := witnessedAnswer{Status: "verified"}.ofRow(rows, dir, best)
+		member.At = seen.Format(time.RFC3339)
 		if viaHost {
 			// Not a receipt over this checkpoint, and no witness checked this
 			// holder's log for forks (HLW §4.3, §7).
-			member["via"] = "host log"
-			member["fork_detection"] = "none: the host's own check, which is not independent"
+			member.Via = "host log"
+			member.ForkDetection = "none: the host's own check, which is not independent"
 			if prefixOnly {
-				member["at_bounds"] = "the log entries up to this checkpoint, not the checkpoint itself"
+				member.AtBounds = "the log entries up to this checkpoint, not the checkpoint itself"
 			}
 		}
 		return member
 	case bad:
-		return rows.withRow(failed("a witness receipt does not verify under the witness directory"), dir, badRow)
+		return witnessFailed("a witness receipt does not verify under the witness directory").ofRow(rows, dir, badRow)
 	}
 	if untimed {
-		return rows.withRow(withheld(witnessedUntimed), dir, listed)
+		return witnessWithheld(witnessedUntimed).ofRow(rows, dir, listed)
 	}
-	return rows.withRow(withheld("no receipt verifies under the witness directory"), dir, listed)
+	return witnessWithheld("no receipt verifies under the witness directory").ofRow(rows, dir, listed)
 }
 
 // v1PageWitness is what `deal report --html` gives the page's verify run: the

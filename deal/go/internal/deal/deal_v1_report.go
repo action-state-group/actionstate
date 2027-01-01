@@ -302,7 +302,13 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			return cli.InputError("--witness-directory " + path + " is not a witness directory: " + err.Error())
 		}
 	}
-	result = sayWitnessed(c, result, s.v1BookWitnessed(ctx, d, snap.Report.DealCheckpoint, directory), cp == checkpointMade)
+	witnessed, made := s.v1BookWitnessed(ctx, d, snap.Report.DealCheckpoint, directory), cp == checkpointMade
+	if result["witnessed"] = witnessed; made {
+		result["checkpoint_made"] = true
+	}
+	if witnessed.Status != "verified" {
+		result = speakFor(c, result, witnessed.said(made))
+	}
 	// The deal terms pack the signed offer names, read from the rows both
 	// sides signed and shown beside the report, never in the sealed payload
 	// (evidencebook#1727). A pack file you pass only checks it. An

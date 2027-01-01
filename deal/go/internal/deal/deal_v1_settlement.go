@@ -141,5 +141,12 @@ func readV1Settlement(c *cobra.Command, cp checkpointing) (err error) {
 			out["rows_note"] = strings.Join(sent, " ") + " " + note
 		}
 	}
-	return cli.Output(c, sayWitnessed(c, out, s.v1BookWitnessed(ctx, d, snap.Report.DealCheckpoint, nil), cp == checkpointMade))
+	witnessed, made := s.v1BookWitnessed(ctx, d, snap.Report.DealCheckpoint, nil), cp == checkpointMade
+	if out["witnessed"] = witnessed; made {
+		out["checkpoint_made"] = true
+	}
+	if witnessed.Status != "verified" {
+		out = speakFor(c, out, witnessed.said(made))
+	}
+	return cli.Output(c, out)
 }

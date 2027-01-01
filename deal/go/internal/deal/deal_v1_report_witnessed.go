@@ -8,7 +8,6 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/witness"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
-	"github.com/spf13/cobra"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 )
@@ -25,10 +24,8 @@ const (
 // store holds, contacts no one, writes nothing, and never stops a report
 // (actionstate#4585). directory is the witness directory the caller names, nil
 // for the profile's own pins.
-func (s *dealSession) v1BookWitnessed(ctx context.Context, d *v1Deal, at dealprofile.Checkpoint, directory []byte) map[string]any {
-	unknown := func(reason string) map[string]any {
-		return map[string]any{"status": witnessedUnknown, "reason": reason}
-	}
+func (s *dealSession) v1BookWitnessed(ctx context.Context, d *v1Deal, at dealprofile.Checkpoint, directory []byte) witnessedAnswer {
+	unknown := func(reason string) witnessedAnswer { return witnessedAnswer{Status: witnessedUnknown, Reason: reason} }
 	book, err := s.shelf.Open(ctx, d.OwnLogID)
 	if err != nil {
 		return unknown("the deal's book could not be read")
@@ -67,17 +64,17 @@ func (s *dealSession) v1BookWitnessed(ctx context.Context, d *v1Deal, at dealpro
 		return witnessedReadError(err)
 	}
 	if best == nil || len(best.receipts) == 0 {
-		return map[string]any{"status": witnessedNoneHeld}
+		return witnessedAnswer{Status: witnessedNoneHeld}
 	}
 	return rests.witnessed(&entryProof{StampProof: &best.proof, WitnessReceipts: best.receipts}, &dir, decodeWitnessRows(directory))
 }
 
 // witnessedReadError is the answer where no proof could be given.
-func witnessedReadError(err error) map[string]any {
+func witnessedReadError(err error) witnessedAnswer {
 	if errors.Is(err, errStampProofFails) {
-		return map[string]any{"status": "failed", "reason": errStampProofFails.Error()}
+		return witnessFailed(errStampProofFails.Error())
 	}
-	return map[string]any{"status": witnessedUnknown, "reason": "the stamps this store holds could not be read"}
+	return witnessedAnswer{Status: witnessedUnknown, Reason: "the stamps this store holds could not be read"}
 }
 
 // witnessedSay is the sentence for each answer a reader must not take for a
@@ -89,27 +86,18 @@ var witnessedSay = map[string]string{
 	"withheld":        "say.report.witnessed_withheld",
 }
 
-// sayWitnessed puts the answer on a report or settlement view: the member for
-// a reader's program and, unless a witness's receipt verifies, a sentence for
-// the person. made is whether this command made the checkpoint.
-func sayWitnessed(c *cobra.Command, out, witnessed map[string]any, made bool) map[string]any {
-	out["witnessed"] = witnessed
-	if made {
-		out["checkpoint_made"] = true
-	}
-	status, _ := witnessed["status"].(string)
-	if status == "verified" {
-		return out
-	}
-	key := witnessedSay[status]
-	if witnessed["reason"] == witnessedUntimed {
+// said is the sentence for the person on a report or settlement view whose
+// answer is not verified. made is whether this command made the checkpoint.
+func (a witnessedAnswer) said(made bool) func(cli.Wording) cli.Narration {
+	key := witnessedSay[a.Status]
+	if a.Reason == witnessedUntimed {
 		key = "say.report.witnessed_untimed"
 	}
-	return speakFor(c, out, func(w cli.Wording) cli.Narration {
+	return func(w cli.Wording) cli.Narration {
 		say := w.Line(key, nil)
 		if made {
 			say = w.Line("say.report.checkpoint_made", nil) + " " + say
 		}
 		return cli.Narration{Voice: cli.VoiceReport, Say: say}
-	})
+	}
 }
