@@ -23,7 +23,7 @@ Use the smallest question that answers what you need.
 
 When a paper or a message says something about a recorded deal, ask before you rely on it: `deal check --ask --input FILE`, stating only what the paper says. It records nothing and allows no payment.
 
-- Find a deal with `deal list --json`. Use the returned description and state. Keep the deal id for subsequent calls. For a list, follow [Reports](references/reports.md). Look up payments recorded afterwards with `deal found-later list`.
+- Find a deal with `deal list --json`. Use the returned description and state. Keep the deal id for subsequent calls. For lists and reports, follow [Reports](references/reports.md). Look up payments recorded afterwards with `deal found-later list`.
 - Read one deal's outcome with `deal report --deal ID`. For the payment records on both sides use `deal settlement --deal ID`.
 
 Read the whole thing yourself, including details the program cannot compare. Say what matters to the person's decision. If something differs, follow the answer to keep the evidence and resolve the difference before relying on it.
