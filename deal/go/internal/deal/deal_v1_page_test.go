@@ -103,7 +103,7 @@ func TestAV1ReportHTMLRefusals(t *testing.T) {
 	for _, extra := range [][]string{{"--out", other}, {"--bundle", other}, {"--withheld"}} {
 		assert.Contains(t, v1Err(t, append([]string{"report", "--deal", h.dealID, "--html", file}, extra...)...), "your own copy's receipt page", extra)
 	}
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--html", file, "--share", "counterparty", "--to", "Kettle Shop"), "goes to --bundle with --share")
+	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--html", file, "--share", "counterparty", "--to", "Kettle Shop"), "goes to --bundle with --share, and `deal report --html PAGE --copy BUNDLE` then writes that copy's page", "the refusal names the page of a copy for someone else (actionstate#4572 finding 9)")
 	// --read-only writes nothing, --html included; an explicit --share keep
 	// leaves every other refusal in place.
 	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--html", file, "--read-only"), "--read-only writes nothing")

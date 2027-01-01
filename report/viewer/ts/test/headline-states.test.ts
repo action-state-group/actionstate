@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   CHECKS_PASSED_LIMIT,
-  DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_HEADLINE,
   DEAL_PARTIAL_LINE,
   trustGlyphState,
@@ -72,9 +71,7 @@ describe("the headline state", () => {
     expect(el.querySelector("[data-trust-word]")?.textContent).toBe(
       DEAL_PARTIAL_HEADLINE,
     );
-    expect(el.querySelector(".cv-pill")?.textContent).toBe(
-      DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND,
-    );
+    expect(el.querySelector(".cv-pill")?.textContent).toBe(DEAL_PARTIAL_LINE);
     expect(el.querySelector("[data-banner-witness-line]")?.textContent).toBe(
       CHECKS_PASSED_LIMIT,
     );

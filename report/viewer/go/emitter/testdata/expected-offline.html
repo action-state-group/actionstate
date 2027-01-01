@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-9TIS+PbGYnPbDh+G0LHr/N2oxv+VANvL0rl9BQrsqko='; style-src 'sha256-xCptsH+0TF1+IqjTc77Jvb035gxmE4RQlBbGD1w+Psk=' 'sha256-XmFqc+CxMWUpbibSyc2S7fDO533QlrMya73eX5pc3Kc=' 'sha256-snwTvKBD5zYP8wa50IkZvsrQ+Jh5f60tDYQlLej3+kI=' 'sha256-YCDECCQGOGq69232hZWqnxPzms6ms7oyqhN3uD/MTPI=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-dovZD7kR7q3qNX+kZVRay8LWnKl0B/Bq/7Ln+q10fmA=' 'sha256-tkgr+GkXy2JqAaDYeSdM9BW9n7/MlsU32aqLzrZMPYw=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-AnUqhT33iDu7FBHAVtH1bZxwkUQ2HQS/VtFKTzM+yd0=' 'sha256-b7pZiLmznl6uT2+Gw+ehxFRSqNCb6Q+aJH0t2XkiVDQ=' 'sha256-dlUp4Jmi5DXQsiH7CSKD8Sb4h9YAYEdE9g3i4uz2/oY=' 'sha256-XfQwuMk3n309VWg//WJjXYnAsMV755AJwT3a2S8ieas=' 'sha256-NxcGY7/YZdL1Ne3zl7x+TB3jJfn4PsXRVsHRyyKvCDw=' 'sha256-9H+ZG9QhnfxEA+KtARNLK8QeEJsbRVlP+ytpf8Ybdys=' 'sha256-svylhr6N0hVnhdddZJqW3MseNLzHPfl6LBzu/RwpVHk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OrFPBglJHMf3+HTCWoszaU8noRQjBdFZlACsMHzi6gY=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-9TIS+PbGYnPbDh+G0LHr/N2oxv+VANvL0rl9BQrsqko='; style-src 'sha256-vRkDxeuBoreXNoqV0GSCoRLE9ml00GnygcyGx+gDHko=' 'sha256-XmFqc+CxMWUpbibSyc2S7fDO533QlrMya73eX5pc3Kc=' 'sha256-snwTvKBD5zYP8wa50IkZvsrQ+Jh5f60tDYQlLej3+kI=' 'sha256-YCDECCQGOGq69232hZWqnxPzms6ms7oyqhN3uD/MTPI=' 'sha256-AZvXbrRr/NVAnHawN9eTlo7zhRhDzw74O+uHLnYFkc0=' 'sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM=' 'sha256-dovZD7kR7q3qNX+kZVRay8LWnKl0B/Bq/7Ln+q10fmA=' 'sha256-tkgr+GkXy2JqAaDYeSdM9BW9n7/MlsU32aqLzrZMPYw=' 'sha256-CLlPjv+p9UekocMf5aGLlr8j+5xlZi4sfDfrZ98zyVI=' 'sha256-AnUqhT33iDu7FBHAVtH1bZxwkUQ2HQS/VtFKTzM+yd0=' 'sha256-b7pZiLmznl6uT2+Gw+ehxFRSqNCb6Q+aJH0t2XkiVDQ=' 'sha256-dlUp4Jmi5DXQsiH7CSKD8Sb4h9YAYEdE9g3i4uz2/oY=' 'sha256-XfQwuMk3n309VWg//WJjXYnAsMV755AJwT3a2S8ieas=' 'sha256-NxcGY7/YZdL1Ne3zl7x+TB3jJfn4PsXRVsHRyyKvCDw=' 'sha256-9H+ZG9QhnfxEA+KtARNLK8QeEJsbRVlP+ytpf8Ybdys=' 'sha256-svylhr6N0hVnhdddZJqW3MseNLzHPfl6LBzu/RwpVHk='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Résumé &lt;/script&gt; &amp; co</title>
     <style>
@@ -270,6 +270,17 @@
       }
       :where(.cv-pill[data-verify="checking"]) {
         color: var(--aac-muted);
+      }
+      /* A deal copy's line says what the page did not run and where its command is: a plain line under the headline,
+         not a warning box (actionstate#4572 finding 4). */
+      :where(.cv-pill[data-deal-partial]) {
+        display: inline;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: var(--aac-muted);
+        background: transparent;
+        font-weight: 400;
       }
       /* On a phone the bar reads from the left, like the text under it. */
       @media (max-width: 520px) {

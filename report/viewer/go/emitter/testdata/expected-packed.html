@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-xCptsH+0TF1+IqjTc77Jvb035gxmE4RQlBbGD1w+Psk=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HWYRwwi9rzaCdZU5zmg7sYOoYRLhjGlHKlM/eoq9ixU=' 'sha256-OAnRkBfFl7fGZDKcu9BmtPtVX8hs7WL5jTAsba729Hg=' 'sha256-aQNt67DfhY7PjoRDPNK9zl+qaPVdXNGLT7a8Eh6WG1o='; style-src 'sha256-vRkDxeuBoreXNoqV0GSCoRLE9ml00GnygcyGx+gDHko=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Evidence Graph</title>
     <style>
@@ -270,6 +270,17 @@
       }
       :where(.cv-pill[data-verify="checking"]) {
         color: var(--aac-muted);
+      }
+      /* A deal copy's line says what the page did not run and where its command is: a plain line under the headline,
+         not a warning box (actionstate#4572 finding 4). */
+      :where(.cv-pill[data-deal-partial]) {
+        display: inline;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: var(--aac-muted);
+        background: transparent;
+        font-weight: 400;
       }
       /* On a phone the bar reads from the left, like the text under it. */
       @media (max-width: 520px) {

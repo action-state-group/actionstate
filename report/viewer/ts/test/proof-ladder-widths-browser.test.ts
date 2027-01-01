@@ -22,9 +22,12 @@ const LADDERS = [
 // "Problems until" + "either side"), and ard-ruled to Steven's u679 "~420": Sherlock2, Buzz message e00f203ef9f3d451fb1032bfdce229f3dcedb00ef2aab723f04c7a1fab0ab6a7 (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 7d06f9ddb635dd828735107956bed41e170fd1fbc6fe01de1e687d481a8cabed)
 // The trust legend takes six words more with Sherlock2's #790 wording ("✓ checked by this page or your verifier · ◐ reported by
 // someone else · ○ not checked · ✗ failed", against "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"): 352 and 426 for ard-ruled (420 before).
+// The receipt look (actionstate#4599) adds sixteen words to each: the reader's first line ("Made by your agent's tool
+// from your own records, for you.", eleven) and the fixed bar's jumps ("What happened", "Check it yourself", five);
+// measured 346 to 362 and 418 to 434.
 const FACE = {
-  "receipt-deal-v1-ard-clean.html": 352,
-  "receipt-deal-v1-ard-ruled.html": 426,
+  "receipt-deal-v1-ard-clean.html": 368,
+  "receipt-deal-v1-ard-ruled.html": 442,
 };
 
 function chromePath(): string | undefined {

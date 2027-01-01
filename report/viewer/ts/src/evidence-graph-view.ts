@@ -10,6 +10,7 @@ import {
   CHECKS_PASSED_LIMIT,
   DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_LINE,
+  DEAL_PARTIAL_LINE_RUN,
   trustSeal,
   type TrustGlyphState,
 } from "./trust-glyph.js";
@@ -723,11 +724,11 @@ function renderVerificationBanner(
     bar.append(word, " ");
   }
   const banner = element("span", model.line);
-  // "Checked in part" says what was not run, and how to run it, in place of a passing line (actionstate#4117).
+  // A deal copy's line says what was not run, in place of a passing line (actionstate#4117), and where the command that
+  // runs it is: the command is in the technical details, not in the first thing on the page (actionstate#4572 finding 4).
   if (trust === "partial") {
     banner.textContent = DEAL_PARTIAL_LINE;
-    // Its flag stays with its dashes on a phone (actionstate#4296).
-    banner.append(allowBreaks(element("code", DEAL_PARTIAL_COMMAND)));
+    banner.dataset.dealPartial = "";
   }
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
@@ -1886,6 +1887,21 @@ function caseSetNav(root: HTMLElement): HTMLElement {
   return nav;
 }
 
+/**
+ * The deal copy's partial-check line points to the receipt's “Check it yourself” section. Where the drawn page has no
+ * such section, the line carries the command instead, so the page still shows it (PR #4633 review, finding 4). Run once
+ * the whole page is drawn.
+ */
+function pointDealPartialLine(root: HTMLElement): void {
+  const line = root.querySelector<HTMLElement>(".cv-pill[data-deal-partial]");
+  // The section is the receipt's check surface, under its title, wherever the host placed it (technicalPartsOf).
+  if (line === null || root.querySelector('[data-surface="check"]') !== null)
+    return;
+  line.textContent = DEAL_PARTIAL_LINE_RUN;
+  // Its flag stays with its dashes on a phone (actionstate#4296).
+  line.append(allowBreaks(element("code", DEAL_PARTIAL_COMMAND)));
+}
+
 /** The folded verification section's heading. */
 export const CHECKED_SECTION_TITLE = "How this page was checked";
 
@@ -1902,8 +1918,9 @@ function nextRecordGroup(doc: Document & { [RECORD_GROUPS]?: number }): number {
 
 /**
  * Ends a successful draw on `root` (#1166): where another element of the
- * document already has the id of this render's check section or of one of its
- * rungs, this one takes the lowest free `-<n>`, and its links follow. What a
+ * document already has the id of this render's check section, of one of its
+ * rungs, or of a deal receipt's jump target (its fixed bar's, actionstate#4599),
+ * this one takes the lowest free `-<n>`, and its links follow. What a
  * render nested inside `root` drew is its own. The document is the only state
  * for ids. Two hosts both drawn while detached, or one removed and put back
  * without a redraw, can share an id. Exported for its test.
@@ -1924,7 +1941,7 @@ export function keepIdsOwn(root: HTMLElement): void {
   if (!root.isConnected) ids.push(...root.querySelectorAll("[id]"));
   const links = [...root.querySelectorAll("a[href]")].filter(own);
   for (const node of root.querySelectorAll<HTMLElement>(
-    "[data-checked], .td-rb[id], [data-technical-details][id]",
+    "[data-checked], .td-rb[id], [data-technical-details][id], [data-jump-target][id]",
   )) {
     if (!own(node)) continue;
     const old = node.id;
@@ -10813,6 +10830,7 @@ async function drawVerifiedContext(
   }
   paintCaseGlyphs(root);
   linkCitedBy(root);
+  pointDealPartialLine(root);
   // A page that runs no script is its own document (#1152).
   if (options.noScript !== true) {
     addRecordScope(root);

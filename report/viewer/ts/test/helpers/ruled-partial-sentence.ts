@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // The one place a page may name a tool above its "For checkers": the banner's own sentence under the "Checked in part"
-// headline, which says the command that checks the deal rules (actionstate#4117). The page rules leave out that node
+// headline, which says where the command that checks the deal rules is (actionstate#4117, #4572 finding 4). The page rules leave out that node
 // and no other; the same words anywhere else, or the node saying anything more, are still a violation.
 
 import {
-  DEAL_PARTIAL_COMMAND,
   DEAL_PARTIAL_HEADLINE,
   DEAL_PARTIAL_LINE,
 } from "../../src/trust-glyph.js";
 
 export const RULED_BANNER = {
   headline: DEAL_PARTIAL_HEADLINE,
-  sentence: DEAL_PARTIAL_LINE + DEAL_PARTIAL_COMMAND,
+  sentence: DEAL_PARTIAL_LINE,
 };
 
 /** Runs inside the page (it closes over nothing): marks the banner's sentence node where it is exactly the ruled one. */

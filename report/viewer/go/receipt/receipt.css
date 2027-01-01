@@ -506,3 +506,46 @@
   [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6) *,
   [data-receipt-module] .cv-table tr > :first-child:nth-last-child(n+6) ~ * * { overflow-wrap: break-word; word-break: normal; }
 }
+/* The page's first line and a shared page's headline from its reader's side (actionstate#4599, #4572 finding 1). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-reader { margin: 0; padding: 0.5rem 1.25rem 0; font-size: var(--cv-font-size-sm); line-height: 1.3; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-reader-headline { margin: 0; padding: 0.375rem 1.25rem 0; font-size: 1.125rem; line-height: 1.2; }
+/* ---- The receipt look (actionstate#4599): a paper slip, the seal as a stamp at the top, the steps in two lanes, one fixed
+   bar. Colours are the kit's tokens only, so the host's dark scheme still applies. ---- */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] { position: relative; max-width: 34rem; margin: 0.75rem auto 4.5rem; background: var(--cv-color-paper); color: var(--cv-color-text); box-shadow: var(--cv-shadow-card); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"]::before, [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"]::after { content: ""; position: absolute; left: 0; right: 0; height: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"]::before { top: -0.5rem; background: conic-gradient(from 135deg at 50% 0, transparent 90deg, var(--cv-color-paper) 0) 0 0 / 0.875rem 0.5rem repeat-x; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"]::after { bottom: -0.5rem; background: conic-gradient(from -45deg at 50% 100%, transparent 90deg, var(--cv-color-paper) 0) 0 0 / 0.875rem 0.5rem repeat-x; transform: scaleY(-1); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] :is(.cv-rcpt-headline, .cv-rcpt-reader-headline, .cv-rcpt-reader) { font-family: Georgia, "Iowan Old Style", Cambria, serif; }
+/* The seal is the stamp: a ring at the top of the answer, turned a little, as an ink stamp sits. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-top .cv-rcpt-seal { flex: none; box-sizing: content-box; padding: 0.25rem; border: 3px double var(--cv-color-accent); border-radius: 50%; transform: rotate(-7deg); }
+/* The steps in two lanes: the holder's on the left, the other side's on the right, each card on its lane's line. */
+/* The two lane lines are drawn by a box of their own behind the steps, so no step's words sit on an image. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-steps { position: relative; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-steps::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(var(--cv-color-border), var(--cv-color-border)) 1rem 0 / 2px 100% no-repeat, linear-gradient(var(--cv-color-border), var(--cv-color-border)) calc(100% - 1rem) 0 / 2px 100% no-repeat; }
+/* Every step sits on a flat colour, never on the lane lines behind it: the paper, or the ruling step's own tint. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step { position: relative; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(.cv-rcpt-step--ruling) { background: var(--cv-color-paper); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] :is(.cv-rcpt-step--holder, .cv-rcpt-step--other) { outline: 1px solid var(--cv-color-text); outline-offset: -1px; background: var(--cv-color-paper); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder { box-shadow: 0 0 0 4px var(--cv-color-paper); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--holder { margin-inline-end: max(0px, min(10%, 3rem, 100% - 12rem)); border-radius: 0.6875rem 0.6875rem 0.6875rem 2px; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--other { margin-inline-start: max(0px, min(10%, 3rem, 100% - 12rem)); border-radius: 0.6875rem 0.6875rem 2px 0.6875rem; box-shadow: 0 0 0 2px var(--cv-color-paper), 0 0 0 3.5px var(--cv-color-text); }
+/* The fixed bar: at most three jumps, held at the foot of the screen while the receipt's first layer is read, then left at
+   its end, so it never covers the technical details or a second receipt on the same page; out of the way in print. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-bar { position: sticky; z-index: 10; bottom: 0.5rem; width: fit-content; margin: 1rem auto 0; box-sizing: border-box; display: flex; gap: 0.25rem; max-width: 100%; padding: 0.375rem; background: var(--cv-color-text); border-radius: var(--cv-radius-card); box-shadow: var(--cv-shadow-card); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-bar__jump { flex: 1 1 auto; min-width: 0; padding: 0.375rem 0.625rem; white-space: normal; overflow-wrap: anywhere; text-align: center; font: 700 0.8125rem/1.2 var(--cv-font-mono); color: var(--cv-color-text); background: var(--cv-color-paper); text-decoration: none; border-radius: var(--cv-radius-chip); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-bar__jump:focus-visible { outline: 2px solid var(--cv-focus-ring, var(--cv-color-link)); outline-offset: 2px; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [id^="receipt-"] { scroll-margin-top: 0.75rem; }
+/* Jumps glide (the browser's smooth scroll, about a quarter second); none with reduced motion. */
+html:has([data-receipt-module="capsuleviewer.receipt.deal/v1"]) { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html:has([data-receipt-module="capsuleviewer.receipt.deal/v1"]) { scroll-behavior: auto; } }
+@media print {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-bar { display: none; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] { box-shadow: none; margin: 0 auto; }
+}
+/* The first screen at a phone's width: the headline beside the stamp, smaller type (actionstate#4599). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-top { flex-direction: row-reverse; text-align: start; align-items: flex-start; gap: 0.625rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-top .cv-rcpt-seal { width: 56px; height: 56px; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-headline { font-size: 1.25rem; line-height: 1.2; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-card-top { border: 0; box-shadow: none; background: transparent; }
+/* A step the copy carries without its contents: a closed mark, dashed, the ink muted (actionstate#4599). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--closed { outline-style: dashed; color: var(--cv-color-text-muted); background: var(--cv-color-surface-sunken); }

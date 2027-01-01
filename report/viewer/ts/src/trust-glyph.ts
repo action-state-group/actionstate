@@ -14,11 +14,24 @@ export type TrustGlyphState =
   | "incomplete"
   | "conflicting";
 
-/** The headline of an x-deal-v1 copy, never "Sealed" or "Checks passed" above the deal rules this page does not run (actionstate#4117, Sherlock's words). */
-export const DEAL_PARTIAL_HEADLINE = "Checked in part";
+/**
+ * The headline of an x-deal-v1 copy: what this page checked when it was opened, never "Sealed" or "Checks passed" above
+ * the deal rules it does not run (actionstate#4117; the receipt's new first screen, actionstate#4599).
+ */
+export const DEAL_PARTIAL_HEADLINE = "Checked when you opened it";
 
-/** The line under it, and the command it ends with, drawn in code style (actionstate#4117, Sherlock's words). */
+/**
+ * The line under it: what was not run, and where the command that runs it is. The command itself stands in the page's
+ * technical details (the receipt's "Check it again" row), not on the first screen (actionstate#4572 finding 4).
+ */
 export const DEAL_PARTIAL_LINE =
+  "The deal rules were not run on this page. The command that runs them is under “Check it yourself” in the technical details.";
+
+/**
+ * The line where the page has no “Check it yourself” section (a presentation that draws no receipt recheck part): it
+ * carries the command itself, as before the new first screen (actionstate#4117; PR #4633 review, finding 4).
+ */
+export const DEAL_PARTIAL_LINE_RUN =
   "This page did not check whether the deal details follow the deal rules. To check that, run: ";
 export const DEAL_PARTIAL_COMMAND = "capsulectl deal verify --bundle <file>";
 

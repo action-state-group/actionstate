@@ -94,20 +94,24 @@ export const KINDS: readonly Kind[] = [
  * #713 step 3 raised the audit copy's and the countersigned copy's closed limits at 393 px (3.2 to 3.4 and 2.9 to 3.1): the state word under each stamp
  * ("reported, not checked here", at most a few short lines in a third of the width) is now shown, so the stamp row is taller; the hosted runner's Chrome
  * measured both pages just over the old limits (3.2 and 2.9 screens, rounded) where the local run stayed under; the other kinds and the open limits did not move.
+ * actionstate#4599 (the receipt look) raised every closed limit: no step and no stamp row that holds a signature starts
+ * in a closed fold, so the page as first drawn shows each step's body. A Mac measured, closed, 2.67 and 2.07 (keep), 3.93
+ * and 2.99 (counterparty), 5.15 and 3.79 (ruled), 3.76 and 2.92 (audit), 2.96 and 2.25 (countersigned) screens at 393
+ * and 1440 px; each limit is that plus the hosted runner's 0.4, rounded up. The open limits did not move.
  */
 // #693: every record row opened at once, at 1440 px, measures 8.71 screens (keep), 12.69 (ruled) and 9.39 (countersigned)
 // on a Mac; the hosted Linux runner's fonts run about 0.4 screens taller (9.1 and 13.1 measured there).
 export const LIMITS: Limits = {
-  "keep copy|393": { closed: 2.9, open: 16 },
-  "keep copy|1440": { closed: 2.1, open: 10 },
-  "counterparty copy|393": { closed: 3.3, open: 24 },
-  "counterparty copy|1440": { closed: 2.3, open: 12 },
-  "ruled dispute|393": { closed: 3.9, open: 27 },
-  "ruled dispute|1440": { closed: 2.6, open: 14 },
-  "audit copy|393": { closed: 3.4, open: 21 },
-  "audit copy|1440": { closed: 2.3, open: 11 },
-  "countersigned copy|393": { closed: 3.1, open: 17 },
-  "countersigned copy|1440": { closed: 2.1, open: 10 },
+  "keep copy|393": { closed: 3.1, open: 16 },
+  "keep copy|1440": { closed: 2.5, open: 10 },
+  "counterparty copy|393": { closed: 4.4, open: 24 },
+  "counterparty copy|1440": { closed: 3.4, open: 12 },
+  "ruled dispute|393": { closed: 5.6, open: 27 },
+  "ruled dispute|1440": { closed: 4.2, open: 14 },
+  "audit copy|393": { closed: 4.2, open: 21 },
+  "audit copy|1440": { closed: 3.4, open: 11 },
+  "countersigned copy|393": { closed: 3.4, open: 17 },
+  "countersigned copy|1440": { closed: 2.7, open: 10 },
 };
 
 /**
@@ -641,17 +645,22 @@ describe.skipIf(executablePath === undefined)(
           "0123456789abcdef0123",
         );
       });
-      // actionstate#4117: only the banner's own sentence may name the command, and only as ruled.
-      it("the ruled sentence in the receipt body", async () => {
+      // actionstate#4117, #4572 finding 4: a command stands only in its own row ([data-command]); the banner's ruled
+      // sentence points to the technical details and names no tool, so a command copied into the body or onto the
+      // banner's sentence is a violation.
+      it("the command from the technical details in the receipt body", async () => {
         await fails(() => {
           const p = document.createElement("p");
-          p.textContent = document.querySelector("[data-verify]")!.textContent;
+          p.textContent = Array.from(
+            document.querySelectorAll("[data-command]"),
+            (c) => c.textContent ?? "",
+          ).find((t) => t.startsWith("capsulectl "))!;
           document.querySelector("[data-surface=top]")!.append(p);
         }, "tool-name-above-for-checkers:capsulectl");
       });
-      it("the banner's sentence followed by more arguments", async () => {
+      it("the banner's sentence followed by the command", async () => {
         await fails(() => {
-          document.querySelector("[data-verify]")!.append(" --profile other");
+          document.querySelector("[data-verify]")!.append(" capsulectl verify");
         }, "tool-name-above-for-checkers:capsulectl");
       });
       it("a stamp that contradicts its row", async () => {

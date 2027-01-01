@@ -43,6 +43,7 @@ describe.skipIf(executablePath === undefined)(
     let dir: string;
     let url: string;
     let oneUrl: string;
+    let barsUrl: string;
     beforeAll(async () => {
       browser = await launchChromium({
         executablePath: executablePath!,
@@ -69,6 +70,36 @@ describe.skipIf(executablePath === undefined)(
       const one = join(dir, "one.html");
       writeFileSync(one, `<!doctype html><meta charset="utf-8"><body>${html}`);
       oneUrl = pathToFileURL(one).href;
+      // A real copy the deal tool made for the seller: its bar has all three jumps, "Left out" among them.
+      const seller = (ext: string): Record<string, unknown> =>
+        JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "..",
+              "tests",
+              "testdata",
+              "deal-v1",
+              "reader-pages",
+              `for-seller.${ext}.json`,
+            ),
+            "utf8",
+          ),
+        ) as Record<string, unknown>;
+      const forSeller = emitEmbeddedHtml(
+        seller("bundle"),
+        await coreRuntime(),
+        {
+          modules: [receiptModule("deal")],
+          renderOptions: JSON.stringify({ verifierReport: seller("verify") }),
+        },
+      ).html;
+      const bars = join(dir, "bars.html");
+      writeFileSync(
+        bars,
+        `<!doctype html><meta charset="utf-8"><body>${forSeller}${forSeller}</body>`,
+      );
+      barsUrl = pathToFileURL(bars).href;
     });
     afterAll(async () => {
       await browser?.close();
@@ -123,6 +154,51 @@ describe.skipIf(executablePath === undefined)(
         [0, 1].map((h) => rows[h]!.first().getAttribute("name")),
       );
       expect(names[0]).not.toBe(names[1]);
+      await tab.close();
+    });
+
+    // PR #4633 review, finding 3: each receipt's fixed-bar jumps land inside that receipt, and no id is in the document
+    // twice (keepIdsOwn, #1166).
+    it("gives each receipt's bar its own targets", async () => {
+      const tab = await browser.newPage();
+      await tab.goto(barsUrl);
+      const hosts = tab.locator("[data-aac-embedded]");
+      for (const h of [0, 1])
+        await hosts
+          .nth(h)
+          .locator("[data-receipt-bar] a")
+          .first()
+          .waitFor({ state: "attached" });
+      const landings = await tab.evaluate(() =>
+        [...document.querySelectorAll("[data-aac-embedded]")].map((host) =>
+          [
+            ...host.querySelectorAll<HTMLAnchorElement>("[data-receipt-bar] a"),
+          ].map((a) => {
+            const target = document.getElementById(
+              a.getAttribute("href")!.slice(1),
+            );
+            return {
+              jump: a.dataset.jump,
+              inside: target !== null && host.contains(target),
+            };
+          }),
+        ),
+      );
+      expect(landings).toHaveLength(2);
+      for (const jumps of landings) {
+        expect(jumps.map((j) => j.jump)).toEqual([
+          "receipt-what-happened",
+          "receipt-left-out",
+          "receipt-check",
+        ]);
+        for (const j of jumps)
+          expect(j, j.jump).toEqual({ ...j, inside: true });
+      }
+      const ids = await tab.evaluate(() =>
+        [...document.querySelectorAll("[id]")].map((n) => n.id),
+      );
+      const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+      expect(twice).toEqual([]);
       await tab.close();
     });
 
