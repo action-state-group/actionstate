@@ -217,7 +217,10 @@ func TestASellersFirstReceiptIsTheThreadsClose(t *testing.T) {
 	assert.True(t, strings.HasSuffix(closed["say"].(string), "\n"+words("say.receipt.first.keep.sold")), closed["say"])
 	assert.NotContains(t, closed["say"], words("say.receipt.first.keep")+"\n")
 
-	assert.Regexp(t, `^example bicycle \(demo\): sold, [A-Z][a-z]{2} \d{1,2}\.$`, listings(t, "--json")[id])
+	// the one listing carries the list's closing line, which says whose record this is
+	line, whose := strings.CutSuffix(listings(t, "--json")[id], "\n"+words("say.list.whose"))
+	assert.True(t, whose)
+	assert.Regexp(t, `^example bicycle \(demo\): sold, [A-Z][a-z]{2} \d{1,2}\.$`, line)
 }
 
 // A seller's open offer in one deal does not take the first receipt from a

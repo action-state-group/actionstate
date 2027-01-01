@@ -366,7 +366,7 @@ func TestV1ReportPageCarriesTheWitnessedResultOnly(t *testing.T) {
 	var top []string
 	opened.eval(t, `[document.querySelector("[data-top-line]").getAttribute("data-top-line"), document.querySelector("[data-top-line]").textContent,
   [...document.querySelectorAll("svg[data-seal]")].map((e) => e.getAttribute("data-seal")).join(",")]`, &top)
-	assert.Equal(t, []string{"settled", "Sale settled, by your records", "done"}, top)
+	assert.Equal(t, []string{"settled", "Sale settled, as your records show", "done"}, top)
 }
 
 // A directory row without the own_witness mark (u655) is a witness the
