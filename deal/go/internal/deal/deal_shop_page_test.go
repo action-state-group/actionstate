@@ -510,7 +510,7 @@ func TestPageHeaders(t *testing.T) {
 // refused.
 func TestPageAnswerSharedCopy(t *testing.T) {
 	_, hold, dealID, check := shopSent(t)
-	require.Equal(t, shopPlaced, ordered(t, hold, check)["result"])
+	require.Equal(t, shopPlaced, dealRun(t, "shop", "order", "--hold", hold, "--check", check, "--input", writeJSON(t, skuPeople))["result"])
 	p := &pageTab{}
 	fed(t, p, "Page.frameNavigated", `{"frame":{"id":"top","url":"`+storeA+`/checkout/`+pageKey+`/AbCdEfGhI1o=?key=AbCdEfGhJkLmNpQr","urlFragment":"#fr4gment-k","securityOrigin":"`+storeA+`"}}`)
 	p.listed(p.top, []pageTool{pageRead})
