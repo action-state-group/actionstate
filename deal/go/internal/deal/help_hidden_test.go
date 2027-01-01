@@ -27,6 +27,10 @@ func TestTheHelpListsTheCommandsAnAgentNeeds(t *testing.T) {
 	slices.Sort(listed)
 	assert.Equal(t, []string{"agree", "check", "dispute", "list", "note", "offer", "pack", "perform", "receive", "report",
 		"request", "respond", "rules-verdict", "settle", "shop", "statement"}, listed)
+	for _, name := range listed {
+		assert.NotEmpty(t, dealLine[name], name)
+		assert.LessOrEqual(t, len(dealLine[name]), 90, name)
+	}
 	for path, why := range dealHidden {
 		assert.NotEmpty(t, why, path)
 		root := plugin()

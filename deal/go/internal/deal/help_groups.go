@@ -116,6 +116,27 @@ var dealHelpGroup = map[string]string{
 	"window roll":    "expert",
 }
 
+// dealLine is the one line `deal --help` gives a listed command, for a reader
+// who does not know our words; the details are in the command's own help.
+var dealLine = map[string]string{
+	"check":         "Before you pay, accept or send: compares what you are about to do with what was agreed",
+	"agree":         "Say yes to an offer, once: writes the file to send to the other side",
+	"dispute":       "Contest something that did not go as agreed, or take the contest back",
+	"note":          "Record what was said, shown, answered or received",
+	"offer":         "Write what is offered, as a file to send to the other side",
+	"pack":          "The person's buying rules: see, approve or withdraw them, or refuse a shop",
+	"perform":       "Record what you did, such as a delivery or a return: writes the file to send",
+	"receive":       "A file the other side sent",
+	"settle":        "A payment: ask before it, record it after",
+	"shop":          "Read a web shop and keep what it sends; orders only at a test shop",
+	"statement":     "Say whether each thing agreed was done",
+	"request":       "Ask the other side for evidence, and record the answer",
+	"respond":       "Answer a request for evidence, or refuse it",
+	"list":          "All deals, one line each",
+	"report":        "The record of one deal: a page for the person, or a copy to share",
+	"rules-verdict": "Your own verdict on your rules, and whether a shared copy shows it",
+}
+
 // dealHidden are the commands `deal --help` does not list, by path under
 // `capsulectl deal`, each with why. A hidden command runs, answers its own
 // --help and is named by refusals as before (actionstate#4508). One whose
@@ -195,6 +216,9 @@ func setHelpGroup(cmd *cobra.Command, parent string) {
 	if group, ok := dealHelpGroup[path]; ok {
 		cmd.GroupID = group
 	}
+	if line, ok := dealLine[path]; ok {
+		cmd.Short = line
+	}
 	if _, ok := dealHidden[path]; ok {
 		cmd.Hidden = true
 	}
@@ -212,9 +236,9 @@ const dealVerbs = `Verbs:
   verify  what you get                       first: capsulectl deal verify --bundle FILE
   show    a deal                             first: capsulectl deal report
 
-A purchase starts with the rules it is under: capsulectl deal pack status
-A web shop is read with: capsulectl deal shop
-A fresh install is set up once: capsulectl --profile deal deal init --dir DIR`
+A fresh install is set up once: capsulectl --profile deal deal init --dir DIR
+Before a purchase: capsulectl deal pack status
+A web shop is read with: capsulectl deal shop`
 
 // VerbsFirst makes `capsulectl deal --help` open with the verbs: one line
 // saying whose help it is, the five verbs, the command groups, and only then what the core's
@@ -229,11 +253,13 @@ func VerbsFirst(root *cobra.Command) *cobra.Command {
 		}
 		long := c.Long
 		first, rest, _ := strings.Cut(long, "\n")
+		// What the plugin adds to core commands is in their own help.
+		rest, _, _ = strings.Cut(rest, "Added to core commands:")
 		c.Long = first + "\n\n" + dealVerbs
 		defer func() { c.Long = long }()
 		help(c, args)
 		if rest != "" {
-			fmt.Fprintf(c.OutOrStdout(), "\n%s\n", rest)
+			fmt.Fprintf(c.OutOrStdout(), "\n%s\n", strings.TrimRight(rest, "\n"))
 		}
 	})
 	return root
