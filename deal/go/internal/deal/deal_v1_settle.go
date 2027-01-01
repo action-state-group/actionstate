@@ -461,6 +461,12 @@ func (s *dealSession) settle(ctx context.Context, c *cobra.Command, in settleIn)
 			}
 			return sealedRefusal(refusal.fact)
 		}
+		// A record from a newer version refuses too, and the reference of a
+		// payment already handed over is repeated the same way.
+		var newer *newerRefusal
+		if errors.As(err, &newer) && !in.sent && in.ref.Value != "" && in.ref.Value != in.preimage {
+			return &newerRefusal{said: newer.said + " Payment reference: " + s.shownReference(ctx, in.dealID, in.ref.Type, in.ref.Value) + "."}
+		}
 		return err
 	}
 	// The reference is sealed beside the leg's record, so it is read for the

@@ -918,7 +918,7 @@ func (s *dealSession) loadBook(ctx context.Context, dealID string) ([]sealedEven
 		}
 		payload, digest, err := encodeDealRecord(ev, events, s.dkey)
 		if err == nil && (!bytes.Equal(payload, content) || digest != r.Digest || !approvalAsSealed(events, ev)) {
-			return nil, altered(dealID, r.CapsuleID, ev.Kind)
+			return nil, stepRefusal(dealID, r.CapsuleID, ev.Kind, content, r.Digest)
 		}
 		if err != nil {
 			return nil, cli.ErrConflict

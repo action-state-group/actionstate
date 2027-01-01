@@ -1,0 +1,1 @@
+A record of your own with a part this version doesn't know, whose bytes still match its seal, is no longer said to have contents that don't match: the refusal says it was probably made with a newer version and to update. A payment check still gives no pass. Releases already out keep the old words (#4506).
