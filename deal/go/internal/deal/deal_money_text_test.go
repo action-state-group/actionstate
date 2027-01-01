@@ -3,13 +3,14 @@ package deal
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"math/rand"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"

@@ -4,11 +4,12 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"

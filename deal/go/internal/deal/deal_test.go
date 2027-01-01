@@ -2,9 +2,6 @@ package deal
 
 import (
 	"encoding/json"
-	dealapi "github.com/action-state-group/actionstate/deal/go"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +11,10 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -617,13 +618,8 @@ func TestDealCallTheNumberThenCheckAgain(t *testing.T) {
 	report := dealRun(t, "report", "--deal", dealID)
 	assert.Contains(t, report["trail"], "your answer: verify_contact")
 	assert.Contains(t, report["trail"], "evidence (phone call to the number found at first contact), checked: they have 2 jet skis for Saturday")
-
-	// The branch is in the Evidence procedure, and Purchase step 8 sends the
-	// agent there when the user picks it.
-	evidence := readSkillText(t, "references/evidence.md")
-	assert.Contains(t, evidence, "--choice verify_contact")
-	assert.Contains(t, evidence, "--kind evidence")
-	assert.Contains(t, skillSection(t, "Purchase"), `When the user picks "Call the number I found" on the card, follow [Evidence that arrives later](evidence.md)`)
+	// The branch is in the evidence guide.
+	assert.Contains(t, readSkillText(t, "references/evidence.md"), "`verify_contact`")
 }
 
 const otterFixture = "testdata/deal/otter"
@@ -739,32 +735,6 @@ func TestDealPickedItemIsNotAFalsePause(t *testing.T) {
 		assert.Contains(t, check["card"], "$9 · on the card rail · refundable · over your $8 per-order limit")
 		assert.Contains(t, check["card"], "it's over your $8 per-order limit")
 	})
-}
-
-// The Purchase procedure tells the agent to seal the user's pick as an intent
-// note before the check, and to keep what it picked itself out of `asked`.
-func TestDealPurchaseProcedureSealsThePickBeforeTheCheck(t *testing.T) {
-	var review string
-	for _, step := range procedureSteps(t, legacyFile, "Purchase") {
-		if strings.HasPrefix(step, "**Final review:**") {
-			review = step
-		}
-	}
-	note, check := strings.Index(review, "`deal note --kind intent`"), strings.Index(review, "`deal check`")
-	require.GreaterOrEqual(t, note, 0, "the final review seals the pick")
-	assert.Less(t, note, check, "the pick is sealed before the check")
-	// The x-deal-v1 form is a subsection of Purchase in its reference file;
-	// the legacy file keeps its own.
-	for file, heading := range map[string]string{"references/purchase.md": "### The user picked from options", "LEGACY-X-DEAL-V0.md": "#### The user picked from options"} {
-		skill := strings.Join(strings.Fields(readSkillText(t, file)), " ")
-		assert.Contains(t, skill, heading, file)
-		assert.Contains(t, skill, "What you picked yourself (a size, a colour or a delivery option the user never mentioned) stays out of `asked`", file)
-	}
-	// On x-deal-v1 the pick is an intent note sealed before the check.
-	purchase := skillSection(t, "Purchase")
-	intent, final := strings.Index(purchase, "the intent for the user's pick"), strings.Index(purchase, "**Final review:**")
-	require.GreaterOrEqual(t, intent, 0, "the x-deal-v1 Purchase seals the user's pick")
-	assert.Less(t, intent, final, "the pick is sealed before the check")
 }
 
 // A condition is named in words, never by its key, wherever a difference

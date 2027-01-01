@@ -12,7 +12,7 @@ For a request to list deals, use the returned `say` lines in order. Use `--since
 
 A report reads the records held by this side. The other side may hold different records. A payment check compares recorded legs, not the payment service itself. No signed second side means a one-sided record. A settled v1 deal means settled as the agent's records show. The person's recorded answer is not their signature.
 
-Report what the particular record establishes. Don't guarantee safety, fraud prevention, legal proof or complete coverage of the agent's actions. A locally signed record cannot establish who typed the words. A witnessed checkpoint establishes existence by its verified time. Never claim witnessing at the moment of purchase.
+Report what the particular record establishes. Don't guarantee safety, fraud prevention, legal proof or complete coverage of the agent's actions. Using this skill is advisory, not enforced: the record cannot make an agent record or check anything. A locally signed record cannot establish who typed the words. A witnessed checkpoint establishes existence by its verified time. Never claim witnessing at the moment of purchase.
 
 For a missing checkpoint use [Stops and answers](stops.md). For assurance and countersignatures see [Expert work](expert.md).
 

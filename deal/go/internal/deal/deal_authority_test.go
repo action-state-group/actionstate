@@ -1,12 +1,13 @@
 package deal
 
 import (
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/stretchr/testify/assert"

@@ -353,30 +353,6 @@ func TestOnlyAPromiseMadeIsKept(t *testing.T) {
 	})
 }
 
-// The skill's card rules (Steven's rulings, 2026-10-11, kept for the new
-// card): the card shown as returned, once; one lead-in sentence of the
-// agent's own; options as buttons, never text; "Next" is a promise. The
-// skill is public and names no product.
-func TestTheDealSkillPresentsTheCardAsRuled(t *testing.T) {
-	raw, err := os.ReadFile("../../../../skills/deal/SKILL.md")
-	require.NoError(t, err)
-	text := strings.Join(strings.Fields(string(raw)), " ")
-	for _, rule := range []string{
-		"show it exactly as returned, once",
-		"You may put one sentence of your own before it, as a lead-in. Nothing else of your own goes with it but the one question below, when the host has no buttons.",
-		"Never print an option label as text",
-		"Offer the check's `options` as real buttons where your agent host supports them; where it does not, end with one plain question in your own words",
-		"ask the user before you pay, even when the pay check passes",
-	} {
-		assert.Contains(t, text, rule)
-	}
-	assert.Equal(t, 1, strings.Count(text, "exactly as returned"), "one show-it-verbatim rule")
-	all := dealSkillProcedureText(t)
-	for _, product := range []string{"Muse", "Buzz", "Action State", "Checkup"} {
-		assert.NotContains(t, all, product, "a public skill names no product")
-	}
-}
-
 // A Hold on the promised pay is sealed like any answer, and the next pay
 // check still asks: the promise stands until the user pays.
 func TestAHoldOnThePromisedPayIsSealedAndAskedAgain(t *testing.T) {

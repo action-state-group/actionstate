@@ -2,13 +2,14 @@ package deal
 
 import (
 	"encoding/json"
-	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"html"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -3,12 +3,13 @@ package deal
 import (
 	"encoding/base64"
 	"encoding/hex"
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"math/rand/v2"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

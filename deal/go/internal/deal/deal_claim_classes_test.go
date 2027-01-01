@@ -1,8 +1,9 @@
 package deal
 
 import (
-	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"testing"
+
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/stretchr/testify/assert"

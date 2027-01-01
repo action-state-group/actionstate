@@ -7,11 +7,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/evidencerequest"
