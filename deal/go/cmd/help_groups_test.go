@@ -147,12 +147,11 @@ func TestDealHelpGroups(t *testing.T) {
 	}
 	assert.Less(t, strings.Index(help, "\nCheck:\n"), strings.Index(help, "Core commands run here too"))
 	checkHelp(t, bin, nil, []helpSection{
-		{"Check", []string{"admission", "admit", "check", "sample"}},
-		{"Record", []string{"agree", "close", "dispute", "note", "offer", "order-checks", "pack", "perform", "receive", "rules-result", "ruling", "settle", "shop", "statement", "terms-leg", "terms-result", "verifier-statement"}},
-		{"Ask", []string{"decline", "held", "refuse", "request", "respond"}},
-		{"Verify", []string{"countersign", "settlement", "verify-email", "verify-object", "verify-statement"}},
-		{"Show", []string{"compose", "deadlines", "disclosures", "export", "history", "list", "report"}},
-		{"Expert", []string{"audit-host", "canary", "checkpoint", "doctor", "email-lookup", "found-later", "help", "host", "init", "node", "pin", "rules-verdict", "seller", "set-version", "standard-history", "tick", "window", "witness"}},
+		{"Check", []string{"check"}},
+		{"Record", []string{"agree", "dispute", "note", "offer", "pack", "perform", "receive", "settle", "shop", "statement"}},
+		{"Ask", []string{"request", "respond"}},
+		{"Show", []string{"list", "report"}},
+		{"Expert", []string{"help", "rules-verdict"}},
 	})
 	checkHelp(t, bin, []string{"checkpoint"}, []helpSection{
 		{"Verify", []string{"proof"}},
@@ -183,7 +182,6 @@ func TestDealHelpGroups(t *testing.T) {
 	})
 	// A parent whose subcommands serve one verb keeps cobra's plain list.
 	for args, want := range map[string][]string{
-		"offer":  {"cancel", "decline"},
 		"canary": {"run", "watch"},
 		"sample": {"never-arrived", "over-limit", "pay"},
 		"host":   {"init", "join"},

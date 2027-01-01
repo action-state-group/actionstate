@@ -380,18 +380,17 @@ func TestDealReconcileIsADeprecatedAliasOfAuditHost(t *testing.T) {
 
 	help, err := invoke(t, "", "--profile", "deal", "deal", "--help")
 	require.NoError(t, err)
-	assert.Contains(t, help, "audit-host")
-	assert.Contains(t, help, "List host actions that have no deal record; seals nothing")
+	assert.NotContains(t, help, "audit-host", "an operator's command is not listed")
 	assert.NotRegexp(t, `(?m)^\s+reconcile\s`, help, "the alias is hidden")
 }
 
 // The plugin's subcommand list, which `capsulectl --help` prints under deal and
-// `capsulectl plugin ls` names, is the visible commands `deal --help` lists:
-// the hidden `reconcile` alias is in neither (evidencebook#1606).
+// `capsulectl plugin ls` names, is every command that runs, those `deal --help`
+// leaves out included: the `reconcile` alias is not one (evidencebook#1606).
 func TestDealMetadataListsEveryVisibleDealSubcommand(t *testing.T) {
 	var names []string
-	for _, c := range withSample(dealCommands()).Commands() {
-		if !c.Hidden && c.Name() != "help" {
+	for _, c := range setHelpGroups(withSample(dealCommands())).Commands() {
+		if _, unlisted := dealHidden[c.Name()]; (!c.Hidden || unlisted) && c.Name() != "help" {
 			names = append(names, c.Name())
 		}
 	}
