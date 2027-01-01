@@ -94,7 +94,8 @@ func dealShopCommand() *cobra.Command {
 	}
 	open := leaf("open", "Make a private folder for one shop", cli.NoArgs, shopOpen)
 	open.Flags().String("origin", "", "The shop's scheme and host, such as https://shop.example (required)")
-	leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
+	fetch := leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
+	fetch.Flags().String("yes", "", "Before a deal, after this command asked about the address: the person's own words, with the address in them")
 	leaf("search WORDS...", "Search a shop that offers an interface for agents, and keep the answer", cobra.MinimumNArgs(1), shopSearch)
 	checkout := leaf("checkout", "Open a checkout at such a shop with the user's address, or compare the open one with a check", cli.NoArgs, shopCheckout)
 	checkout.Flags().String("input", "", "JSON with item_id, quantity, email, address and, where the shop offers a choice, delivery_option: open a checkout. address holds "+strings.Join(ucpAddressNames, ", ")+"; street_address and address_country (US) are needed")
@@ -333,6 +334,9 @@ func shopFetch(ctx context.Context, c *cobra.Command, s *dealSession, args []str
 	address, err := h.readAddress(args[0])
 	if err != nil {
 		return err
+	}
+	if h.words, _ = c.Flags().GetString("yes"); ds != nil && c.Flags().Changed("yes") {
+		return cli.InputError("--yes is for a folder tied to no deal: with a deal, record the person's words with `deal note --kind message`, from user, and run this again without it. Nothing was sent to the shop")
 	}
 	// Whether an address may be read rests on what the deal's steps say, so
 	// they are read held to the sealed records, once a stopped run's answers

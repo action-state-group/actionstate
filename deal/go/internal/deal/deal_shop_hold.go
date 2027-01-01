@@ -129,6 +129,8 @@ type shopHold struct {
 	// look sees an answer before it is written: with drop it is written nowhere,
 	// and only that it came.
 	look func(a *shopAnswer) (drop bool, err error)
+	// words are the person's, given with deal shop fetch --yes before a deal.
+	words string
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
