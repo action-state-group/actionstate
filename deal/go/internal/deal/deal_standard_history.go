@@ -443,7 +443,7 @@ func shPolicyCommand() *cobra.Command {
 }
 
 // cardFileFor says what the card bundle is for: a rules check does not read it.
-const cardFileFor = "This file is for a person to read, or to check with `verify --bundle`. A buyer's or seller's rules check does not read it: it reads the signed answer `deal respond` writes."
+const cardFileFor = "This file is for a person to read, or to check with `verify --bundle`. A buyer's or seller's rules check does not read it: it reads the signed answer `deal respond` writes. If the other side sends you a request file for your History, answer it with `deal respond --request FILE --requester ID --output FILE`."
 
 func shCardCommand() *cobra.Command {
 	cmd := &cobra.Command{Use: "card", Short: "Write the History card as a bundle for a person to read or `verify --bundle` to check, as of the newest checkpoint of the profile's cadence; a rules check reads the signed answer of `deal respond` instead", Long: shCardLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {

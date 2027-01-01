@@ -280,6 +280,9 @@ func isDealAbsence(kind string) bool {
 // canonical request bytes to send. The asker must hold the deal: the record
 // goes on that deal's requests log.
 func dealAsk(c *cobra.Command, p cli.Profile, raw []byte, responder, path string) (err error) {
+	if historyAsk(raw) {
+		return dealAskHistory(c, raw, path)
+	}
 	req, e := parseDealRequest(raw)
 	if e != nil {
 		return cli.Hint(cli.ErrInput, "--request: "+e.Error())
