@@ -363,6 +363,8 @@ func runSkillsSale(t *testing.T, rules bool) {
 			require.NotEmpty(t, files["ID"], out)
 		}
 	}
+	assert.FileExists(t, "agreement.json")
+	dealRun(t, "report", "--deal", files["ID"], "--html", "PAGE.html")
 	assert.FileExists(t, "PAGE.html")
 }
 
