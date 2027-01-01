@@ -300,7 +300,10 @@ func TestTheSellingRulesAreNamedWhereverASaleStops(t *testing.T) {
 		out["admit"].(map[string]any)["pack_digest"] = rules.Digest
 	})
 	dealID := openSale(t, saleOffer(t, 4000))
-	out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", input)
+	out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", "deal-0123456789abcdef", "--input", input)
+	require.ErrorIs(t, err, evidencecli.ErrInput)
+	assert.NotContains(t, out, "decided nothing", "no such deal")
+	out, err = invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", input)
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
 	assert.Contains(t, err.Error(), "under the selling rules pack")
 	assert.Contains(t, out, "I tried to check this order against your selling rules in the wrong way, so this try decided nothing.")

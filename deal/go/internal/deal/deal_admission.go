@@ -93,7 +93,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		return libErr(err)
 	}
 	if d == nil {
-		return cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds: make or receive its offer first")
+		return notHeld(dealID)
 	}
 	// The retail rules are a buyer's: a sale has no limit of theirs to hold
 	// it to, and approving them would not decide it (evidencebook#2780). The
@@ -382,6 +382,7 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 }
 
 // agreed is whether the holder agreed to the deal, in a run that stopped too.
+// A deal this profile doesn't hold is an error.
 func (s *dealSession) agreed(ctx context.Context, dealID string) (bool, error) {
 	if _, err := s.requireMigrated(ctx); err != nil {
 		return false, err
@@ -393,7 +394,14 @@ func (s *dealSession) agreed(ctx context.Context, dealID string) (bool, error) {
 	if err != nil {
 		return false, libErr(err)
 	}
-	return d != nil && d.OwnAgreementID != "", nil
+	if d == nil {
+		return false, notHeld(dealID)
+	}
+	return d.OwnAgreementID != "", nil
+}
+
+func notHeld(dealID string) error {
+	return cli.InputError("deal " + dealID + " is not an x-deal-v1 deal this profile holds: make or receive its offer first")
 }
 
 func agreedAlready(dealID string) error {
