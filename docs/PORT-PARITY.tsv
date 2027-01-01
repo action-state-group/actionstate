@@ -300,7 +300,7 @@ dealprofile/xdealv1	type	GapState	x-deal-v1	not needed	not needed
 dealprofile/xdealv1	type	GatheredCase	x-deal-v1	frozen #875	frozen #876
 dealprofile/xdealv1	type	HalfRead	x-deal-v1	frozen #882	frozen #883
 dealprofile/xdealv1	type	HeldChallenge	x-deal-v1	frozen #3651	frozen #3652
-dealprofile/xdealv1	type	HeldReplacement	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	HeldReplacement	x-deal-v1	frozen #4614	ported
 dealprofile/xdealv1	type	IntentBody	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	JournalPin	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	LocalReading	x-deal-v1	not needed	not needed
@@ -350,8 +350,8 @@ dealprofile/xdealv1	type	ReportOtherAgreement	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportRead	x-deal-v1	ported	ported
 dealprofile/xdealv1	type	ReportReadiness	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportReceived	x-deal-v1	frozen #875	not needed
-dealprofile/xdealv1	type	ReportReplacement	x-deal-v1	ported	ported
-dealprofile/xdealv1	type	ReportReplacementBook	x-deal-v1	ported	ported
+dealprofile/xdealv1	type	ReportReplacement	x-deal-v1	frozen #4614	ported
+dealprofile/xdealv1	type	ReportReplacementBook	x-deal-v1	frozen #4614	ported
 dealprofile/xdealv1	type	ReportRestsOn	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportRow	x-deal-v1	ported	not needed
 dealprofile/xdealv1	type	ReportRuling	x-deal-v1	ported	not needed
