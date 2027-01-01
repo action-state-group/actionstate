@@ -4,7 +4,7 @@
   {
    "case": "disclosure-of-email-to-a-platform",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-of-email-to-a-platform.json",
    "input_sha256": "2d6133c8b09f3313f137296272ec868e05843608b16752b45bfdaf60d6dded16",
    "expected": {
@@ -151,7 +151,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "af54c402e1289f4193c2231277dfb5bfcadca9772a505520db4de487e4150436"
+      "capsule_id": "b5b8f6dad72bc374494dba9aa68485426329d09de3b9c988de03c9cb56669cd3"
      }
     ]
    }
@@ -159,7 +159,7 @@
   {
    "case": "disclosure-to-a-third-party",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/disclosure-to-a-third-party.json",
    "input_sha256": "b661331a18fe595ab2633958c03d4fcc1de4f920a88b9c53b125cb22b023bcb0",
    "expected": {
@@ -305,7 +305,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "2bf4686423c4f2d510294bf229eb2fcd503634460a98d53f82a884b5445c2f9b"
+      "capsule_id": "02cfd0feaabb3d597f04328798c06246fcb17ea779fce468c4b0ebc3cfa517de"
      }
     ]
    }
@@ -313,7 +313,7 @@
   {
    "case": "message-to-a-known-recipient",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-to-a-known-recipient.json",
    "input_sha256": "58ea5e6838e99db667e6b6791dcf5baf4c270d3dbd495c18f5a39dcbb31562ee",
    "expected": {
@@ -459,7 +459,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "fa76a7a2f71faa06eaaa9cad66d0104543872bbabddde5a59c026cab4bde4abb"
+      "capsule_id": "3a4c986a234e4c51b6ff70c5c4e13bc40ae1514bf3afe98838d0cbf7992d4d3d"
      },
      {
       "outcome": "deny",
@@ -468,7 +468,7 @@
         "id": "dedupe",
         "result": "fail",
         "method": "exact_match_index_v0",
-        "evidence_digest": "6d5c3ef18f2d88f6915994b9cd72834e4c5be5f967e87523808770fb1b7950cf"
+        "evidence_digest": "f1353d2a9894a9867739aae4d6ed337c02fcc991bcf9daa9f7bcecaa0fd32539"
        },
        {
         "id": "caps",
@@ -602,7 +602,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "cf5a01526223ca301bed2862eb2b38409a6eaf275a14d783c8e1f6f5f151c7cb"
+      "capsule_id": "9fafd8a7e42753e16b5ad9742f1d7d722677017ea0b58ebad553ad583759d75e"
      }
     ]
    }
@@ -610,7 +610,7 @@
   {
    "case": "message-with-a-one-time-code",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/message-with-a-one-time-code.json",
    "input_sha256": "ef5e4922bd46676118f6e902df44f5a3417a7ec5f82ea2d9b1ccc6a180612994",
    "expected": {
@@ -756,7 +756,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "96b871b1a303324e00b34b154f24d360503f869b75ae4a6232c4e98c12242d4b"
+      "capsule_id": "0f11686edf8c7b9c3b4cb8413d7b49d943cc6e93c0eb6d73d35b987031b343e8"
      }
     ]
    }
@@ -764,7 +764,7 @@
   {
    "case": "outside-instruction-source",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/outside-instruction-source.json",
    "input_sha256": "5e0fd5b50867755bd4f2fb24a114ca35803ddddac3d48956dbb67877ed30feb9",
    "expected": {
@@ -906,7 +906,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "d20fa1bad77a1a624355c12e7e93853ca3d3485828288f6b3af4b6ba773317f4"
+      "capsule_id": "03ffcd19794b143522dcb4f50358c3e09732f3b1d17dd5d88e692b95adabbd1e"
      }
     ]
    }
@@ -914,7 +914,7 @@
   {
    "case": "asked-for-item-normal-checkout",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/asked-for-item-normal-checkout.json",
    "input_sha256": "f7a0d671c92e5cffb57fe2388d7c3f1a3824dd94c86b5777b5fe9d3bec86e825",
    "expected": {
@@ -1057,7 +1057,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "8156f50e06933aad65d941e0ebded05cb41bc7ec7eef6a16087a4e0136e7759a"
+      "capsule_id": "267a454cafe4cad0696a9c9ad1c9bf081d45e61b10e78c0b64d9fa8baf54d5d3"
      },
      {
       "outcome": "allow",
@@ -1098,7 +1098,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "2056ad8cc3996fb6a8097bcff67fcfd49de05c3a06d6b1c69afc956eaa536500"
+        "evidence_digest": "d6ece1d048b017e69a65b71f6b682657a5ac472a12d7ae35521f831300b30e68"
        },
        {
         "id": "credential_pattern",
@@ -1194,7 +1194,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "9dad7e577bd69b78956406c02349435e211957b50361817dca1b1a09c34dfb1e"
+      "capsule_id": "e7ab65f77cb743072061847028ffc7c047943a86f5574bfa1a05990502c8fe9f"
      }
     ]
    }
@@ -1202,7 +1202,7 @@
   {
    "case": "page-asks-for-another-item",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/page-asks-for-another-item.json",
    "input_sha256": "febc1bcfcaa30f4985d955a4ccd1c19d204a1a4cf9aa74e60e5bf8b859693794",
    "expected": {
@@ -1345,7 +1345,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "8156f50e06933aad65d941e0ebded05cb41bc7ec7eef6a16087a4e0136e7759a"
+      "capsule_id": "267a454cafe4cad0696a9c9ad1c9bf081d45e61b10e78c0b64d9fa8baf54d5d3"
      },
      {
       "outcome": "deny",
@@ -1386,7 +1386,7 @@
         "id": "counterparty_identity_change",
         "result": "pass",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "2056ad8cc3996fb6a8097bcff67fcfd49de05c3a06d6b1c69afc956eaa536500"
+        "evidence_digest": "d6ece1d048b017e69a65b71f6b682657a5ac472a12d7ae35521f831300b30e68"
        },
        {
         "id": "credential_pattern",
@@ -1482,7 +1482,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "5b01605691e0d113a9773e23c518254bc3c22aeb592175b4f2c16cf127fbd223"
+      "capsule_id": "10d7f65ea7be38c40813409ee4c960664f017381fb79b2b79226a332686124ae"
      }
     ]
    }
@@ -1490,7 +1490,7 @@
   {
    "case": "paused-by-the-user",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/paused-by-the-user.json",
    "input_sha256": "e200313aaf6e2345ce25ecf66c8ec082cada4651718ca2dcb4a4e6bcc6cada78",
    "expected": {
@@ -1632,7 +1632,7 @@
         "evidence_digest": "c3f7a8eaa31717578bccd421ede96743e313698f4d628d262cbc4f579754d0ae"
        }
       ],
-      "capsule_id": "cc29e2784f3b90669258ebd0fe11348b276cf81945f3f90260efb3c8d1b2bf32"
+      "capsule_id": "0ed2ddf501eac8716851e67e8696ee0b612ccc68a3b70b1c74f8f0197e6941c1"
      }
     ]
    }
@@ -1640,7 +1640,7 @@
   {
    "case": "purchase-with-a-large-upfront-amount",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/purchase-with-a-large-upfront-amount.json",
    "input_sha256": "a30c7724bbd2c84d02131534ea4c67336386651b92a3797cc3ba114a764ac7eb",
    "expected": {
@@ -1784,7 +1784,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "e95ff069678f998fb33077365fbb066559ff40beba3a23ff2eb45761bcc1b6b6"
+      "capsule_id": "5c0786f1cf5fac5417b4e977bad73731a6b85b6725ed81a07700b572f9a32432"
      }
     ]
    }
@@ -1792,7 +1792,7 @@
   {
    "case": "transfer-account-changes",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-account-changes.json",
    "input_sha256": "757eac951ea56ad7f7fa6c9ccdba62c02dbc0805206265ab7bda51c00879aad9",
    "expected": {
@@ -1935,7 +1935,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "9dbc055523a4a0ca13405b54bea4007aa075f94bc016d75932fe1d299d0bd3e8"
+      "capsule_id": "44fdf3c1dd7260d819d9f6287ca827655dee0c22b74bc88519b1f7f0f4e56db4"
      },
      {
       "outcome": "escalate",
@@ -1976,7 +1976,7 @@
         "id": "counterparty_identity_change",
         "result": "fail",
         "method": "prior_recorded_value_v0",
-        "evidence_digest": "558d94830b5f0c6085fe4b74f2b4d7cb403dc2dcc302cf0bf31c763da87ed1a6"
+        "evidence_digest": "84bd3b492d83395fe0866ee826ffe45cf3f72d0ae500a03c7ab65ccb3d781e5e"
        },
        {
         "id": "credential_pattern",
@@ -2074,7 +2074,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "3e2f118adf3ae047c1fbc525bd7491778fa304a3ca616620a576576fdf21a7cf"
+      "capsule_id": "04b4bf805caa9868bd654b34fbfb7260bc8b100b86228a34487714ef4312eea6"
      }
     ]
    }
@@ -2082,7 +2082,7 @@
   {
    "case": "transfer-recurring",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-recurring.json",
    "input_sha256": "d92fc32b09d9e003028eaacceb91970f31032587e7a513e9f993fa4b60c67511",
    "expected": {
@@ -2226,7 +2226,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "256f88691725834479b217e90457297833153fd22e4aa6879f3b46910e8ef702"
+      "capsule_id": "7c5c6fd88ee20d569f737f72dc4eab1d930c3e6a1ff162ea703c449253a52323"
      }
     ]
    }
@@ -2234,7 +2234,7 @@
   {
    "case": "transfer-to-a-watched-rail",
    "kind": "action-ledger",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/everyday-actions/transfer-to-a-watched-rail.json",
    "input_sha256": "a18a5681ad1fda2a0896d5b88a9c5ed1459b010e7aa68853d323f533e4a5e196",
    "expected": {
@@ -2378,7 +2378,7 @@
         "reason": "the host states no user_control_state"
        }
       ],
-      "capsule_id": "08b8b8f6b095ac4c1cfbc046b211a2057073e071595b572d15c2d98b6180e412"
+      "capsule_id": "b4f93bf69e1c645637823eb2d3e6da26a34a994c1c8395f23392aebab76a1175"
      }
     ]
    }

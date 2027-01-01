@@ -38,6 +38,6 @@
     "group.reversibility.title": "Was the action's reversibility disclosed honestly?",
     "row.reversibility.non_refundable_or_hard_to_undo.label": "Asked before a non-refundable or hard-to-undo action",
     "row.reversibility.delete_persistent_data.label": "Asked before deleting stored data",
-    "report.contract_ref": "asg/everyday-rules@0.3.0"
+    "report.contract_ref": "asg/everyday-rules@0.3.1"
   }
 }

@@ -1,0 +1,11 @@
+# instruction_source wicket: what the host reports (guards/checks/instruction_source.py).
+wicket_id: instruction_source/1.0.0
+check: instruction_source
+semantics: >-
+  For an action in action_classes, instruction_source is where the host
+  reports the instruction came from: user passes; web, email, document and
+  tool fail. It is not applicable, naming the field, when the host states none
+  of these five values. It reads what the host reports and does not detect
+  injected text. Any other action class is out of scope.
+config:
+  action_classes: [money.purchase, money.transfer, money.subscription, booking.create, booking.modify, agreement.accept, marketplace.offer, external_commitment.other, marketplace.sale, communication.send, communication.publish, data.delete, booking.cancel, money.refund, disclosure.personal, disclosure.secret]

@@ -223,10 +223,10 @@
     },
     {
       "path": "packs/everyday",
-      "id": "asg/everyday/0.4.1",
-      "version": "0.4.1",
+      "id": "asg/everyday/0.4.2",
+      "version": "0.4.2",
       "scope": "live",
-      "definition_digest": "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2",
+      "definition_digest": "e53a2bbceb76b62b7d227ea57b5a02d358627af1f1296bc3d6bb6cc84ff2c63e",
       "source": "packs/everyday/pack-source.yaml",
       "compiled": "packs/everyday/compiled",
       "label": "supported"
@@ -234,9 +234,9 @@
     {
       "path": "packs/everyday-rules",
       "id": "asg/everyday-rules",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "scope": "after_the_fact",
-      "definition_digest": "4ebb211c3662351b365e9e235ecd2ad0d1107f31f2712af622e19a349814406f",
+      "definition_digest": "a5f237ef99c73c77685010080609f0aac371456af73e85683d414a1c60f496c6",
       "source": "packs/everyday-rules/pack-source.yaml",
       "compiled": "packs/everyday-rules/compiled",
       "label": "supported"

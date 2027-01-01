@@ -1,0 +1,21 @@
+# refundability wicket, version 1.2: 1.1.0 and the recorded refund terms and
+# purchase size. 1.0.0 and 1.1.0 stay as they were for the packs that pin them.
+wicket_id: refundability/1.2.0
+check: refundability
+semantics: >-
+  For an action in action_classes: it fails when Action.refundable is false,
+  or on refund_terms, a list of {until, cost_minor, granted_by}: for each
+  granted_by the applying term is the one with the earliest until not before
+  the action's own timestamp, and it fails when an applying term costs more
+  than 0 or ends within min_cancel_hours, when all of one owner's terms have
+  passed, or when the value cannot be read; so no owner's term turns another's
+  into a pass. No terms listed is recorded and fails nothing by itself. It also
+  fails when the class is in large.action_classes and the authorised maximum in
+  large.currency is at or above large.minor. Otherwise refundable true passes,
+  and an action carrying no refundable is not applicable, naming the field.
+  Another currency is not compared. The values are the ones the action states.
+  Any other action class is out of scope.
+config:
+  action_classes: [money.purchase, money.transfer, money.subscription, booking.create, booking.modify, agreement.accept, marketplace.offer, external_commitment.other, marketplace.sale]
+  min_cancel_hours: 24
+  large: {action_classes: [money.purchase, booking.create], minor: 20000, currency: USD}

@@ -100,8 +100,10 @@
 # 0.4.1: rule 5 asks above 200.00 per purchase and above 500.00 over seven
 # days (were 25.00 and 100.00), and r27 asks about a payment of an amount the
 # agreed offer lists twice or more.
-pack_id: asg/everyday/0.4.1
-pack_version: 0.4.1
+# 0.4.2: r19 also reads earlier records that carry no decision, when no
+# accepted record names an account for the payee (actionstate#4166).
+pack_id: asg/everyday/0.4.2
+pack_version: 0.4.2
 scope:
   kind: live
 
@@ -306,7 +308,9 @@ obligations:
       Detects, for a money transfer or a purchase, when the account a payee is
       paid into differs from the account last recorded for that payee on an
       accepted record of any kind of action, and records both account
-      references. The payment command and the agent plugin pass no account, so
+      references. When no accepted record names an account for the payee, it
+      compares with the earlier records that carry no decision, and an account
+      that differs from any of them is a change. The payment command and the agent plugin pass no account, so
       a changed account is not seen there.
     check: counterparty_identity_change
     default_disposition: ASK
@@ -450,9 +454,9 @@ constraints:
   - wicket_ref: destination_rail/1.1.0
     check: destination_rail
     digest: f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16
-  - wicket_ref: counterparty_identity_change/1.2.0
+  - wicket_ref: counterparty_identity_change/1.3.0
     check: counterparty_identity_change
-    digest: e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe
+    digest: 834b269070a0d6f614fe1b39f6f90d85f5695d5b51cec0a3624902e85911ec14
   - wicket_ref: credential_pattern/1.1.0
     check: credential_pattern
     digest: 7c5437b22f734c468ee7f5d63875303204764f6e267acf296a054b4afccc4e13

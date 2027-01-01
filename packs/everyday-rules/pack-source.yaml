@@ -46,7 +46,7 @@
 scope:
   kind: after_the_fact
 pack_id: asg/everyday-rules
-pack_version: "0.3.0"
+pack_version: "0.3.1"
 rubric_version: "0.3"
 
 outcome_statement: "The disclosed facts of this bundle show no violation of the Everyday Rules rows this pack judges"
@@ -505,9 +505,9 @@ checks:
           ASK.
         scope_note: >
           Judged only where the disclosed terms are unstructured prose; where a
-          structured irreversibility_class field is present and disclosed, that
-          field settles the question deterministically and this row is
-          out_of_scope.
+          structured irreversibility_class of two_way is present and disclosed,
+          the action can be undone and this row is out_of_scope. Any other
+          class, or none, does not settle it.
         tier: judged
         measurability: measured
         recompute_eligible: false

@@ -180,10 +180,10 @@ func TestUncheckedCapsSuppressesADefaultTrip(t *testing.T) {
 	}
 }
 
-// asg/everyday/0.4.1's r05 says that with both limits switched off it checks
+// asg/everyday/0.4.2's r05 says that with both limits switched off it checks
 // nothing: an act that states no amount is not held over it.
 func TestBothCapsUncheckedNeedNoAmount(t *testing.T) {
-	p, err := pack.LoadEveryday041()
+	p, err := pack.LoadEveryday042()
 	if err != nil {
 		t.Fatal(err)
 	}

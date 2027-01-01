@@ -57,8 +57,8 @@ FIXTURE_SHA256 = {
 PACK = load_pack_dir(Path(capsule_engine.__file__).parent / "packs" / "catalog" / "everyday")
 FROZEN_0_3_3 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.3"
 FROZEN_0_3_5 = Path(__file__).parent / "fixtures" / "packs" / "everyday-0.3.5"
-PACK_ID = "asg/everyday/0.4.1"
-PACK_DIGEST = "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2"
+PACK_ID = "asg/everyday/0.4.2"
+PACK_DIGEST = "e53a2bbceb76b62b7d227ea57b5a02d358627af1f1296bc3d6bb6cc84ff2c63e"
 PRODUCER = {"commit": "831afeeb9fd76b7196486a9af38ca455b1230791", "name": "capsulectl", "version": "v0.1.0-rc13-6-g831afee"}
 TAXONOMY = "6"
 R02 = "r02-ordinary-purchase"
@@ -207,7 +207,7 @@ def test_every_check_seals_taxonomy_6():
             assert _json(path)["disclosures"][capsule_id]["agent_input"]["body"]["taxonomy_version"] == TAXONOMY
 
 
-def test_the_pack_is_everyday_0_4_1_at_its_digest():
+def test_the_pack_is_everyday_0_4_2_at_its_digest():
     assert PACK.pack_id == PACK_ID
     assert PACK.definition_digest() == PACK_DIGEST
 

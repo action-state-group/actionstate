@@ -371,12 +371,12 @@ func rulesPinOf(raw []byte) (*rulesPin, error) {
 }
 
 var (
-	loadEveryday041 = sync.OnceValues(pack.LoadEveryday041)
+	loadEveryday042 = sync.OnceValues(pack.LoadEveryday042)
 	loadSeller015   = sync.OnceValues(pack.LoadSeller015)
 	// partyPacks is the pack a deal is checked against, by party_role.
 	partyPacks = map[string]func() (pack.Pack, error){
-		"":               loadEveryday041,
-		pack.PartyBuyer:  loadEveryday041,
+		"":               loadEveryday042,
+		pack.PartyBuyer:  loadEveryday042,
 		pack.PartySeller: loadSeller015,
 	}
 	cachedEmbedded = sync.OnceValue(func() []func() (pack.Pack, error) {
@@ -418,7 +418,7 @@ func packFor(id string, a guard.Action, pin *rulesPin) (pack.Pack, error) {
 		}, "the deal profile pins rules this checker does not carry: re-pin the role to an embedded pack")
 	}
 	if !pack.KnownPartyRole(role) {
-		return loadEveryday041()
+		return loadEveryday042()
 	}
 	return partyPacks[role]()
 }

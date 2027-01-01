@@ -65,6 +65,7 @@ var portedDefinitions = map[string]string{
 	"credential_pattern/1.0.0":           "3617fdcaa39c03cf70a3254490328ccee5eaac0faba7cd52d9e3dc3fc50336c0",
 	"counterparty_identity_change/1.1.0": "47af791bad27c8073ae26da8c91cf3ad457de05bba617522aeb8f495efead6c7",
 	"counterparty_identity_change/1.2.0": "e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe",
+	"counterparty_identity_change/1.3.0": "834b269070a0d6f614fe1b39f6f90d85f5695d5b51cec0a3624902e85911ec14",
 	"recurring_charge/1.1.0":             "b3b97a485cf65bd135d7365d51c40ef49599cbc04f1ef5691dca9f81dce61e7b",
 	"recurring_charge/1.2.0":             "27a4b5a24df9e120e7f517685a9b49ccf9f5106a88bf581aa7b19e9cd7479504",
 	"recipient_role/1.2.0":               "267cfc4836d381cff72f4e2b7874e3da8c41f0bd78895bc0b73a33762c170d9f",
@@ -398,6 +399,9 @@ type counterpartyConfig struct {
 	// AnyActionType compares with the account last recorded for the target on
 	// a record of any action type (1.1.0).
 	AnyActionType bool `yaml:"any_action_type"`
+	// CompareUndecided reads records with no decision when no accepted one
+	// names an account for the target (1.3.0).
+	CompareUndecided bool `yaml:"compare_undecided"`
 }
 
 type credentialConfig struct {

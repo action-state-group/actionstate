@@ -34,7 +34,7 @@ DIGESTS = {
     "airline-support-outcomes": "bf69edaf07dbb9625ee4b0fe8f33e7fa2a733201c18874725e6b9a134a3ba9f7",
     "buzz-moderation-rules": "5b4863deec5ff7d12c37bb54a255cdd71791c44dbb245b30d68e29d6caf887eb",
     "claims-outcomes": "3a3298f407a4234bc11c18e7f45dcb6fb51bea5e1bd4aa246dbb2309879c7831",
-    "everyday-rules": "4ebb211c3662351b365e9e235ecd2ad0d1107f31f2712af622e19a349814406f",
+    "everyday-rules": "a5f237ef99c73c77685010080609f0aac371456af73e85683d414a1c60f496c6",
     "eu-ai-act-obligations": "5936fb16e7d9d7ad85cff366bd326ea2c033d01e070196f2a044d084528d443d",
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "buzz-moderation-rules": "lines", "claims-outcomes": "lines",

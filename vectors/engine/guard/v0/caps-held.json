@@ -4,7 +4,7 @@
   {
    "case": "incomplete-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/incomplete-history-over-limit.json",
    "input_sha256": "a0e120c83e75cf659ec7159d0bab57de4d87b9d5558a73bcaad01791df05c1f0",
    "expected": {
@@ -151,7 +151,7 @@
   {
    "case": "short-history-over-limit",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/short-history-over-limit.json",
    "input_sha256": "908cc8dcf3225f2cc304e4c0112b134fe14ebad34f9b9897d802f689322c7ca7",
    "expected": {
@@ -298,7 +298,7 @@
   {
    "case": "unchecked-act-foreign-taxonomy",
    "kind": "check-input",
-   "pack": "everyday-0.4.1",
+   "pack": "everyday-0.4.2",
    "input": "../vectors/engine/guard/v0/inputs/caps-held/unchecked-act-foreign-taxonomy.json",
    "input_sha256": "8ec7ea9fe3fc113fd1c7d7df00e84b118ca4cac43e13a01ece89b1c7d4e9134d",
    "expected": {

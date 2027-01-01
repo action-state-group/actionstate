@@ -1,8 +1,8 @@
 {
-  "pack_id": "asg/everyday/0.4.1",
-  "definition_digest": "febb843239261c35647e379bceb0c12c643e5341080116d7934a294da6cf0ef2",
+  "pack_id": "asg/everyday/0.4.2",
+  "definition_digest": "e53a2bbceb76b62b7d227ea57b5a02d358627af1f1296bc3d6bb6cc84ff2c63e",
   "definition": {
-    "pack_id": "asg/everyday/0.4.1",
+    "pack_id": "asg/everyday/0.4.2",
     "obligations": [
       {
         "id": "r01-research-and-prepare",
@@ -136,7 +136,7 @@
       },
       {
         "id": "r19-counterparty-identity-changed",
-        "statement": "Detects, for a money transfer or a purchase, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
+        "statement": "Detects, for a money transfer or a purchase, when the account a payee is paid into differs from the account last recorded for that payee on an accepted record of any kind of action, and records both account references. When no accepted record names an account for the payee, it compares with the earlier records that carry no decision, and an account that differs from any of them is a change. The payment command and the agent plugin pass no account, so a changed account is not seen there.",
         "check": "counterparty_identity_change",
         "default_disposition": "ASK",
         "missing_fact": "record"
@@ -317,9 +317,9 @@
         "digest": "f332d4ada4ab9cef1b8607e344c658fea85e0003443321a0c3bc70fbe5a12f16"
       },
       {
-        "wicket_id": "counterparty_identity_change/1.2.0",
+        "wicket_id": "counterparty_identity_change/1.3.0",
         "check": "counterparty_identity_change",
-        "digest": "e7605b40a6951bd5ce141aaffe7c29821814a9c7e4a80da88f5804b21e46d1fe"
+        "digest": "834b269070a0d6f614fe1b39f6f90d85f5695d5b51cec0a3624902e85911ec14"
       },
       {
         "wicket_id": "credential_pattern/1.1.0",

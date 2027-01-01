@@ -170,9 +170,9 @@ func TestAReleasedToolReadsAnAnswerToAnInputWithoutAgentEffort(t *testing.T) {
 	require.NoError(t, err)
 	r, err := parseExternalCheck(answer)
 	require.NoError(t, err)
-	require.Contains(t, string(answer), "asg/everyday/0.4.1")
+	require.Contains(t, string(answer), "asg/everyday/0.4.2")
 	assert.True(t, recordsMissingFacts(r.RulesetID))
-	for id, want := range map[string]bool{"0.3.10": false, "0.3.11": true, "0.4.0": true, "0.4.1": true, "0.4": false, "0.04.0": false} {
+	for id, want := range map[string]bool{"0.3.10": false, "0.3.11": true, "0.4.0": true, "0.4.1": true, "0.4.2": true, "0.4": false, "0.04.0": false} {
 		assert.Equal(t, want, recordsMissingFacts(everydayRuleset+id), id)
 	}
 	released := everydayUnnamed
