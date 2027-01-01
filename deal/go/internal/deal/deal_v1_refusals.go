@@ -132,7 +132,7 @@ var cliRefusals = map[dealapi.Code]cliRefusal{
 		if a[0] == "refund" {
 			return "a refund you receive is a payee leg, which cites no --check: give --received, --receive-fee and --status"
 		}
-		return "you do not owe row " + a[1] + " of deal " + a[2] + ": what you received is a payee leg, which cites no --check. To record money you received, leave out --check and --sent and give --received, --receive-fee, --status, --payment-ref-type, --payment-ref and --out."
+		return "you do not owe row " + a[1] + " of deal " + a[2] + ": what you received is a payee leg, which cites no --check. To record money you received, leave out --check and --sent and give --received, --receive-fee, --status, --out and --payment-ref-type with the reference that type takes."
 	}},
 	dealapi.CodeCheckAction: {3, func(a []string) string {
 		if a[0] == "refund" {

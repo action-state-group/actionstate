@@ -355,7 +355,7 @@ func (s *dealSession) useDeal(ctx context.Context, dealID string, create bool) e
 	} else {
 		err := s.db.QueryRowContext(ctx, `SELECT deal_key FROM deal_keys WHERE deal_id=?`, dealID).Scan(&s.dkey)
 		if errors.Is(err, sql.ErrNoRows) {
-			return cli.InputError("unknown deal: " + dealID)
+			return cli.InputError("unknown deal: " + dealID + ". `deal list` lists this profile's deals; use that deal_id.")
 		}
 		if err != nil {
 			return err
@@ -507,7 +507,7 @@ func (s *dealSession) load(ctx context.Context, dealID string) (_ []sealedEvent,
 	case len(entries) > len(index), len(index) > len(entries)+1:
 		return nil, cli.ErrConflict
 	case len(index) == 0:
-		return nil, cli.InputError("unknown deal: " + dealID + ". `deal list` lists this profile's deals; use that deal_id.")
+		return nil, cli.InputError("unknown deal: " + dealID)
 	}
 	events := make([]sealedEvent, 0, len(index))
 	for i, r := range index {

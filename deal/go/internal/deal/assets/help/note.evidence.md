@@ -23,7 +23,7 @@ Arguments: `--deal ID` `--kind evidence` and one of `--input FILE`, `--email FIL
 | `--email FILE` | raw RFC 822 `.eml` with headers |
 | `--key-record FILE` | with `--email` of a DKIM-signed message: the key's TXT value `v=DKIM1; k=rsa; p=...`, read instead of DNS (marked supplied) |
 | `--dmarc-record FILE` | with `--key-record`: `v=DMARC1; p=...` |
-| `--object FILE` | a document exactly as received, at most 4 MiB; only its fingerprint (SHA-256) is recorded |
+| `--object FILE` | a document exactly as received, at most 4 MiB; the file is kept on this device and its fingerprint (SHA-256) is recorded |
 | `--object-digest HEX` | only the SHA-256, 64 lowercase hex, when you do not hold the file |
 | `--object-type NAME` | required with either: lowercase, digits, `.` and `-`, such as delivery.proof |
 | `--octets` | as-transmitted (default) or jcs; delivery.proof takes as-transmitted |
@@ -61,7 +61,7 @@ File `invoice.json`:
 capsulectl --profile deal deal note --deal DEAL_ID --kind evidence --email invoice.eml --input invoice.json
 ```
 
-A delivery note that came by email is the same call with its own `.eml` and `about`. `--input` is optional with `--email`. The output's `dkim`, `merchant_signed` and `merchant_says` say whether the seller's domain signed the email; an unsigned email is still recorded. An email that confirms an order also needs `--read-as` with your reading of it; the refusal prints the shape. Without a network for DNS nothing is recorded: run the same call again when DNS answers.
+A delivery note that came by email is the same call with its own `.eml` and `about`. `--input` is optional with `--email`. The output's `dkim`, `merchant_signed` and `merchant_says` say whether the seller's domain signed the email; an unsigned email is still recorded. An email that confirms an order also needs `--read-as` with your reading of it; the refusal prints the shape. If DNS cannot be reached, the answer says whether the email was held or nothing was recorded.
 
 ## Example: a date to watch
 
