@@ -419,7 +419,7 @@ func TestAPDFIsNotReadAndTheAnswerSaysSo(t *testing.T) {
 	bare := readPaperText("invoice.pdf", []byte("%PDF-1.7 account 11112222"))
 	assert.True(t, bare.pdf)
 	assert.False(t, bare.readable)
-	for _, media := range []string{"application/pdf", "application/octet-stream"} {
+	for _, media := range []string{"application/pdf", "application/octet-stream", "text/plain", "text/html"} {
 		got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n"+
 			"--b\r\nContent-Type: text/plain\r\n\r\nsee attached\r\n--b\r\nContent-Type: "+media+"\r\nContent-Disposition: attachment\r\n\r\n%PDF account 11112222\r\n--b--\r\n"))
 		assert.True(t, got.pdf, media)
@@ -428,4 +428,14 @@ func TestAPDFIsNotReadAndTheAnswerSaysSo(t *testing.T) {
 		accounts, _ := paperAccounts(got.text)
 		assert.Empty(t, accounts, media)
 	}
+}
+
+// A part with no type is text by default; a PDF in it is still not read.
+func TestAPDFInAPartWithNoTypeIsNotRead(t *testing.T) {
+	got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n"+
+		"--b\r\nContent-Type: text/plain\r\n\r\nsee attached\r\n--b\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERiBhY2NvdW50IDExMTEyMjIy\r\n--b--\r\n"))
+	assert.True(t, got.pdf)
+	assert.Equal(t, 1, got.attached)
+	accounts, _ := paperAccounts(got.text)
+	assert.Empty(t, accounts)
 }

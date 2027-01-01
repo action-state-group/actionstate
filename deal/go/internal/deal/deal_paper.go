@@ -837,13 +837,18 @@ func senderCheck(who dealWho, text paperText, differ func(string, string, paperF
 // mailHeader finds a From line in the header block a mail starts with.
 var mailHeader = regexp.MustCompile(`(?i)\A(?:[!-9;-~]+:[^\n]*\n(?:[ \t][^\n]*\n)*)*(?:from|reply-to|subject|return-path|received|message-id)[ \t]*:`)
 
+// pdfSigned says the bytes are a PDF's.
+func pdfSigned(raw []byte) bool {
+	return bytes.HasPrefix(bytes.TrimLeft(raw, " \t\r\n\ufeff"), []byte("%PDF"))
+}
+
 // readPaperText reads a mail or a text file. Anything else (a PDF, a picture)
 // is not readable here.
 func readPaperText(name string, raw []byte) paperText {
 	start := bytes.ToLower(bytes.TrimLeft(raw, " \t\r\n\ufeff"))
 	// Markup and picture files draw what they say: not read as text.
 	ext := strings.ToLower(filepath.Ext(name))
-	if bytes.HasPrefix(start, []byte("%pdf")) {
+	if pdfSigned(raw) {
 		return paperText{pdf: true}
 	}
 	if bytes.HasPrefix(start, []byte("<")) && !mailHeader.Match(raw) ||
@@ -964,8 +969,11 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 	if err != nil {
 		return false
 	}
-	if isPDF {
-		t.pdf = t.pdf || media == "application/pdf" || bytes.HasPrefix(octets, []byte("%PDF"))
+	// A PDF is known by its first bytes too: a part with no type, or a wrong
+	// one, is not read as text.
+	signed := pdfSigned(octets)
+	if isPDF || signed {
+		t.pdf = t.pdf || signed || media == "application/pdf"
 		t.unread++
 		return true
 	}
