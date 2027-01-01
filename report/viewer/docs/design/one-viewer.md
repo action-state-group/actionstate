@@ -2,10 +2,10 @@
 # One viewer: capsule-viewer makes the designed pages, the plugin's presentation layer retires (design note)
 
 Status: converged with Codex and Sherlock2 (PR #525), capsule-viewer#524; Q1 and Q2 are open for Steven. Design only: no code changes here. Read at origin/main on
-2026-11-28: capsule-viewer `7bb5b55`, actionstate-muse `bbfc5ca`, capsule-cli `82d3283`,
-actionstate-site `042d13a`, evidencebook `dfd0093`, evidencebook-skills `0e2bdad`,
+2026-11-28: capsule-viewer `7bb5b55`, the Muse plugin `bbfc5ca`, capsule-cli `82d3283`,
+the website `042d13a`, evidencebook `dfd0093`, evidencebook-skills `0e2bdad`,
 Mesh-LLM/capsules-plugin `e7e9f50`, mesh-llm `74c8765c9`. Paths below are relative to each
-repository's root; `muse:` is actionstate-muse, `cli:` capsule-cli, `site:` actionstate-site,
+repository's root; `muse:` is the Muse plugin, `cli:` capsule-cli, `site:` the website,
 `eb:` evidencebook, `ebs:` evidencebook-skills.
 
 **The ruling.** Steven, 2026-11-28 02:37Z
@@ -38,7 +38,7 @@ is presentation and none of it moves.
 
 ## 1. Inventory: what the plugin layer makes today
 
-All in actionstate-muse (private, no licence file), shipped as the capsulectl-actionstate binary
+All in the Muse plugin (private, no licence file), shipped as the capsulectl-actionstate binary
 that actionstate.ai/plugin serves (`site: install/plugin.json:2`, `PLUGIN_VERSION` 0.0.18).
 
 ### 1.1 Page modules
@@ -137,14 +137,14 @@ was made. The stylesheets in 1.1 are the only visual assets.
 
 | Consumer | What it uses | Where |
 | --- | --- | --- |
-| actionstate-site installer | runs `presentation install`, refuses a `presentations_refused` plugin, pins the capsulectl wording pack on the deal profile | `site: install/install.sh.tpl:799-832`; `install/actionstate-install.SKILL.md.tpl:526-583` (step 11, lines 5 and 6), :1086 (uninstall un-pin); `install/install.md:275`; test `scripts/install-wording-pin-test.sh` |
+| the website installer | runs `presentation install`, refuses a `presentations_refused` plugin, pins the capsulectl wording pack on the deal profile | `site: install/install.sh.tpl:799-832`; `install/actionstate-install.SKILL.md.tpl:526-583` (step 11, lines 5 and 6), :1086 (uninstall un-pin); `install/install.md:275`; test `scripts/install-wording-pin-test.sh` |
 | the plugin's own skill | tells the agent to run the page verbs | `muse: skills/actionstate-rules/SKILL.md:221-373` (`report`, `presentation build`, `statement`, `checkup`, `receipt page`, `history page`, `history`); `skills/actionstate-rules/scripts/run-dry-run.sh:66-136`; `README.md:155-160`; `DEMO-UCP.md:230`, `DEMO-ACP.md:237` |
 | plugin doctor | checks installed module files and the pinned pack | `muse: internal/plugin/doctor.go:349`; `internal/presentation/install.go:31` (`Check`) |
 | capsulectl (capsule-cli) | loads any plugin's presentations from its trusted roots and builds pages with them; has no Action State code | `cli: cli/plugin_presentations.go:159`, `cli/presentation_build.go:387`, `cli/presentation_list.go:73`. No change needed: it stays the generic host, which is how anyone else may ship their own look |
 | ARD demo | **not a consumer**: its History page is capsule-viewer's `history-view` vendored at 0.28.0, its receipts are `capsulectl deal report --html` drawn by capsule-viewer's Go receipt package | `ebs: demo/ard/pages.py:5-52`, `demo/ard/receipt.py:166-169` |
 | Mesh | **not a consumer**: the capsules plugin's web UI pins `@action-state-group/capsule-viewer` 0.27.0 and its Rust plugin writes bundles capsule-viewer renders; mesh-llm has no reference to the plugin or its modules | `capsules-plugin: web-ui/package.json:21`, `crates/evidence-plugin/src/deal_receipt.rs:2` |
 | evidencebook (capsulectl deal plugin) | **not a consumer**: its pages use capsule-viewer's Go module | `eb: capsulectl/go.mod:9` (capsule-viewer/go `335d67ab`) |
-| evidencebook-skills | **not a consumer** (only a vendored capsule-viewer comment names actionstate-muse's packs) | `ebs: demo/ard/vendor/capsule-viewer-0.28.0/history-view.iife.js:46` |
+| evidencebook-skills | **not a consumer** (only a vendored capsule-viewer comment names the Muse plugin's packs) | `ebs: demo/ard/vendor/capsule-viewer-0.28.0/history-view.iife.js:46` |
 
 So the plugin layer has two consumers outside its own repository's code: the site installer and
 the plugin's skill (which ships from muse and is installed by the site).
@@ -239,19 +239,19 @@ for what it names; the rest keep building, stacked where needed. `#473 PR n` is 
 | --- | --- | --- | --- | --- |
 | 1 | capsule-viewer | this note | S | Codex, Sherlock2 |
 | 2 | capsule-viewer | the acceptance test of 2.2 over today's modules and standalone entry points | M | none |
-| 3 | actionstate-site | the installer tolerates a plugin with no `presentation install` verb and no wording pack: it runs the verb only when the plugin lists it, pins no Action State pack, and un-pins one an earlier install pinned (the `actionstate.capsulectl-en-*` case the uninstall steps already un-pin, `install/actionstate-install.SKILL.md.tpl:1086`, `install/install.md:275`), leaving a person's own pack as it is (`install.sh.tpl:815-826`). Tests: a fresh install, an upgrade from 0.0.18 with its Action State pin, and an upgrade with a person's own pin | S | none (Q3 ruled (a)) |
-| 4 | actionstate-muse | `receipt page --deal` through capsulectl's `deal report --html` (keep and counterparty); the three x-deal-v0 receipt modules leave `ReceiptModules` and `cli-plugin-metadata`; the skill's receipt lines change with it. The receipt's view-model JSON stays the Go projection until row 6 | M | none (capsulectl already draws both copies) |
-| 5 | actionstate-muse | drop `WordingPack`, `InstallWording`, the pack's doctor check and `presentation install`'s `capsulectl_wording` member | S | 3 deployed on the site |
-| 6 | evidencebook, then actionstate-muse | the keep receipt's view-model JSON from capsule-viewer's `buildModel` (E1), written by `deal report`; then the plugin copies it and deletes its receipt projection from `viewmodel.go` | M, then S | E1 |
+| 3 | the website | the installer tolerates a plugin with no `presentation install` verb and no wording pack: it runs the verb only when the plugin lists it, pins no Action State pack, and un-pins one an earlier install pinned (the `actionstate.capsulectl-en-*` case the uninstall steps already un-pin, `install/actionstate-install.SKILL.md.tpl:1086`, `install/install.md:275`), leaving a person's own pack as it is (`install.sh.tpl:815-826`). Tests: a fresh install, an upgrade from 0.0.18 with its Action State pin, and an upgrade with a person's own pin | S | none (Q3 ruled (a)) |
+| 4 | the Muse plugin | `receipt page --deal` through capsulectl's `deal report --html` (keep and counterparty); the three x-deal-v0 receipt modules leave `ReceiptModules` and `cli-plugin-metadata`; the skill's receipt lines change with it. The receipt's view-model JSON stays the Go projection until row 6 | M | none (capsulectl already draws both copies) |
+| 5 | the Muse plugin | drop `WordingPack`, `InstallWording`, the pack's doctor check and `presentation install`'s `capsulectl_wording` member | S | 3 deployed on the site |
+| 6 | evidencebook, then the Muse plugin | the keep receipt's view-model JSON from capsule-viewer's `buildModel` (E1), written by `deal report`; then the plugin copies it and deletes its receipt projection from `viewmodel.go` | M, then S | E1 |
 | 7 | capsule-viewer | the sale receipt kind (x-deal-sale/v0) on the one `buildModel`, words in `go/receipt/wording-en.json` | M | Q2; Sherlock2's words for new lines |
 | 8 | capsule-viewer | a History module for x-history-selection/v0 (2.3), beside #490's x-standard-history/v0 module | M | none (stacks on #490 if it shares its code) |
 | 9a | evidencebook | bump capsulectl's capsule-viewer pin to 7 (and the #473 rows merged by then); add `deal sale bundle --html`, drawing with capsule-viewer/go | S | 7 (Q2 (a) only) |
 | 9b | evidencebook | bump capsulectl's capsule-viewer pin to 8; add `deal history --html`, drawing with capsule-viewer/go | S | 8 |
-| 10a | actionstate-muse | `receipt page --sale` through 9a's verb, or, under Q2 (b), `receipt page --sale` removed; either way delete `receipt.js.tmpl`, `receipt.css`, `wording/receipt.json` and the sale module | M (mostly deletion) | 4; and 9a in a capsulectl release, or Q2 (b) |
-| 10b | actionstate-muse | `history --deal` through 9b's verb; `history page` through capsule-viewer's History view (E2) with its per-row re-check line; delete `history.js.tmpl`, `history.css`, `wording/history.json`, the History module and `history_page.go`'s template | M | 9b in a capsulectl release; E2 |
+| 10a | the Muse plugin | `receipt page --sale` through 9a's verb, or, under Q2 (b), `receipt page --sale` removed; either way delete `receipt.js.tmpl`, `receipt.css`, `wording/receipt.json` and the sale module | M (mostly deletion) | 4; and 9a in a capsulectl release, or Q2 (b) |
+| 10b | the Muse plugin | `history --deal` through 9b's verb; `history page` through capsule-viewer's History view (E2) with its per-row re-check line; delete `history.js.tmpl`, `history.css`, `wording/history.json`, the History module and `history_page.go`'s template | M | 9b in a capsulectl release; E2 |
 | 11 | capsule-viewer | My Rules, Checkup, Statement and the UCP/ACP views as modules, and the rules report's two layers as a contract-report pack, if Q1 is (a) | M each, one lane each | Q1 |
-| 12 | actionstate-muse | by Q1's answer. (a): My Rules, Checkup, Statement and the UCP/ACP views through capsule-viewer/go, with `checkup lint --page` re-pointed as 2.3 says; then delete `internal/presentation`, the `presentation install|list|build` verbs, `cli-plugin-metadata`'s `presentations` member, the remaining page packs, tests and harnesses; the skill and `run-dry-run.sh` move off `presentation list|build` (`muse: skills/actionstate-rules/SKILL.md:285-295`) to the verbs that now draw each page, in the same PR, and the dry run passes. (b): those pages, their modules, packs, `rulespage.go` and the `presentation` verbs stay in the plugin, brought to 2.2's three points there by the plugin's own test; only what rows 4, 5, 10a and 10b replaced is deleted, and this note records that the plugin layer is reduced, not nothing. (c): nothing is deleted until the neutral kinds Q1 (c) names exist; that is new work with its own issue. In every branch, `doctor --repair` removes the plugin's old module files, and a wording pack file only when no capsulectl profile pins it | L (deletion) under (a) | 10a, 10b, 11 (or Q1's (b) or (c)) |
-| 13 | actionstate-site | drop the `presentation install` step and its `presentations_refused` check (under Q1 (a)); bump `install/plugin.json` (the plugin and its skill) and `install/release.json` (capsulectl and the deal plugin, filled by `scripts/install-fill.sh:103-115`) together, to the plugin release that carries 12 and the capsulectl release that carries 9b (and 9a under Q2 (a)), in one install revision, and test that published pair | S | 12 released |
+| 12 | the Muse plugin | by Q1's answer. (a): My Rules, Checkup, Statement and the UCP/ACP views through capsule-viewer/go, with `checkup lint --page` re-pointed as 2.3 says; then delete `internal/presentation`, the `presentation install|list|build` verbs, `cli-plugin-metadata`'s `presentations` member, the remaining page packs, tests and harnesses; the skill and `run-dry-run.sh` move off `presentation list|build` (`muse: skills/actionstate-rules/SKILL.md:285-295`) to the verbs that now draw each page, in the same PR, and the dry run passes. (b): those pages, their modules, packs, `rulespage.go` and the `presentation` verbs stay in the plugin, brought to 2.2's three points there by the plugin's own test; only what rows 4, 5, 10a and 10b replaced is deleted, and this note records that the plugin layer is reduced, not nothing. (c): nothing is deleted until the neutral kinds Q1 (c) names exist; that is new work with its own issue. In every branch, `doctor --repair` removes the plugin's old module files, and a wording pack file only when no capsulectl profile pins it | L (deletion) under (a) | 10a, 10b, 11 (or Q1's (b) or (c)) |
+| 13 | the website | drop the `presentation install` step and its `presentations_refused` check (under Q1 (a)); bump `install/plugin.json` (the plugin and its skill) and `install/release.json` (capsulectl and the deal plugin, filled by `scripts/install-fill.sh:103-115`) together, to the plugin release that carries 12 and the capsulectl release that carries 9b (and 9a under Q2 (a)), in one install revision, and test that published pair | S | 12 released |
 
 **Ordering rule for the installer.** The site changes before the plugin removes anything it
 calls: row 3 lands and deploys before row 5's plugin release, and row 13 only after the plugin
@@ -290,13 +290,13 @@ the sale rows, which then go in the next batch; one plugin release for
 rows 4 and 5, one for rows 6, 10a, 10b and 12 (or one, if they are ready together); one site install
 revision per plugin release. No row cuts a release on its own merge.
 
-**What is deleted, in the end** (Q1 (a); under (b) or (c), row 12 says what stays). In actionstate-muse: `internal/presentation/` whole (templates,
+**What is deleted, in the end** (Q1 (a); under (b) or (c), row 12 says what stays). In the Muse plugin: `internal/presentation/` whole (templates,
 generated scripts, stylesheets, `install.go`, `rulespage.go` once lint has its new check, tests,
 harnesses), the page packs `wording/{receipt,history,checkup,statement,myrules}.json` (any entry
 the plugin's own text output still speaks stays), `wording/capsulectl.go` and `wording/capsulectl/`,
 the receipt part of `viewmodel.go`, `history_page.go`'s template, `internal/ucp/view.go` and
 `internal/acp/view.go` if Q1 moves them, `internal/rulesresult/words.go`'s Go strings (to data),
-and the `presentation install|list|build` verbs. In actionstate-site: the `presentation install`
+and the `presentation install|list|build` verbs. In the website: the `presentation install`
 and wording-pin steps and their test. In capsule-cli: nothing. In capsule-viewer: nothing beyond
 what #473 already deletes.
 
@@ -307,7 +307,7 @@ what #473 already deletes.
 - **Q1. Are My Rules, Checkup, Statement and the UCP/ACP evidence views designed pages of the one
   viewer?** They draw Action State's own record kinds (`actionstate.rules_compare/v0`,
   `actionstate.checkup/v0`, `actionstate.statement/v0`) and the UCP/ACP checkouts, which today live
-  only in the private actionstate-muse. (a) Yes: capsule-viewer gets a module for each, and the
+  only in the private Muse plugin. (a) Yes: capsule-viewer gets a module for each, and the
   kinds' names and the pages' words become public (Apache-2). (b) No: they are Muse's own output,
   not receipt, card or report pages; they stay in the plugin, which is then not "nothing", and
   they are brought to the three points there. (c) They move once their records are neutral kinds

@@ -569,7 +569,7 @@ export const v11Offline: Check = (s) => [
  * check's own row to read passed (#619).
  */
 /**
- * An approximation, decided with the lists' removal (#693 step 5, company-internal-all#177): the ladder has no rung for
+ * An approximation, decided with the lists' removal (#693 step 5): the ladder has no rung for
  * the graph's closure or for the other side's half, so those two rows lean on the nearest rung (1 and 9); the
  * acceptance harness holds them to capsulectl's report (one-viewer-acceptance-browser.test.ts).
  *

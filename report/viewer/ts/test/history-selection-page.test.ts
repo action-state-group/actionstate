@@ -4,6 +4,7 @@
 // a view model, the model's JSON, the manifest and its stylesheet pin,
 // resolution beside the x-standard-history module, and the wording held to the
 // History words list. The reader rule is history-selection-module.test.ts.
+import { wordingNotes } from "./helpers/wording-notes.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -251,5 +252,14 @@ describe("the module", () => {
     ))
       for (const re of res)
         expect(re.test(value), `${key}: ${value}`).toBe(false);
+  });
+});
+
+describe("the pack's notes", () => {
+  it("are nowhere on the page", () => {
+    const notes = wordingNotes("history-selection");
+    expect(notes.length).toBeGreaterThan(0);
+    const page = draw(MODEL).outerHTML;
+    for (const note of notes) expect(page).not.toContain(note);
   });
 });

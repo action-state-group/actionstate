@@ -63,7 +63,7 @@ downstream repository whose tests or pages assert the old words
 (capsule-viewer#796 turned red evidencebook-skills' e2e, #729, #732).
 `scripts/downstream-wording-check.sh`, which `scripts/ci-local.sh` runs, lists
 each removed or changed string, searches shallow clones of evidencebook-skills,
-evidencebook, capsule-cli, actionstate-site and Mesh-LLM/capsules-plugin at
+evidencebook, capsule-cli, the website and Mesh-LLM/capsules-plugin at
 their main, and prints each hit as `repo:path:line`. For every hit repository,
 open its pull request at the same time and name it in this pull request's body
 (or pass `scripts/ci-local.sh --ack <url>`); the check fails until each hit

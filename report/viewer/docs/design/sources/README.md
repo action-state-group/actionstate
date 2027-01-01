@@ -23,9 +23,9 @@ These files are references: no page imports, bundles or links them.
 | Receipt (x-deal-v1), targets | `maya-receipt-deal-9252f308aca1a728.html` (going as agreed), `maya-receipt-deal-3a033fce66f7befa.html` (ruled not met) | the same v14 and v11 mock halves |
 | Receipt, Technical details section | `technical-details-v15.html` (capsule-viewer#693; #693's section order holds where the v3 targets differ) | the Technical details part of the v14 mock |
 | History page (the owner's deals) | `maya-history.html`, `kestrel-history.html` | the mock halves of the side-by-sides `history-view-v5/692-kestrel-*.png` and `pair-*.png` (Steven's History v5 mock; `history-view.md` section 13) |
-| EU AI Act report | actionstate-site `demos/outcomes-report-sample.html` at 90ba4034 (live at https://actionstate.ai/demos/outcomes-report-sample.html): Steven, 2026-12-02, adopts its layout (summary and day-by-day calendar) for the EU AI Act report. Not copied here. | `contract-report-layout/eu-sketch.html`, `eu-sketch.png` |
-| Outcomes report | the same actionstate-site file, the Outcomes sample by name. Not copied here. | `contract-report-layout/outcomes-sketch.html`, `outcomes-sketch.png` |
-| History card (Muse) | No current mock found (actionstate-muse#207). `history-card.md` is its v0 design doc. | nothing |
+| EU AI Act report | the website `demos/outcomes-report-sample.html` at 90ba4034 (live at https://actionstate.ai/demos/outcomes-report-sample.html): Steven, 2026-12-02, adopts its layout (summary and day-by-day calendar) for the EU AI Act report. Not copied here. | `contract-report-layout/eu-sketch.html`, `eu-sketch.png` |
+| Outcomes report | the same website file, the Outcomes sample by name. Not copied here. | `contract-report-layout/outcomes-sketch.html`, `outcomes-sketch.png` |
+| History card (Muse) | No current mock found (Muse plugin item 207). `history-card.md` is its v0 design doc. | nothing |
 
 The pictures of today's page in those folders (`page-paid-short-*.png`, `built-*.png` and the page
 halves of the side-by-sides) are not mocks and are not marked. The older files stay where they

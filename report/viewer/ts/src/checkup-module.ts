@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * The Checkup as a mode of the contract report (actionstate#3187, ruling D3 on
- * actionstate-muse#397; row 11 of docs/design/one-viewer.md): a presentation
+ * row 11 of docs/design/one-viewer.md): a presentation
  * module over an `actionstate.checkup/v0` record, the root's disclosed
  * `agent_input`. The contract report's renderer needs a Result, so this module
  * reads its own record and reuses the report's shell: the front cards, the

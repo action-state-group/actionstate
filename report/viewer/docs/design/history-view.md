@@ -1,7 +1,7 @@
 # History view: one History template for Muse, mesh-llm and Goose (design note)
 
 Status: design for capsule-viewer#247, the component half of
-actionstate-muse#334. The TypeScript view shipped in viewer 0.14.0 and the Go
+Muse plugin item 334. The TypeScript view shipped in viewer 0.14.0 and the Go
 twin, `go/historyview`, in capsule-viewer#253. The three callers move onto it
 in their own items (section 9).
 
@@ -12,12 +12,12 @@ Retired: `go/historyview` was deleted in capsule-viewer#477 with no importer
 
 | Ref | Where | What it fixes |
 | --- | --- | --- |
-| [334] | actionstate-muse#334 (Steven, 2026-11-03) | the bar: the #203 anatomy on the mesh and Goose History pages, Muse's words where a part means the same, one headline, "How this was checked", the "What this node shares" block, dotted slots, two checkpoints with one "Cut at" second |
-| [203] | actionstate-muse#203 | the anatomy: header, hero, chips, rows, the one callout, seal with a second-signature slot that is always present, flat panels; no crypto words above the panels; no script needed for layout |
-| [207] | actionstate-muse#207 and its History card mock | the Muse History card: "History · Shared by <name>", hero count, chips, one row per item with its 🔏 proof line, "What this does not show", "Locked as it happened", "Countersigned by: no one yet" |
-| [guide] | the report design guide behind actionstate-muse#203, §16 to §19 | reader tiers; scope first, not negatives first; neutral surfaces use neutral names ("Second signature", never "countersign", no grading words); one name per thing |
-| [333] | actionstate-muse#333 | a stamp fills only on a check that passed; a failure reads "Didn't verify"; anything else stays dotted "Not checked here" |
-| [muse] | actionstate-muse `internal/plugin/history_page.go`, `wording/plugin.json` `history.page.*`, `wording/receipt.json` `stamp.*`, `seal.*` | today's Muse private History page and its words |
+| [334] | Muse plugin item 334 (Steven, 2026-11-03) | the bar: the #203 anatomy on the mesh and Goose History pages, Muse's words where a part means the same, one headline, "How this was checked", the "What this node shares" block, dotted slots, two checkpoints with one "Cut at" second |
+| [203] | Muse plugin item 203 | the anatomy: header, hero, chips, rows, the one callout, seal with a second-signature slot that is always present, flat panels; no crypto words above the panels; no script needed for layout |
+| [207] | Muse plugin item 207 and its History card mock | the Muse History card: "History · Shared by <name>", hero count, chips, one row per item with its 🔏 proof line, "What this does not show", "Locked as it happened", "Countersigned by: no one yet" |
+| [guide] | the report design guide behind Muse plugin item 203, §16 to §19 | reader tiers; scope first, not negatives first; neutral surfaces use neutral names ("Second signature", never "countersign", no grading words); one name per thing |
+| [333] | Muse plugin item 333 | a stamp fills only on a check that passed; a failure reads "Didn't verify"; anything else stays dotted "Not checked here" |
+| [muse] | the Muse plugin `internal/plugin/history_page.go`, `wording/plugin.json` `history.page.*`, `wording/receipt.json` `stamp.*`, `seal.*` | today's Muse private History page and its words |
 | [mesh] | Mesh-LLM/capsules-plugin `crates/evidence-plugin/src/history_page.rs`, `web-ui/src/features/capsules/lib/saved-pages.ts`, `history-verify.ts`, `banned-terms.ts` | today's saved History page: the node's own answer, checked in the page by its own verifier |
 | [goose] | evidence-network/loop `scripts/history_cards.py`, `site/watch.py`, `site/watch.js` | today's Goose history cards: streams, witnesses, started date, "no history since" |
 
@@ -361,12 +361,12 @@ source, and its provenance says so. New entries (the node hero, the chain row, t
 only in the [207] mock: "What this does not show", "Locked as it happened")
 are new copy for Sherlock2. One
 thing has one name: the witness slot is "time-stamped" on the mesh rows, as
-actionstate-muse#333 shipped it, never "postmarked"; the stamp and badge for it
+Muse plugin item 333 shipped it, never "postmarked"; the stamp and badge for it
 are "Witnessed" on every page (#481, #556, #657).
 
 **Product overlay.** Product words stay with the product. A `product` caller
 passes an overlay pack, keyed to the view's closed key set: Muse keeps its
-overlay in actionstate-muse ("ask Muse to send it to be countersigned", "Not a
+overlay in the Muse plugin ("ask Muse to send it to be countersigned", "Not a
 rating"; the vector's overlay carries these, and #556 retired "second
 signature" from every History page). The view checks it like any input: an
 unknown key or a placeholder the base entry does not have is refused, so an
@@ -497,7 +497,7 @@ two above, and print; the first screen shows the header and the hero.
   answers, a node with no sealed log, `peers` and every setting off, a page
   built from an advertised policy alone (twins and witnesses absent), each
   with its expected HTML. Muse's vectors draw with a test
-  overlay; the real overlay's goldens live in actionstate-muse. The TypeScript
+  overlay; the real overlay's goldens live in the Muse plugin. The TypeScript
   view renders every vector and matches the expected bytes (the Go module only
   embeds the built page runtime; there is no Go renderer or vector test).
 - Refusals: an unknown member, an unknown check id, a `checkpoint` kind or row,
@@ -507,7 +507,7 @@ two above, and print; the first screen shows the header and the hero.
   refusal line (scripted).
 - Words: every pack key used is in the pack; every Muse-sourced entry equals
   a snapshot of its source vendored in this repository with its Muse commit
-  (actionstate-muse is private, so CI cannot fetch it), dropped once Muse's
+  (the Muse plugin is private, so CI cannot fetch it), dropped once Muse's
   migration makes this pack the source; no banned term on `neutral`; T8 over
   every vector.
 - Scripted: the runtime's `renderHistoryView` builds DOM whose `outerHTML`
@@ -526,7 +526,7 @@ since the mesh console needs them first; the Go twin may follow in the next
 release, held to the same vectors. Each caller then moves in its own item and deletes its own
 renderer:
 
-- actionstate-muse: `history page` draws through `historyview.Render`;
+- the Muse plugin: `history page` draws through `historyview.Render`;
   delete the template in `history_page.go` and the `history.page.*` words the
   view now owns.
 - Mesh-LLM/capsules-plugin: the saved History page draws through the view;
@@ -775,7 +775,7 @@ holder's own book does not carry.
   one title, "Evidence status", and the line's classes from `core-strip.ts`.
   Steven's ruling A (Buzz
   `Buzz message 18647cbc433f378c4d75990269fd58113741677b51fa425287cb8547d2d76fce (channel 0d760ea3-529d-4dec-b309-24184967f8e0, thread 1a21b06dc17be95594e8c119c37f611407f4591545b0ba8559c15fc89840a36e)`,
-  action-state-ops 8719518b) on Sherlock2's PM recommendation and words: the
+  the ops repository at 8719518b) on Sherlock2's PM recommendation and words: the
   counts are already signed in the card the holder chose to send, so a page a
   buyer reads or forwards does not hide a ruling the card carries, and Q3's
   counts-only holds. `disputes.raised` is left out on purpose: it records the

@@ -83,7 +83,7 @@ Requirements:
   emits its JSON. No host keeps its own receipt or History reading.
 - **H3 Every host can get the JSON.** Whatever writes the page can also write the view model JSON
   beside it, from the same run, for every neutral profile, as `<page base>.view-model.json`, never
-  overwriting (the file rule of actionstate-muse `docs/design/view-model-json.md`, #182, which is
+  overwriting (the file rule of the Muse plugin `docs/design/view-model-json.md`, #182, which is
   reused here). Today only the receipt note specifies the `{value, src}` shape; History and Results
   follow it (see §10). That Muse note also has a second producer (Go, with a parity test against the
   page's `buildModel`); under H2 it becomes a host that emits report/viewer's model, and the Go
@@ -179,7 +179,7 @@ for its terms. If it needs renderer code, the profile is leaking the use case in
     on a receipt and on Your History rows, and the round SHARED stamp on a shared History. A stamp is
     drawn filled only when its check passed on this page (C13), as an **empty outline** when not
     present ("Not checked here", "Not time-stamped yet"), and partial as "… through step k of n",
-    never filled. The round form is in actionstate-muse's History module (`history.css`
+    never filled. The round form is in the Muse plugin's History module (`history.css`
     `[data-history="stamp"]`, golden `docs/design/golden/history-v0/`); report/viewer's receipt
     draws stamps as dashed rectangles today, which this requirement changes.
 - **Showing it to someone else:** the page says in words how a copy for another party is made, and
