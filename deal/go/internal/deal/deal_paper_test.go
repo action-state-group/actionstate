@@ -459,3 +459,14 @@ func TestAPictureNoPartCarriesIsNotLoaded(t *testing.T) {
 	assert.Equal(t, 1, got.pictures)
 	assert.Equal(t, 1, got.unloaded)
 }
+
+// A picture sent as a file and shown in the text is in the mail, and a
+// reference's escapes are read as the name's characters.
+func TestAPictureIsFoundByItsNameHoweverItIsSent(t *testing.T) {
+	got := readPaperText("m.eml", []byte("From: a@shop.example\r\nContent-Type: multipart/related; boundary=b\r\n\r\n"+
+		"--b\r\nContent-Type: text/html\r\n\r\n<p>Your order</p><img src=\"cid:invoice\"><img src=\"cid:logo%40shop.example\">\r\n"+
+		"--b\r\nContent-Type: image/png\r\nContent-ID: <invoice>\r\nContent-Disposition: attachment\r\n\r\nx\r\n"+
+		"--b\r\nContent-Type: image/png\r\nContent-ID: <logo@shop.example>\r\n\r\nx\r\n--b--\r\n"))
+	assert.Equal(t, 2, got.pictures)
+	assert.Zero(t, got.unloaded)
+}
