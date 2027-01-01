@@ -61,6 +61,9 @@ type fixture struct {
 	Record Record
 	// Context is what CheckSealed needs for a journal record.
 	Context *SealContext
+	// Readers is set on a fixture one reader does not have
+	// (docs/PORT-PARITY.md, "A case one reader does not have").
+	Readers []string
 }
 
 func (f fixture) digest(t *testing.T) string {
@@ -417,6 +420,39 @@ func buildAppendixA(t *testing.T) *appendixA {
 		Record: Record{Block: journalBlock(TypeIntent, "2026-11-01T09:00:00Z", false), Body: sellerIntent(Some(fxSellerKey), label("seller domain "+sn))}})
 	a.add(fixture{Path: sn + "/02-intent-seller-no-layer.json", Line: "none (evidencebook#1031)", Story: "The same for a seller that keeps no signed records: its key is null, as the agreement's counterparty_key is.",
 		Record: Record{Block: journalBlock(TypeIntent, "2026-11-01T09:01:00Z", false), Body: sellerIntent(NullOf[string](), "")}})
+
+	// Outside Appendix A: an opening intent that holds, by commitment, what
+	// the deal was opened with (actionstate#4320).
+	const ow = "opened-with/"
+	openedBody := func(role, name string, texts [4]string) *IntentBody {
+		var v [4]SealedValue
+		for i, text := range texts {
+			c, err := dealprofile.CommitText(label(fmt.Sprintf("opened nonce %s %d", name, i)), text)
+			require.NoError(t, err)
+			v[i] = SealedValue{Commitment: c, SaidBy: role + "_agent"}
+		}
+		return &IntentBody{IntentBody: dealprofile.IntentBody{VerbatimCommitment: label("verbatim " + ow + name), PartyRole: role, Allowed: []string{"pay"}},
+			OpenedWith: &OpenedWith{DealType: v[0], Channel: v[1], Rail: v[2], Refundable: v[3]}}
+	}
+	known := [4]string{"retail", "marketplace", "card", RefundableYes}
+	for _, f := range []struct {
+		path, story, role string
+		texts             [4]string
+		leg               bool
+	}{
+		{"buyer-journal/01-intent-all-known.json", "The buyer's opening intent holds the deal type, channel, way to pay and refundable, each committed on its own, as the buyer's agent read them.", RoleBuyer, known, false},
+		{"buyer-journal/02-intent-not-known.json", "The same when none of the four was given: each is the committed text \"not known\", and looks like any other.", RoleBuyer, [4]string{NotKnown, NotKnown, NotKnown, NotKnown}, false},
+		{"buyer-journal/03-intent-shop-switch.json", "The record that starts a leg with another shop holds the same four for that leg.", RoleBuyer, [4]string{"retail", "web", NotKnown, RefundableNo}, true},
+		{"seller-journal/01-intent.json", "The seller's own intent holds its side's four, as the seller's agent read them.", RoleSeller, known, false},
+	} {
+		b := journalBlock(TypeIntent, "2026-11-01T09:02:00Z", false)
+		if f.leg {
+			b.Counterparty = &dealprofile.Counterparty{FPAlg: "hmac-sha256-deal-key", IDs: map[string]string{"payee": label("second shop")}}
+		}
+		// The Rust crate does not read opened_with.
+		a.add(fixture{Path: ow + f.path, Line: "none (actionstate#4320)", Story: f.story, Readers: []string{"go", "python"},
+			Record: Record{Block: b, Body: openedBody(f.role, f.path, f.texts)}})
+	}
 	return a
 }
 
@@ -431,6 +467,7 @@ type fixtureFile struct {
 	Record         json.RawMessage `json:"record"`
 	ExpectedDigest string          `json:"expected_digest"`
 	RecordID       string          `json:"record_id,omitempty"`
+	Readers        []string        `json:"readers,omitempty"`
 }
 
 func indent(t *testing.T, v any) []byte {
@@ -448,7 +485,7 @@ func (a *appendixA) files(t *testing.T) map[string][]byte {
 		require.NoError(t, err)
 		d := f.digest(t)
 		ff := fixtureFile{Fixture: f.Path, Expect: "valid", Line: f.Line, Story: f.Story, Placement: PlacementOf(f.Record),
-			SealContext: f.Context, Record: raw, ExpectedDigest: d}
+			SealContext: f.Context, Record: raw, ExpectedDigest: d, Readers: f.Readers}
 		if ff.Placement != PlacementJournal {
 			ff.RecordID = recordID(d)
 		}

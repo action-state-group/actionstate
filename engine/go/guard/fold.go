@@ -301,6 +301,7 @@ func (f fold) resolve(r Record) (map[string]value, bool) {
 // before the window is read, as ExecutedActs drops it. Under any other fold
 // unlinked and unreadable are 0, and a history act's gap is windowCoverage's.
 func (f fold) outsideTheFold(records []Record, keyValue string, anchor time.Time, history bool) (unchecked, executed *ActsInWindow, unlinked, unreadable int64) {
+	records = carriedOut(records)
 	executedActs := f.countsExecuted()
 	counted := map[string]bool{}
 	// Under an executed-acts fold an empty capsule_id names no record; an
@@ -597,6 +598,7 @@ func (f fold) evaluate(records []Record, keyValue string, anchor time.Time) (int
 	var acc int64
 	var sum reversalSummary
 	charges := map[string]int64{} // capsule id -> what the charge has left
+	records = carriedOut(records)
 	freed := f.historyFreed(records, anchor)
 	for i, r := range records {
 		vals, ok := f.resolve(r)

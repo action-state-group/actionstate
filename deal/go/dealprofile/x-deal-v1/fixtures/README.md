@@ -16,6 +16,7 @@ give way and the buyer goes to the adjudicator. Each positive fixture is one rec
 | `not-started/` | an offer declined by the seller, and an offer cancelled by the buyer (Appendix A's last paragraph) |
 | `received-history/` | outside Appendix A: a buyer's pay check and its verdict, whose rules also read the seller's verified History, which the verdict binds by digest (`received_history`, capsule-cli#327) beside its evaluated rules |
 | `rules-input/` | outside Appendix A: a buyer's pay check and its verdict, which names the `rules_check_input` record holding what the rules checker read (`rules_input`, evidencebook#1379) |
+| `opened-with/` | outside Appendix A: opening intents that hold, by commitment, the deal type, channel, way to pay and refundable (`opened_with`, actionstate#4320): all known, none known, a leg with another shop, and a seller's |
 | `negative/` | records that MUST be refused, each one positive record (`base`) with one change |
 
 Each positive file holds the record, its `placement` (`journal`, `deal_book` or `case_book`), its

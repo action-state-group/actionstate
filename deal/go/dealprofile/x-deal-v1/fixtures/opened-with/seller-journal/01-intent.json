@@ -1,0 +1,45 @@
+{
+  "fixture": "opened-with/seller-journal/01-intent.json",
+  "expect": "valid",
+  "appendix_a_line": "none (actionstate#4320)",
+  "story": "The seller's own intent holds its side's four, as the seller's agent read them.",
+  "placement": "journal",
+  "record": {
+    "x-deal-v1": {
+      "profile": "x-deal-v1",
+      "canonicalization": "jcs",
+      "record_type": "intent",
+      "at": "2026-11-01T09:02:00Z"
+    },
+    "body": {
+      "verbatim_commitment": "39ad8694479e10d3f316723592f70819668251b8f1d523ebd94d8cffbdb5f995",
+      "party_role": "seller",
+      "allowed": [
+        "pay"
+      ],
+      "opened_with": {
+        "deal_type": {
+          "commitment": "0ebf15696f27a0b6b923b5dedf8d9dec5bb89d46f241885be7a811a209ab45a6",
+          "said_by": "seller_agent"
+        },
+        "channel": {
+          "commitment": "709713efcd260999fcff3c1498a9eb0f7c8926c15090cc66923c76e6e2193eee",
+          "said_by": "seller_agent"
+        },
+        "rail": {
+          "commitment": "92b60c3e554ff29635b054fa53ddd7c14b9a67e725eb0c61457f620903e295dd",
+          "said_by": "seller_agent"
+        },
+        "refundable": {
+          "commitment": "7775c3367132973f06d20bbbe434d301578f232cc584eeb446396e0c7012090e",
+          "said_by": "seller_agent"
+        }
+      }
+    }
+  },
+  "expected_digest": "acd0deb45b973fbf26ee482c9ae1bdf6e28492e3df521f3699c5a5257dceb2f0",
+  "readers": [
+    "go",
+    "python"
+  ]
+}

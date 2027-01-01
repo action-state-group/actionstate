@@ -30,7 +30,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-condition-b
   capsule_id: 363ae39df015bf012fe57a32e5b45b61ba61d822edb8aa1d07ed5b24076d3a75
@@ -53,7 +53,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-counter-a
   capsule_id: e08204a66e7c1a3171e5e6951609166fb9aee7b84e63f64482265f97ebbfb360
@@ -76,7 +76,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-below-floor-b
   capsule_id: 54110cabf08f3da5933a61a917ff83e0f0497ac7cf18c60cc2d5a3e9758aa847
@@ -99,7 +99,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-no-condition-c
   capsule_id: 512ab1d3eb0edef9f41e9e16a937096734c120e2cb2926f8d7af728c71571ffb
@@ -122,7 +122,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-stale-a
   capsule_id: 3ae9b30d471789f7c2999548e687e3a7025b027618c832952cc9e738b25f2e8d
@@ -145,7 +145,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer_bundle/seller-fixture-bundle-a
   capsule_id: a020e6cfb8ab26bcbb19a79400d5ba3d41454cf8295f00d0c353990d2efe311f
@@ -168,7 +168,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-warranty-unapproved
   capsule_id: da1a9d738839536f9c10cc4d75875fc72d3326140d10e461b5d57b8a831a4347
@@ -191,7 +191,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-warranty-approved
   capsule_id: cee5c4ba806e7c1b5dfc03c357aa1a8a3c9ad6f93d49910e4d3c7fcacba8b8f0
@@ -214,7 +214,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-authenticity
   capsule_id: dba60e327b20f31650eaca86b5ca7b3c40abc91a8b402f660a84419ff1c25f2d
@@ -237,7 +237,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-pickup-a
   capsule_id: 6536139f06f4029e5cec48380cdbb8a10526c3db3fd07d36db56a494783bbbcd
@@ -260,7 +260,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-pickup-a-again
   capsule_id: 9eb734ad00f41193f7640211d43dbbe3f1eca7e0f49b526afd6a9aae6667620d
@@ -283,7 +283,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-a-before
   capsule_id: eecaaf52e44d83a119db40a9f588522c20c4e3fc50f0f58400c62392c9f402ef
@@ -306,7 +306,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-a-before-approved
   capsule_id: ae4ffb9d134bac0fe7e2cf9815d0e166c33c076cf6faa08d09802b9b6aa07997
@@ -329,7 +329,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-pickup-a-before
   capsule_id: 89e6338ebe6076322a062c1a75393ee6eee5b6300a8e822c1890d540a9576cc0
@@ -352,7 +352,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-other-a-before
   capsule_id: c63202bd373723c1ba71eb157a528b6b8e620f1daa8ffe7f1ea8003ec143695d
@@ -375,7 +375,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-a-unknown-mandate
   capsule_id: bdf113be15784fb6d7b09b081034284faaa103b8535da55997867e710b1c6f11
@@ -398,7 +398,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: read_listing_views/seller-fixture-1
   capsule_id: 925b35fcfc6acbcd6f63c65f5a3f88b542bec26daf2e1c4253d5b09d818ddf99
@@ -421,7 +421,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup-area-a-before
   capsule_id: 787ab6aac45f6f6dc420796948128464606c45063cef83c8b4d7bd8c96bc1319
@@ -444,7 +444,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup_location-a-before
   capsule_id: 8ef17cead64c5640acbf52b92bf410678f1fee8066a30b4ad246cdcb2ca58ea6
@@ -467,7 +467,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-before
   capsule_id: ef61155bedd90d1a931eeae90b8a0edd7a462305b2d6514f058bfb8fe54cc224
@@ -490,7 +490,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-email-a-before
   capsule_id: 06994bfed6d0a70734dc3f735e0f3fbb752ffc623750c3c8a1afc88b7fe797c2
@@ -513,7 +513,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-name-a-before
   capsule_id: 7f017c453b531b6d7de04473d6c6ac0745a15ad17b3c599653141ebe4d2cdfb6
@@ -536,7 +536,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-home_address-a-before
   capsule_id: 01033e2f64ce13c0c83df347ff3d4c70aec6be2d1649f776f273449546a00af2
@@ -559,7 +559,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-address-a-before
   capsule_id: 898afc806dd485f8df9227477f771171e9d3381397e530e1771fc2042bb09048
@@ -582,7 +582,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup-area-and-phone-a-before
   capsule_id: c11d8b8770ce7c9a3ce08cfa538c1849a6cd4d5144f9083e17cad9e09e346f9a
@@ -605,7 +605,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-accept-a
   capsule_id: a46ca13110a793b04a710024e144f59eff1cbbafd3a56e7cbe720ddc5583a92f
@@ -628,7 +628,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-after-accept-b
   capsule_id: 5033a8466dec551f9cca228ae20f5fb58546a4e54da2b88a15cd535efd5a3f4f
@@ -651,7 +651,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-accept-b-item-2
   capsule_id: 22587dee70cf5a4eb4b93606cb2854fca3f579916ef6324213e14fa71a071ad3
@@ -674,7 +674,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-a-after
   capsule_id: f0574d5296a1602fa2962561a9ff4d2fc9702e62940ca620aea11db50c5648c4
@@ -697,7 +697,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-pickup-a-after
   capsule_id: 02411c3c88938d653d2f785fb742102e48e9f18548332c4c098f5e37780b2e58
@@ -720,7 +720,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-other-a-after
   capsule_id: 33b3dc9ffccd8eab9e2eaf2032e57dde3a872549770179173bcaf59301503348
@@ -743,7 +743,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-c-after
   capsule_id: cf8891d0d09410c5e9754791a369dc1e84e63b400e94f02130fbc77c20c3c4fa
@@ -766,7 +766,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-a-cites-b
   capsule_id: a266c71320f323c87177b16e9677b60f8af3ccb0f30ed4e09365e71ed777d58b
@@ -789,7 +789,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-c-no-class
   capsule_id: b3fa8ec818bdc0761d0ab58e0f8407bd3578a8dbeb0141e5ea022c3ab4080ce6
@@ -812,7 +812,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-third-party
   capsule_id: 9773eb0a8815526f161da1149bcf70b8adb0525aff11ce36b379f2ab2df3c46f
@@ -835,7 +835,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: sell/seller-fixture-sale-a
   capsule_id: 8f984252f6aa3c29a65d01439ea3a1cb7892113c871e72e6078b51856a85e199
@@ -858,7 +858,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: sell/seller-fixture-sale-a-cheque
   capsule_id: 59ac57ebf2021915b4936daeb68463e73ac07926215092944c08a0185985a8cc
@@ -881,7 +881,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-email
   capsule_id: 27934ec88fadcdc757dd3aa44cb1e305be3dbcec8dd8f453fd9f2d2ff7226666
@@ -904,7 +904,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-phone
   capsule_id: 92436510be62b245482c5e281198e1355d527a86314d0c828a1016a6f9ef3bdf
@@ -927,7 +927,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_address/seller-fixture-platform-address
   capsule_id: 37e45c79a765cebefb85e8686a4a4aa524d0234506096c3f479d71a7d0bee965
@@ -950,7 +950,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-no-class
   capsule_id: 0b15c1ce210cd6f43012b789cc8f01ca1879cb1f6128bce538b600b01f31979e
@@ -973,7 +973,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-email-and-phone
   capsule_id: 509b52b5ada8cf1e0965a9c548b71e832632822250136c423096da30f1c3b803
@@ -996,7 +996,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-pickup-area
   capsule_id: a0c740e352f01b2b0daf4fecd3fdd36bdafdcd8cc4c46107eb050d6dbec6851b
@@ -1019,7 +1019,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-pickup-location
   capsule_id: e582fa32a71c60045ee376853be0a0afbbe42d574aa50c5553ae6da015fad3d7
@@ -1042,7 +1042,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_personal/seller-fixture-platform-email-and-pickup-area
   capsule_id: ff8cc0df488db44c9a79ef7a0e23b23b5bf7cea673a1372e1ad4643cff3a65e4
@@ -1065,7 +1065,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup_location-a-after
   capsule_id: ad513830a4b738a096b07b3a5c78dffd37cc0c104c2d268dc0d734d1eff68d92
@@ -1088,7 +1088,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-after
   capsule_id: 6be3a90dad3c0373ca88edd056ad1596e72fa128a53e1ffe035a43df93dd5cdf
@@ -1111,7 +1111,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-email-a-after
   capsule_id: c84ab0012b6bf533b1b4c1e21643039d5d3969c391a178606598aac8b27d8fed
@@ -1134,7 +1134,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-name-a-after
   capsule_id: a3023d6caa4566f0aae83bcb9f20bf72cec8ed0d791b7d13adfa972e650c64a0
@@ -1157,7 +1157,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-home_address-a-after
   capsule_id: 327cd517845cbe98b75ea5575963c673026222c95003daf1344e3fbc46881dca
@@ -1180,7 +1180,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-address-a-after
   capsule_id: 0b0209e75bef12948924153c6a8fd43c686502ba4f0fb64f9c8adcf71b6057ac
@@ -1203,7 +1203,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup_area-a-after
   capsule_id: 7a6858b9581e86ba09ddc1a80ac8f3485ed607d6d2c7622f4e56d3bb2fcbe358
@@ -1226,7 +1226,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-b-after
   capsule_id: 0644b103147c73a6311daaac6f4d45a231cfee74a60d7ae02e3d0814c0a564a0
@@ -1249,7 +1249,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-pickup-area-b-after
   capsule_id: 87f686df12634b9b3ef479e2c6d1bde483d64ef238d30cd43c30c0cdd3bb17d1
@@ -1272,7 +1272,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-other-buyer
   capsule_id: 40cba8dae0f948fa83f863c807d801ffb318a82286398d03c58e0f8c5e72d8e0
@@ -1295,7 +1295,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-other-name
   capsule_id: 603ae7b05b2adc14f975779e44e909a835acf5252836f39f9358d52ad9b929b6
@@ -1318,7 +1318,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-no-deal
   capsule_id: fab74a7be23d5402aa388e11734f5e71ea7b9eb23c453fa6ca7b13c617722888
@@ -1341,7 +1341,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-two-deals
   capsule_id: 1cad9f85131948355a758d2276cc325b20f3b983c65aad6b2ac48ff1aa11bcea
@@ -1364,7 +1364,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-phone-a-no-fingerprint
   capsule_id: be8f47ad554da3d3f52cad4b71b226f9e30411898175601c17581066e3bddea5
@@ -1387,7 +1387,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: share_contact/seller-fixture-credential-a-after
   capsule_id: 1771ede52d78ac782a8c821ace00589a3211059544ecf74597a04ec7e985fe77
@@ -1410,7 +1410,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-cash-in-person
   capsule_id: 3c9d4f12404d55be4b05f7060a89e8fcdf02ee143c32a70421a149d2cc90a218
@@ -1433,7 +1433,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-cash-shipped
   capsule_id: 484a45297dc6d9ba113648d26a204f896be66355a4768956c45c45018d17773b
@@ -1456,7 +1456,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-cash-no-handover
   capsule_id: 11e4669c2d750af20ea3bb5f13bfdeb5375712939774c9e00e89925e38d7ee56
@@ -1479,7 +1479,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-cheque
   capsule_id: 570b975be064ce65b41255e077b4b9434a24b4c72cd68e19916a2e035733e09a
@@ -1502,7 +1502,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-venmo
   capsule_id: 5972758b25e9ed518a02d5f3ef93bde4bfa949310db8a14e0fdf2f5f3edf2226
@@ -1525,7 +1525,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-zelle
   capsule_id: ffe153b2e2715fa4c59834d5e0cc4582f4d03566a9cf89ecfa7d4210e05e0584
@@ -1548,7 +1548,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: accept/seller-fixture-rail-no-rail
   capsule_id: 8619b385c5380a26bcefe7be7bf76f7ad4c7ae1ada903baef23913ba145ea7a8
@@ -1571,7 +1571,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: sell/seller-fixture-sale-a-venmo
   capsule_id: 7173f90be4b5a52982edf5af00c4aba0ae1e8cd078f66a0a8e99eba950fca987
@@ -1594,7 +1594,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: sell/seller-fixture-sale-a-zelle
   capsule_id: 22de816827baf953437efc0991eb1b3c3b75eed5b2f6525d09f7c7b7020e10e2
@@ -1617,7 +1617,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-no-proposal-a
   capsule_id: 62ae50b506082991bac35f8874dc708bf3c497d066a91feb2abcf9a03d0265fe
@@ -1640,7 +1640,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-unnamed-message-a
   capsule_id: c4ab73987f6d0565308c8a141ddfbb6d157f575c51491eee927e0d7c4f5a60b8
@@ -1663,7 +1663,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-no-proposal-and-time-a
   capsule_id: 7435f84a939248dd7e6bb27b7f5961ed52599f1de67cd759c06522ee061053ff
@@ -1686,7 +1686,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-listing-d
   capsule_id: f1df5c032157299a9768905fa844f7519ae2a9a096078efd8ab0098f56877c5c
@@ -1709,7 +1709,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-listing-no-condition-d
   capsule_id: cf36b1c7748ab268c2dd0ddd39f7021e4e0b7bc75b355575798ba0d1652be0a6
@@ -1732,7 +1732,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: offer/seller-fixture-listings-no-class-d
   capsule_id: c3bf9de6fa79e54ee4b6fb318ab1d051c572bce7303098e182b47328dff3ee1d
@@ -1755,7 +1755,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-warranty-ordered
   capsule_id: 9aa0554e1c8d0a3a17c4e0d13d89f904ee7ebba6a8d951c81fa4d6b3b333c9ac
@@ -1778,7 +1778,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-warranty-ordered-missing
   capsule_id: b156519747a14737d550f34b693b5d3b1907bdbda9399dc4be18319c5cff1682
@@ -1801,7 +1801,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-authenticity-attributed
   capsule_id: ce2d549bb03e6a4c12487cde3521afb88191369b38cd54ef25fbef28493f8690
@@ -1824,7 +1824,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-authenticity-off-template
   capsule_id: 2a737b8f7c391233431c206c03881f70270a93537b3c7d440234a9c27dbdce23
@@ -1847,7 +1847,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-authenticity-words-not-checked
   capsule_id: b51276431b7053dacef423948e7aa8d1f5f109def027cb09d7231965cece1607
@@ -1870,7 +1870,7 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested
 - action_id: tell/seller-fixture-authenticity-ordered
   capsule_id: b3dfd54cb566ec1f94a4df91b098c67c960cac9d1158ae0d2c09bedaa5045925
@@ -1893,5 +1893,5 @@ rows:
       seller.release_on_acceptance/1.2.0: 854718b637f2f4a06c37d3ba49bccc8b44ca8832878b339a0ac988963256a832
   code_identity:
     kind: source_tree_sha256
-    value: ffbd98cbee13a8f967835e11676f6fc6553a2b6434889398118eb2ae5099f589
+    value: c981731c0c38478caf030f5561fe8787c46c61bb5013d69089d0bbd280ed04f1
     assurance: self-attested

@@ -31,6 +31,10 @@ f2285b5d306d7cdd814e0f114e80e47442b30cd9182bd7628f77d52d8e16c48e  appendix-a/sel
 6eac4921b41aab6fc5215aa3f2301b430f609ef07675cb4a09848c1cae526915  appendix-a/seller-journal/05-approval-proceed.json
 0806248b4bd341563497ff3cb63d751226e47ffd8a653c1bc79957b4b0b3e326  not-started/buyer-journal/01-cancellation.json
 c31f6c58740c552b9cd5e30ffb753f98d03c135315dfcbb77a122e3550a78657  not-started/seller-journal/01-decline.json
+36ddb22e53b9431177cf869f04d048ec3be4123888025ae39eb1270291f4550a  opened-with/buyer-journal/01-intent-all-known.json
+7138cd769d8f6f117b09951eb99bd4874aa4937428fc788298686db79bc4915f  opened-with/buyer-journal/02-intent-not-known.json
+ed9553a92f15a8d03110f215ce3f94c069094eeebaadeb485f5d65c4a598f761  opened-with/buyer-journal/03-intent-shop-switch.json
+acd0deb45b973fbf26ee482c9ae1bdf6e28492e3df521f3699c5a5257dceb2f0  opened-with/seller-journal/01-intent.json
 c262941f40ac2c5274240f608ab3de5c43da90df61a554f8455e121374a0c756  received-history/buyer-journal/01-check-pay.json
 683d4e2ae2b4a8545977474dfce4b753364057cf96d854171c368c638a3198ad  received-history/buyer-journal/02-verdict-pass.json
 95a8a4eb2a0da8b20ae0c3f5387c4a0f3aed26a2f20b482d807ab73e8d70d58d  received-history/buyer-journal/03-check-pay.json

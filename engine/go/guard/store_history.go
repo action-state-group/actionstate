@@ -162,6 +162,10 @@ func DecodeCapsule(capsule []byte) (Record, error) {
 		Operator: c.Operator, Developer: c.Developer, Timestamp: c.Timestamp}
 	if c.Disposition != nil {
 		rec.Decision = c.Disposition.Decision
+		if c.Disposition.refusedAsAccepted() {
+			reject := "reject"
+			rec.Decision, rec.refused = &reject, true
+		}
 	}
 	if c.Payload != nil {
 		rec.Target, rec.AmountMinor, rec.CounterpartyAccountRef = c.Payload.Target, c.Payload.AmountMinor, c.Payload.CounterpartyAccountRef

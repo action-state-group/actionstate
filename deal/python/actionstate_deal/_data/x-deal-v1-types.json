@@ -2201,6 +2201,15 @@
      }
     },
     "omitzero": true
+   },
+   {
+    "name": "opened_with",
+    "type": {
+     "ptr": {
+      "struct": "internal/openedwith.With"
+     }
+    },
+    "omitzero": true
    }
   ],
   "dealprofile/xdealv1.JournalPin": [
@@ -4070,6 +4079,42 @@
    {
     "name": "clock",
     "type": "string"
+   }
+  ],
+  "internal/openedwith.Value": [
+   {
+    "name": "commitment",
+    "type": "string"
+   },
+   {
+    "name": "said_by",
+    "type": "string"
+   }
+  ],
+  "internal/openedwith.With": [
+   {
+    "name": "deal_type",
+    "type": {
+     "struct": "internal/openedwith.Value"
+    }
+   },
+   {
+    "name": "channel",
+    "type": {
+     "struct": "internal/openedwith.Value"
+    }
+   },
+   {
+    "name": "rail",
+    "type": {
+     "struct": "internal/openedwith.Value"
+    }
+   },
+   {
+    "name": "refundable",
+    "type": {
+     "struct": "internal/openedwith.Value"
+    }
    }
   ]
  },

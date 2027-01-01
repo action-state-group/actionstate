@@ -497,6 +497,9 @@ func (a Action) class() string {
 // Record is one prior ledger record, as the checks read it: the fields of an
 // Agent Action Capsule they consult.
 type Record struct {
+	// refused marks a call a record says was accepted and also blocked or
+	// denied (refusedAsAccepted).
+	refused                bool
 	CapsuleID              string
 	ActionID               string
 	ActionType             string
@@ -618,16 +621,14 @@ const (
 )
 
 type capsuleJSON struct {
-	CapsuleID   string `json:"capsule_id"`
-	ActionID    string `json:"action_id"`
-	ActionType  string `json:"action_type"`
-	Operator    string `json:"operator"`
-	Developer   string `json:"developer"`
-	Timestamp   string `json:"timestamp"`
-	Disposition *struct {
-		Decision *string `json:"decision"`
-	} `json:"disposition"`
-	Payload *struct {
+	CapsuleID   string       `json:"capsule_id"`
+	ActionID    string       `json:"action_id"`
+	ActionType  string       `json:"action_type"`
+	Operator    string       `json:"operator"`
+	Developer   string       `json:"developer"`
+	Timestamp   string       `json:"timestamp"`
+	Disposition *disposition `json:"disposition"`
+	Payload     *struct {
 		Target                 *string `json:"target"`
 		AmountMinor            *int64  `json:"amount_minor"`
 		CounterpartyAccountRef *string `json:"counterparty_account_ref"`
@@ -663,6 +664,26 @@ type capsuleJSON struct {
 		ParentCapsuleID *string `json:"parent_capsule_id"`
 		Relation        *string `json:"relation"`
 	} `json:"chain"`
+}
+
+// disposition is what a record states about a call: how it was decided and
+// how it ended.
+type disposition struct {
+	Decision     *string `json:"decision"`
+	VerdictClass *string `json:"verdict_class"`
+}
+
+// refusedAsAccepted is whether d says a call was accepted and also that it
+// was blocked or denied: the call was refused (actionstate#4624).
+func (d *disposition) refusedAsAccepted() bool {
+	return d != nil && d.Decision != nil && *d.Decision == "accept" && d.VerdictClass != nil &&
+		(*d.VerdictClass == "blocked" || *d.VerdictClass == "denied")
+}
+
+// carriedOut is records without the refused calls: nothing was done, so no
+// fold reads them.
+func carriedOut(records []Record) []Record {
+	return slices.DeleteFunc(slices.Clone(records), func(r Record) bool { return r.refused })
 }
 
 func (r Record) accepted() bool { return r.Decision != nil && *r.Decision == "accept" }

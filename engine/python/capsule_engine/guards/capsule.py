@@ -60,6 +60,7 @@ from agent_action_capsule import (
 from agent_action_capsule.canonical import CANONICALIZATION_JCS
 
 from .action import Action
+from .history_verdict import refused_as_accepted
 from .signing import Signer
 from .stated import INSTRUCTION_SOURCES, USER_CONTROL_STATES, sealed_report, sealed_site, sealed_terms
 
@@ -160,6 +161,8 @@ def outcome_from_disposition(disposition: dict) -> str:
     """allow | deny | escalate for a sealed decision capsule's disposition,
     including records sealed with the legacy escalate pairing (decision and
     verdict_class both ``hitl_dispatched``)."""
+    if refused_as_accepted({"disposition": disposition}):
+        return DENY  # a refused call, whatever its decision says (actionstate#4624)
     decision = disposition.get("decision")
     if decision in _OUTCOME_BY_DECISION:
         return _OUTCOME_BY_DECISION[decision]

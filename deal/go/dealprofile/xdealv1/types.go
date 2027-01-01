@@ -7,6 +7,7 @@ import (
 	"regexp"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/openedwith"
 )
 
 // The record types below follow x-deal-v1.schema.json member for member: a
@@ -601,6 +602,9 @@ type ReceivedHistoryDigests struct {
 type IntentBody struct {
 	dealprofile.IntentBody
 	Seller *Seller `json:"seller,omitzero"`
+	// OpenedWith is what the deal was opened with, by commitment only
+	// (actionstate#4320); either side's intent may carry it.
+	OpenedWith *openedwith.With `json:"opened_with,omitzero"`
 }
 
 // Seller is the seller a buyer's book names, by commitment only (PROFILE

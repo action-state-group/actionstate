@@ -516,6 +516,47 @@ describe("an optional book member given as null", () => {
   );
 });
 
+/** The keep copy's openings of what a deal was opened with (actionstate#4320), from the shared vectors. */
+describe("a keep copy's opened_with openings", () => {
+  const cases = (json(SHARED, "report-bundle", "vectors.json").cases as Obj[])
+    .filter((c) => (c["name"] as string).startsWith("opened-with-"))
+    .map((c) => [c["name"] as string, c] as const);
+  // Refused by a rule the page does not run (digests only): an audience, a side, a deal, a committed text.
+  const rulesOnly =
+    /^opened-with-(on-a-|of-the-other-side|refundable-true|rail-empty|an-intent-of-another-deal)/u;
+  const why = (c: Obj): Promise<string | null> =>
+    dealBookFailure(carrying(given(c["extension"]), given(c["report"])));
+
+  it("has the cases it reads", () => {
+    const names = cases.map(([name]) => name);
+    expect(names).toContain("opened-with-and-no-seller");
+    expect(names).toContain("opened-with-seller-side");
+    expect(names).toContain("opened-with-wrong-value");
+  });
+
+  it.each(cases.filter(([, c]) => c["want"].error === undefined))(
+    "holds: %s",
+    async (_, c) => expect(await why(c)).toBeNull(),
+  );
+
+  it.each(
+    cases.filter(
+      ([name, c]) => c["want"].error !== undefined && !rulesOnly.test(name),
+    ),
+  )("fails: %s", async (_, c) => expect(await why(c)).not.toBeNull());
+
+  it("fails a part it cannot read, and takes a part given as null as left out", async () => {
+    const [, c] = cases.find(([name]) => name === "opened-with-all-known")!;
+    const bundle = carrying(given(c["extension"]), given(c["report"]));
+    const opened =
+      bundle["extensions"]["x-deal-v1"].book.opening["opened_with"];
+    opened["rail"] = null;
+    expect(await dealBookFailure(bundle)).toBeNull();
+    opened["payee"] = opened["channel"];
+    expect(await dealBookFailure(bundle)).toContain("cannot be read");
+  });
+});
+
 it("names its digest of the offer as the agreement does", async () => {
   const book = withOffer()["extensions"]["x-deal-v1"].book;
   expect(await sha256Hex(jcs(book.offer.agent_input))).toBe(

@@ -85,6 +85,7 @@ from ..guards.history_state import (
     WINDOW_HELD,
     ThreadCounterparty,
 )
+from ..guards.history_verdict import refused_as_accepted
 from ..guards.statements import StatementRecord, claim_of
 from .replay import (
     MONEY_IN,
@@ -150,6 +151,12 @@ def history_ledger(envelope: dict, ledger: History, *, caps_fold: FoldDefinition
     complete = isinstance(history, list) and isinstance(scope, dict) and scope.get("complete") is True
     dated: list[tuple[datetime, int, dict]] = []
     for index, entry in enumerate(history if isinstance(history, list) else []):
+        if isinstance(entry, dict) and refused_as_accepted(entry):
+            # As Go's DecodeHistoryAct: the record contradicts itself.
+            disposition = entry["disposition"]
+            raise ValueError(
+                f"a history act's capsule says both disposition.decision {disposition['decision']!r} and "
+                f"disposition.verdict_class {disposition['verdict_class']!r} (act {entry.get('capsule_id')})")
         at = _time(entry.get("timestamp")) if isinstance(entry, dict) else None
         if at is None:
             complete = False

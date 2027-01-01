@@ -99,6 +99,7 @@ from ..guards.checks.commitment import text_commitment
 from ..guards.checks.promise_never import ATTRIBUTED_TO_USER, WORDS_NOT_IN_BUNDLE
 from ..guards.history import History, MemoryHistory, open_store
 from ..guards.history_state import CHECK_FP_ALGS, RULES_HISTORY_DAYS, well_formed_counterparty
+from ..guards.history_verdict import refused_as_accepted, sealed_decision
 from ..guards.statements import StatementRecord, claim_of, make_statement_record
 from ..guards.wickets.definition import WicketDefinition
 from ..packs.install import engine_ask_sets, missing_fact_asks, repeat_rule, required_fields
@@ -1502,6 +1503,8 @@ def _executed_act(capsule: dict, shown: dict | None, *, every_record_is_an_act: 
     """The act the record ``shown``, bound by ``capsule``, states was
     executed (``_taken``), or ``None`` for one that states none. An act whose
     record is not given cannot be read: its spend is ``None``."""
+    if refused_as_accepted(capsule):
+        return None  # a refused call executed nothing
     if shown is not None and unreadable_profile(shown) is not None:
         # An act whose profile cannot be read is unread, never no act.
         return _ExecutedAct(spend_minor=None, action_class=None)
@@ -1518,8 +1521,7 @@ def _executed_act(capsule: dict, shown: dict | None, *, every_record_is_an_act: 
 
 
 def _sealed_accept(capsule: dict) -> bool:
-    disposition = capsule.get("disposition")
-    return isinstance(disposition, dict) and disposition.get("decision") == _ACCEPT
+    return sealed_decision(capsule) == _ACCEPT
 
 
 def _act_ids(capsule: dict) -> frozenset[str]:
