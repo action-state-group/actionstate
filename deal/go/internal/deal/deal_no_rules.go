@@ -282,13 +282,9 @@ func (s *dealSession) soldWithoutRules(ctx context.Context, d *v1Deal) (bool, er
 	if d == nil {
 		return false, nil
 	}
-	book, err := s.ownBookV1(ctx, d)
-	if err != nil || len(book) == 0 {
+	ag, err := s.ownAgreement(ctx, d)
+	if err != nil || ag == nil || ag.Role != dealRoleSeller || ag.Admit == nil {
 		return false, err
-	}
-	ag, ok := agreeOf(book[0])
-	if !ok || ag.Role != dealRoleSeller || ag.Admit == nil {
-		return false, nil
 	}
 	payload, err := s.journalPayload(ctx, ag.Admit.Digest)
 	if err != nil {
@@ -317,6 +313,24 @@ func owesMoney(rows xdealv1.TermsRows, side string) bool {
 	})
 }
 
+// ownAgreement is the holder's agreement to this deal, nil before one; one that
+// can't be read, or is another deal's, is an error.
+func (s *dealSession) ownAgreement(ctx context.Context, d *v1Deal) (*xdealv1.AgreeBody, error) {
+	if d.OwnAgreementID == "" {
+		return nil, nil
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	if len(book) > 0 && book[0].Block.DealID == d.DealID {
+		if ag, ok := agreeOf(book[0]); ok && ag.Kind == xdealv1.KindAgreement {
+			return ag, nil
+		}
+	}
+	return nil, unreadSide(d.DealID, "agreement")
+}
+
 // sellsOn is whether the holder sells on the deal, and whether the seller owes
 // money by its terms. The agreement and the offer it cites say so, one that a
 // stopped run left half recorded included; the deal's row does only before any.
@@ -330,18 +344,11 @@ func (s *dealSession) sellsOn(ctx context.Context, dealID string) (sells, owes b
 		return false, false, libErr(err)
 	}
 	digest, role := d.OfferDigest, d.Role
-	if d.OwnAgreementID != "" {
-		book, err := s.ownBookV1(ctx, d)
-		if err != nil {
-			return false, false, err
-		}
-		if len(book) == 0 {
-			return false, false, unreadSide(dealID, "agreement")
-		}
-		ag, ok := agreeOf(book[0])
-		if !ok || ag.Kind != xdealv1.KindAgreement {
-			return false, false, unreadSide(dealID, "agreement")
-		}
+	ag, err := s.ownAgreement(ctx, d)
+	if err != nil {
+		return false, false, err
+	}
+	if ag != nil {
 		digest, role = ag.Offer.Digest, ag.Role
 	}
 	if role != dealRoleSeller {
@@ -362,7 +369,7 @@ func (s *dealSession) sellsOn(ctx context.Context, dealID string) (sells, owes b
 }
 
 func unreadSide(dealID, record string) error {
-	return cli.InputError("the " + record + " of deal " + dealID + " can't be read, so it can't be said who pays on it")
+	return cli.InputError("the " + record + " of deal " + dealID + " can't be read, so it can't be said which side this is")
 }
 
 // saidNoRules adds the status and its sentence to what deal agree prints.

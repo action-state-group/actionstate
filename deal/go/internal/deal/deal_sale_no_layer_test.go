@@ -755,24 +755,33 @@ func TestAnotherOfferOfTheSalesDealIsHeldToItself(t *testing.T) {
 }
 
 // Who sells is never guessed: not from the deal's row once there is an
-// agreement, and not without the offer it cites.
+// agreement, not from another deal's, and not without the offer it cites.
 func TestWhoSellsIsReadOrRefused(t *testing.T) {
-	for name, damage := range map[string]string{
-		"no offer":     `UPDATE deal_sent SET record_digest = 'x' WHERE kind = 'propose' AND deal_id = ?`,
-		"no agreement": `UPDATE deal_v1 SET own_agreement_id = 'x', role = 'buyer' WHERE deal_id = ?`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			sale := ruleless(t)
-			withSession(t, func(s *dealSession) {
-				_, err := s.db.ExecContext(testContext(t), damage, sale)
-				require.NoError(t, err)
-				sells, _, err := s.sellsOn(testContext(t), sale)
-				if err == nil {
-					assert.True(t, sells, "read from the book all the same")
-				}
-				assert.Error(t, s.refuseSellersPay(testContext(t), sale, "pay"))
-				assert.Error(t, s.refuseSalesShop(testContext(t), sale))
-			})
+	refused := func(t *testing.T, sale string) {
+		withSession(t, func(s *dealSession) {
+			assert.ErrorContains(t, s.refuseSellersPay(testContext(t), sale, "pay"), "can't be read")
+			assert.ErrorContains(t, s.refuseSalesShop(testContext(t), sale), "can't be read")
 		})
 	}
+	t.Run("no offer", func(t *testing.T) {
+		sale := ruleless(t)
+		execStore(t, `UPDATE deal_sent SET record_digest = 'x' WHERE kind = 'propose' AND deal_id = ?`, sale)
+		refused(t, sale)
+	})
+	t.Run("another deal's agreement", func(t *testing.T) {
+		approvedRetail(t)
+		sale := openSale(t, saleOffer(t, 4000))
+		dealRun(t, "agree", offerOf(t, sale), "--out", filepath.Join(t.TempDir(), "a.json"))
+		purchase := packDeal(t, 4000, 5000, v1Opening)
+		dealRun(t, "admit", "--deal", purchase, "--pack", retailPackPath(t))
+		dealRun(t, "agree", offerOf(t, purchase), "--out", filepath.Join(t.TempDir(), "b.json"))
+		execStore(t, `UPDATE deal_versions SET own_log_id=(SELECT own_log_id FROM deal_versions WHERE deal_id=?) WHERE deal_id=?`, purchase, sale)
+		refused(t, sale)
+		withSession(t, func(s *dealSession) {
+			d, err := s.v1DealOf(testContext(t), sale)
+			require.NoError(t, err)
+			_, err = s.soldWithoutRules(testContext(t), d)
+			assert.ErrorContains(t, err, "can't be read", "no copy leaves the sentence out")
+		})
+	})
 }
