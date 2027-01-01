@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	upstreamenvelope "github.com/action-state-group/agent-action-capsule/go/envelope"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -974,11 +975,11 @@ func journalCapsule(ctx context.Context, shelf *evidencebook.Shelf, r evidencebo
 	}
 	sealed, err := window.Sealed(ctx, r.RecordID)
 	if err != nil {
-		return nil, nil, ownRecordErr(r.RecordID, err)
+		return nil, nil, unmatched.Own(r.RecordID, err)
 	}
 	signed, publicKey, err := signedCapsule(sealed.Capsule, sealed.Envelope, SignerKeys(shelf)...)
 	if err != nil {
-		return nil, nil, &OwnRecordError{ID: r.RecordID, Err: err}
+		return nil, nil, &unmatched.OwnError{ID: r.RecordID, Err: err}
 	}
 	return signed, publicKey, nil
 }

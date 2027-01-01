@@ -10,7 +10,9 @@ import (
 	"strings"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
@@ -20,13 +22,13 @@ import (
 // as they were received, or ownSays' for the person's own, "" for any other error: which record, and whose where
 // that is known. It says what is known, never that someone changed it.
 func (s *dealSession) unmatchedSays(ctx context.Context, d *v1Deal, err error) string {
-	var unmatched *xdealv1.UnmatchedError
-	if !errors.As(err, &unmatched) || len(unmatched.Records) == 0 {
+	var found *unmatched.Error
+	if !errors.As(err, &found) || len(found.Records) == 0 {
 		return s.ownSays(ctx, d, err)
 	}
 	name, _ := s.v1CounterpartyName(ctx, d.DealID) // only a label
 	name = cli.FirstNonEmpty(name, "the other side")
-	from := func(r xdealv1.UnmatchedRecord) string {
+	from := func(r unmatched.Record) string {
 		switch {
 		case r.From == "":
 			return ""
@@ -37,14 +39,14 @@ func (s *dealSession) unmatchedSays(ctx context.Context, d *v1Deal, err error) s
 		}
 		return ""
 	}
-	named := func(r xdealv1.UnmatchedRecord) string {
+	named := func(r unmatched.Record) string {
 		if r.ID == "" || strings.HasPrefix(r.ID, "sha256:") {
 			return r.ID
 		}
 		return "sha256:" + r.ID
 	}
-	first := unmatched.Records[0]
-	if len(unmatched.Records) == 1 {
+	first := found.Records[0]
+	if len(found.Records) == 1 {
 		id := ""
 		if first.ID != "" {
 			id = " (" + named(first) + ")"
@@ -55,7 +57,7 @@ func (s *dealSession) unmatchedSays(ctx context.Context, d *v1Deal, err error) s
 		return "A record I received" + from(first) + " for this deal" + id + " no longer matches what I recorded when it arrived."
 	}
 	var each []string
-	for _, r := range unmatched.Records {
+	for _, r := range found.Records {
 		if said := strings.TrimSpace(named(r) + from(r)); said != "" {
 			each = append(each, said)
 		}
@@ -65,9 +67,9 @@ func (s *dealSession) unmatchedSays(ctx context.Context, d *v1Deal, err error) s
 		which = " (" + strings.Join(each, ", ") + ")"
 	}
 	if first.NotHeld {
-		return fmt.Sprintf("%d records I received for this deal%s aren't on this computer, though my records show they were received.", len(unmatched.Records), which)
+		return fmt.Sprintf("%d records I received for this deal%s aren't on this computer, though my records show they were received.", len(found.Records), which)
 	}
-	return fmt.Sprintf("%d records I received for this deal%s no longer match what I recorded when they arrived.", len(unmatched.Records), which)
+	return fmt.Sprintf("%d records I received for this deal%s no longer match what I recorded when they arrived.", len(found.Records), which)
 }
 
 // ownDamaged is the record of the deal's own book, or its own offer, that is no
@@ -75,7 +77,7 @@ func (s *dealSession) unmatchedSays(ctx context.Context, d *v1Deal, err error) s
 // one of damage that isn't shown to be in this deal's own records.
 func (s *dealSession) ownDamaged(ctx context.Context, d *v1Deal, err error) string {
 	var said *dealapi.AlteredError
-	var own *xdealv1.OwnRecordError
+	var own *unmatched.OwnError
 	switch {
 	case d == nil || !isDamage(err) || errors.As(err, &said) || errors.Is(err, xdealv1.ErrReceivedChanged):
 		return ""
@@ -85,14 +87,62 @@ func (s *dealSession) ownDamaged(ctx context.Context, d *v1Deal, err error) stri
 	return s.damagedRecord(ctx, d, s.ownAsSealed(ctx, d))
 }
 
-// ownAsSealed reads the deal's own book for damage (StatusProvider.OwnAsSealed).
+// ownAsSealed reads each record of the deal's own book and its signature, and
+// names the first that is no longer as it was sealed (unmatched.OwnError). Reading
+// for a conclusion finds the same, though not always with the record's name; this
+// is for saying which one it was.
 func (s *dealSession) ownAsSealed(ctx context.Context, d *v1Deal) error {
-	return s.statusProvider().OwnAsSealed(ctx, d.OwnLogID)
+	book, err := s.shelf.Open(ctx, d.OwnLogID)
+	if err != nil {
+		return err
+	}
+	if journal, err := s.shelf.ExistingJournalView(ctx); err != nil || journal == nil {
+		return err // the status reads no deal without one
+	}
+	recs, err := book.Query(ctx, evidencebook.Filter{FromSeq: 1, ToSeq: book.Size()})
+	if err != nil {
+		return err
+	}
+	for i, r := range recs {
+		if len(r.Header.PayloadCommitments) != 1 {
+			return nil // no x-deal-v1 record: the status reads the book up to here too
+		}
+		payload, err := book.ResolvePayload(ctx, r.RecordID, r.Header.PayloadCommitments[0])
+		if errors.Is(err, evidencebook.ErrUnavailable) || errors.Is(err, evidencebook.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return unmatched.Own(r.RecordID, err)
+		}
+		if v, err := dealprofile.Version(payload); err != nil || v != xdealv1.Profile {
+			return nil
+		}
+		rec, err := xdealv1.Decode(payload)
+		if err != nil {
+			return nil
+		}
+		if i == 0 {
+			if a, ok := agreeOf(rec); !ok || a.Kind != xdealv1.KindAgreement {
+				return nil
+			}
+		}
+		sealed, err := book.Sealed(ctx, r.RecordID)
+		if err != nil {
+			return unmatched.Own(r.RecordID, err)
+		}
+		if payload, _, err = xdealv1.Encode(rec); err != nil {
+			return err
+		}
+		if _, err := xdealv1.BookPair(sealed, payload, xdealv1.SignerKeys(s.shelf)...); err != nil {
+			return &unmatched.OwnError{ID: r.RecordID, Err: err}
+		}
+	}
+	return nil
 }
 
 // damagedRecord is the record ownAsSealed found damaged, "" for none.
 func (s *dealSession) damagedRecord(ctx context.Context, d *v1Deal, damage error) string {
-	var own *xdealv1.OwnRecordError
+	var own *unmatched.OwnError
 	if errors.As(damage, &own) {
 		return own.ID
 	}
@@ -117,7 +167,7 @@ func (s *dealSession) ownSays(ctx context.Context, d *v1Deal, err error) string 
 
 // isDamage is whether err says that something stored is not what was sealed.
 func isDamage(err error) bool {
-	var own *xdealv1.OwnRecordError
+	var own *unmatched.OwnError
 	return errors.As(err, &own) || errors.Is(err, evidencebook.ErrCorrupt) || errors.Is(err, artifact.ErrCorrupt) || errors.Is(err, artifact.ErrDigestMismatch)
 }
 
@@ -221,8 +271,8 @@ func (s *dealSession) reportError(ctx context.Context, d *v1Deal, p cli.Profile,
 		return v1ReportError(d.DealID, p, err)
 	}
 	without := "it"
-	var unmatched *xdealv1.UnmatchedError
-	if errors.As(err, &unmatched) && len(unmatched.Records) > 1 {
+	var found *unmatched.Error
+	if errors.As(err, &found) && len(found.Records) > 1 {
 		without = "them"
 	}
 	return fmt.Errorf("%w: %w", cli.Hint(cli.ErrConflict, said+" A report without "+without+" could be wrong, so I made none. Nothing was paid or changed by this."), err)

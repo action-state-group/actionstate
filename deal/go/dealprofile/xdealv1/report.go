@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	"github.com/action-state-group/actionstate/deal/go/rowstatus"
 	"github.com/action-state-group/actionstate/deal/go/standardhistory"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -1130,7 +1131,7 @@ func (p *StatusProvider) reportBooks(ctx context.Context, logID, bookID string, 
 		err = p.ownOfferSigned(ctx, journal, b, pairs[b.Own[0].RecordID])
 	}
 	// Before the checkpoint: none helps such a deal.
-	if own := (*OwnRecordError)(nil); errors.Is(err, ErrReceivedChanged) || errors.As(err, &own) {
+	if own := (*unmatched.OwnError)(nil); errors.Is(err, ErrReceivedChanged) || errors.As(err, &own) {
 		return ReportBooks{}, nil, false, err
 	}
 	if atCheckpoint {

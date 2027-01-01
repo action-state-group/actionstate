@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -77,7 +78,7 @@ func (l *offerLookup) read(digest string) (*Record, error) {
 			}
 			rec, kind, err := v1Payload(l.ctx, journal, r)
 			if err != nil {
-				unread = ownRecordErr(r.RecordID, err)
+				unread = unmatched.Own(r.RecordID, err)
 				continue
 			}
 			if _, ok := asPropose(rec.Body); kind == payloadV1 && ok {

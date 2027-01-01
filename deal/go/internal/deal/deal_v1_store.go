@@ -13,6 +13,8 @@ import (
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/offercopy"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	"github.com/action-state-group/actionstate/deal/go/internal/v1body"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
@@ -260,23 +262,23 @@ func (s *dealSession) sentOfferPair(ctx context.Context, offerDigest string) ([]
 // statusProvider reads the profile's x-deal-v1 books: what a report, a status
 // and a checkpoint's facts are computed with.
 func (s *dealSession) statusProvider() *xdealv1.StatusProvider {
-	return &xdealv1.StatusProvider{Shelf: s.shelf, NamedWereHeld: true, OfferPair: func(ctx context.Context, offerDigest string) ([]byte, error) {
-		st, err := s.dealStore(ctx)
-		if err != nil {
+	p := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: func(ctx context.Context, offerDigest string) ([]byte, error) {
+		if err := s.offerAsKept(ctx, offerDigest); err != nil {
 			return nil, err
 		}
-		return st.OfferPairAsKept(ctx, offerDigest)
+		return s.sentOfferPair(ctx, offerDigest)
 	}}
+	unmatched.NamedWereHeld(p)
+	return p
 }
 
-// offerAsKept refuses (xdealv1.UnmatchedError) a received offer whose kept copy
+// offerAsKept refuses (unmatched.Error) a received offer whose kept copy
 // is another than the one received.
 func (s *dealSession) offerAsKept(ctx context.Context, offerDigest string) error {
-	st, err := s.dealStore(ctx)
-	if err != nil {
+	if _, err := s.dealStore(ctx); err != nil { // it creates the table
 		return err
 	}
-	return st.ReceivedOfferAsKept(ctx, offerDigest)
+	return offercopy.AsKept(ctx, s.db, offerDigest)
 }
 
 // writeSent writes a sent record's pair to path, or to the command's output

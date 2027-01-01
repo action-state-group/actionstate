@@ -501,37 +501,6 @@ func (s *Store) HeldOffer(ctx context.Context, digest string) (*HeldOffer, error
 	return &HeldOffer{Record: rec, Signer: signer, Own: own}, nil
 }
 
-// ReceivedOfferAsKept refuses (xdealv1.UnmatchedError) a received offer whose
-// kept content is another than the one of its digest. An offer that isn't among
-// the received ones is fine: the holder's own, or none.
-func (s *Store) ReceivedOfferAsKept(ctx context.Context, digest string) error {
-	var payload []byte
-	var signer string
-	err := s.cfg.DB.QueryRowContext(ctx, `SELECT payload, signer_key FROM deal_v1_offers WHERE offer_digest=?`, digest).Scan(&payload, &signer)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	rec, err := xdealv1.Decode(payload)
-	if err == nil {
-		var kept string
-		if kept, err = xdealv1.Digest(rec); err == nil && kept == digest {
-			return nil
-		}
-	}
-	return &xdealv1.UnmatchedError{Records: []xdealv1.UnmatchedRecord{{ID: digest, From: signer}}}
-}
-
-// OfferPairAsKept is OfferPair, refused as ReceivedOfferAsKept does.
-func (s *Store) OfferPairAsKept(ctx context.Context, offerDigest string) ([]byte, error) {
-	if err := s.ReceivedOfferAsKept(ctx, offerDigest); err != nil {
-		return nil, err
-	}
-	return s.OfferPair(ctx, offerDigest)
-}
-
 // OfferPair is the sent pair of the offer whose record digest is given: the
 // pair the holder sent, else the pair it received; nil when it holds neither
 // (an offer received before pairs were kept). It is the OfferPair of the
