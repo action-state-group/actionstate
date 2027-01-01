@@ -384,15 +384,28 @@ func dealSettleCommand() *cobra.Command {
 			if in.history != nil && !in.sent {
 				return cli.InputError("--history goes with --sent: the payment is checked again there against the History its check read")
 			}
+			answered := ""
+			if said, _ := f.GetString(saidFlag); said != "" || f.Changed(shownCardFlag) {
+				if !in.sent {
+					return cli.InputError("--said and --shown-card go with --sent: the yes is recorded before the payment leaves")
+				}
+				answered = in.check
+			}
+			given, goOn, err := approveFirst(c, answered)
+			if err != nil || !goOn {
+				return err
+			}
 			v1ReceiveContext(c)
-			return runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
+			return afterYes(given, runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) error {
 				return s.settle(ctx, c, in)
-			})
+			}))
 		},
 	}
 	f := cmd.Flags()
 	f.String("deal", "", "The x-deal-v1 deal (required)")
 	f.String("check", "", "Your passing pay check (or cancel check, for a refund) that a payment rests on: the check_id deal check printed (or the check record's digest)")
+	f.String(saidFlag, "", "With --sent: the person's own words saying yes to the card of --check, recorded before the payment is counted as sent")
+	f.String(shownCardFlag, "", "With --sent and --said: a file holding the exact card text they answered")
 	f.Bool("sent", false, "Before the handoff: check the payment and count it as in flight; seals no leg. With --out, writes the approval statement for a seller that keeps records")
 	f.StringArray("history", nil, "With --sent, when the pay check read the counterparty's History (deal check --history): the same stapled history_card/2 file, verified again, so the payment is checked against what the check read")
 	f.StringSlice("counterparty-key", nil, "With --history: the same counterparty key the check used, from your deployment policy")

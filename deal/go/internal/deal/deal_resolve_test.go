@@ -317,9 +317,10 @@ func TestAnEarlierDealWithAnotherSellerIsNamed(t *testing.T) {
 // picks the store itself; a new caller elsewhere fails here (actionstate#3567).
 func TestOnlyTheListedFilesOpenAStoreThemselves(t *testing.T) {
 	listed := map[string]bool{
-		"deal.go": true, "deal_checkpoint_status.go": true, "deal_evidence.go": true, "deal_held.go": true,
+		"deal.go": true, "deal_ask.go": true, "deal_checkpoint_status.go": true, "deal_evidence.go": true, "deal_held.go": true,
 		"deal_history.go": true, "deal_list.go": true, "deal_node.go": true, "deal_node_bundle.go": true,
 		"deal_node_model.go": true, "deal_node_request.go": true, "deal_obligation.go": true,
+		"deal_paper.go":   true,
 		"deal_resolve.go": true, "deal_sellers.go": true, "deal_standard_history.go": true,
 		"deal_standard_history_staple.go": true, "deal_v1.go": true, "deal_window.go": true, "pin.go": true,
 	}

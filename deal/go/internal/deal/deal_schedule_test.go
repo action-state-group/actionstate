@@ -250,8 +250,8 @@ func TestAHostMembersRefusalSaysItsHostSends(t *testing.T) {
 		require.Error(t, err)
 		var got map[string]any
 		require.NoError(t, json.Unmarshal([]byte(stdout), &got), stdout)
-		assert.Contains(t, got["say"], "your host is asked to send a fingerprint to its witness now, never the records. Shall I?", extra)
-		assert.Contains(t, got["error"], "Your host is asked to send a fingerprint", extra)
+		assert.Contains(t, got["say"], "your host is asked to send hashes, a size and the time to its witness now, never the records. Shall I?", extra)
+		assert.Contains(t, got["error"], "Your host is asked to send hashes, a size and the time", extra)
 	}
 	assert.Zero(t, requests.Load())
 }

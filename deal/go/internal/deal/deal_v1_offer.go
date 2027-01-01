@@ -276,6 +276,7 @@ func dealOfferCommand() *cobra.Command {
 	cmd.Flags().StringArray("forum", nil, "A forum both sides accept for a dispute (repeatable); added to the input's forums")
 	cmd.Flags().String("item-ref", "", itemRefFlagHelp)
 	cmd.Flags().String("out", "", "Where to write the Capsule that carries the offer (default: standard output)")
+	joinOffer(cmd)
 	cmd.AddCommand(dealOfferCancelCommand(), dealOfferDeclineCommand())
 	return cmd
 }
