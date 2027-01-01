@@ -206,7 +206,7 @@ describe("the page", () => {
       [...L0.querySelectorAll(".tiles li")].map((li) => li.textContent),
     ).toEqual(["11Go ahead", "4Ask you first", "1Don't go ahead"]);
     expect(L0.querySelectorAll(".findings")).toHaveLength(1);
-    expect(text).toContain("$1,250.50 paid out in this period");
+    expect(text).toContain("$1,250.50 recorded as paid out in this period");
     expect(rows(L0)).toEqual([
       "checks",
       "deals",
@@ -351,7 +351,7 @@ describe("the page", () => {
 
   // A sale's price is not money received, and a refund alone gets no line.
   it.each([
-    ["spent only", [500, 0, 0], "$5.00 paid out in this period"],
+    ["spent only", [500, 0, 0], "$5.00 recorded as paid out in this period"],
     ["refunded only", [0, 500, 0], undefined],
     ["sold only", [0, 0, 500], "$5.00 in sales closed in this period"],
   ] as const)(
@@ -421,7 +421,7 @@ describe("the page", () => {
       money: [amounts("CAPSULECTL", 5, 0, 0), amounts("USD", 200, 0, 0)],
     });
     expect(L0.querySelector(".money")?.textContent).toBe(
-      `$2.00 paid out in this period ${SEE}`,
+      `$2.00 recorded as paid out in this period ${SEE}`,
     );
     expect(above(text)).not.toContain("CAPSULECTL");
   });
@@ -438,7 +438,7 @@ describe("the page", () => {
       money: [m("BTC", 1500000), m("JPY", 12000)],
     });
     expect(L0.querySelector(".money")?.textContent).toBe(
-      "1,500 sat paid out in this period and 1 more currency",
+      "1,500 sat recorded as paid out in this period and 1 more currency",
     );
     expect(panel(L0, "money")).toContain("12,000 JPY");
   });

@@ -190,7 +190,7 @@ describe("the header and the top line", () => {
       "true",
     );
     expect(q(host.L0, "[data-top-line]").textContent).toBe(
-      "Sale settled, as your records show",
+      "Sale settled, by your records",
     );
     expect(q(host.L0, "[data-mood]").textContent).toBe(
       "Done: recorded as settled",
@@ -1324,7 +1324,7 @@ describe("what happened, step by step", () => {
       "The holder's agent recorded that delivery and payment as agreed were met",
     );
     expect(q(host.L0, "[data-top-line]").textContent).toBe(
-      "Sale settled, as the holder's records show",
+      "Sale settled, by the records of the one who made this page",
     );
     expect(host.L0.textContent).not.toMatch(
       /\byour\b/i.test(host.L0.textContent) ? /^$/ : /\byour\b/i,
