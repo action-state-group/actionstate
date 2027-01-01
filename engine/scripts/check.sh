@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Local checks of the engine (asg-agent-team-ethan#409, #844). Runs the commands
+# Local checks of the engine. Runs the commands
 # CI's engine workflow (.github/workflows/engine.yml) runs, with the same flags,
 # and exits non-zero if any of them fails. Run it from engine/; the repository's
 # scripts/pre-push.sh runs it with --light when a change touches engine/ or

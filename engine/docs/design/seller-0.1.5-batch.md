@@ -4,7 +4,7 @@ Status: v9.1, as built, 2026-10-22. Converged as v8.4 before the code was built 
 what-point), Ethan's agent (session local_f0ad46ac). Reviewers: Codex, a `claude -p` stand-in for Kimi, Sherlock2 (product
 rules and wording).
 
-Code read: capsule-engine 8e2f887, capsule-cli 3acdeee (rc19), actionstate-muse 69c759d. As built: capsule-engine
+Code read: capsule-engine 8e2f887, capsule-cli 3acdeee (rc19). As built: capsule-engine
 0c93a58 and capsule-cli 8eff953 (origin/main after the batch).
 
 **v2.** Takes Codex's round 1 (3 blockers, 6 should-fix) and Sherlock2's answers to the six
@@ -66,9 +66,8 @@ commits). Each section now says what was built; "(as built: …)" marks where th
 converged design, and "Future work" marks what the design proposed and the batch did not build. §9
 collects the follow-ups.
 
-**v9.1.** Takes review round 1 of v9 (Codex, `claude -p`): every future-work item names an open
-issue (actionstate-muse#238, #240; capsule-cli#407); the rules-page line's owner is left to
-actionstate-muse#233; s13's malformed-block cases and the 31-day card conditions are exact (§1);
+**v9.1.** Takes review round 1 of v9 (Codex, `claude -p`): future work is marked as such
+(capsule-cli#407); the rules-page line's owner is left open; s13's malformed-block cases and the 31-day card conditions are exact (§1);
 the post card copy, `plan_action` and the skeleton wording (§5); the share question's both/all
 (§6); the #400 provenance (§9).
 
@@ -92,12 +91,10 @@ everyday 0.3.8 at `ac7697061fd1c50177000648e2458f6236068679fc67ae924870ee8fb1cd8
 v0.1.0-rc20 (capsule-cli#395, 401f39b) was cut during the batch and already carries #379 and #382
 (`pickup_area`, its guard and its skill text); every later capsule-cli PR here is under Unreleased.
 
-Muse (actionstate-muse) is the rules checker users run. Every engine change below needs its Go
+Muse is the rules checker users run. Every engine change below needs its Go
 port, and Muse vendors the packs only once they are released. This lane lands engine and
 capsule-cli on `main`; the Muse ports are their own lane once the 0.1.5 / 0.3.8 digests are
-fixed (actionstate-muse#215, #216, #231; #228, which ported #206 in actionstate-muse#237, merged
-as 3fab90b, is closed). Future work: `pickup_area` in Muse, actionstate-muse#238; and, tracked in
-actionstate-muse#240, the ports `offer_expiry/1.1.0`, `seller.destination_rail/1.1.0`,
+fixed (the port of #206 is merged; the others are open). Future work: `pickup_area` in Muse; and the ports `offer_expiry/1.1.0`, `seller.destination_rail/1.1.0`,
 `required_disclosure/1.2.0`, `action_class_gate/1.2.0` and the two promise 1.1.0 wickets if #215
 doesn't cover them, vendoring the released packs, and the release e2e.
 
@@ -110,7 +107,7 @@ without C2's attribution would refuse the user's own claim. The batch is done wh
 e2e on the release candidate passes every case in §1-§6. The Muse ports block the release. (As
 built: the engine issues closed when their engine and capsule-cli halves merged, so the Muse issues
 above carry the release blocker. C1 already shipped in rc20, so a Muse without the `pickup_area` port
-meets it now: Muse `main` at 3fab90b does not know the class; future work: actionstate-muse#238.)
+meets it now: Muse `main` does not yet know the class; that is future work.)
 
 ### What seller 0.1.5 changes besides the wickets
 
@@ -367,7 +364,7 @@ a replayed sale bundle decides each as live (within the completeness limit); cap
 
 **Bridge (#180).** `_bridge_deal_check` maps `body.representing.class` to
 `Action.representation_class` on a represent check. A claim record already reaches the
-statement path. Muse's `record.go` gets the same mapping (future work: actionstate-muse#215).
+statement path. Muse's record code gets the same mapping (future work).
 
 **s04's ordered classes (#180).** The engine reads `body.authorized_representation_classes`;
 capsulectl seals `body.ordered_representations` in `task-authority/v0`. The sealed name stays.
@@ -592,9 +589,9 @@ sale, its task authority, thread records, cuts and the close. No check runs at s
 - The rules page can't be silent about it (Sherlock2): Muse's rules page shows one fixed line
   outside the pack rules, "Posting a listing always asks you first (built into capsulectl)."
   That line is Muse presentation, in the Muse lane. (As built: not built, and its owner is not
-  settled. Per actionstate-muse#233, Muse owns its closing `ready.md` message, while the rules page
-  itself is built by capsulectl's presentation build, so where the line goes is decided in that
-  issue's How ack. Future work: actionstate-muse#233.)
+  settled. Muse owns its closing `ready.md` message, while the rules page
+  itself is built by capsulectl's presentation build, so where the line goes is still to be
+  decided. This is future work.)
 - A sale-level `post` check calls no rules checker: no pack rule reads it, and `rulesInput`
   assumes a thread's opening (`events[0].Event.Open.ItemRef`). Its verdict carries a new rules
   status `not_applicable` (no checker runs on a post, pinned or not), not `not_configured`,
@@ -718,7 +715,7 @@ schemas.
   change.
 - The seller side has no r11: capsulectl's first telling asks there, and a repeat never unlocks
   what s13 refuses (Sherlock2). A seller e2e fixture (phone to the accepted buyer asks, then
-  passes) lands with the Muse port (future work, actionstate-muse#240).
+  passes) lands with the Muse port (future work).
 
 **Cases.** email to merchant M asks (r11 and r12); again passes, also within the first deal
 with M; phone to M asks on r11 alone; email to N asks (r11 and r12); an earlier deal with N that
@@ -819,13 +816,11 @@ Future work found or left by the build, each still open unless marked:
 
 - The release itself: seller 0.1.5, everyday 0.3.8 and the capsulectl rc that carries the rest of
   C1-C8, shipped with the Muse plugin and passing the Muse seller e2e on the release candidate
-  (§0), including the "never mind" cancel case (§1) and the #188 phone fixture (§6): tracked in
-  actionstate-muse#240.
-- Muse ports: actionstate-muse#215 (the `representing` bridge, s04 and s10), #216 (reasons),
-  #231 (s13 1.2.0), #238 (`pickup_area`, which rc20 already emits); the rest, and vendoring, are
-  tracked in actionstate-muse#240 (§0).
-- actionstate-muse#233: the rules-page line "Posting a listing always asks you first (built into
-  capsulectl)." (§5); its owner is decided in that issue's How ack.
+  (§0), including the "never mind" cancel case (§1) and the #188 phone fixture (§6): future work.
+- Muse ports: the `representing` bridge (s04 and s10), reasons, s13 1.2.0, and `pickup_area`
+  (which rc20 already emits); the rest, and vendoring, are still to do (§0).
+- The rules-page line "Posting a listing always asks you first (built into
+  capsulectl)." (§5); its owner is still to be decided.
 - capsule-engine#199: re-open a sale after the accepted buyer backs out; a recorded cancel does
   not reopen the item to other buyers (§1).
 - capsule-engine#207: `destination_rail` with only `watched_rails` passes a non-string rail (§4;

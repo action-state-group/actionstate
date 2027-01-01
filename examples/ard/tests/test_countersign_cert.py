@@ -14,6 +14,7 @@ import socket
 import ssl
 import stat
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -172,3 +173,95 @@ def test_a_running_countersigner_on_an_old_certificate_is_restarted_on_a_new_one
     made = (d / "tls.crt").read_bytes()
     cs.start(d, [maya], say=lambda *_: None)
     assert len(services()) == 2 and (d / "tls.crt").read_bytes() == made
+
+
+def test_kill_returns_only_when_its_child_has_exited(tmp_path, monkeypatch):
+    """``ps`` can stop showing the command before the child can be waited for (actionstate#4568): here it stops at once,
+    while the child takes a moment to end after the signal. Its exit status is kept."""
+    slow = ("import signal, sys, time\n"
+            "signal.signal(signal.SIGTERM, lambda *_: (time.sleep(0.5), sys.exit(17)))\n"
+            "print('up', flush=True)\ntime.sleep(30)\n")
+    child = subprocess.Popen([sys.executable, "-c", slow], stdout=subprocess.PIPE, text=True)
+    try:
+        assert child.stdout.readline() == "up\n"
+        seen = iter([True])
+        monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
+        monkeypatch.setitem(cs._started, child.pid, (tmp_path.resolve(), child))
+        cs._kill(tmp_path, child.pid)
+        assert child.returncode == 17
+    finally:
+        child.kill()
+        child.wait()
+
+
+class _Child:
+    """A started service whose first ``stuck`` waits run out."""
+
+    def __init__(self, stuck: int, ended: int | None = None):
+        self.stuck, self.ended, self.killed, self.waits = stuck, ended, False, 0
+
+    def poll(self):
+        return self.ended
+
+    def wait(self, timeout=None):
+        self.waits += 1
+        if self.waits <= self.stuck:
+            raise subprocess.TimeoutExpired("countersigner", timeout)
+        return 0
+
+    def kill(self):
+        self.killed = True
+
+
+def _stop_child(tmp_path, monkeypatch, child, ours: bool):
+    seen = iter([ours])
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: next(seen, False))
+    monkeypatch.setattr(cs.os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(cs, "_started", {4242: (tmp_path.resolve(), child)})
+    cs._kill(tmp_path, 4242, 0.01)
+
+
+def test_a_child_that_does_not_end_is_killed(tmp_path, monkeypatch):
+    child = _Child(stuck=1)
+    _stop_child(tmp_path, monkeypatch, child, ours=True)
+    assert child.killed and child.waits == 2 and cs._started == {}
+
+
+def test_a_child_that_outlives_the_kill_is_an_error_and_stays_registered(tmp_path, monkeypatch):
+    child = _Child(stuck=2)
+    with pytest.raises(cs.CountersignerError, match="did not stop"):
+        _stop_child(tmp_path, monkeypatch, child, ours=True)
+    assert cs._started == {4242: (tmp_path.resolve(), child)}
+
+
+def test_a_child_that_had_already_ended_is_waited_for(tmp_path, monkeypatch):
+    child = _Child(stuck=0, ended=None)  # ``ps`` no longer shows it and poll() does not yet say it ended
+    _stop_child(tmp_path, monkeypatch, child, ours=False)
+    assert child.waits == 1 and not child.killed and cs._started == {}
+
+
+def test_a_child_of_another_folder_is_left_alone(tmp_path, monkeypatch):
+    """A copied home's state names the pid of the first folder's countersigner: stopping the copy does not end it."""
+    child = _Child(stuck=1)
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: False)
+    monkeypatch.setattr(cs, "_started", {4242: ((tmp_path / "first").resolve(), child)})
+    cs._kill(tmp_path / "copy", 4242, 0.01)
+    assert child.waits == 0 and not child.killed and 4242 in cs._started
+
+
+def test_a_folder_named_from_inside_its_home_is_matched_in_full(tmp_path, monkeypatch):
+    """A relative folder would be found inside the command of any countersigner whose folder ends the same way."""
+    asked = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: asked.append(d) is not None)
+    cs._kill(Path("countersigner"), 4242, 0.01)
+    assert set(asked) == {tmp_path.resolve() / "countersigner"}
+
+
+def test_a_countersigner_of_an_earlier_command_that_outlives_the_kill_is_an_error(tmp_path, monkeypatch):
+    """``down`` in a later command has no child to wait for: one still listed after both signals has not stopped."""
+    monkeypatch.setattr(cs, "is_ours", lambda d, pid: True)
+    monkeypatch.setattr(cs.os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(cs, "_started", {})
+    with pytest.raises(cs.CountersignerError, match="did not stop"):
+        cs._kill(tmp_path, 4242, 0.01)

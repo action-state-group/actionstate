@@ -1,0 +1,2 @@
+- The buy-and-sell demo: the buyer's window keeps time-stamping on the schedule for as long as it is open, as the sellers' windows do.
+- The buy-and-sell demo: asked for a receipt, the buyer's agent first says the page can take up to a minute, because it waits for the witness's time.

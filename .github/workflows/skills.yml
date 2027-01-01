@@ -16,7 +16,7 @@ name: skills
 on:
   push:
     branches: [main, "release/v*"]  # a release branch's commits are tagged on these runs (RELEASING.md)
-    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/viewer-goproxy.sh", ".github/aac-ref", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/text-only.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "AGENTS.md", "SKILL.md", "assets", "assets/**", "references", "references/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml", "testdata/disclosure-pack/**", "testdata/judgment/**"]
+    paths: ["report/viewer/**", ".github/workflows/skills.yml", ".github/scripts/viewer-goproxy.sh", ".github/aac-ref", ".github/scripts/report-failure.sh", ".github/scripts/use-node-headers.sh", ".github/scripts/use-shellcheck.sh", ".github/scripts/use-ucp-schema.sh", ".github/scripts/pip-install-retry.sh", ".github/scripts/paths-changed.sh", ".github/scripts/text-only.sh", ".github/scripts/skills-result.sh", "compiler/**", "judge/**", "packs/**", "skills/**", "examples/**", "release-set/release-set.json", "vectors/skills/**", "docs/skills/**", "AGENTS.md", "SKILL.md", "assets", "assets/**", "references", "references/**", "scripts/skills-check.sh", "scripts/run-tmp.py", "scripts/build-core-main.sh", "scripts/skills-requirements.txt", "engine/go/**", "engine/python/**", "python/countersign/**", "plugin/go/**", "deal/go/**", "report/go/**", "internal/plugin/**", "skills/deal/**", "README.md", "python/examples/goose/**", ".github/workflows/hosted-sellers-deploy.yml", ".github/workflows/hosted-skew.yml", "testdata/disclosure-pack/**", "testdata/judgment/**"]
   pull_request:
   schedule:
     - cron: "30 7 * * *"
@@ -748,9 +748,14 @@ jobs:
         id: shellcheck
         if: ${{ matrix.witness == 'local' && !cancelled() && steps.shellcheck-install.outcome == 'success' }}
         run: bash .github/scripts/use-shellcheck.sh --check
+      - name: UCP's validator and the release schemas, each at a pinned commit
+        # test_ucp_*.py skip their schema checks where these are missing, so this step fails rather than let them skip
+        id: ucp
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' }}
+        run: bash .github/scripts/use-ucp-schema.sh
       - name: the demo's tests
         # the same in both legs: run once; gated on the build and the pinned shellcheck, as they need no capsule-anchor
-        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' }}
+        if: ${{ matrix.witness == 'local' && matrix.stories == 'first' && !cancelled() && steps.build.outcome == 'success' && steps.shellcheck.outcome == 'success' && steps.ucp.outcome == 'success' }}
         run: |
           ARD_EVIDENCEBOOK="$GITHUB_WORKSPACE" CAPSULE_ENGINE="$RUNNER_TEMP/bin/capsule-engine" CAPSULECTL_ACTIONSTATE="$RUNNER_TEMP/bin/capsulectl-actionstate" \
             CAPSULECTL_DEAL="$RUNNER_TEMP/bin/capsulectl-deal" CAPSULECTL="$RUNNER_TEMP/bin/capsulectl" \

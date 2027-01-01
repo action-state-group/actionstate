@@ -8,7 +8,6 @@ import pytest
 
 import buyer
 import desktop_server as ds
-import flow
 
 
 class FakeMaya:

@@ -22,8 +22,6 @@ import re
 
 #: The owner's own count of deals whose terms can still be disputed (Sherlock2, buzz 0f981e8d: never "open").
 CAN_STILL_BE_DISPUTED = "can still be disputed"
-#: The owner's own card while every counted deal can still be disputed (Sherlock2 on #1084, buzz f6ce31a0).
-NONE_DECIDED_YET = "none decided yet"
 #: The third-party label for the same deals (a card read about another party; Steven's #272 item 4 words around it).
 NOT_FINAL_YET = "not final yet"
 DIDNT_GO_AS_AGREED = "didn't go as agreed"

@@ -97,7 +97,6 @@ import buyer  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
 import link  # noqa: E402
-import hf_search  # noqa: E402
 import pack as packs  # noqa: E402
 import pages  # noqa: E402
 import party as pt  # noqa: E402
@@ -210,8 +209,6 @@ class Script:
         for e in self.entries:
             price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"
             print(f"  found: {e['name']:18} {price:>10}   commitment {'verified' if 'commitment' in e else 'REFUSED: ' + e['problem']}")
-        if hf_search.enabled():
-            print("\n".join(hf_search.report(stage.QUERY)))
 
     def assess(self, heading: str) -> dict[str, buyer.Assessment]:
         rule(heading)

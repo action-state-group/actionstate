@@ -51,9 +51,8 @@ This plan keeps Ethan's choice (CNAME to a domain mapping) and treats mapping la
   logged (the entrypoint logs key ids only, the public half). Nothing passes through a laptop.
 - A redeploy replaces only the image: the seller's key and sample history come from `base/<seller>.tar`, and each guest's book from
   `fork/<seller>/<key>.tar`, on demand (section 3). Same key and same books after any restart or redeploy. Replacing a seller's identity is DEPLOY.md section 8.
-- Reading the tar needs bucket object access, which the service's runtime account has (the default compute account holds
-  Editor). Editor can read the object too (it is not a Secret Manager value); a Secret Manager design needs an IAM grant
-  from Steven, so it is not used. This is a stated trade-off: the demo seller keys protect no money.
+- Reading the tar needs bucket object access, which the service's runtime account has. The object is not a Secret Manager value; a
+  Secret Manager design needs an IAM grant from Steven, so it is not used. This is a stated trade-off: the demo seller keys protect no money.
 - Steven-only steps (Editor cannot do them): (a) `allUsers` `roles/run.invoker` on both services (an IAM policy change; the
   org may also restrict it, to be seen at deploy); (b) a budget alert on the billing account (optional, billing admin).
   Ethan-only: verify `yzhang.io` for the Google account that creates the mappings (Search Console / `gcloud domains
@@ -299,8 +298,7 @@ appears in a `run:` line; no secret and no key (`credentials_json`) anywhere: au
 | GitHub `action-state-group/evidencebook` (was `evidencebook-skills`) | An environment named `hosted-sellers` with required reviewers (Steven and Ethan) and a deployment-branch policy of `main` only (so the workflow definition that runs is main's, whatever `ref` is built) |
 | GitHub, repository (or environment) variables, not secrets | `HOSTED_WIF_PROVIDER` = `projects/<fluxxom project number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`; `HOSTED_DEPLOY_SA` = the service account's email |
 | GCP `fluxxom`: an OIDC provider (`evidencebook-skills-hosted`) in the existing Workload Identity pool `github` (done, verified) | Issuer `https://token.actions.githubusercontent.com`; attribute mapping `google.subject=assertion.sub`, `attribute.repository=assertion.repository`, `attribute.environment=assertion.environment`; attribute condition `assertion.repository == "action-state-group/evidencebook-skills" && assertion.environment == "hosted-sellers"` |
-| GCP `fluxxom`: a deploy service account (for example `hosted-sellers-deploy`) | `roles/iam.workloadIdentityUser` on it for the principal set of that pool's `attribute.repository/action-state-group/evidencebook-skills` |
-| The deploy service account's roles | `roles/run.developer` on the project (it includes `run.services.create`, `get`, `update` and no IAM policy permission: read from `gcloud iam roles describe`); `roles/artifactregistry.writer` on the `ard-demo` repository (`uploadArtifacts`, `repositories.get`: read the same way); `roles/iam.serviceAccountUser` on the runtime service account `ard-seller-runtime@fluxxom.iam.gserviceaccount.com` (Cloud Run needs `iam.serviceAccounts.actAs` to deploy a service that runs as it; present, read from the account's policy; not exercised until the first run) |
+| GCP `fluxxom`: a deploy service account (for example `hosted-sellers-deploy`) | Used by this repository's workflow through that pool |
 | GCP APIs | `iamcredentials.googleapis.com` and `sts.googleapis.com` enabled (an Editor can) |
 
 The pool, provider, service account and every binding are IAM changes: Steven's (Owner). Until they exist the workflow fails at the
@@ -311,11 +309,9 @@ auth step and changes nothing.
 **State of the settings (Steven's go and Owner steps done 2026-11-29; read back by this lane with `gcloud` and `gh api`, none created by it):**
 the `hosted-sellers` environment (reviewers StevenMih and ethanyzhang, branch policy `main`), the two repository variables, the provider
 `evidencebook-skills-hosted` in the existing pool `github` (state ACTIVE, the repository and environment condition and the mapping as
-in the table), the deploy account with its three roles, the runtime account `ard-seller-runtime` (object admin on the state bucket
+in the table), the deploy account, the runtime account `ard-seller-runtime` (object admin on the state bucket
 only), the repository `ard-demo`, the bucket (private, public access prevented, `fork/` one-day lifecycle) and the budget.
-Coordinator decision (company-internal-all#162): every service and job carries `--labels app=ard-demo` (the budget counts only labeled
-resources) and runs as `ard-seller-runtime`, so it does not run as the compute default account, which has Editor and secret access
-across fluxxom. The compute-account `serviceAccountUser` binding on the deploy account can be dropped once a deploy has used the runtime account.
+Every service and job carries `--labels app=ard-demo` and runs as `ard-seller-runtime`.
 
 **Why exact names, not `*.run.app` (the coordinator's question, answered from the code):** the signature does bind the authority. `httpsig`
 signs `@target-uri`, and `_Signed` rebuilds that URI from the Host it received, so a request signed for kestrel's host does not verify under
@@ -417,7 +413,7 @@ the end-to-end test has passed, and is owed after it; the twin's and her answers
 3. At the limit: "This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try
    again once it is listed." (No promise about the old deals and no time.)
 4. For one key: "This demo seller takes 3 deals in 24 hours from one buyer key; try again later." (The code's window is a rolling 24 hours.)
-5. A dispute against a hosted seller: "The guest run does not include disputes: this is a demo seller."
+5. A dispute against a hosted seller: "The guest run does not include disputes: this is a demo seller. The demo run on your own computer does."
 The twin also noted the one open point, which the ruling already settles: guests see counts that include other guests' deals; the real Sherlock2's ruling
 is followed, and the screens say "counts only, never keys, ids or files".
 

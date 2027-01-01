@@ -63,19 +63,14 @@ inside the files' writers, not reasons to move the files, and are filed as
 
 ## 2. The bar and the rulings
 
-- **The bar.** Roadmap 3.7: "Custody and record-kind profile v0 (pre-I-D): the held store, the
-  citing purposes, the decision record kinds; one table for all three implementations"
-  (company-internal-all `architecture/Action_State_Evidence_Roadmap_2026-10-25.md:76`).
-- **The rulings.** D-27, the custody invariant: "nothing in a chain is anyone else's word; foreign
-  evidence is held by digest and cited by a record the holder signed". Item 24: "One held store
-  per profile, keyed by digest; peer bundles held in full when a reconcile relied on them, by
-  digest otherwise" (company-internal-all `architecture/ARCHITECTURE.md` §13, Steven's commit
-  `a8180c9`; confirmed by Sherlock2 on
-  [#116](https://github.com/action-state-group/evidencebook/issues/116#issuecomment-6491944115)).
-  The later #116 rulings (DECISION u647, u661, u662, u663 and u666, action-state-ops
-  `company-oss/inbox.md`) settle subjects and disclosure, not held storage. No ruling on how Mesh
-  stores held items was found (searched the eight ops lanes for "held store",
-  "received-capsules", "ask-replies", "retention" and "#116").
+- **The bar.** A custody and record-kind profile, v0, that gives all three implementations one table: the held store,
+  the purposes that cite held items, and the decision record kinds.
+- **The rulings.** D-27, the custody invariant: a chain holds only what its own holder states; evidence from others is
+  held under its digest, and a record the holder signed cites it. Item 24: each profile has one held store, keyed by
+  digest; a peer's bundle is kept in full when a reconcile relied on it, and by its digest alone otherwise (confirmed by
+  Sherlock2 on [#116](https://github.com/action-state-group/evidencebook/issues/116#issuecomment-6491944115)).
+  The later #116 rulings (DECISION u647, u661, u662, u663 and u666) settle subjects and disclosure, not held storage.
+  No ruling on how Mesh stores held items was found.
 - **Status when this note is accepted:** the custody profile's held store has an accepted design
   for all three implementations; the #116 section 2 table's "Mesh: none defined" retention cell
   is filled (section 5). The one build step left is the capsules-plugin docs PR (section 9).

@@ -32,7 +32,6 @@ from pathlib import Path
 ENV_OFF, ENV_DOMAIN, ENV_SELLERS = "ARD_DNSAID", "ARD_DNSAID_DOMAIN", "ARD_SELLERS"
 DOMAIN = "yzhang.io"
 TIMEOUT_S = 10
-CLIENT = "dns-aid 0.28.1 (dns-aid-core)"
 #: What a seller's record must say for the demo to use it: the endpoint speaks MCP, on this computer.
 PROTOCOL, HOST = "mcp", "127.0.0.1"
 #: The names the lookup asks, for the screen: the index and each seller's own record (the client's own query shape).

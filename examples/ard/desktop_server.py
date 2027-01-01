@@ -22,7 +22,6 @@ starting ``REFUSED:`` and changes nothing.
     ard_case          ->  the cases sent to it: what the adjudicator ruled and why, and what each side's books show
                           (it rules without a person: evidencebook-skills#416)
     ard_ruling        ->  what the adjudicator ruled and why, under the line that it is not independent (#446)
-    ard_open_case_page ->  a ruled case as a page in the browser, with the adjudicator's reason in chat (#1768)
     ard_case_activity ->  whether each party entered the ruling in its own book
 Every party's window also has ard_open_card_page and ard_open_receipt_page: its own History card and its own receipt,
 each as a page (the adjudicator holds no deal of its own, so not those). Maya's also has ard_show_limit.
@@ -43,7 +42,6 @@ import math
 import os
 import re
 import secrets
-import subprocess
 import sys
 import threading
 import time
@@ -100,13 +98,7 @@ def _home() -> Path:
     return folders.home()
 
 
-# EXPERIMENTAL, off unless ARD_EVENTS_WAKE=1: offers the MCP Events extension (events_wake.py, #1199). Imported only then,
-# so a server on the older SDK (no ``extensions``, above) starts as before.
-_extra: dict = {}
-if os.environ.get("ARD_EVENTS_WAKE") == "1":
-    import events_wake
-    _extra = {"extensions": events_wake.extensions(_home, ROLE)}
-server = FastMCP(f"ard_{ROLE}", **_extra)
+server = FastMCP(f"ard_{ROLE}")
 
 
 def _rail_name() -> str:
@@ -631,7 +623,6 @@ class Session:
         _restore_b_products(self.maya, self.deals)  # and the product each scenario B deal was for (evidencebook#2146)
         _b_restore(self.maya)  # and the negotiations still open when the window was closed (evidencebook#3967)
         self.pay_lock = threading.Lock()
-        self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
         self.ticked_at = float("-inf")  # when the loop last polled the cadence
         self.log: list[str] = []
         self.failing: set[str] = set()  # the trying-again lines said since the last other line
@@ -676,11 +667,11 @@ class Session:
 
     def tick(self) -> None:
         """The cadence's poll for Maya's book (evidencebook-skills#1207: only a seller's loop ticked, so her book kept records
-        after its last checkpoint and ``deal report`` was refused until a manual ``deal tick``). Every :data:`TICK_POLL_S`
-        while a deal step is less than :data:`flow.ROUTINE_TICKS_S` old, so an idle window stops stamping the witness; a
-        write to her book (:data:`party.WRITING`, whoever took it) starts it again. Bounded by :data:`TICK_WAIT_S`: it never holds her book's lock past that."""
+        after its last checkpoint and ``deal report`` was refused until a manual ``deal tick``). Every :data:`TICK_POLL_S`,
+        however long since her last deal step, so her stamps follow the schedule as a seller's do (evidencebook#2033). Bounded
+        by :data:`TICK_WAIT_S`: it never holds her book's lock past that."""
         now = time.monotonic()
-        if now - max(self.active, getattr(self.maya, "wrote_at", float("-inf"))) >= flow.ROUTINE_TICKS_S or now - self.ticked_at < TICK_POLL_S:
+        if now - self.ticked_at < TICK_POLL_S:
             return
         self.ticked_at = now
         self.maya.tick(now + TICK_WAIT_S)
@@ -3187,31 +3178,6 @@ def ard_ruling() -> None:
         _sent_line(raw)
 
 
-@_tool("adjudicator", plain=True)
-def ard_open_case_page(deal: str = "") -> None:
-    """Open a ruled case as a page in the browser: capsulectl's own receipt page of the copy a party sent this adjudicator
-    with the ruling entered, then the adjudicator's reason in chat. Call it when the person asks to see the case or the
-    ruling as a page or in the browser. Leave `deal` empty for the ruled case raised last, or pass a deal number a tool
-    printed, never a guess. It reads only. Its output is the whole answer: the person reads it as printed."""
-    import case_page
-    import pages
-
-    a = _adjudicator()
-    cases = [c for c in a.cases() if c["deal_id"][5:].startswith(deal.strip().lower())]
-    if not cases:
-        print(NO_CASE_LINE)
-        return
-    case = next((c for c in reversed(cases) if c["ruling"]), cases[-1])  # in the order they were raised
-    try:
-        page = case_page.case_page(a, case)
-    except pt.Refused as exc:
-        print(str(exc))
-        return
-    opened = pages.open_page(page.path)
-    print("The case page opened in the browser." if opened else f"The case page was written (not opened): {page.path}")
-    print("\n".join(page.lines))
-
-
 def _settle(a: adj.Adjudicator, cases: list[dict]) -> list[dict]:
     """``cases`` once each case that was asked is ruled or settled: the window's loop checks and rules within a round or
     two of the second answer, so a view waits up to :data:`CASE_WAIT_S` for it, and for a first or second answer that
@@ -3427,7 +3393,9 @@ def ard_open_receipt_page(deal: str = "", earlier: bool = False) -> None:
 def ard_open_receipt_page(deal: str = "", seller: str = "", earlier: bool = False) -> None:  # noqa: F811 -- one tool per window
     """Open THIS window's own receipt for a deal as a page in the browser: capsulectl's own
     page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. This is the
-    tool for every request for a receipt, in any words, whether or not they say "page" or "browser", and however they
+    tool for every request for a receipt, in any words. Before calling it for a receipt request write exactly this line, once,
+    and nothing else: "Opening your receipt. This can take up to a minute, because it waits for the witness's time."
+    (When the same message also asks for your History card, write only the History card's line.) Call it whether or not they say "page" or "browser", and however they
     name the deal: never ask for a number before calling for a request that names no deal, or only who it was with. With no input it is the latest deal; `deal` is the deal number
     the receipt prints (for example 71ccc09d). When they ask for an earlier deal ("my earlier deal", "the first one") and no number was given or printed for it, set `earlier`: the tool answers with the numbers to choose from. Never pick one yourself. When they name a shop and gave no number, pass `seller` ("alder" or "kestrel"): the latest deal with that shop, never another one. A number that matches none of this window's deals, or more than
     one, opens no page and names the deals it has; pass only a number the person gave or a tool printed, never a guess.

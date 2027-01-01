@@ -16,7 +16,7 @@ spec/judge-record-family-v1.md and testdata/judge/README.md.
 
 The evaluation-report/v1 positive fixture's case-1 act citation is content-
 shaped like a tau2 airline benchmark conversation turn (sim_id/task_id/trial/
-messages -- capsule-compiler's examples/data/tau2_airline/ fixture family);
+messages -- the data in engine/python/capsule_engine/examples/data/tau2_airline/);
 case-1's verdict is the one-line rewrite of that family's hand_labels.json
 row shape ({sim_id, hand_label: bool, predicted: bool}) onto this schema's
 {case_id, verdict}: hand_label True -> "met", False -> "not_met" -- the

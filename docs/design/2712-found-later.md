@@ -69,7 +69,7 @@ host reports.
 
 A `pay` row inside the period that the audit matches to no deal step. A row is
 a purchase only for a `goose_activity` action that `succeeded`: what
-`succeeded` means in Muse's list is not known (actionstate-muse#432).
+`succeeded` means in Muse's list is not known.
 
 ## The page
 

@@ -28,7 +28,6 @@ import screens
 import wire
 from cast import BUYER, FULL_SHIP, HELD_FROM, SCENARIO, SELLERS, SHIPS_B_PRODUCT, catalog_b, label
 
-_paths_setup = pt._paths  # party already put the Goose reference on the path
 import commitment as cm  # noqa: E402
 import goose_node as gn  # noqa: E402
 
@@ -86,11 +85,6 @@ def read_card(bundle: Path) -> tuple[dict, dict, str]:
 ADJUDICATOR_CALL_S = 10
 #: How long an on-demand publish waits for the witness to take its stamp, so the card carries its receipt (#350).
 CARD_STAMP_WAIT_S = 12
-#: How long after its last deal step Maya's desktop still cuts the cadence's routine checkpoints. A seller's loop has no
-#: such stop: the stamps follow the schedule for as long as it runs (evidencebook#2033), so close the demo when finished.
-ROUTINE_TICKS_S = 2 * 3600
-
-
 def stamped(bundle: Path) -> bool:
     """Whether a card bundle carries its witness's receipt for its anchor (evidencebook#957)."""
     return pt.CARD_ANCHOR_WITNESS in json.loads(Path(bundle).read_text()).get("extensions", {})

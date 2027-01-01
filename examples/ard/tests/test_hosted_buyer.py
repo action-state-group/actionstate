@@ -247,7 +247,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     args = demo.parser().parse_args(["run", "--hosted", "--auto", "--home", str(tmp_path)])
     assert demo.cmd_run(args) == 0
     out = capsys.readouterr().out
-    assert "The guest run does not include disputes: this is a demo seller. This run ends here." in out
+    assert "The guest run does not include disputes: this is a demo seller. The demo run on your own computer does. This run ends here." in out
     assert "If you received it, you can say so" in out and "You ordered 200 badges." not in out  # hosted sellers ship in full (#693)
     assert ("script", True) in calls and "confirm" in calls and calls[-1] == "closed"
     assert os.environ["ARD_SELLERS"] == "hosted"

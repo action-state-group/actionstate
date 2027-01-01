@@ -935,7 +935,7 @@ An admission pack can list `trust_roots.adjudicators` (key ids), and the T0 row 
 
 ### Added: executable fixtures for the muse seeds of the agent-recovery eval (R4.4)
 
-- `test/recovery-eval/fixtures/muse/` gives each of the ten `muse` seeds a fixture that drives `capsulectl actionstate check` through a documented command file, with the plugin built from actionstate-muse `main` at run time into a per-sandbox plugin root; `selftest.py --only muse` reproduces all ten and the seeds are `verified` (evidencebook#2428, actionstate-muse#415). The seeds' surface was `actionstate-muse verify --bundle`, which the product does not have, so the seed text is rewritten around what `check` really prints.
+- `test/recovery-eval/fixtures/muse/` gives each of the ten `muse` seeds a fixture that drives `capsulectl actionstate check` through a documented command file, with the plugin built from `main` at run time into a per-sandbox plugin root; `selftest.py --only muse` reproduces all ten and the seeds are `verified` (evidencebook#2428). The seeds' surface was a `verify --bundle` command, which the product does not have, so the seed text is rewritten around what `check` really prints.
 
 ### Added: executable fixtures for the otel seeds of the agent-recovery eval (R4.4)
 
@@ -957,7 +957,7 @@ The ARD demo and the quickstart set-up, and the `ard-demo`, `capsule-anchor` and
 
 The capsule-viewer now lives in `report/viewer/`, imported from `action-state-group/capsule-viewer` at 2a8c4153 with its history (evidencebook#1629). Its checks run as `viewer result`; its releases still come from capsule-viewer until the unified release (evidencebook#1628).
 
-- The viewer's committed page runtime is refreshed once per release, not after every merge to `ts/` (asg-agent-team-ethan#1553): `scripts/pageruntime-refresh.sh` is removed; the plain `scripts/pageruntime.sh` check passes on a runtime older than `ts/` by rebuilding at the commit that has the recorded `ts/` tree; `pageruntime.sh --release` and `go-release-check.sh` (now `--dry-run` and `--print-pin`, no `ts/v<version>` tag) check a release by content; the release flow states a release through `CAPSULE_VIEWER_RELEASE`, recorded as `pageruntime.Release`.
+- The viewer's committed page runtime is refreshed once per release, not after every merge to `ts/`: `scripts/pageruntime-refresh.sh` is removed; the plain `scripts/pageruntime.sh` check passes on a runtime older than `ts/` by rebuilding at the commit that has the recorded `ts/` tree; `pageruntime.sh --release` and `go-release-check.sh` (now `--dry-run` and `--print-pin`, no `ts/v<version>` tag) check a release by content; the release flow states a release through `CAPSULE_VIEWER_RELEASE`, recorded as `pageruntime.Release`.
 
 - `capsulectl-deal deal ruling entries` calls the hosted witness "Action State's witness", decided by its key; any other
   witness keeps its host, one on the hosted witness's address with another key too. Each entry that a witness timed also carries
@@ -4043,7 +4043,7 @@ A date inside a check's text ("2 nights from 2026-12-10") is no longer refused a
 
 ### Changed
 
-- `xdealv1.CheckActs`: an act under a standing intent whose verdict carries no rules block now needs the person's signature over its approval digest (`ActAuthorization.RulesNotRecorded`; Sherlock2's ruling u234, ops evidence-network/inbox.md:669, 2026-11-25). capsulectl's verdicts always carry a rules block, so none of them is affected.
+- `xdealv1.CheckActs`: an act under a standing intent whose verdict carries no rules block now needs the person's signature over its approval digest (`ActAuthorization.RulesNotRecorded`; Sherlock2's ruling u234, 2026-11-25). capsulectl's verdicts always carry a rules block, so none of them is affected.
 
 ### Changed: a placed deal's coverage line and findings name the deal book once (#797)
 
@@ -4694,8 +4694,7 @@ Disclosure pack profile v0 §6 and §8: the reading of `policy_declined` applies
 
 - The repository pins release set 1 (`release-set.pin`) and its CI fails when `capsulectl/` or `report/` modules, or the built
   capsulectl binaries, fall behind the set; they may run ahead of it, as capsule-cli's may (`docs/RELEASE-SET.md`).
-  `release_set_drift.py artifacts` takes `--pins`, and a set cut now holds `capsulectl/go.mod` to the set's versions
-  (company-internal-all#214).
+  `release_set_drift.py artifacts` takes `--pins`, and a set cut now holds `capsulectl/go.mod` to the set's versions.
 - capsulectl: `deal admit` recognizes a reused capsule-engine output by its refusal code, `CodeAdmitOutputReused`, not by the
   text of the library's reason (evidencebook#1487).
 
@@ -4890,7 +4889,7 @@ Disclosure pack profile v0 §6 and §8: the reading of `policy_declined` applies
 
 ### Changed
 
-- `xdealv1.CheckActs`: an act under a standing intent whose verdict's rules did not allow the act on their own now needs the person's signature over its approval digest, whatever the verdict's result says (`ActAuthorization.RulesNotEvaluable`, read by the new `xdealv1.RulesUnevaluated`; u503, Sherlock2's ruling u249, ops evidence-network/inbox.md:703, 2026-11-26, #982). The rules did not allow the act on their own when they were not evaluated, when the checker's own verdict is not `allow`, or when a measured finding (one that names its `check`) is `not_evaluable`. A finding that names no check is a rule the ruleset only declares, and stays out. This holds for verdicts sealed through `deal.Store.Check` too. x-deal-v1 PROFILE §8 states it.
+- `xdealv1.CheckActs`: an act under a standing intent whose verdict's rules did not allow the act on their own now needs the person's signature over its approval digest, whatever the verdict's result says (`ActAuthorization.RulesNotEvaluable`, read by the new `xdealv1.RulesUnevaluated`; u503, Sherlock2's ruling u249, 2026-11-26, #982). The rules did not allow the act on their own when they were not evaluated, when the checker's own verdict is not `allow`, or when a measured finding (one that names its `check`) is `not_evaluable`. A finding that names no check is a rule the ruleset only declares, and stays out. This holds for verdicts sealed through `deal.Store.Check` too. x-deal-v1 PROFILE §8 states it.
 
 ### Added: `deal settle --preimage-file` seals the proof of a Lightning payment the payee received on an x-deal-v1 deal (#1347)
 

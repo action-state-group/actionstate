@@ -915,8 +915,8 @@ Both copies carry the checkpoint the card is as of. When a witness recorded that
 // as_of.receipts, which capsule-viewer checks that way) cannot take it; this
 // block carries it beside the card, and capsulectl's verify ties it to the
 // card's signed anchor (cardAnchorWitnessClaim). It is exactly one receipt
-// over the anchor and nothing else (Sherlock2's ruling u220, ops
-// evidence-network/inbox.md:632, 2026-11-25): no other checkpoint, nothing that shows the shelf's cadence.
+// over the anchor and nothing else (Sherlock2's ruling u220,
+// 2026-11-25): no other checkpoint, nothing that shows the shelf's cadence.
 // The tick's receipt is checked again here under the profile's pinned
 // witness, since a tick may hold one the host checked before evidencebook
 // verified receipts: one that does not pass is left out, and the card is

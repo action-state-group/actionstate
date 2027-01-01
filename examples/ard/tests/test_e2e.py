@@ -315,7 +315,40 @@ def _until(pred, seconds, step=3):
     return pred()
 
 
-def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
+@pytest.fixture
+def only_the_schedule_stamps(monkeypatch):
+    """evidencebook#2033, on CI's hosted leg, which keeps the one-a-minute schedule: over the whole first story (deal
+    steps, delivery, card, agreement and ruling) no party asks for a stamp off it, and each party's stamps are a
+    schedule's interval apart. The story runs once: its sellers' records end with an adverse ruling."""
+    if os.environ.get("ARD_E2E_WITNESS") != "hosted":
+        yield
+        return
+    import party as pt
+
+    asked, cuts = [], {}
+    stamp, fed = pt.Party.stamp, pt.Party._fed
+
+    def recorded_stamp(self, kind="deal"):
+        asked.append((self.name, kind))
+        return stamp(self, kind)
+
+    def recorded_fed(self, tick, kind, began_at=None):
+        if tick.get("state") == "ticked":
+            cuts.setdefault(self.name, []).append(time.monotonic())
+        return fed(self, tick, kind, began_at)
+
+    monkeypatch.setattr(pt.Party, "stamp", recorded_stamp)
+    monkeypatch.setattr(pt.Party, "_fed", recorded_fed)
+    yield
+    assert not asked, asked
+    assert {"maya", "kestrel", "alder", "adjudicator"} <= set(cuts), sorted(cuts)
+    assert any(len(made) > 1 for made in cuts.values()), cuts
+    for name, made in cuts.items():
+        gaps = [b - a for a, b in zip(made, made[1:])]
+        assert all(gap > 45 for gap in gaps), (name, gaps)
+
+
+def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world, only_the_schedule_stamps):
     import adjudicator as adj
     import buyer
     import flow
@@ -509,10 +542,10 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         assert line in earlier, earlier
     assert seller_line[0].endswith(screens.NO_REFUND)
 
-    # Kestrelwick's own card counts it once Kestrelwick stamps (on demand: no wait for the cadence), as its agent's
-    # republish(now=True) does; the tick is kept to say whether the witness had taken the stamp
+    # Kestrelwick's own card counts it at its next checkpoint, cut by the cadence's poll as its agent's republish does
+    # (never on demand, evidencebook#2033); the tick is kept to say whether the witness had taken the stamp
     def kestrel_card():
-        ticks[0] = try_tick(kestrel.stamp)  # a refusal is tried again next round, as the agent's republish does
+        ticks[0] = try_tick(kestrel.tick)  # a refusal is tried again next round, as the agent's republish does
         published = try_tick(lambda: {"card": flow.publish_card(w["home"], kestrel)})
         if "error" in published:
             ticks[0] = {"error": f"publishing the card: {published['error']}"}

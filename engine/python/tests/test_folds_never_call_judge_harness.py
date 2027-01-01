@@ -18,8 +18,8 @@ from pathlib import Path
 
 FOLDS_PACKAGE_DIR = Path(__file__).resolve().parent.parent / "capsule_engine" / "folds"
 
-# The judge harness this repo must never import from `folds/` (capsule-judge's
-# package name, confirmed against its own pyproject.toml `name = "capsule-judge"`).
+# The judge harness this repo must never import from `folds/` (by its
+# package name).
 FORBIDDEN_MODULE_PREFIXES = ("capsule_judge",)
 
 

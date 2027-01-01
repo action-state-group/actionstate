@@ -23,7 +23,7 @@ import (
 )
 
 // A party's full answer to its adjudicator's request (evidencebook#861,
-// docs/design/861-four-books.md §2.2, Steven's rulings of 2026-11-24, §6): the
+// docs/design/861-four-books.md §2.2, Steven's rulings of 2026-11-24, §5): the
 // adjudicator asks each party for the deal with derivation
 // deal_adjudicator_copy/1 and subject {"correlation": <deal id>}, and the
 // party answers with its full adjudicator copy (its whole deal book and the
@@ -403,7 +403,7 @@ func gatheredSideOut(s xdealv1.CaseSide) map[string]any {
 }
 
 // notShownToAdjudicator is how a source the adjudicator did not read is
-// named (Sherlock2's string, ledger-cloud#35): never "refused".
+// named (Sherlock2's string): never "refused".
 const notShownToAdjudicator = "not shown to the adjudicator"
 
 // rulingSourcesWords is a received ruling's sources as `deal receive`

@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 import zoneinfo
 from datetime import datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import feeds
@@ -188,10 +187,6 @@ def paid_line(invoice_msat: int, fee_msat: int | None, status: str, real: bool, 
     beside = ((fee_msat,) if fee_msat is not None else ()) + limit_figures(limits)
     invoice = amounts(invoice_msat, *beside)[0] if beside else msat(invoice_msat)
     return f"invoice {invoice}{who}: {status}{fee_note(fee_msat, real, invoice_msat, limit_figures(limits))}"
-
-
-def plural(n: int, one: str, many: str = "") -> str:
-    return f"{n} {one if n == 1 else (many or one + 's')}"
 
 
 def stop(name: str) -> str:
@@ -494,7 +489,7 @@ NOT_ASSESSED = ("I have no current assessment of this seller, so I did not pick 
 SEARCH_CHANGED = ("While I was doing this, the sellers were found again, or a card, assessment or pick changed, so I did "
                   "not use the result. Nothing was paid. Ask me to do it again.")  # Sherlock2's words (buzz b3567cb3)
 #: A dispute against a hosted seller.
-HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller."
+HOSTED_NO_DISPUTE = "The guest run does not include disputes: this is a demo seller. The demo run on your own computer does."
 
 
 #: Why a seller whose listing's name cannot be shown is refused (#967; Sherlock2, buzz 670b45c8).

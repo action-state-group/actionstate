@@ -12,9 +12,8 @@ below), and from #1628 and #1290 as they stand.
 
 ## 1. The requirement, and what exists
 
-Steven's install-shape ruling (Q14 and Q17a, asg-agent-team-ethan#800): "a neutral 4-verb
-`capsulectl` plus one company release that pins it. One install page lists both."
-(recorded on [asg-agent-team-ethan#800](https://github.com/action-state-group/asg-agent-team-ethan/issues/800#issuecomment-7458522090)).
+Steven decided the install shape: a neutral four-verb `capsulectl`, plus one company release that
+pins it, with one install page listing both.
 Here `capsulectl` is the neutral core, capsule-evidence's `capsulectl/vC` release (its version
 `C`); the company release has its own version `V` and never shares `C`.
 
@@ -337,8 +336,8 @@ newest `actionstate/v*` release, or keeps its pin to an old tag:
 
 | Place | What it does today | After |
 |---|---|---|
-| actionstate.ai install page and script (actionstate-site: `install/release.json`, `install/release.schema.json`, `install/install.sh.tpl:55-63`, `install/actionstate-install.SKILL.md.tpl`, `scripts/install-check-latest.sh`, `install-release-check.py`, `install-fill.sh`, `refresh-pins.sh`, `install-apply.sh`; the page text stays evidencebook#895's) | resolves the newest `capsulectl/<tag>` release and pins it in `release.json` | resolves the newest `actionstate/v*` release and its `pairing.json`; a pin to an old tag still resolves; the schema and the release check accept both the `capsulectl/<tag>` and the `actionstate/<tag>` form, so a new address passes the existing validation |
-| Muse (actionstate-muse `docs/install-muse-staged.md`, `scripts/receipt-e2e.sh`) | reads the values pinned in the site's `release.json` | follows the site: an indirect consumer, since `scripts/receipt-e2e.sh` takes the binaries as arguments and no tag lookup of its own was found (its other `capsulectl/` hits are the plugin directory `$HOME/.local/lib/capsulectl/plugins`) |
+| actionstate.ai install page and script (the page text stays evidencebook#895's) | resolves the newest `capsulectl/<tag>` release and pins it in `release.json` | resolves the newest `actionstate/v*` release and its `pairing.json`; a pin to an old tag still resolves; the schema and the release check accept both the `capsulectl/<tag>` and the `actionstate/<tag>` form, so a new address passes the existing validation |
+| Muse | reads the values pinned in the site's `release.json` | follows the site: an indirect consumer, since it takes the binaries as arguments and no tag lookup of its own was found (its other `capsulectl/` hits are the plugin directory `$HOME/.local/lib/capsulectl/plugins`) |
 | devcon-workshop | not found: `build/fetch.sh` on its main downloads other components and has no `capsulectl/` lookup (read 2026-12-22), so the #1290 consumers table's citation of it is stale; code search there returned nothing | step 5 re-reads its `Dockerfile` and `build/` before it finishes; a pinned old download keeps working |
 | `examples/ard/setup.sh:351,447`, `examples/ard/hosted/install_release.sh:49` | download `releases/download/capsulectl/$V` after resolving the release set | the set's entry for the company release gives the tag and assets |
 | `examples/latest_release.sh:10` (`resolve_latest_capsulectl_release`) and its caller `examples/quickstart/install_capsulectl.sh:190` | take the newest `capsulectl/vX.Y.Z` | the newest `actionstate/vX.Y.Z` |

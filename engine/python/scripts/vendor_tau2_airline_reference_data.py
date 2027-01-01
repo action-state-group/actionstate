@@ -12,7 +12,7 @@ auditable and re-derivable rather than a hand-edited artifact:
    script reads trial 0 of all 50 airline tasks from each file and flattens
    every tool-call message pair (the assistant's ``tool_calls`` entry and
    its matching ``role: tool`` response) into one flat JSON-line-per-event
-   record, in the same shape record-grounding-bench's own recording
+   record, in the same shape an internal benchmark's own recording
    pipeline uses (``ToolCallEvent``: tool_name/arguments/result_content/
    error/requestor/timestamp, wrapped in span_start/span_end per task) --
    NOT tau2-bench's own message-transcript shape, so one replay module
@@ -21,9 +21,9 @@ auditable and re-derivable rather than a hand-edited artifact:
    assistant/user text is dropped -- this reference is about tool-call
    gating, not dialogue.
 
-2. **record-grounding-bench's pilot-1 run** (2026-08-15, vertex_ai/
+2. **The internal benchmark's pilot-1 run** (2026-08-15, vertex_ai/
    gemini-2.5-flash, live agent, 24-task shift, seed=1) -- already in this
-   exact flat shape (it's what record-grounding-bench's own LogRecorder
+   exact flat shape (it's what the benchmark's own LogRecorder
    writes), copied verbatim from that run's log with no transformation. This is the one dataset in the set that came from a
    live agent run rather than a replayed third-party transcript.
 
@@ -54,11 +54,10 @@ MODEL_FILES = {
     "o4-mini": "o4-mini-2025-04-16_airline_default_gpt-4.1-2025-04-14_4trials.json",
 }
 
-# Exhaustive against airline's tools.py at record-grounding-bench's pinned
-# tau2-bench SHA (record_grounding_bench.manifest.rules module docstring) --
+# Exhaustive against airline's tools.py at the benchmark's pinned
+# tau2-bench SHA (its manifest rules say so) --
 # duplicated here as a plain constant since this script deliberately has no
-# dependency on record-grounding-bench (see docs/reference/tau2-airline-
-# reference.md's "why not import record-grounding-bench" note).
+# dependency on the benchmark.
 WRITE_TOOLS = {
     "cancel_reservation",
     "send_certificate",
@@ -136,7 +135,7 @@ def _write_dataset(sims: list[dict], out_path: Path) -> tuple[int, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tau2-results-dir", required=True, help="tau2-bench's data/tau2/results/final directory")
-    parser.add_argument("--pilot1-log", required=True, help="record-grounding-bench pilot-1's log.jsonl")
+    parser.add_argument("--pilot1-log", required=True, help="the internal benchmark pilot-1's log.jsonl")
     parser.add_argument("--out-dir", default=str(OUT_DIR))
     args = parser.parse_args()
 
@@ -167,15 +166,15 @@ def main() -> int:
     pilot1_out = out_dir / "pilot1_live_gemini-2-5-flash_airline_shift1.jsonl"
     pilot1_out.write_bytes(pilot1_src.read_bytes())
     provenance["pilot1-gemini-2-5-flash"] = {
-        "source": "record-grounding-bench pilot-1 (2026-08-15), docs/pilot-1-report.md",
-        "record_grounding_bench_pinned_tau2_sha": "668d3bcd135c02aa3438f987ef45735b7c163ee3",
+        "source": "an internal benchmark, pilot-1 (2026-08-15)",
+        "benchmark_pinned_tau2_sha": "668d3bcd135c02aa3438f987ef45735b7c163ee3",
         "model": "vertex_ai/gemini-2.5-flash (both agent and user-simulator roles)",
         "shift_seed": 1,
         "num_tasks": 24,
         "num_tool_call_events": 142,
         "output_file": pilot1_out.name,
         "output_bytes": pilot1_out.stat().st_size,
-        "note": "the only dataset here from a LIVE agent run through record-grounding-bench's own "
+        "note": "the only dataset here from a LIVE agent run through the internal benchmark's own "
         "recording pipeline; the other four are replayed from tau2-bench's committed transcripts.",
     }
     print(f"pilot1-gemini-2-5-flash: copied verbatim -> {pilot1_out}")

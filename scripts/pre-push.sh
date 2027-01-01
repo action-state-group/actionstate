@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The light check to run before every push (evidencebook#1392,
-# asg-agent-team-ethan#844): format, module files, vet and lint, and the tests
+# The light check to run before every push (evidencebook#1392): format, module files, vet and lint, and the tests
 # of what the change touches. The full suite is the pull request's CI, whose
 # required checks hold the merge, and the push-to-main and nightly runs.
 #
@@ -171,7 +170,7 @@ if [[ -n "${PRE_PUSH_CHANGED:-}" ]]; then
 else
   base=$(git merge-base HEAD origin/main) || { echo "no merge base with origin/main; fetch it" >&2; exit 2; }
   # asg-local-check sets ASG_CHECK_BASE to the last commit of the branch that
-  # passed: only what changed since then selects steps (asg-agent-team-ethan#1183).
+  # passed: only what changed since then selects steps.
   if [[ -n "${ASG_CHECK_BASE:-}" ]]; then
     git merge-base --is-ancestor "$ASG_CHECK_BASE" HEAD || { echo "ASG_CHECK_BASE $ASG_CHECK_BASE is not a commit HEAD descends from" >&2; exit 2; }
     base=$ASG_CHECK_BASE

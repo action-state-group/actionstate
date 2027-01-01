@@ -443,7 +443,7 @@ def test_the_real_airline_engagement_pack_loads_clean_with_expected_measurabilit
     (A1, A2, A3a, A3b, A5). A later change moved A3b from
     measured (a keyword regex reported as a finding) to declared_not_measured
     (honest pending-judge state), and another did the identical move for A1 -- it no longer matches
-    ``record_grounding_bench.judge_run.airline_terms``'s split over the tau2
+    an earlier internal harness's split over the tau2
     airline corpus for either row."""
     pack_dir = Path(__file__).parent.parent / "capsule_engine" / "packs" / "catalog" / "airline-engagement"
     pack = load_pack_dir(pack_dir)

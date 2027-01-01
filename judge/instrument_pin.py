@@ -22,7 +22,7 @@ The key set matches capsule-engine's `judge_pin` (capsule-engine PR #96,
     the canonical JSON answer schema the judge must return. #96 fixes this
     field's FORMAT (64 lowercase hex characters, `loader.py`'s
     `_SHA256_HEX_RE`) but not the hashing algorithm or input bytes -- that is
-    `capsule-judge`'s own `prompt_digest`/schema machinery, a different repo
+    an earlier internal harness's own `prompt_digest`/schema machinery, which is
     not vendored here. [open]: raw-byte SHA-256 over the canonical
     (sort_keys) JSON serialization of jev_judge.ANSWER_SCHEMA is this repo's
     own choice, not read from any authoritative source for this exact field.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# The release set (RULES v2.1 R9 and R19, company-internal-all#214): the manifest in release-set/ is valid and every entry in
+# The release set (RULES v2.1 R9 and R19): the manifest in release-set/ is valid and every entry in
 # it is a released tag or a commit on main (checked live), and the drift check every product reuses passes its own tests,
 # including the deliberate-drift cases that must fail; and this repository's own pins (release-set.pin) match the set it names.
 # docs/RELEASE-SET.md.

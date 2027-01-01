@@ -47,7 +47,7 @@ func asObjectList(t *testing.T, v any) []any {
 // canonicalization. Fixtures were computed at authoring time by calling the
 // real, still-present dependency directly:
 //
-//	cd capsule-judge && python3 -c "from capsule_judge.capsules import judge_pin_digest; \
+//	cd <an earlier internal harness> && python3 -c "from capsule_judge.capsules import judge_pin_digest; \
 //	  print(judge_pin_digest(model_id=..., model_version=..., \
 //	  sampling_params=..., prompt_digest=...))"
 //

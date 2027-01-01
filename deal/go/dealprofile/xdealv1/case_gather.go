@@ -14,7 +14,7 @@ import (
 )
 
 // Gathering four books into one case (evidencebook#861,
-// docs/design/861-four-books.md §2.3, Steven's rulings in §6): each party's
+// docs/design/861-four-books.md §2.3, Steven's rulings in §5): each party's
 // full answer carries its own deal book and the copy of the other side's
 // book it holds, so a side is read from its own book, from the copy the
 // other side received, or both. capsulectl-deal's `deal ruling` and a hosted

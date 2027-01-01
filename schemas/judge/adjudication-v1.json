@@ -43,7 +43,7 @@
       ]
     },
     "SamplingParams": {
-      "description": "Scalar call parameters only -- int, string, or bool, never float. Mirrors capsule-judge's JudgePin.sampling_params convention: a judge pin digest must be reproducible, and a float in the reproducible call shape invites drift from serialization alone.",
+      "description": "Scalar call parameters only -- int, string, or bool, never float. Mirrors an earlier internal harness's JudgePin.sampling_params convention: a judge pin digest must be reproducible, and a float in the reproducible call shape invites drift from serialization alone.",
       "type": "object",
       "additionalProperties": {
         "type": ["integer", "string", "boolean"]

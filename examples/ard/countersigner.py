@@ -99,15 +99,13 @@ def _state(d: Path) -> dict | None:
         return None
 
 
-def _argv(pid: int) -> str:
-    run = subprocess.run(["ps", "-ww", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    return run.stdout.strip() if run.returncode == 0 else ""
-
-
 def is_ours(d: Path, pid: int) -> bool:
     """Whether ``pid`` is this folder's countersigner: a stale pid a later process reuses is never signalled."""
-    argv = _argv(pid)
-    return APP in argv and any(str(x / "tls.crt") in argv for x in {Path(d), Path(d).resolve()})
+    argv = _argv_list(pid)
+    if APP not in argv or "--ssl-certfile" not in argv[:-1]:
+        return False
+    # The whole argument: a folder whose path ends the same way is another countersigner (actionstate#4570).
+    return argv[argv.index("--ssl-certfile") + 1] in {str(x / "tls.crt") for x in (Path(d), Path(d).resolve())}
 
 
 def _argv_list(pid: int) -> list[str]:
@@ -337,17 +335,40 @@ def _takes_requests(url: str, cafile: Path) -> bool:
     return False
 
 
+#: The services this process started, by pid, each with the folder it serves: waited for through their own Popen, which
+#: keeps the exit status and never waits for another process that took the number.
+_started: dict[int, tuple[Path, subprocess.Popen]] = {}
+
+
 def _kill(d: Path, pid: int, wait_s: float = 5.0) -> None:
+    # The command names the folder in full (:func:`start` resolves it), so a relative one is resolved to match.
+    d = d.resolve()
     for sig in (signal.SIGTERM, signal.SIGKILL):
         if not is_ours(d, pid):
-            return
+            break
         try:
             os.kill(pid, sig)
         except ProcessLookupError:
-            return
+            break
         stop = time.monotonic() + wait_s
         while time.monotonic() < stop and is_ours(d, pid):
             time.sleep(0.2)
+    # Another folder's state may name this pid (a copied home): only the folder it was started for may end it.
+    folder, proc = _started.get(pid, (None, None))
+    if proc is not None and folder == d:
+        # This process started it, so it is the countersigner whatever ``ps`` shows: an ending child can leave the list a
+        # moment before it can be waited for (actionstate#4568), and one never waited for stays a zombie.
+        try:
+            proc.wait(wait_s)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.wait(wait_s)
+            except subprocess.TimeoutExpired:
+                raise CountersignerError(f"the countersigner (process {pid}) did not stop") from None
+        del _started[pid]
+    elif is_ours(d, pid):  # started by an earlier command: nothing to wait for, but it must be gone
+        raise CountersignerError(f"the countersigner (process {pid}) did not stop")
 
 
 def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambda *_: None) -> dict[str, str]:
@@ -384,6 +405,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
                                  "--ssl-keyfile", str(d / "tls.key"), "--ssl-certfile", str(d / "tls.crt")],
                                 env=service_env, cwd=d, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
                                 start_new_session=True, pass_fds=(held.fileno(),))
+    _started[proc.pid] = (d, proc)
     try:
         _wait_healthy(d, proc, url, key)
         (d / STATE).write_text(json.dumps({"pid": proc.pid, "url": url, "key": key, "issuers": allow}))
@@ -391,6 +413,7 @@ def start(d: str | Path, parties, ca_bundle: str | Path | None = None, say=lambd
     except BaseException:  # nothing half started is left: no service `down` cannot find, no state naming a dead one
         proc.kill()
         proc.wait()
+        _started.pop(proc.pid, None)
         (d / STATE).unlink(missing_ok=True)
         raise
     return env(d)
@@ -432,13 +455,12 @@ def _name_directory(d: Path, parties) -> None:
 
 def stop(d: str | Path) -> bool:
     """Stop the countersigner of folder ``d``; True when one was running. Safe to call when none is."""
-    d = Path(d).expanduser()
+    d = Path(d).expanduser().resolve()
     st = _state(d)
     if st is None:
         return False
     was = is_ours(d, int(st["pid"]))
-    if was:
-        _kill(d, int(st["pid"]))
+    _kill(d, int(st["pid"]))  # signals only a process that is ours
     (d / STATE).unlink(missing_ok=True)
     return was
 

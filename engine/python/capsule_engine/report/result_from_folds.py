@@ -21,7 +21,7 @@ finding's not_applicable is the exclusion only and never becomes a verdict.
 ``capsule_engine/folds/`` is a deterministic recomputation over sealed
 records (this repo's own report/build.py docstring: "nothing in this module
 invents a number"), never a semantic judgment. A ``"judged"`` claim's source
-is a ``capsule-judge`` verdict record -- a different subsystem this repo
+is a judge verdict record -- a different subsystem this repo
 does not import -- so no adapter in this module ever emits
 ``tier="judged"``; ``result.py``'s ``Claim`` supports it for a caller that
 has one.

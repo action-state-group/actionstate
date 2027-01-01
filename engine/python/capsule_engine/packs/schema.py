@@ -542,10 +542,10 @@ class ClauseSpec:
     date is itself disputed (never computed).
 
     This is capsule-engine's own copy of the same structured shape
-    ``capsule_compiler.compiler.terms_desk.ClauseRef`` declares -- the two
-    cannot share a class (capsule-engine never depends on capsule-compiler,
-    the reverse dependency direction), so ``pack_terms_bridge.py`` on the
-    compiler side converts field-for-field, same pattern ``clause_ref``
+    an earlier internal harness's ``ClauseRef`` declares -- the two
+    cannot share a class (capsule-engine never depends on that harness,
+    the reverse dependency direction), so ``pack_terms_bridge.py`` on that
+    side converts field-for-field, same pattern ``clause_ref``
     already established for the plain-string case.
 
     Optional and additive, same convention as every other ``EvidenceContract``

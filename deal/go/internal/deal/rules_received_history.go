@@ -29,8 +29,8 @@ import (
 // The one kind read is a stapled history_card/2 (H4), verified with
 // capsule-cli's own staple verifier (StapleVerdict). history_card/1 is not
 // read (staples are history_card/2 only), nor is a personal_history_basic/1
-// History: the personal-history forms are frozen (Steven on Q5,
-// asg-agent-team-ethan#391; evidencebook#962).
+// History: the personal-history forms are frozen (Steven;
+// evidencebook#962).
 
 const (
 	receivedHistoryAbout = "counterparty"

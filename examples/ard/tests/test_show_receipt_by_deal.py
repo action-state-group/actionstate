@@ -186,6 +186,13 @@ def test_a_seller_is_told_to_call_the_page_tool_first_and_say_its_line_only():
             "sell-with-evidence", "buy-with-evidence") for n in ("SKILL.md", "AGENTS.md"))):
         assert wait in text
     assert wait in runpy.run_path(str(Path(ds.__file__).parent / "goose" / "open-windows.py"))["PARTIES"]["maya"]["prompt"]
+    # the receipt's line (#2033) is the buyer's alone: every place the buyer is told it has it, no seller's does
+    receipt = "Opening your receipt. This can take up to a minute, because it waits for the witness's time."
+    maya = runpy.run_path(str(Path(ds.__file__).parent / "goose" / "open-windows.py"))["PARTIES"]["maya"]["prompt"]
+    for text in (maya, Path(ds.__file__).read_text(), (skills / "buy-with-evidence" / "SKILL.md").read_text(),
+                 (skills / "buy-with-evidence" / "AGENTS.md").read_text()):
+        assert receipt in text.replace("\n    ", " ")
+    assert receipt not in prompt and receipt not in (skills / "sell-with-evidence" / "SKILL.md").read_text()
     assert "so call no page tool in this first reply" in prompt  # its first turn opens no page (hand run of 81ae007)
     skill = (Path(ds.__file__).parents[2] / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
     assert "remark on the name" not in skill and "name changes nothing" not in skill

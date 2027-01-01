@@ -212,12 +212,6 @@ if os.environ.get("PYTEST_XDIST_WORKER"):
     os.environ["ARD_PACK_WORK"] = os.environ["PYTEST_XDIST_WORKER"]
 
 
-def needs_engine() -> bool:
-    return bool(os.environ.get("CAPSULE_ENGINE"))
-
-
-engine_only = pytest.mark.skipif(not needs_engine(), reason="CAPSULE_ENGINE names the evaluator")
-
 _SEEDED: dict[str, Path] = {}
 
 

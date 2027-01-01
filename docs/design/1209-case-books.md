@@ -5,8 +5,7 @@ decision on the person field (below). Written 2026-12-01 CST at main `83cecad3`.
 
 ## Problem
 
-The tau2 import for evidencebook-skills#707 (EU AI Act spike S1,
-asg-agent-team-ethan#705) needs each support ticket in its own book. capsulectl-book keeps one
+The tau2 import for evidencebook-skills#707 (EU AI Act spike S1) needs each support ticket in its own book. capsulectl-book keeps one
 book per profile (`book/log.jsonl`) or one per time window (`book/shelf.db`, #689). Ethan,
 2026-12-01: "each support ticket would be a book but there can be same person books on the
 shelf", and "ok with same approach as goose deal if that is simpler".

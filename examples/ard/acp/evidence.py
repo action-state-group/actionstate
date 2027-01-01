@@ -7,7 +7,6 @@ not the HTTPS ones the extension's schema asks for, and the terms are the seller
 (actionstate#2175: no maker of the capsules exists yet)."""
 from __future__ import annotations
 
-import base64
 import functools
 import ipaddress
 import json

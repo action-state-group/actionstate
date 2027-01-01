@@ -2,7 +2,6 @@
 """evidencebook#2533: two runs on one machine never collide on the stage's ports."""
 from __future__ import annotations
 
-import json
 import os
 import signal
 import socket

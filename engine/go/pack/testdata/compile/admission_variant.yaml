@@ -39,8 +39,8 @@
 # share of them that did not hold. The thresholds are unchanged (actionstate#2734;
 # Steven's ruling on evidencebook-skills#385: /3 then, /5 once it shipped).
 #
-# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card
-# (asg-agent-team-ethan#465): /5 plus counts by row kind, returns and deliveries. A /5 card is still
+# 1.4.0: the History card these packs ask for is now standard_history/6, the one commerce card:
+# /5 plus counts by row kind, returns and deliveries. A /5 card is still
 # read. The thresholds are unchanged (actionstate#2829).
 #
 # Outcomes are quoted: YAML 1.1 reads a plain NO as false.

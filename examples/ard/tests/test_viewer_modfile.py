@@ -151,7 +151,7 @@ def test_a_launcher_on_the_new_viewer_path_gets_the_replace(tmp_path):
 
 
 def test_the_link_checks_of_the_checkouts_viewer_are_unconditional():
-    """evidencebook#1294 (decision company-internal-all#309): the skills.yml check relaxed between rename PR 5 and 7 is strict again
+    """evidencebook#1294: the skills.yml check relaxed between rename PR 5 and 7 is strict again
     (the quickstart installer's is eb-1297's change), and the launchers in this checkout import the viewer's new path, so the helper replaces it and the checks see the link."""
     root = HERE.parent.parent
     skills = (root / ".github" / "workflows" / "skills.yml").read_text()

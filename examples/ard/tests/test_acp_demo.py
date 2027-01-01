@@ -11,7 +11,6 @@ import pytest
 
 from _acp_world import BUYER, CARD, ORIGIN, TERMS, TERMS_DOC, World
 from acp import demo as acp_demo
-from acp import evidence, shopper
 
 
 def _demo(w, approve=lambda text: True, card=lambda: CARD, terms=lambda seller: TERMS_DOC, reachable=lambda seller: True, seen=None):

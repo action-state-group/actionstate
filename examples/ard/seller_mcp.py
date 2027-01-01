@@ -37,7 +37,6 @@ import contextvars
 import functools
 import hashlib
 import json
-import os
 import re
 import socket
 import sys

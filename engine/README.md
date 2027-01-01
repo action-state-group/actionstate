@@ -17,7 +17,7 @@ reference library for capsule parsing. No library code from either is
 vendored here; two data files are (a schema and a registry snapshot, below),
 and `envcompat.py` is a small helper copied from the archived capsule-ledger.
 
-`capsule-engine` does not depend on the separate `capsule-compiler` package:
+`capsule-engine` does not depend on an earlier internal harness:
 it evaluates already-compiled artifacts (folds, packs, policy manifests)
 against the stored records. It does carry two small compiler pieces of its own:
 `compiler/` (the closed vocabulary and the advisory effect model, which

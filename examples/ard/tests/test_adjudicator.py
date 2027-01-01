@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 pytest.importorskip("mcp")
-import adjudicator as adj
 import party as pt
 from test_adjudicator_offer import Answering, DEAL, answer, ask, home, sent  # noqa: F401
 

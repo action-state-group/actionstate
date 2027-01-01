@@ -364,7 +364,7 @@ func receiptLinesMarked(w cli.Wording, events []sealedEvent) []string {
 // firstReceiptLines are what the first receipt adds, once: what this one
 // covers next to the merchant's (a paid purchase from a merchant with a
 // sealed name), and why it is worth keeping, or, for an errand called off,
-// that it is a record of what was not done (actionstate-muse#208).
+// that it is a record of what was not done.
 func firstReceiptLines(w cli.Wording, events []sealedEvent) []string {
 	state, err := foldDeal(events)
 	if err != nil {

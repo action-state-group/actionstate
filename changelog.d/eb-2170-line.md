@@ -1,0 +1,1 @@
+- The buy-and-sell demo: the hosted sellers' refusal of a dispute now says the demo run on your own computer includes disputes.

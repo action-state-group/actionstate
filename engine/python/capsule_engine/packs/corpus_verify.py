@@ -24,8 +24,7 @@ and it is exactly the claim this oracle can mechanically check.
 **Corpus shape.** A corpus is any iterable of unit mappings shaped
 ``{"messages": [{"role": ..., "content": ..., "tool_call_names": [...],
 ...}]}`` -- the same tau2-``Results.save()`` shape every unit already takes
-in this codebase's judge-run tooling (``record_grounding_bench.judge_run
-.transcript.Sim.to_dict()``). ``structured_field`` checks any key on a
+in this codebase's judge-run tooling. ``structured_field`` checks any key on a
 message dict beyond the ones already named in ``_BASE_MESSAGE_FIELDS``;
 ``tool_call_name`` checks membership in ``tool_call_names``.
 """

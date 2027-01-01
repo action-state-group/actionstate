@@ -1,5 +1,5 @@
-# muse-default-disclosure -- what a person's Muse gives out by itself
-# (actionstate-muse#457). Muse answers no requests yet: the one thing that
+# muse-default-disclosure -- what a person's Muse gives out by itself.
+# Muse answers no requests yet: the one thing that
 # leaves by itself is the History card on the person's own offer.
 scope:
   kind: disclosure

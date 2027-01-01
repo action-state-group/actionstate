@@ -11,7 +11,6 @@ import pytest
 import buyer
 import desktop_server as ds
 import flow
-import receipt
 import screens
 
 from test_received import DEAL, FakeMaya, sent  # noqa: F401  (sent is a fixture)

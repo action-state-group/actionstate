@@ -13,7 +13,7 @@ profile (`plugin/go/internal/book/book.go:183`, `OpenCLL(..., p.LogID, ...)`), s
 report out of a five-year book carries proofs and a checkpoint over all five years. `book close`
 seals a period inside that one book (`close.go:104-140`); it does not bound the log.
 
-The decision (#689, Ethan 2026-11-22, company-internal-all#125; Steven on the 2026-11-21 call):
+The decision (#689, Ethan 2026-11-22; Steven on the 2026-11-21 call):
 split report-side records into books by a time window that is configurable (month, year, other
 periods), fixed up front as a property of the holder's shelf, with continuity across windows so
 a whole year can be handed over and checked as one unbroken run. The consumer side (one book

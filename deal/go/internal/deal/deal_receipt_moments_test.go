@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The receipt moments of actionstate-muse#208 that capsulectl words: the
+// The receipt moments that capsulectl words: the
 // first receipt, a called-off receipt and "show my receipts".
 
 const fawnPaid = `{"action":"pay","amount_minor":190,"rail":"card","reference":"card ending 4242"}`

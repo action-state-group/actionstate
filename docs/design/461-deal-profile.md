@@ -586,8 +586,7 @@ mapping table):
 - A seller's "not selected" for a buyer's offer is a decline (Sherlock2, [#461 record, item 13](https://github.com/action-state-group/evidencebook/issues/461#issuecomment-7167639620), as relayed
   by the coordinator on 2026-11-17).
 
-**The product requirement it keeps.** actionstate-muse `docs/PRD_SELLER.md:303-305` (at
-`32b9aeb`): every other thread is closed "with `deal close --outcome not_selected`, chained, so
+**The product requirement it keeps.** Muse's seller requirements say every other thread is closed "with `deal close --outcome not_selected`, chained, so
 each declined buyer's copy says so and verifies". That is v0's mechanism: a close in a per-buyer
 deal log. Under v1 the seller never agreed with a losing buyer, so no deal book exists for that
 buyer. The losing buyer's copy is the decline.
@@ -1503,7 +1502,7 @@ holder chooses. A stamp proof never carries a link opening (`shelf_stamp_proof.g
 
 Decided: a receipt page "is drawn from the computed status and is not a record" (design §1,
 "Receipt", line 75 of the export). The coordinator asked on 2026-11-17 that the receipt pages
-(capsule-viewer#322, actionstate-muse#378) not port rowstatus, and instead read one sealed
+(capsule-viewer#322) not port rowstatus, and instead read one sealed
 `deal_report` that lists each row with its computed status, so a page only displays it.
 
 What exists: v0's report is a Capsule with `action_id` `capsulectl-deal-report`, payload
@@ -1906,8 +1905,7 @@ same vectors, each in its own pull request.
 
 Outside this repository, each already filed (#461 comment 6940058546):
 evidencebook-deal#212 moves the plugin onto v1 (journal checks, records sent when sealed, no
-results log and no close comparison); AAC#620 (`/3`); AAC#621 (forms); capsule-viewer#322 and
-actionstate-muse#378 (pages that read the v1 report).
+results log and no close comparison); AAC#620 (`/3`); AAC#621 (forms); capsule-viewer#322 (pages that read the v1 report).
 
 ### 11.2 Conformance
 

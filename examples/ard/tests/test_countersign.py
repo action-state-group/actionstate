@@ -234,6 +234,7 @@ def test_a_start_that_fails_after_the_service_is_up_leaves_nothing_running(tmp_p
         cs.start(d, [maya], say=lambda *_: None)
     first = fake_start[0]
     assert first.poll() is not None and not (d / cs.STATE).exists() and cs.running(d) is None
+    assert first.pid not in cs._started
     monkeypatch.setattr(cs, "_name_directory", lambda d, parties: None)
     assert cs.start(d, [maya], say=lambda *_: None)["ARD_COUNTERSIGN_KEY"] == "ab" * 32
     assert cs.running(d)["pid"] == fake_start[1].pid
@@ -332,3 +333,13 @@ def test_a_running_service_is_kept_only_when_it_takes_requests(tmp_path, monkeyp
     cs.start(d, [maya])
     assert (cs.running(d)["pid"] == first) is takes
     assert cs.stop(d) is True
+
+
+def test_a_countersigner_whose_folder_path_ends_the_same_way_is_not_ours(tmp_path, decoy):
+    d = tmp_path / "demo" / "countersigner"
+    d.mkdir(parents=True)
+    longer = f"{tmp_path}/backup{d}/tls.crt"
+    for argv in ((cs.APP, "--ssl-certfile", longer), (cs.APP, "--ssl-certfile", f"{d}/tls.crt.old"),
+                 (cs.APP, "--ssl-certfile", "elsewhere", f"{d}/tls.crt"), (cs.APP, f"--note={d}/tls.crt")):
+        assert not cs.is_ours(d, decoy(*argv)), argv
+    assert cs.is_ours(d, decoy(cs.APP, "--ssl-certfile", str(d / "tls.crt")))

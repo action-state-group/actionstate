@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# The local check before a push (asg-agent-team-ethan#409): every job of the
+# The local check before a push: every job of the
 # two CI workflows, with the commands and flags CI runs, on this machine.
 #
 #   scripts/skills-check.sh          every job but the three skills.yml runs after merge

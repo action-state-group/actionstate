@@ -58,7 +58,7 @@ type ActAuthorization struct {
 	// caps act only through the verdict, so such an act escalates to the
 	// person: it needs the person's signature over ApprovalDigest, as a
 	// person's approval does, and is never allowed on the standing intent
-	// alone (Sherlock2's ruling u234, ops evidence-network/inbox.md:669, 2026-11-25, after u503; evidencebook#899).
+	// alone (Sherlock2's ruling u234, 2026-11-25, after u503; evidencebook#899).
 	RulesNotRecorded bool
 	// RulesNotEvaluable says the act rests on a standing-intent approval
 	// whose verdict's rules did not allow the act on their own: the rules
@@ -66,7 +66,7 @@ type ActAuthorization struct {
 	// measured finding is not_evaluable, whatever the rules' status
 	// (RulesUnevaluated). Such an act
 	// escalates to the person as RulesNotRecorded does, whatever the
-	// verdict's result says (u503; Sherlock2's ruling u249, ops evidence-network/inbox.md:703, 2026-11-26;
+	// verdict's result says (u503; Sherlock2's ruling u249, 2026-11-26;
 	// evidencebook#982).
 	RulesNotEvaluable bool
 	// LimitApprovals are the record digests of the confirm_limits approvals

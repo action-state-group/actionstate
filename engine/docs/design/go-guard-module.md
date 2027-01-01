@@ -6,7 +6,7 @@ note moves code ownership between ASG repositories).
 
 Issue: capsule-engine#210. How ack: capsule-engine#210 issuecomment-6352734012.
 
-Code read: capsule-engine a489e49, actionstate-muse 8c9acf3 and 783fb94.
+Code read: capsule-engine a489e49.
 
 **v2.** This version takes round 1 from Codex, the `claude -p` stand-in and Sherlock2. The
 review links are in the PR's review record. What changed:
@@ -152,14 +152,14 @@ it touches:
 ## 0. Problem, and what this note does not do
 
 The guard has two implementations today. The Python one is here, and it is the reference. The Go
-one is in the private product repo, at `actionstate-muse/internal/guard`, with the helpers
-`internal/pack` and `internal/canon` and the embedded pack copies in `packs/`. That is about 12k
+one is in the Muse product's code, with its pack and canonicalization helpers
+and its embedded pack copies. That is about 12k
 lines of code, 308 tests and 15 MB of vectors.
 
 So every wicket change ships twice. It lands here first, and is then ported by hand into Muse and
 checked there by parity tests that replay decisions this engine wrote at some pinned commit. The
-seller 0.1.5 batch needed eight such ports (actionstate-muse #242-#247, #231, #241). Bugs also
-land on one side only (actionstate-muse#215; capsule-engine#200 / actionstate-muse#228). And the
+seller 0.1.5 batch needed eight such ports . Bugs also
+land on one side only (for example capsule-engine#200). And the
 two sides drift in between: after #209 (a489e49), Python's s04 reason reads "no order or approval
 of yours covers this promise", while Muse at 8c9acf3 still read "no task authority order or
 approval of yours covers this promise" until #265 ported it.
@@ -175,7 +175,7 @@ This note does not:
 - unify the Python and Go code, generate one from the other, or drop either. Python stays the
   reference, and Go stays the implementation that capsulectl plugins compile in;
 - change a pack, a wicket or fold definition, or a digest;
-- touch actionstate-muse before rc21 (Muse 0.0.15) is cut.
+- touch Muse before rc21 (Muse 0.0.15) is cut.
 
 ## 1. Boundary: what moves and what stays
 
@@ -430,7 +430,7 @@ One new workflow, `conformance.yml`, runs on every push to main and on every pul
 touches `python/`, `go/`, `rust/`, `vectors/engine/`, `scripts/` or the workflow. The Python
 half of `vectors` takes about 3 minutes and is its own job in `slow-suites.yml`, which runs nightly,
 on manual runs, and on a push to main or a pull request that touches its inputs
-(asg-agent-team-ethan#409, #844). So a pull request that makes Python diverge from Go fails its
+So a pull request that makes Python diverge from Go fails its
 pull request checks.
 
 1. **`go`**: in `go/` with `GOWORK=off`, `go vet ./...`, `gofmt -l` (must be empty), and
@@ -457,8 +457,8 @@ pull request checks.
    path list, requiring it would leave a pull request outside that list waiting on it.
 
 The coverage gate is what turns "a wicket lands once" into a rule. A PR that changes a check must
-leave a v0 case that exercises it, or `vectors` fails. `ci` and `vendor-drift` changed in
-asg-agent-team-ethan#409 and #844 (`ci` leaves `tests/test_generate_go_packs.py` to
+leave a v0 case that exercises it, or `vectors` fails. `ci` and `vendor-drift` changed with the engine's
+local-check work (`ci` leaves `tests/test_generate_go_packs.py` to
 `slow-suites.yml`, and `vendor-drift` runs on pull requests only when they touch its inputs); `dco`
 and `neutrality` are unchanged, and `neutrality` covers `go/` and `vectors/engine/`
 automatically.
@@ -490,7 +490,7 @@ automatically.
 ## 9. Muse switch-over
 
 After rc21 ships, and once `go/v0.1.0` is tagged from a commit whose `go/` matches Muse's guard at
-the switch-over's parent commit (§10), one actionstate-muse PR does the following:
+the switch-over's parent commit (§10), one pull request does the following:
 
 - adds `require github.com/action-state-group/actionstate/engine/go v0.1.0`;
 - rewrites the imports of `internal/{guard,pack,canon}` and `packs` to the module paths;

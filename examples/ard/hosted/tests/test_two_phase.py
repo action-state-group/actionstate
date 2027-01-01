@@ -12,7 +12,6 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import books as bk
-import buyer
 import flow
 import party as pt
 import server

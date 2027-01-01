@@ -12,7 +12,7 @@ separate counts). This module keeps no copy of that rule: it hands the verb the
 raw reports and ratings of one (pin, clause) group, because the verb answers per
 pin and the record carries k of n per clause, and takes k as `agreement_count` and
 n as `scored_count`. Drift is measured
-by re-judging adjudicated cases (capsule-judge's drift check), which this
+by re-judging adjudicated cases (an earlier internal harness's drift check), which this
 weekly run does not do, so every clause reports drift 0 of 0: unmeasured, not
 zero drift. The drawn sample size, the shortfall and the period are not
 members of this record; they are in the sample manifest, the human-rating

@@ -56,7 +56,7 @@ def _claim(
 
 
 # --- tier: both closed values construct; "judged" has no adapter in this
-# repo (no capsule-judge integration -- result_from_folds.py's docstring),
+# repo (no judge integration -- result_from_folds.py's docstring),
 # but the Claim model itself must accept a caller who already has one. -----
 
 

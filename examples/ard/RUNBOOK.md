@@ -298,7 +298,7 @@ Show my History card.
 Show your receipt.
 ```
 
-**Expect:** a receipt page for Kestrelwick, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you. The ruling has not sent your money back: it orders no refund (Run 7).
+**Expect:** in the chat, Maya first writes "Opening your receipt. This can take up to a minute, because it waits for the witness's time." Then a receipt page for Kestrelwick opens, of your Run 5 order (200 conference badges for $200.00; on the msat run, the msat price of Run 2), with "Provisionally ruled: Delivery not met" and "Didn't go as agreed" beside it. "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you. The ruling has not sent your money back: it orders no refund (Run 7).
 
 Then, in Maya's window:
 
@@ -354,11 +354,11 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens. Where it said "Not countersigned", it now says "Countersigned by the demo's countersigner at" and a time. It then says "through record N of N": the deal's records are numbered, and the same number twice means the signature covers all of them. It also says that the countersigner's entry in the demo's list of countersigners does not mark it as independent of the buyer and the seller. That is expected here.
+**Expect:** in the chat, Maya first writes "Opening your receipt. This can take up to a minute, because it waits for the witness's time." Then the receipt page of the same Aldermoss deal (200 conference badges, $240.00 on the dollar run) opens. Where it said "Not countersigned", it now says "Countersigned by the demo's countersigner at" and a time. It then says "through record N of N": the deal's records are numbered, and the same number twice means the signature covers all of them. It also says that the countersigner's entry in the demo's list of countersigners does not mark it as independent of the buyer and the seller. That is expected here.
 
 ### Shut down and reset (after Run 16)
 
-Do this when you are finished, even if you stop for now: each open seller window keeps sending Action State's witness a routine time-stamp about once a minute, however long it sits idle.
+Do this when you are finished, even if you stop for now: each open window, yours and the sellers', keeps sending Action State's witness a routine time-stamp about once a minute, however long it sits idle. The witness is sent a fingerprint of the records and never sees what is in a deal.
 
 ```
 osascript -e 'quit app "Goose"'; (cd ~/ard-demo/evidencebook-skills/examples/ard && ../../.venv/bin/python demo.py reset --end-of-run)
@@ -375,10 +375,6 @@ ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ 
 **Expect:** nothing printed. If lines appear, each is a program of the demo still running and starts with its process number: after the number is its command. If it is the demo (not, say, your own editor or a log viewer open on the demo's files), end it with `kill <that number>` and run the check again.
 
 Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-goose`.
-
-## Variant: the experimental wake (off by default)
-
-EXPERIMENTAL. A window answers the adjudicator's request on its own background loop; nothing here changes that. With `ARD_EVENTS_WAKE=1` in front of the command that opens the windows, each window's server also offers the MCP Events extension (`io.modelcontextprotocol/events`, SEP-3415) with one event, `evidence_request.arrived`, that carries only `kind` and `request_digest`. No Goose build subscribes to Events yet ([goose#13930](https://github.com/aaif-goose/goose/issues/13930)), so Goose does not act on it and a run with the flag looks the same as one without. It is there for a client that does support Events, and to show what a wake would carry.
 
 ## Variant: an evidence request over HTTPS to a hosted seller
 
@@ -424,7 +420,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 
 1. In Maya's window, do Run 7: type `Only 150 arrived. Dispute the delivery.` and answer Dispute. Then, in the adjudicator's window, type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrelwick Badge Works: no answer yet" and "Kestrelwick Badge Works's statement on the delivery (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
 2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrelwick Badge Works stated in its own signed record that the delivery was not met …", Kestrelwick Badge Works still "no answer yet", and "Sent to both parties; each enters it in its own records." If it says "Not sent to the parties yet" instead, ask once more.
-3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Provisionally ruled: Delivery not met" with "Didn't go as agreed". "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you.
+3. In Maya's window type `Show your receipt.` **Expect:** Maya first writes "Opening your receipt. This can take up to a minute, because it waits for the witness's time." Then the page of Run 13: "Provisionally ruled: Delivery not met" with "Didn't go as agreed". "Provisionally" means either side may still challenge the ruling for 7 days; nothing is asked of you.
 4. Open Kestrelwick's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```

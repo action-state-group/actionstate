@@ -146,7 +146,7 @@ func TestAFlagFromARuleThatCouldNotBeEvaluatedSaysSo(t *testing.T) {
 
 // An allow with a measured rule the checker could not evaluate pauses for
 // the person: no standing-intent approval is sealed, so the act needs the
-// person's answer (u503; Sherlock2's ruling u249, ops evidence-network/inbox.md:703, 2026-11-26, evidencebook#982).
+// person's answer (u503; Sherlock2's ruling u249, 2026-11-26, evidencebook#982).
 // With only declared rules beside the allow, the standing intent approves it
 // as before.
 func TestAnAllowWithAnUnevaluatedRulePausesForThePerson(t *testing.T) {
@@ -182,7 +182,7 @@ func TestAnAllowWithAnUnevaluatedRulePausesForThePerson(t *testing.T) {
 
 // A finding that names a check was measured, whatever reason it gives: it
 // is never read as a declared rule, so under an allow it pauses (fail
-// closed; Sherlock2, u250, ops evidence-network/inbox.md:704, 2026-11-26).
+// closed; Sherlock2, u250, 2026-11-26).
 func TestADeclaredReasonWithACheckIsMeasured(t *testing.T) {
 	named := `{"id":"r05-spending-limits#7d","check":"caps/5.1.0","verdict":"not_evaluable","reason":"declared, not measured"}`
 	_, check := checkWithRules(t, "allow", passFinding+","+named)
