@@ -2734,6 +2734,7 @@ func dealCheckCommand() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				legState.holdOrderAccount()
 				if !legState.leg && snap.Action != representAction {
 					return cli.InputError("no merchant is in play on this errand yet: seal the user's pick or switch (deal note --kind intent with who) or your choice under their delegation (deal note --kind chose with who) before checking")
 				}

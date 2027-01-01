@@ -591,6 +591,18 @@ func TestThePaymentIsComparedWithTheOrdersAccount(t *testing.T) {
 	}
 }
 
+// An account only the order named keeps the payment's question its own: no card
+// asks about the payment and the person's details together.
+func TestAnOrdersAccountIsNotAskedWithTheDetails(t *testing.T) {
+	dealID := invoiceOrder(t, termOnly, withFirst)
+	before := v1Steps(t, dealID)
+	in := strings.Replace(invoicePay(termOnly+`,"bank_account":""`), `"action":"pay"`, `"action":"pay","disclosing_to":"counterparty","disclosing":["phone"]`, 1)
+	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", dealID, "--input", writeJSON(t, in))
+	require.ErrorIs(t, err, cli.ErrInput)
+	assert.ErrorContains(t, err, "a payment to a bank account is asked on its own")
+	assert.Len(t, v1Steps(t, dealID), len(before), "nothing was sealed or asked")
+}
+
 // A yes to an ending alone does not cover a full number: not on a later check,
 // and not when the payment is sent.
 func TestAYesToAnEndingDoesNotCoverAFullNumber(t *testing.T) {
