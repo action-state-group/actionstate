@@ -111,7 +111,8 @@ for a file that does not rebuild byte for byte, a verified PEP 740 attestation n
 On the tag, phase 0 also refuses a commit whose own `macos-bash3` job (skills.yml, a push, nightly or dispatched run on
 main) has not finished green: a pull request runs that job only for some changes. Check it before you push the tag. If
 its run was cancelled or failed, re-run that run (`gh run rerun RUN`, which keeps its commit even after `main` moved). If
-it has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`).
+it has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`). A commit can have
+no macOS run at all once `main` has moved on; then it can't be released, and the next commit is tagged instead.
 
 ### If a run stops
 
