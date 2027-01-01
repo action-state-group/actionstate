@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -44,13 +45,23 @@ const (
 type ucpWay struct {
 	Transport string `json:"transport"`
 	Endpoint  string `json:"endpoint"`
+	// Profile is the address of the profile, and Pays the ways to pay it lists.
+	Profile string `json:"profile,omitempty"`
+	Pays    string `json:"pays,omitempty"`
 }
+
+// A way to pay is named as a domain read backwards, and its kind in one word.
+var (
+	ucpPayName = regexp.MustCompile(`^[a-z0-9-]{1,40}(\.[a-z0-9_-]{1,40}){1,5}$`)
+	ucpPayKind = regexp.MustCompile(`^[a-z0-9_]{1,40}$`)
+)
 
 type ucpShopProfile struct {
 	UCP struct {
 		Version      string                     `json:"version"`
 		Supported    map[string]string          `json:"supported_versions"`
 		Capabilities map[string]json.RawMessage `json:"capabilities"`
+		Handlers     json.RawMessage            `json:"payment_handlers"`
 		Services     map[string][]struct {
 			Version   string `json:"version"`
 			Transport string `json:"transport"`
@@ -62,6 +73,40 @@ type ucpShopProfile struct {
 var errNoUCP = cli.InputError("this shop offers no interface this tool can use. Its pages can still be read (deal shop fetch)")
 
 var errUCPAddress = cli.InputError("the shop's profile names an address this tool does not call: it must be https, without a user, a query or a fragment, and a test shop's must be on that shop")
+
+// ucpPays names the ways to pay a profile lists, each with the kinds it takes.
+// A name that isn't one in form is the shop's text and is left out.
+func ucpPays(raw json.RawMessage) string {
+	var handlers map[string]json.RawMessage
+	if json.Unmarshal(raw, &handlers) != nil {
+		return "" // the interface can be used all the same
+	}
+	var pays []string
+	for _, name := range slices.Sorted(maps.Keys(handlers)) {
+		var listed []struct {
+			ID    string `json:"id"`
+			Takes []struct {
+				Type string `json:"type"`
+			} `json:"available_instruments"`
+		}
+		if json.Unmarshal(handlers[name], &listed) != nil || len(listed) == 0 || listed[0].ID == "" || !ucpPayName.MatchString(name) {
+			continue
+		}
+		var kinds []string
+		for _, l := range listed {
+			for _, i := range l.Takes {
+				if ucpPayKind.MatchString(i.Type) && !slices.Contains(kinds, i.Type) {
+					kinds = append(kinds, i.Type)
+				}
+			}
+		}
+		if kinds != nil {
+			name += " (" + strings.Join(kinds, ", ") + ")"
+		}
+		pays = append(pays, name)
+	}
+	return strings.Join(pays, ", ")
+}
 
 // readUCPProfile reads a shop's profile. other is the address of the profile
 // for our version, when this one is for another and names it; a profile found
@@ -95,6 +140,7 @@ func readUCPProfile(origin string, body []byte, listed bool) (way ucpWay, other 
 				return way, "", err
 			}
 			way = ucpWay{Transport: transport, Endpoint: u.String()}
+			way.Pays = ucpPays(p.UCP.Handlers)
 			if transport == ucpREST { // paths are added to it; an MCP endpoint is called as it stands
 				way.Endpoint = strings.TrimSuffix(way.Endpoint, "/")
 			}
