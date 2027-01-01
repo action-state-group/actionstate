@@ -142,6 +142,10 @@ moving that check ahead of the approval).
 ## A release cut on a release branch (actionstate#4485)
 
 Not in use yet: the branch protection below has to exist first, and the first use is a dry run from a test branch.
+No release is cut from a branch before that protection is set.
+
+The workflow that runs the check is read from the pull request itself, so the check alone does not hold an edit
+under `.github/`.
 
 A company release may be cut on a protected `release/v<V>` branch, cut from a green commit of `main`, so that `main`
 stays open. The preparation and pin pull requests target it, the module tags and the company tag are on it, and one

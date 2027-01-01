@@ -283,14 +283,6 @@ def changed(repo: Path, config: dict, before: str, after: str) -> list[tuple[str
     return released
 
 
-def on_release_branch(repo: Path, commit: str) -> bool:
-    """A protected release/v<V> branch of origin holds the commit (actionstate#4485): its required check, not
-    this one, holds what each commit there may change."""
-    refs = git(repo, "for-each-ref", "--contains", commit, "--format=%(refname)", "refs/remotes/origin/release/")
-    return refs.returncode == 0 and any(re.fullmatch(r"refs/remotes/origin/release/v\d+\.\d+\.\d+", ref)
-                                        for ref in refs.stdout.split())
-
-
 def check(repo: Path, entry: dict, tag: str, commit: str = "HEAD", main: str = "origin/main") -> None:
     kind, prefix = entry["kind"], entry["tag_prefix"]
     if not tag.startswith(prefix) or VERSION[kind].fullmatch(tag[len(prefix):]) is None:
@@ -301,9 +293,9 @@ def check(repo: Path, entry: dict, tag: str, commit: str = "HEAD", main: str = "
     result = git(repo, "merge-base", "--is-ancestor", commit, main)
     # Exit 1 means "not an ancestor"; anything else is a git failure, such as
     # an unknown ref, and must not read as either answer.
-    if result.returncode == 1 and not on_release_branch(repo, commit):
-        raise ValueError(f"{commit} is not an ancestor of {main} or of a release/v<V> branch")
-    if result.returncode not in (0, 1):
+    if result.returncode == 1:
+        raise ValueError(f"{commit} is not an ancestor of {main}")
+    if result.returncode != 0:
         raise ValueError(f"git merge-base failed: {result.stderr.strip()}")
 
 
