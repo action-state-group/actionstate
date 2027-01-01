@@ -276,7 +276,7 @@ func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
 		require.NoError(t, err)
 		papers, err := s.v1Papers(t.Context(), w, d, "buyer", b.events)
 		require.NoError(t, err)
-		said := strings.Join(paperLines(papers), "\n")
+		said := saidOf(papers)
 		assert.Contains(t, said, "an answer of the shop to an order is on record; which details the shop got isn't.")
 		assert.NotContains(t, said, "No answer to that order")
 
@@ -291,7 +291,7 @@ func TestShopOrderAfterAnOlderVersionsRefusal(t *testing.T) {
 		}
 		papers, err = s.v1Papers(t.Context(), w, d, "buyer", older)
 		require.NoError(t, err)
-		said = strings.Join(paperLines(papers), "\n")
+		said = saidOf(papers)
 		assert.Contains(t, said, "your agent noted that it gave the seller, web: ")
 		assert.Contains(t, said, "which details the shop got isn't.")
 		assert.NotContains(t, said, "with the order")
@@ -349,4 +349,13 @@ func TestNoteCannotSetTheOrdersOwnMembers(t *testing.T) {
 	_, _, dealID, _ := shopChecked(t)
 	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "disclosure", "--input", writeJSON(t, strings.Replace(detailsNoted, `{"channel"`, `{"order":"x","channel"`, 1))), "set only by deal shop order")
 	assert.Contains(t, v1Err(t, "note", "--deal", dealID, "--kind", "evidence", "--input", writeJSON(t, `{"about":"a","source":"b","gave":"x"}`)), "set only by deal shop order")
+}
+
+// saidOf is every line of the papers, one below the other.
+func saidOf(papers []v1Paper) string {
+	lines := make([]string, len(papers))
+	for i, p := range papers {
+		lines[i] = p.Say
+	}
+	return strings.Join(lines, "\n")
 }

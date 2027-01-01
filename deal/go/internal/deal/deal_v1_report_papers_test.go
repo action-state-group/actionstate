@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,12 +88,13 @@ func TestReportShowsThePapers(t *testing.T) {
 		assert.NotContains(t, said, value)
 	}
 
-	// The holder's own page says the same lines, their markup as text.
+	// The holder's own page says three of them, what was given first, and how many more there are.
 	raw := mustRead(t, page)
 	var notes []string
 	require.NoError(t, json.Unmarshal(pageBootstrapField(t, raw, "approvalNotes"), &notes))
-	assert.Subset(t, notes, all)
-	assert.NotContains(t, string(raw), "<b>thanks</b>")
+	assert.Contains(t, notes, kinds["disclosure"][0])
+	assert.Contains(t, notes, kinds["card"][0])
+	assert.Contains(t, notes, fmt.Sprintf("More in your agent's report on this deal: %d.", len(all)-pagePapers))
 
 	// No other copy has any of it.
 	bundle, withheld, shared := filepath.Join(t.TempDir(), "b.json"), filepath.Join(t.TempDir(), "w.json"), filepath.Join(t.TempDir(), "s.json")
@@ -169,6 +171,32 @@ func TestReportSaysWhoseKeyAnEmailHoldsUnder(t *testing.T) {
 	assert.Contains(t, say("kettle.example", "kettle.example", "supplied"), "a key your agent gave for kettle.example; the key was not looked up.")
 	assert.Contains(t, say("kettle.example", "sender.example", "supplied"), "not looked up, and the address is at kettle.example.")
 	assert.Contains(t, say("kettle.example", "", ""), "Who sent it could not be confirmed.")
+}
+
+// The page shows the lines that matter most, in the report's order, and says
+// how many it leaves out; with three or fewer it leaves out none.
+func TestThePageShowsThreeOfTheLines(t *testing.T) {
+	var papers []v1Paper
+	for _, kind := range []string{"offer", "message", "disclosure", "email", "message", "email", "shop_answers", "outside"} {
+		papers = append(papers, v1Paper{Kind: kind, Say: fmt.Sprintf("%s %d", kind, len(papers))})
+	}
+	w := cli.BuiltinWording()
+	more := "More in your agent's report on this deal: "
+	assert.Equal(t, []string{"disclosure 2", "email 3", "email 5", more + "5."}, paperLines(w, papers))
+	assert.Equal(t, []string{"message 4", "shop_answers 6", "outside 7"}, paperLines(w, []v1Paper{papers[4], papers[6], papers[7]}))
+	assert.Equal(t, []string{"offer 0", "message 1", "message 4", more + "1."}, paperLines(w, []v1Paper{papers[0], papers[1], papers[4], papers[7]}))
+	assert.Empty(t, paperLines(w, nil))
+}
+
+// Markup in a note is text on the page.
+func TestMarkupInANoteIsTextOnThePage(t *testing.T) {
+	dealID := noLayerAgreed(t)
+	message(t, dealID, "counterparty", "Held for you. <b>thanks</b>")
+	page := filepath.Join(t.TempDir(), "page.html")
+	dealRun(t, "report", "--deal", dealID, "--html", page)
+	raw := mustRead(t, page)
+	assert.Contains(t, string(pageBootstrapField(t, raw, "approvalNotes")), "thanks")
+	assert.NotContains(t, string(raw), "<b>thanks</b>")
 }
 
 func TestReportWithNothingNoted(t *testing.T) {

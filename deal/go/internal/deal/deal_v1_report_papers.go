@@ -173,9 +173,39 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 	return papers, nil
 }
 
-func paperLines(papers []v1Paper) (lines []string) {
-	for _, p := range papers {
-		lines = append(lines, p.Say)
+// pagePapers is how many papers the page shows, under its title; the report
+// has them all.
+const pagePapers = 3
+
+// paperLines are the papers' lines for the page: what of the person's went to
+// whom first, then what can't be read, then emails, then the rest, the newest
+// of each first taken, in their own order.
+func paperLines(w cli.Wording, papers []v1Paper) (lines []string) {
+	rank := func(p v1Paper) int {
+		switch p.Kind {
+		case "disclosure", "card", "shop_order":
+			return 0
+		case "unread":
+			return 1
+		case "email":
+			return 2
+		case "outside":
+			return 4
+		}
+		return 3
+	}
+	byRank := make([]int, len(papers))
+	for i := range papers {
+		byRank[i] = len(papers) - 1 - i
+	}
+	slices.SortStableFunc(byRank, func(a, b int) int { return rank(papers[a]) - rank(papers[b]) })
+	shown := byRank[:min(pagePapers, len(byRank))]
+	slices.Sort(shown)
+	for _, i := range shown {
+		lines = append(lines, papers[i].Say)
+	}
+	if more := len(papers) - len(shown); more > 0 {
+		lines = append(lines, w.Line("papers.more", cli.V{"n": strconv.Itoa(more)}))
 	}
 	return lines
 }

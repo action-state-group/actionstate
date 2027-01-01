@@ -463,6 +463,7 @@
     "papers.given.order.unanswered": "No answer to that order is on record.",
     "papers.given.unapproved": "No yes of yours for it is on record.",
     "papers.message": "{at}: your agent noted what {who} wrote{how}: “{text}”",
+    "papers.more": "More in your agent's report on this deal: {n}.",
     "papers.offer": "{at}: your agent wrote an offer for {who}: {item}.",
     "papers.offer.price": "{at}: your agent wrote an offer for {who}: {item}, {price}.",
     "papers.offer.unsent": "This tool did not send it.",
