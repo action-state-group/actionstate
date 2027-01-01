@@ -739,9 +739,13 @@ def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
 
 
 # The other commit a release branch holds: the release's own preparation and pins. It is checked against what the
-# tooling writes from the commit's parent; what a build writes (goldens, report pages, the page runtime, which the
-# viewer's tag check rebuilds) is taken by path, and a go.mod or go.sum may move only this repository's modules.
-GENERATED = re.compile(r"^(report/viewer/go/pageruntime/.*|report/viewer/go/emitter/runtime-style-hashes\.txt"
+# tooling writes from the commit's parent; what a build writes (goldens, report pages, the built page runtime, which the
+# viewer's tag check rebuilds) is taken by path, its notices with it (the build refuses a wrong row), its Go file may
+# change only the constants the build records, and a go.mod or go.sum may move only this repository's modules.
+PAGERUNTIME_GO = "report/viewer/go/pageruntime/pageruntime.go"
+PAGERUNTIME_RECORD = re.compile(rb'(?m)^const (Commit|TsTree|Release) = "[0-9A-Za-z.\-]*"$')
+GENERATED = re.compile(r"^(report/viewer/go/pageruntime/(evidence-graph\.iife\.js(\.sha256)?|THIRD_PARTY_NOTICES\.md)"
+                       r"|report/viewer/go/emitter/runtime-style-hashes\.txt"
                        r"|report/viewer/ts/test/goldens/.*|.*/testdata/presentation/.*/(page\.html|snapshot\.json))$")
 OWN_MODULE = "github.com/action-state-group/actionstate/"
 
@@ -819,6 +823,9 @@ def release_change_problems(repo: Path, commit: str, version: str,
                 continue
             expected = (tree / path).read_bytes() if (tree / path).is_file() else None
             actual = blob(repo, commit, path)
+            if path == PAGERUNTIME_GO and expected is not None and actual is not None:
+                if PAGERUNTIME_RECORD.sub(rb"", actual) == PAGERUNTIME_RECORD.sub(rb"", expected):
+                    continue
             if path not in changed:
                 # A pin change does not prepare again: only a preparation must hold all the tooling writes.
                 if any(p in changed for p in written):

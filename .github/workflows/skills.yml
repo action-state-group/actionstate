@@ -277,7 +277,7 @@ jobs:
           # the test checks that every decision names this commit
           sha=$(git rev-parse HEAD)
           echo "CAPSULE_ENGINE_REF=$sha" >> "$GITHUB_ENV"
-          echo "capsule-engine main at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "capsule-engine ($GITHUB_REF_NAME) at $sha" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/bin"
           (cd engine/go && go build -o "$RUNNER_TEMP/bin/capsule-engine" ./cmd/capsule-engine)
       - name: the admission sample, decided by the engine
@@ -920,7 +920,7 @@ jobs:
         with:
           persist-credentials: false
       - name: the commit of evidencebook main this run uses
-        run: echo "evidencebook main at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: echo "evidencebook ($GITHUB_REF_NAME) at $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
       # a runner's cached Go is not on PATH, and the main_viewer.sh test skips without go
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v6
         with:

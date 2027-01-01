@@ -1947,7 +1947,7 @@ def test_the_preparation_as_the_tooling_writes_it_is_accepted(prepared):
     prepare_like(repo)
     page = repo / "report" / "viewer" / "go" / "pageruntime"
     page.mkdir(parents=True)
-    (page / "bundle.js").write_text("built\n")
+    (page / "evidence-graph.iife.js").write_text("built\n")
     assert rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []
 
 
@@ -1965,6 +1965,21 @@ def test_anything_else_in_a_release_commit_is_refused(prepared, edit, says):
     edit(repo)
     problems = rp.release_change_problems(repo, commit(), "1.1.0", prepare_like)
     assert problems and any(says in p for p in problems), problems
+
+
+@pytest.mark.parametrize("new,ok", [
+    ('const Commit = "bbbb"\nconst Release = "1.1.0"\nfunc Page() {}\n', True),
+    ('const Commit = "bbbb"\nconst Release = "1.1.0"\nfunc Page() { steal() }\n', False),
+])
+def test_the_page_runtimes_go_file_may_change_only_what_the_build_records(prepared, new, ok):
+    repo, git, commit = prepared
+    page = repo / "report" / "viewer" / "go" / "pageruntime"
+    page.mkdir(parents=True)
+    (page / "pageruntime.go").write_text('const Commit = "aaaa"\nconst Release = "1.0.0"\nfunc Page() {}\n')
+    commit()
+    prepare_like(repo)
+    (page / "pageruntime.go").write_text(new)
+    assert (rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []) is ok
 
 
 def test_a_changelog_may_take_lines_by_hand(prepared):
