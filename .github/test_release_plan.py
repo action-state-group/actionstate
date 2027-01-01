@@ -893,6 +893,12 @@ def test_cli_modes(mini, fake, capsys):
     assert cli(mini, fake, "--candidate", "--version", "1.0.0") == 1  # a manifest is already at it
     assert cli(mini, fake, "--version", "1.0.0") == 0  # the default (dry run) checks every manifest
     assert cli(mini, fake, "--version", "1.1.0") == 1  # the manifests are not at it
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=mini, check=True, capture_output=True, text=True).stdout.strip()
+    put_skills_run(fake, head, [("macos-bash3", "skipped")])
+    assert cli(mini, fake, "--version", "1.0.0", "--release", "--main", "main") == 1  # its macOS job did not run
+    assert "no green macos-bash3 job" in capsys.readouterr().err
+    assert cli(mini, fake, "--version", "1.0.0") == 0  # a dry run does not ask for it
+    put_skills_run(fake, head, [("macos-bash3", "success")])
     assert cli(mini, fake, "--version", "1.0.0", "--release", "--main", "main") == 0  # HEAD is on main
     assert cli(mini, fake, "--version", "1.0.0", "--release", "--main", "no-such") == 1
     # A rehearsal checks only the named package, at its registry's pre-release form.
@@ -1667,6 +1673,38 @@ def test_engine_green_runs_counts_only_full_runs_on_main_at_the_commit(fake):
 def test_engine_green_runs_refuses_what_it_cannot_read(fake):
     with pytest.raises(rp.PlanError):
         rp.green_runs_at("o/r", fake.url, "engine.yml", COMMIT)
+
+
+def put_skills_run(fake, sha, jobs, event="push", branch="main"):
+    base = f"/repos/{rp.REPOSITORY}/actions"
+    for e in ("push", "schedule", "workflow_dispatch"):
+        runs = [{"id": 7, "head_sha": sha, "head_branch": branch, "event": e}] if e == event else []
+        fake.put(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch=main&event={e}&per_page=100",
+                 {"workflow_runs": runs})
+    fake.put(f"{base}/runs/7/jobs?per_page=100", {"jobs": [{"name": n, "conclusion": c} for n, c in jobs]})
+
+
+@pytest.mark.parametrize("event", ["push", "schedule", "workflow_dispatch"])
+def test_a_release_commit_with_a_green_macos_bash3_job_passes_even_when_the_run_failed_elsewhere(fake, event):
+    put_skills_run(fake, COMMIT, [("unit", "failure"), ("macos-bash3", "success")], event=event)
+    assert rp.macos_bash3_problems(fake.url, COMMIT) == []
+
+
+@pytest.mark.parametrize("jobs", [[], [("unit", "success")], [("macos-bash3", "skipped")],
+                                  [("macos-bash3", "failure")], [("macos-bash3", "cancelled")], [("macos-bash3", None)]])
+def test_a_release_commit_without_a_finished_green_macos_bash3_job_is_refused(fake, jobs):
+    put_skills_run(fake, COMMIT, jobs)
+    assert "no green macos-bash3 job" in rp.macos_bash3_problems(fake.url, COMMIT)[0]
+
+
+def test_another_branchs_macos_bash3_run_does_not_count(fake):
+    put_skills_run(fake, COMMIT, [("macos-bash3", "success")], branch="other")
+    assert rp.macos_bash3_problems(fake.url, COMMIT)
+
+
+def test_unreadable_macos_bash3_runs_stop_the_plan(fake):
+    with pytest.raises(rp.PlanError):
+        rp.macos_bash3_problems(fake.url, COMMIT)
 
 
 def test_engine_environment_must_already_require_review_from_main(fake):
