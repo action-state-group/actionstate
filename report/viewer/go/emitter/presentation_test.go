@@ -469,6 +469,21 @@ func TestASharedPageHoldsNoKeptDocuments(t *testing.T) {
 	}
 }
 
+// A shared page holds none of the holder's held orders, even when its caller
+// sets them: the emitter drops them, as the page does. The same value on the
+// holder's own copy is carried.
+func TestASharedPageHoldsNoHeldOrders(t *testing.T) {
+	bundle := chartBundle(t)
+	const value = "ho-7f3a-distinct-order"
+	held := `[{"type":"` + value + `"}]`
+	for copyOf, carried := range map[string]bool{"shared": false, "private": true, "": true} {
+		got, err := BuildOfflineHTML(bundle, []byte(marker), OfflineOptions{Audience: "*", TrustCopy: copyOf, HeldOrders: held})
+		require.NoError(t, err, copyOf)
+		assert.Equal(t, carried, strings.Contains(got, `"heldOrders"`), "copy %q", copyOf)
+		assert.Equal(t, carried, strings.Contains(got, value), "copy %q", copyOf)
+	}
+}
+
 // A host's free text that spells one of the shell's placeholders is carried,
 // and a value the page could not read refuses the build.
 func TestBuildOfflineHTMLReceiptPageOptionValues(t *testing.T) {

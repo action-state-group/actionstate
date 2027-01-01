@@ -276,7 +276,9 @@ type OfflineOptions struct {
 	// JSON text, read as VerifierReport is (integers only, no "__proto__"
 	// member); empty sends none.
 	CountersignedCopy string
-	HeldOrders        string
+	// HeldOrders is the orders the holder holds, for the holder's own page.
+	// The emitter drops it on a shared page (TrustCopy "shared").
+	HeldOrders string
 	// KeptDocuments is the documents the holder kept on the deal
 	// (actionstate#4573, #4599): what capsulectl read from the holder's own
 	// journal, signed by nothing, for the holder's own page only. The emitter
@@ -735,8 +737,9 @@ func addReceiptPageOptions(options map[string]interface{}, o OfflineOptions) (bo
 		if member.text == "" {
 			continue
 		}
-		// The holder's kept documents are never in a page made to send.
-		if member.name == "keptDocuments" && o.TrustCopy == "shared" {
+		// The holder's held orders and kept documents are never in a page made
+		// to send.
+		if (member.name == "heldOrders" || member.name == "keptDocuments") && o.TrustCopy == "shared" {
 			continue
 		}
 		value, err := jsonOptionValue(member.name, member.text)
