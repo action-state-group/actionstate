@@ -4,6 +4,7 @@ package deal
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/engine/go/admission"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -43,15 +45,31 @@ func TestASaleToABuyerWithoutRecords(t *testing.T) {
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, "GO", res["verdict"])
 	agreed := dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
-	dealRun(t, "settle", "--deal", dealID, "--received", "4000", "--receive-fee", "0", "--status", "settled", "--payment-ref-type", "x-deal-v1.cash", "--out", filepath.Join(t.TempDir(), "leg.json"))
+	dealRun(t, "settle", "--deal", dealID, "--received", "1000", "--receive-fee", "0", "--status", "settled", "--payment-ref-type", "x-deal-v1.cash", "--out", filepath.Join(t.TempDir(), "leg.json"))
 	page := filepath.Join(t.TempDir(), "page.html")
 	report := dealRun(t, "report", "--deal", dealID, "--html", page)
 	said, err := json.Marshal([]any{res, agreed, report, dealRun(t, "settlement", "--deal", dealID)})
 	require.NoError(t, err)
 	assert.Contains(t, string(said), "the other side keeps no signed records of its own, so this record is one-sided")
+	assert.Contains(t, string(mustRead(t, page)), "No signed records from the buyer are part of this sale")
 	for _, buying := range []string{"shopping rules", "place this order", "from the shop", "ordered or paid", "buyer signed nothing"} {
 		assert.NotContains(t, string(said), buying)
 		assert.NotContains(t, string(pageBootstrapField(t, mustRead(t, page), "approvalNotes")), buying)
+	}
+}
+
+// Every sentence of a stopped sale is the sale's own, those a test can't
+// bring about without breaking a store included.
+func TestEachSellingSentenceStandsForItsEntry(t *testing.T) {
+	p, err := admission.Load(mustRead(t, testSellerPack(t)))
+	require.NoError(t, err)
+	for _, key := range []string{"record_unreadable", "deny_unreadable", "answered_no", "no_approver", "unpayable_pin"} {
+		plain, w := keyWords(evidencecli.BuiltinWording(), packKey(p, "retail.refused."+key))
+		said := w.Line(plain, nil)
+		assert.Contains(t, said, "accept", key)
+		for _, buying := range []string{"shopping", "place", "shop"} {
+			assert.NotContains(t, said, buying, key)
+		}
 	}
 }
 
@@ -88,13 +106,13 @@ func TestARefusedSaleIsNotCalledAPurchase(t *testing.T) {
 			assert.NotContains(t, err.Error(), buying)
 		}
 	}
-	end := " I haven't agreed to anything."
+	end := " No agreement of yours was recorded."
 	pinApprover(t)
 	refused(dealID, "You haven't approved the selling rules yet, so I can't accept this order."+end)
 
 	approveSelling(t, pack)
 	unpriced := openSale(t, strings.Replace(saleOffer(t, 4000), `"price_minor": 4000, `, "", 1))
-	refused(unpriced, "The offer doesn't state the item's price, so your selling rules can't check this order."+end+" I can make the offer again with the price.", "the selling rules read the price")
+	refused(unpriced, "The offer doesn't state the item's price, so your selling rules can't check this order."+end+" I can make the offer again once you tell me the price.", "the selling rules read the price")
 
 	nameless := dealRun(t, "offer", "--input", writeJSON(t, saleOffer(t, 4000)), "--out", filepath.Join(t.TempDir(), "offer.json"))["deal_id"].(string)
 	dealRun(t, "note", "--deal", nameless, "--kind", "intent", "--input", writeJSON(t, `{"verbatim":"sell the lamp"}`), "--opening", writeJSON(t, strings.Replace(sellerOpening, `, "domain": "buyer.example"`, "", 1)))
@@ -103,9 +121,74 @@ func TestARefusedSaleIsNotCalledAPurchase(t *testing.T) {
 	assert.Contains(t, err.Error(), "names the buyer by no identifier")
 	assert.Contains(t, err.Error(), "the buyer's domain, email, phone or profile id")
 
-	dealRun(t, "pack", "withdraw", "--pack", pack)
-	refused(dealID, "Your approval of the selling rules is no longer in force, so I can't accept this order. To use these rules again, approve them again."+end)
-	assert.ErrorIs(t, err, evidencecli.ErrInput)
+	dealRun(t, "pack", "deny", "--domain", "buyer.example")
+	refused(dealID, "This buyer is on your list of who not to deal with, so I can't accept this order."+end)
+}
+
+// Each stop after the rules were approved, on a sale and word for word as
+// before on a purchase: what the person hears and what the agent reads.
+func TestAStoppedSaleAndPurchaseEachInTheirWords(t *testing.T) {
+	type words struct{ reason, agent string }
+	for name, tc := range map[string]struct {
+		stop           func(t *testing.T, pack, dealID string)
+		sale, purchase words
+	}{
+		"the approval withdrawn": {func(t *testing.T, pack, _ string) { dealRun(t, "pack", "withdraw", "--pack", pack) },
+			words{"Your approval of the selling rules is no longer in force, so I can't accept this order. To use these rules again, approve them again. No agreement of yours was recorded.", "(or withdrew it): run `deal pack approve --pack PACK`"},
+			words{"Your approval of the shopping rules is no longer in force, so I can't place this order. To use these rules again, approve them again. Nothing was ordered or paid.", "(or withdrew it): run `deal pack approve --pack PACK`"}},
+		"withdrawn after the agreement": {func(t *testing.T, pack, dealID string) {
+			dealRun(t, "admit", "--deal", dealID, "--pack", pack)
+			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+			dealRun(t, "pack", "withdraw", "--pack", pack)
+		},
+			words{"The approval this order was decided under is no longer in force, so I can't go on with this order. Your agreement to this order stands on record.", "once the person approves the selling rules again"},
+			words{"The approval this order was decided under is no longer in force, so I can't go on with this order. Nothing was paid.", "once the person approves the retail rules again"}},
+		"a program that checks set up wrong": {func(t *testing.T, _, _ string) {
+			stub := homeStub(t, "capsulectl-actionstate", "echo '{}'")
+			trustRoots(t, filepath.Dir(stub))
+			pinChecker(t, map[string]any{"command": []string{stub, "check-plugin"}, "protocol": evidencecli.CheckProtocol, "approver_keys": sessionPinOf(t).ApproverKeys})
+		},
+			words{"I can't accept this order. The program that checks your rules isn't set up correctly. The fix is one step you run yourself. Ask me to show it to you. When it's done, ask me to try this order again. No agreement of yours was recorded.", "no sale can be admitted"},
+			words{"I can't place this order. The program that checks your rules isn't set up correctly, so every payment would be stopped. The fix is one step you run yourself. Ask me to show it to you. When it's done, ask me to try this order again. Nothing was ordered or paid.", "no order can be paid"}},
+	} {
+		for side, run := range map[string]struct {
+			want words
+			pack string
+			open func() string
+		}{
+			"sale":     {tc.sale, testSellerPack(t), func() string { return openSale(t, saleOffer(t, 4000)) }},
+			"purchase": {tc.purchase, retailPackPath(t), func() string { return packDeal(t, 4000, 5000, v1Opening) }},
+		} {
+			t.Run(name+", "+side, func(t *testing.T) {
+				newV1Side(t)
+				if side == "sale" {
+					approveSelling(t, run.pack)
+				} else {
+					approvedRetail(t)
+				}
+				dealID := run.open()
+				tc.stop(t, run.pack, dealID)
+				res, err := admitSale(t, dealID, run.pack)
+				require.ErrorIs(t, err, evidencecli.ErrRefused)
+				assert.Equal(t, run.want.reason, res["reason"])
+				assert.Contains(t, err.Error(), run.want.agent)
+			})
+		}
+	}
+}
+
+// A yes in chat to the selling rules is the seller's, in every copy.
+func TestAChatYesToSellingRulesIsTheSellers(t *testing.T) {
+	newV1Side(t)
+	pack := testSellerPack(t)
+	dealRun(t, "pack", "approve", "--pack", pack, "--chat-yes", "yes", "--under-missed", "10", "--under-no-card", "1000", "--under-card", "10000")
+	dealID := openSale(t, saleOffer(t, 4000))
+	dealRun(t, "admit", "--deal", dealID, "--pack", pack)
+	dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	assert.Contains(t, dealRun(t, "report", "--deal", dealID)["rules_approval_note"], "You approved these rules in chat on ")
+	shared := dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "A Buyer", "--out", filepath.Join(t.TempDir(), "copy.json"))
+	assert.Contains(t, shared["rules_approval_note"], "The seller's agent recorded that the seller approved these rules in chat on ")
+	assert.Contains(t, shared["rules_approval_note"], "The seller did not sign this approval.")
 }
 
 // The deal skill's example for such a sale runs as written.
@@ -118,11 +201,11 @@ func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
 	newV1Side(t)
 	pack := testSellerPack(t)
 	approveSelling(t, pack)
-	dir := t.TempDir()
-	files := map[string]string{
-		"OFFER.json": writeJSON(t, saleOffer(t, 4000)), "SAID.json": writeJSON(t, `{"verbatim": "sell the lamp"}`), "OPENING.json": writeJSON(t, sellerOpening),
-		"PACK": pack, "offer.json": filepath.Join(dir, "offer.json"), "agreement.json": filepath.Join(dir, "agreement.json"), "PAGE.html": filepath.Join(dir, "page.html"),
+	t.Chdir(t.TempDir())
+	for name, text := range map[string]string{"OFFER.json": saleOffer(t, 4000), "SAID.json": `{"verbatim": "sell the lamp"}`, "OPENING.json": sellerOpening} {
+		require.NoError(t, os.WriteFile(name, []byte(text), 0o600))
 	}
+	files := map[string]string{"PACK": pack}
 	for _, line := range strings.Split(strings.TrimSpace(commands), "\n") {
 		args := strings.Fields(line)[1:]
 		for i, a := range args {
@@ -139,5 +222,5 @@ func TestTheSkillsSaleToABuyerWithoutRecordsRuns(t *testing.T) {
 			require.NotEmpty(t, files["ID"], out)
 		}
 	}
-	assert.FileExists(t, files["PAGE.html"])
+	assert.FileExists(t, "PAGE.html")
 }

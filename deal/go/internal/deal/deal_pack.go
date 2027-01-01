@@ -518,7 +518,7 @@ func (s *dealSession) packEntries(ctx context.Context, checker cli.Checker) ([]p
 		err = bad
 	}
 	if err != nil {
-		return nil, fmt.Errorf("the check log cannot be read, so your retail approvals and deny list are unknown: %w", err)
+		return nil, fmt.Errorf("the check log cannot be read, so your approvals of rules and your deny list are unknown: %w", err)
 	}
 	return out, nil
 }
@@ -915,17 +915,19 @@ func chatYesDay(own bool, at time.Time) string {
 // chatYesReceipt is the sentence a receipt shows for an approval that rests on a
 // yes in chat (Sherlock 241d5cfe; the own copy's words cfdeacae): it says what the agent recorded, never that the
 // person signed. own is the person's own copy; the other is for anyone else.
-func chatYesReceipt(own bool, date string) string {
+func chatYesReceipt(own bool, side rulesSide, date string) string {
 	if own {
 		return "You approved these rules in chat on " + date + ", and your agent recorded it. It isn't signed with a key of your own."
 	}
-	return "The buyer's agent recorded that the buyer approved these rules in chat on " + date + ". The buyer did not sign this approval."
+	return "The " + side.holder + "'s agent recorded that the " + side.holder + " approved these rules in chat on " + date + ". The " + side.holder + " did not sign this approval."
 }
 
 // chatYesRefusal is what a profile with an approver key pinned is told: the
 // signed way exists, so a yes in chat is not accepted.
-const chatYesRefusal = "this profile has an approver key pinned, so the retail rules are approved with the person's signed answer, not a yes in chat: " +
-	"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+func chatYesRefusal(side rulesSide) string {
+	return "this profile has an approver key pinned, so the " + side.rules + " rules are approved with the person's signed answer, not a yes in chat: " +
+		"run `deal pack approve --pack PACK`, have the person answer it, then run `deal pack approve --pack PACK --approval APPROVAL`"
+}
 
 // chatWitnesses are the witnesses a yes in chat approves: the one this build
 // ships and no other. Nothing signed ties that yes to the page that was shown,
@@ -969,7 +971,7 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		return err
 	}
 	if personKeyPinned(checker) {
-		return cli.Hint(cli.ErrRefused, chatYesRefusal)
+		return cli.Hint(cli.ErrRefused, chatYesRefusal(sideOf(isSellerPack(p))))
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -1003,7 +1005,7 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		return err
 	}
 	return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": pub.CapsuleID,
-		"note": chatYesReceipt(true, chatYesDay(true, at))})
+		"note": chatYesReceipt(true, sideOf(isSellerPack(p)), chatYesDay(true, at))})
 }
 
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, approvalPath string) error {

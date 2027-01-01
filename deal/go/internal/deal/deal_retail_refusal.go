@@ -72,15 +72,15 @@ func admissionKey(ev *dealAdmission, key string) string {
 	return key
 }
 
-// rulesSide is how an error for the agent names the rules, the other side,
+// rulesSide is how an error for the agent names the rules, who holds them, the other side,
 // what is decided and what a stop keeps from it: a sale's own words on the seller's side.
-type rulesSide struct{ rules, party, order, done string }
+type rulesSide struct{ rules, holder, party, order, done string }
 
 func sideOf(sale bool) rulesSide {
 	if sale {
-		return rulesSide{"selling", "buyer", "sale", "admitted"}
+		return rulesSide{"selling", "seller", "buyer", "sale", "admitted"}
 	}
-	return rulesSide{"retail", "shop", "order", "paid"}
+	return rulesSide{"retail", "buyer", "shop", "order", "paid"}
 }
 
 // rulesName names the rules in an error for the agent.
@@ -126,10 +126,14 @@ func (s *dealSession) refusedByRules(key, msg string) error {
 // agreed, and nothing was paid after it while no payment was sent. Once one
 // was, or when that cannot be read, it says neither.
 func (s *dealSession) refusedOrder(ctx context.Context, d *v1Deal, key, msg string) error {
+	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: s.orderReason(ctx, d, key)}
+}
+
+// orderReason is what the person hears of an order refused for key.
+func (s *dealSession) orderReason(ctx context.Context, d *v1Deal, key string) string {
 	w, _ := cli.ActiveWording(s.p)
 	key, w = keyWords(w, key)
-	reason := w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
-	return &rulesRefusal{error: cli.Hint(cli.ErrRefused, msg), reason: reason}
+	return w.Line(key, nil) + s.moneyLine(ctx, w, d, "retail.refused.nothing", "retail.refused.nothing_paid")
 }
 
 // moneyLine is refusedOrder's sentence about the person's money, with a space
@@ -140,7 +144,8 @@ func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, n
 		return " " + w.Line(nothing, nil)
 	}
 	if d.Role == dealRoleSeller {
-		return "" // whether the buyer paid isn't this side's to say
+		// Whether the buyer paid isn't this side's to say.
+		return " " + w.Line("selling.agreed", nil)
 	}
 	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paid(events) {
 		return " " + w.Line(unpaid, nil)

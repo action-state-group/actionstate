@@ -134,8 +134,8 @@ func toAny(in []string) []any {
 }
 
 func TestTheChatYesReceiptNeverSaysThePersonSigned(t *testing.T) {
-	own := chatYesReceipt(true, "2026-12-22")
-	other := chatYesReceipt(false, "2026-12-22")
+	own := chatYesReceipt(true, sideOf(false), "2026-12-22")
+	other := chatYesReceipt(false, sideOf(false), "2026-12-22")
 	assert.Equal(t, "You approved these rules in chat on 2026-12-22, and your agent recorded it. It isn't signed with a key of your own.", own)
 	assert.Equal(t, "The buyer's agent recorded that the buyer approved these rules in chat on 2026-12-22. The buyer did not sign this approval.", other)
 }

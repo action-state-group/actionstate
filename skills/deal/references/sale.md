@@ -33,7 +33,7 @@ what is sold, such as `"purchase"`; that the user sells is the offer's
 `"role": "seller"`, with `"to": null`:
 
 ```sh
-capsulectl --profile deal deal offer --input OFFER.json --out offer.json
+capsulectl --profile deal deal offer --input OFFER.json --out offer.sent.json
 capsulectl --profile deal deal note --deal ID --kind intent --input SAID.json --opening OPENING.json
 capsulectl --profile deal deal admit --deal ID --pack PACK
 capsulectl --profile deal deal agree OFFER --out agreement.json

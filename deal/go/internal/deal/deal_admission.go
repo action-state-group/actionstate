@@ -170,7 +170,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if payload, err := s.journalPayload(ctx, held); err != nil {
 			return err
 		} else if payload != nil {
-			return cli.InputError("deal " + dealID + " already has an admission decision, " + held + ", and a deal has only one: to decide under the retail rules, start a new deal")
+			return cli.InputError("deal " + dealID + " already has an admission decision, " + held + ", and a deal has only one: to decide under the " + side.rules + " rules, start a new deal")
 		}
 	}
 	list := s.readDenyList(ctx, checker, entries)
@@ -300,6 +300,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		result["rules_failed"] = failed
 		if raised != nil {
 			result["claims_raised"] = raised
+		}
+		if facts.wire.Operator.DenyListed {
+			result["requirement"], result["reason"] = retailRequirement, s.orderReason(ctx, d, packKey(p, "retail.refused.denied"))
 		}
 		if err := cli.Output(c, result); err != nil {
 			return err
