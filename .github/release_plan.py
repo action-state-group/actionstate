@@ -1448,17 +1448,17 @@ def green_runs_at(repo_slug: str, github_url: str, workflow: str, sha: str, bran
     return found
 
 
-def macos_bash3_problems(github_url: str, sha: str) -> list[str]:
-    """Why ``sha`` may not be released: its own macos-bash3 job of skills.yml has not finished green on main. A pull
+def macos_bash3_problems(github_url: str, sha: str, branch: str = "main") -> list[str]:
+    """Why ``sha`` may not be released: its own macos-bash3 job of skills.yml has not finished green on ``branch``. A pull
     request runs that job only for some changes (actionstate#4587), and a run dropped from the queue leaves the other
     checks green, so the job is asked for by name. The run as a whole may have failed elsewhere."""
     base = f"{github_url}/repos/{REPOSITORY}/actions"
     for event in ("push", "schedule", "workflow_dispatch"):
-        data = fetch_json(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch=main&event={event}&per_page=100")
+        data = fetch_json(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch={branch}&event={event}&per_page=100")
         if not isinstance(data, dict) or not isinstance(data.get("workflow_runs"), list):
             raise PlanError(f"{REPOSITORY}: cannot read skills.yml's runs")
         for run in data["workflow_runs"]:
-            if run.get("head_sha") != sha or run.get("head_branch") != "main" or run.get("event") != event:
+            if run.get("head_sha") != sha or run.get("head_branch") != branch or run.get("event") != event:
                 continue
             page, seen = 1, 0
             while True:  # every attempt's jobs: a later, cancelled attempt does not take a pass away
@@ -1471,8 +1471,8 @@ def macos_bash3_problems(github_url: str, sha: str) -> list[str]:
                 if not jobs["jobs"] or seen >= jobs.get("total_count", 0):
                     break
                 page += 1
-    return [f"{sha} has no green macos-bash3 job on main: wait for its skills.yml run, or re-run it (gh run rerun RUN keeps "
-            "its commit; with no run at all, gh workflow run skills.yml --ref main while it is main's head), then re-run "
+    return [f"{sha} has no green macos-bash3 job on {branch}: wait for its skills.yml run, or re-run it (gh run rerun RUN keeps "
+            "its commit; with no run at all, gh workflow run skills.yml --ref {branch} while it is {branch}'s head), then re-run "
             "this run's failed jobs on the same tag"]
 
 
@@ -1672,7 +1672,7 @@ def run_plan(args: argparse.Namespace, regs: Registries) -> int:
             problems += check_not_a_core_tag(version, regs)  # a rehearsal makes no company release either
         if args.release:
             problems += check_main(repo, commit, args.main)
-            problems += macos_bash3_problems(regs.github, commit)
+            problems += macos_bash3_problems(regs.github, commit, released_from(repo, commit, args.main))
         if not args.candidate:  # a dry run too: a tag made ahead that no longer holds the module stops it here
             if not names:
                 problems += check_merged_back(repo, version, args.main)

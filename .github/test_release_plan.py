@@ -1714,6 +1714,16 @@ def test_another_branchs_macos_bash3_run_does_not_count(fake):
     assert rp.macos_bash3_problems(fake.url, COMMIT)
 
 
+def test_a_release_branch_commit_takes_the_macos_bash3_run_of_its_branch(fake):
+    base = f"/repos/{rp.REPOSITORY}/actions"
+    for event in ("push", "schedule", "workflow_dispatch"):
+        runs = [{"id": 7, "head_sha": COMMIT, "head_branch": "release/v1.2.3", "event": event}] if event == "push" else []
+        fake.put(f"{base}/workflows/skills.yml/runs?head_sha={COMMIT}&branch=release/v1.2.3&event={event}&per_page=100",
+                 {"workflow_runs": runs})
+    put_jobs(fake, 1, [("macos-bash3", "success")], 1)
+    assert rp.macos_bash3_problems(fake.url, COMMIT, "release/v1.2.3") == []
+
+
 def test_unreadable_macos_bash3_runs_stop_the_plan(fake):
     with pytest.raises(rp.PlanError):
         rp.macos_bash3_problems(fake.url, COMMIT)
