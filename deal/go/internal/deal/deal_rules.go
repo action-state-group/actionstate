@@ -260,6 +260,16 @@ type dealOpen struct {
 	agreedTotal *agreedRows
 	// agreedUnstated is set when that offer states no amount at all.
 	agreedUnstated bool
+	// counterLink is the refund link of the other side's counter-offer that
+	// the holder's own agreement accepted, set in memory for the step being
+	// sealed (withCounterLink), never stored.
+	counterLink string
+}
+
+// statesLink is whether the opening terms state link in this condition, or the
+// accepted counter-offer states it as its refund link.
+func (o *dealOpen) statesLink(name, link string) bool {
+	return o.Terms.Conditions[name] == link || name == refundPolicyCondition && o.counterLink == link
 }
 
 type dealMessage struct {

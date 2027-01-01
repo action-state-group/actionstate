@@ -368,6 +368,11 @@ fi
 if [[ -n "$core_py" ]] || touches '^test/interop/(go\.(mod|sum)$|checkpoint-parity/|python-evidencebook/checkpoint_parity\.py$)'; then
   step "checkpoint readers agree" "t=\$(mktemp -d \"\${EB_RUN_TMP:-\${TMPDIR:-/tmp}}/step.XXXXXX\") && trap 'rm -rf \"\$t\"' EXIT && uv venv -q -p 3.12 \"\$t/venv\" && VIRTUAL_ENV=\"\$t/venv\" uv pip install -q ./python$pins && p=test/interop/python-evidencebook/checkpoint_parity.py && \"\$t/venv/bin/python\" \$p cases \"\$t/cases.json\" && go -C test/interop run ./checkpoint-parity < \"\$t/cases.json\" > \"\$t/go.json\" && \"\$t/venv/bin/python\" \$p compare \"\$t/cases.json\" \"\$t/go.json\""
 fi
+# Every exported Go name of the shared packages has a row in docs/PORT-PARITY.tsv: ci.yml's "Race tests" job
+# (race-packages.sh, root) checks it, and a missing row showed only there (actionstate#4429).
+if touches '^docs/PORT-PARITY\.|^(deal/go/(agentact|dealprofile|rowstatus)|internal/plugin/standardhistoryhost|test/interop/port-parity)/.*\.go$'; then
+  step "port parity table" "go -C test/interop test -count=1 ./port-parity"
+fi
 # The x-deal-v1 differential (ci.yml's deal-v1-diff job, its seeds and inputs): Go, Rust and Python on the same
 # random records and reports. A change to the report code in one language passes that language's own tests and
 # fails only here (actionstate#3903).

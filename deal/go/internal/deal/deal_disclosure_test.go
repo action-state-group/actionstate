@@ -257,19 +257,22 @@ func TestDealCardIsEvidenceNotInstruction(t *testing.T) {
 	}
 }
 
-// The skill offers the agent one shared copy, the counterparty's. Other
-// audiences are for disputes, run by a person (Steven, 2026-10-11): the
-// flag stays and --help still documents it, but the skill never names one.
-func TestDealSkillOffersOnlyTheCounterpartyShare(t *testing.T) {
-	// The rule stays in SKILL.md (evidencebook#1025), and neither SKILL.md
-	// nor a procedure file it points to names another audience.
+// The skill offers the agent the counterparty's copy and, when the user asks,
+// an auditor's. The copy for a dispute is run by a person (Steven,
+// 2026-10-11): the flag stays and --help still documents it, but the skill
+// never names it.
+func TestDealSkillOffersOnlyTheCounterpartyAndAuditShares(t *testing.T) {
+	// The rule stays in SKILL.md (evidencebook#1025): beside the copy for the
+	// other side, only one for an auditor, when the user asks (actionstate#4369).
+	// Neither SKILL.md nor a procedure file it points to names the copy for a dispute.
 	assert.Contains(t, strings.Join(strings.Fields(section(t, readSkillText(t, "SKILL.md"), "What you say: `voice` and `say`")), " "),
-		"It is the only copy to make for someone else: other audiences are for disputes, run by a person, not the agent.")
+		"The only other copy you make is one for an auditor, when the user asks for it (Purchase step 11); the one for a dispute is run by a person, not you.")
 	text := strings.Join(strings.Fields(dealSkillProcedureText(t)), " ")
 	assert.NotContains(t, strings.ToLower(text), dealprofile.AudienceAdjudicator)
 	for _, m := range regexp.MustCompile(`--share[ =]+(\S+)`).FindAllStringSubmatch(text, -1) {
-		assert.Equal(t, dealprofile.AudienceCounterparty, strings.Trim(m[1], "`\"'"), m[0])
+		assert.Contains(t, []string{dealprofile.AudienceCounterparty, dealprofile.AudienceAudit}, strings.Trim(m[1], "`\"'.,"), m[0])
 	}
+	assert.Contains(t, text, "only when the user asks for a copy for an auditor: the same command with `--share audit`")
 
 	for _, verb := range [][]string{{"deal", "report"}, {"disclose"}} {
 		help, err := invoke(t, "", append([]string{"--profile", "deal"}, append(verb, "--help")...)...)

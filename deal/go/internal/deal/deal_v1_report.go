@@ -75,6 +75,8 @@ func v1ReportFlagRefusal(c *cobra.Command) error {
 		return cli.InputError("--withheld writes the withheld form of your deal book's bundle, the one a countersigner is shown: use it with --bundle FILE")
 	case f.Changed("withheld") && f.Changed("share") && f.Lookup("share").Value.String() != dealprofile.AudienceKeep:
 		return cli.InputError("--withheld writes the bundle you ask a countersigner to sign (`countersign request`); it is not a copy for the other side or an adjudicator: drop --share")
+	case f.Changed(shopAddressToldFlag) && f.Lookup("share").Value.String() != dealprofile.AudienceAudit:
+		return cli.InputError("--" + shopAddressToldFlag + " goes with --share audit: only that copy shows its reader the shop's address")
 	case f.Changed("out") && f.Changed("bundle"):
 		return cli.InputError("--out writes the sealed report and --bundle the Evidence Bundle that carries it: choose one")
 	case readOnly && (f.Changed("out") || f.Changed("bundle") || f.Changed("html") || f.Changed("share") || f.Changed("to")):
@@ -569,9 +571,23 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 			// is a rail reference, not a personal detail (evidencebook#1120).
 			// The deal's own id is taken out as for a v0 deal: a v1 deal may
 			// have no journey event to carry it (evidencebook#787).
-			gated := file
-			if share == dealprofile.AudienceCounterparty {
+			gated, address := file, ""
+			switch share {
+			case dealprofile.AudienceCounterparty:
 				gated = v1WithoutShopTerms(v1WithoutOwnURL(v1WithoutAgreedPlace(file, snap.Book), snap.Book, onlyDomain(events)), snap.Book, events)
+			case dealprofile.AudienceAudit:
+				// The person may tell this reader where they bought: any
+				// refund page the copy shows is asked about below (#4369).
+				// Neither it nor the refund sentences may hold anything of
+				// the person's; the shop's own address and values there are
+				// then read past. An @ in the address could be anybody's
+				// email address.
+				var terms string
+				address, terms = v1ShownRefunds(file)
+				if strings.Contains(unescapedWhole(address), "@") || address+terms != "" && auditHoldsOwn(events, address, terms) {
+					return cli.InputError(auditRefusal + ": the refund page's address or the refund sentences in the agreed offer")
+				}
+				gated = v1WithoutShopTerms(v1WithoutOwnURL(file, snap.Book, onlyDomain(events)), snap.Book, events)
 			}
 			if err := v1GateScrubbed(gated, events, share, v1OwnIDs(dealID, snap.Book)...); err != nil {
 				if share == dealprofile.AudienceAudit && isPrivateValueRefusal(err) {
@@ -580,7 +596,10 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 					// deal can be written, and the holder is told so.
 					// The conditions the gate blamed, as it names them.
 					_, names, _ := strings.Cut(err.Error(), "would carry a private value")
-					return cli.InputError("refusing to write the audit copy: a record it must carry holds a personal detail you keep, and records travel whole, as they were signed, so no audit copy of this deal can be written" + names)
+					if cause := s.auditPlaceCause(ctx, file, gated, dealID, snap.Book, events); cause != "" {
+						names = cause
+					}
+					return cli.InputError(auditRefusal + names)
 				}
 				return err
 			}
@@ -589,6 +608,12 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 			case dealprofile.AudienceAudit:
 				if err := v1GateAuditTracking(c, file); err != nil {
 					return err
+				}
+				if err := s.shopAddressTold(c, dealID, to, address); err != nil {
+					return err
+				}
+				if address != "" {
+					result["shop_address"] = address
 				}
 			default:
 				if err := v1GateTracking(c, file); err != nil {
@@ -1310,6 +1335,74 @@ func v1WithoutOwnURL(data []byte, book xdealv1.ReportBook, domain string) []byte
 		conditions[refundPolicyCondition] = agreed[len(origin):]
 		return true
 	})
+}
+
+// v1ShownRefunds are the refund page the offer in a copy names, whosever site
+// it is on, and its refund sentences; "" for what the copy does not hold.
+func v1ShownRefunds(data []byte) (address, terms string) {
+	v1EditOfferTerms(data, func(offered map[string]any) bool { //nolint:antislop // v1EditOfferTerms reads the signed offer as a document
+		conditions, _ := offered["conditions"].(map[string]any)
+		address, _ = conditions[refundPolicyCondition].(string)
+		terms, _ = conditions[refundTermsCondition].(string)
+		return false
+	})
+	return address, terms
+}
+
+// auditRefusal is said when an audit copy would hold a personal detail.
+const auditRefusal = "refusing to write the audit copy: a record it must carry holds a personal detail you keep, and records travel whole, as they were signed, so no audit copy of this deal can be written"
+
+// auditPlaceCause is what auditRefusal adds when the agreed offer's place is
+// all that keeps the audit copy from being written, or "": gated is the copy as
+// the gate read it. A tracking number or a bank account refuses it too, later
+// on. The copy for the other side is named only when this one would pass that
+// copy's gates: the two differ in witness evidence alone, since an audit copy
+// that holds the offer holds it whole.
+func (s *dealSession) auditPlaceCause(ctx context.Context, file, gated []byte, dealID string, book xdealv1.ReportBook, events []sealedEvent) string {
+	ids := v1OwnIDs(dealID, book)
+	var copied any
+	if json.Unmarshal(file, &copied) != nil || holdsTracking(copied) || s.refuseAccounts(ctx, []string{dealID}, file) != nil ||
+		v1GateScrubbed(v1WithoutAgreedPlace(gated, book), events, dealprofile.AudienceAudit, ids...) != nil {
+		return ""
+	}
+	cause := ": the delivery place in the agreed offer"
+	theirs := v1WithoutShopTerms(v1WithoutOwnURL(v1WithoutAgreedPlace(file, book), book, onlyDomain(events)), book, events)
+	if v1GateScrubbed(theirs, events, dealprofile.AudienceCounterparty, ids...) != nil {
+		return cause
+	}
+	return cause + ". The copy for the other side can still be written."
+}
+
+// shopAddressToldFlag carries the shop's refund page address the person was
+// told the reader of an audit copy will see.
+const shopAddressToldFlag = "shop-address-told"
+
+// shopAddressTold is whether an audit copy that holds the shop's refund page
+// address may be written: only once the person was told that very address
+// (actionstate#4369). Until then the command pauses with the sentence to say,
+// writes no file and puts nothing on record. That it was said is the agent's
+// word.
+func (s *dealSession) shopAddressTold(c *cobra.Command, dealID, reader, address string) error {
+	told, _ := c.Flags().GetString(shopAddressToldFlag)
+	switch {
+	case !c.Flags().Changed(shopAddressToldFlag) && address == "":
+		return nil
+	case address == "":
+		return cli.InputError("--" + shopAddressToldFlag + " names an address, and this copy shows its reader no address of the shop's refund page: nothing was written")
+	case told == address:
+		return nil
+	case told != "":
+		return cli.InputError("--" + shopAddressToldFlag + " names another address than the one this copy shows its reader: nothing was written")
+	}
+	out := map[string]any{"deal_id": dealID, "proceed": false, "verdict": "pause", "shop_address": address,
+		"next": "nothing was written. Tell the user the sentence in say, and stop there until they answer. If they object, make no copy. If they are fine with it, run the same command with --" + shopAddressToldFlag + " and the address in shop_address"}
+	cli.Speak(out, s.p, func(w cli.Wording) cli.Narration {
+		return line(w.Line("say.share.shop_address", cli.V{"reader": reader, "address": address}))
+	})
+	if err := cli.Output(c, out); err != nil {
+		return err
+	}
+	return cli.ErrPaused
 }
 
 // onlyDomain is the one domain the deal's steps name for a counterparty, or

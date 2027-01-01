@@ -383,6 +383,9 @@ prepush_plan "pre-push: a change to a package internal/deal imports runs its pla
   "$dc|antislop|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/internal/placeappend/placeappend.go
 prepush_plan "pre-push: a schema internal/deal reaches through an imported package runs it (actionstate#3262)" \
   "$dc|deal tests|internal/deal 1/1|deal-v1 differential" deal/go/dealprofile/x-deal-v1/x-deal-v1.schema.json
+check_plan "pre-push: a Go file of a shared package checks the port parity table (actionstate#4429)" 'port parity table: ' \
+  deal/go/dealprofile/check.go
+check_plan "pre-push: the port parity table alone is checked (actionstate#4429)" 'port parity table: ' docs/PORT-PARITY.tsv
 # A test that reads another module's file by a relative path selects its package (actionstate#3933).
 check_plan "pre-push: an engine golden file internal/deal reads runs it (actionstate#3933)" 'internal/deal 1/1' \
   engine/go/guard/testdata/emit/golden/booking-55880.out.json

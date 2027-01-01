@@ -3351,6 +3351,9 @@ func dealReportCommand() *cobra.Command {
 		if c.Flags().Changed("out") {
 			return cli.InputError("--out writes an x-deal-v1 deal's sealed report; an x-deal-v0 deal's report goes to --html or --bundle")
 		}
+		if c.Flags().Changed(shopAddressToldFlag) {
+			return cli.InputError("--" + shopAddressToldFlag + " goes with --share audit on an x-deal-v1 deal; --deal names no x-deal-v1 deal of this profile")
+		}
 		if c.Flags().Changed("withheld") {
 			return cli.InputError("--withheld writes the bundle a countersigner is shown for an x-deal-v1 deal; an x-deal-v0 deal has no countersign path (countersign is served for x-deal-v1 deals only)")
 		}
@@ -3622,6 +3625,7 @@ func dealReportCommand() *cobra.Command {
 	addIncludeAgentClaimsFlag(cmd.Flags())
 	cmd.Flags().String(refereeAccountFlag, "", refereeAccountUsage)
 	cmd.Flags().Bool(includeTrackingFlag, false, "On an x-deal-v1 deal, with --share adjudicator: the person agrees that the copy may carry the tracking numbers its records hold, which can identify a person")
+	cmd.Flags().String(shopAddressToldFlag, "", "On an x-deal-v1 deal, with --share audit: the address (`URL`) of the shop's refund page that the person was told this copy shows its reader. Without it such a copy is not written: the command pauses and gives the sentence to say")
 	cmd.Flags().String("judged", "", "With --judged-pack and --html: put on your own receipt page the rows of this Evidence Result, judged from your deal's bundle, labelled judged (a settled deal only)")
 	cmd.Flags().String("judged-pack", "", "With --judged: the compiled pack the rows are of, for their names")
 	cmd.Flags().String("from-bundle", "", "Render from this deal's earlier bundle file instead of a new one, with any countersignatures it carries (see `deal countersign`)")

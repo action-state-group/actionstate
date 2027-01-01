@@ -496,7 +496,15 @@ A retail checkout is almost always the second shape.
       never the user's own: `deal report --deal ID --share counterparty --to
       NAME --bundle FILE`. It is put on record before the file is written. It
       is the only copy to make for someone else ([SKILL.md](../SKILL.md#what-you-say-voice-and-say),
-      "A report goes out only when asked").
+      "A report goes out only when asked"), except a copy for an auditor.
+    - only when the user asks for a copy for an auditor: the same command with
+      `--share audit`. When the offer names the shop's refund page, it writes
+      nothing the first time, answers `proceed: false` and gives a sentence
+      under `say`: this reader will see where the user bought. Refund
+      sentences in the offer may show the shop's name, email address and phone
+      number too. Tell the user that sentence, and stop there until they
+      answer. If they object, make no copy. If they are fine with it, run it
+      again with `--shop-address-told` and the address in `shop_address`.
     - `deal report --bundle` (with `--share` too) refuses a copy whose
       standalone report does not verify. To check a deal copy, run `capsulectl deal
       verify --bundle FILE`: the core's generic verbs (`capsulectl

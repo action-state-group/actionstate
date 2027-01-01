@@ -170,7 +170,9 @@ func TestShopArticleNumberBeforeSeal(t *testing.T) {
 	w.sku = "48213375"
 	newV1Side(t)
 	hold, dealID := shopDealAt(t, storeA, strings.Replace(shopTerms, "LAMP-1", "48213375", 1), false)
-	assert.ErrorContains(t, dealRunErr(t, skuPay(t, dealID, "48213375")...), "deal shop seal")
+	refused := dealRunErr(t, skuPay(t, dealID, "48213375")...)
+	assert.ErrorContains(t, refused, "The deal holds no cart of the shop that shows it is its article number")
+	assert.NotContains(t, refused.Error(), "deal shop seal` first", "it states what is missing and gives no order")
 	dealRun(t, "shop", "seal", "--hold", hold, "--deal", dealID)
 	assert.NoError(t, dealRunErr(t, skuPay(t, dealID, "48213375")...))
 }

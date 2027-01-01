@@ -90,7 +90,8 @@ func (s *dealSession) v1PaymentRowNotes(ctx context.Context, d *v1Deal, rows []s
 			}
 			// A send whose leg settled keeps its amount (closeSend clears a
 			// failed one's); one with no reference at send had none before
-			// paying, and --status settled required the order number.
+			// paying, and --status settled required the order number, or
+			// --no-payment-ref for a shop that showed none.
 			if ref == "" && ev.Act != nil && ev.Act.AmountMinor != nil {
 				after = true
 			}
