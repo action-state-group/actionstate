@@ -445,6 +445,7 @@ else
   printf 'FAIL pre-push: the plan without the generator module:\n%s\n' "${got:-}"
   fails=$((fails + 1))
 fi
+rm -rf "$nm"
 prepush_plan "pre-push: the log library's pin alone runs the AAC vectors and the TS tests, as the capsule pin does" \
   "AAC vectors|TS tests" .github/cll-ref
 prepush_plan "pre-push: a testdata change runs the AAC vectors" \
