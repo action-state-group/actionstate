@@ -136,13 +136,6 @@ func TestAStoppedSaleAndPurchaseEachInTheirWords(t *testing.T) {
 		"the approval withdrawn": {func(t *testing.T, pack, _ string) { dealRun(t, "pack", "withdraw", "--pack", pack) },
 			words{"Your approval of the selling rules is no longer in force, so I can't accept this order. To use these rules again, approve them again. No agreement of yours was recorded.", "(or withdrew it): run `deal pack approve --pack PACK`"},
 			words{"Your approval of the shopping rules is no longer in force, so I can't place this order. To use these rules again, approve them again. Nothing was ordered or paid.", "(or withdrew it): run `deal pack approve --pack PACK`"}},
-		"withdrawn after the agreement": {func(t *testing.T, pack, dealID string) {
-			dealRun(t, "admit", "--deal", dealID, "--pack", pack)
-			dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
-			dealRun(t, "pack", "withdraw", "--pack", pack)
-		},
-			words{"The approval this order was decided under is no longer in force, so I can't go on with this order. Your agreement to this order stands on record.", "once the person approves the selling rules again"},
-			words{"The approval this order was decided under is no longer in force, so I can't go on with this order. Nothing was paid.", "once the person approves the retail rules again"}},
 		"a program that checks set up wrong": {func(t *testing.T, _, _ string) {
 			stub := homeStub(t, "capsulectl-actionstate", "echo '{}'")
 			trustRoots(t, filepath.Dir(stub))
@@ -177,6 +170,46 @@ func TestAStoppedSaleAndPurchaseEachInTheirWords(t *testing.T) {
 	}
 }
 
+// After the agreement a purchase still stops when its approval ends, and the
+// agent is told not to order again; a sale is decided and goes on, whatever
+// happened to the rules since.
+func TestOnlyAnAgreedPurchaseStopsWhenItsRulesEnd(t *testing.T) {
+	agreed := func(t *testing.T, dealID, pack string) {
+		dealRun(t, "admit", "--deal", dealID, "--pack", pack)
+		dealRun(t, "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	}
+	for name, end := range map[string]func(t *testing.T, pack, domain string){
+		"withdrawn": func(t *testing.T, pack, _ string) { dealRun(t, "pack", "withdraw", "--pack", pack) },
+		"denied":    func(t *testing.T, _, domain string) { dealRun(t, "pack", "deny", "--domain", domain) },
+	} {
+		t.Run(name+", sale", func(t *testing.T) {
+			newV1Side(t)
+			pack := testSellerPack(t)
+			approveSelling(t, pack)
+			dealID := openSale(t, saleOffer(t, 4000))
+			agreed(t, dealID, pack)
+			end(t, pack, "buyer.example")
+			res, err := admitSale(t, dealID, pack)
+			require.ErrorIs(t, err, evidencecli.ErrInput)
+			assert.Contains(t, err.Error(), "is already agreed")
+			assert.NotContains(t, res, "reason")
+			dealRun(t, "settle", "--deal", dealID, "--received", "4000", "--receive-fee", "0", "--status", "settled", "--payment-ref-type", "x-deal-v1.cash",
+				"--out", filepath.Join(t.TempDir(), "settled.json"))
+		})
+		t.Run(name+", purchase", func(t *testing.T) {
+			newV1Side(t)
+			approvedRetail(t)
+			dealID := packDeal(t, 4000, 5000, v1Opening)
+			agreed(t, dealID, retailPackPath(t))
+			end(t, retailPackPath(t), "kettle.example")
+			res, err := admitSale(t, dealID, retailPackPath(t))
+			require.ErrorIs(t, err, evidencecli.ErrRefused)
+			assert.Contains(t, err.Error(), "the deal is already agreed: pay nothing, start no second deal for this order, and tell the person")
+			assert.Contains(t, res["reason"], "Nothing was paid.")
+		})
+	}
+}
+
 // A yes in chat to the selling rules is the seller's, in every copy.
 func TestAChatYesToSellingRulesIsTheSellers(t *testing.T) {
 	newV1Side(t)
@@ -189,6 +222,29 @@ func TestAChatYesToSellingRulesIsTheSellers(t *testing.T) {
 	shared := dealRun(t, "report", "--deal", dealID, "--share", "counterparty", "--to", "A Buyer", "--out", filepath.Join(t.TempDir(), "copy.json"))
 	assert.Contains(t, shared["rules_approval_note"], "The seller's agent recorded that the seller approved these rules in chat on ")
 	assert.Contains(t, shared["rules_approval_note"], "The seller did not sign this approval.")
+}
+
+// Agreeing and admitting by hand name the selling rules too.
+func TestTheSellingRulesAreNamedWhereverASaleStops(t *testing.T) {
+	newV1Side(t)
+	pack := testSellerPack(t)
+	approveSelling(t, pack)
+	rules, err := admission.Load(mustRead(t, pack))
+	require.NoError(t, err)
+	input := engineOutput(t, "GO", true, func(out map[string]any) {
+		out["pack"] = map[string]any{"id": rules.ID, "digest": rules.Digest}
+		out["admit"].(map[string]any)["pack_digest"] = rules.Digest
+	})
+	dealID := openSale(t, saleOffer(t, 4000))
+	out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", input)
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, err.Error(), "under the selling rules pack")
+	assert.Contains(t, out, "I tried to check this order against your selling rules in the wrong way, so this try decided nothing.")
+	dealRun(t, "admit", "--deal", dealID, "--pack", pack)
+	dealRun(t, "pack", "withdraw", "--pack", pack)
+	_, err = invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
+	require.ErrorIs(t, err, evidencecli.ErrRefused)
+	assert.Contains(t, err.Error(), "the person withdrew the selling rules this deal was admitted under")
 }
 
 // The deal skill's example for such a sale runs as written.

@@ -84,9 +84,12 @@ func sideOf(sale bool) rulesSide {
 }
 
 // rulesName names the rules in an error for the agent.
-func rulesName(business bool) string {
-	if business {
+func rulesName(digest string) string {
+	switch {
+	case isBusinessDigest(digest):
 		return "business"
+	case isSellerDigest(digest):
+		return "selling"
 	}
 	return "retail"
 }
@@ -144,8 +147,7 @@ func (s *dealSession) moneyLine(ctx context.Context, w cli.Wording, d *v1Deal, n
 		return " " + w.Line(nothing, nil)
 	}
 	if d.Role == dealRoleSeller {
-		// Whether the buyer paid isn't this side's to say.
-		return " " + w.Line("selling.agreed", nil)
+		return "" // whether the buyer paid isn't this side's to say
 	}
 	if events, err := s.v1Events(ctx, d.DealID); err == nil && !paid(events) {
 		return " " + w.Line(unpaid, nil)

@@ -124,7 +124,11 @@ func dealAdmitCommand() *cobra.Command {
 				if slices.ContainsFunc(packs, func(n namedPack) bool { return isBusinessDigest(n.Digest) }) {
 					prefix = businessKeyPrefix
 				}
-				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the retail rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
+				rules := "retail"
+				if slices.ContainsFunc(packs, func(n namedPack) bool { return isSellerDigest(n.Digest) }) {
+					prefix, rules = sellingKeyPrefix, "selling"
+				}
+				return sayRulesRefusal(c, p, s.refusedByRules(prefix+"retail.refused.wrong_command", "this output is under the "+rules+" rules pack, whose decision `deal admit` makes itself from the deal's sealed facts: run `deal admit --deal ID --pack PACK` instead"))
 			}
 			for _, p := range packs {
 				if digest, ok := publishedAdmissionPacks[p.ID]; strings.HasPrefix(p.ID, "asg/") && (!ok || digest != p.Digest) {
@@ -150,7 +154,7 @@ func dealAdmitCommand() *cobra.Command {
 				if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
 					return err
 				} else if ev != nil {
-					return cli.InputError("deal " + dealID + " was admitted under the retail rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
+					return cli.InputError("deal " + dealID + " was admitted under the " + rulesName(ev.PackDigest) + " rules (" + ev.AdmitDigest + "): a deal has one admission decision. Run `deal admit --deal " + dealID + " --pack PACK` to finish sealing it")
 				}
 				digest, err := s.store.Admit(ctx, dealID, admission)
 				if err != nil {

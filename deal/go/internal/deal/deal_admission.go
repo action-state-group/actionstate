@@ -109,6 +109,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		}
 	}
 	side := sideOf(sale)
+	// A sale the seller agreed to is decided: no later step reads the rules
+	// or their approval again, so what became of them stops nothing.
+	if sale && d.OwnAgreementID != "" {
+		return agreedAlready(dealID)
+	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -137,12 +142,20 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 			return cli.InputError("deal " + dealID + " was already admitted under " + ev.PackID + " at digest " + ev.PackDigest + ": a deal has one admission decision")
 		}
 		if approval == "" || approval != ev.Approval {
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, so its admit is not sealed: start a new deal once the person approves the "+side.rules+" rules again")
+			next := "so its admit is not sealed: start a new deal once the person approves the " + side.rules + " rules again"
+			if d.OwnAgreementID != "" {
+				next = agreedPurchaseStop
+			}
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.approval_changed"), "the approval this deal's admission ran under was withdrawn, "+next)
 		}
 		// A shop denied since the evaluation is refused too: the person's
 		// latest word on the shop holds until the admit is sealed.
 		if list := s.readDenyList(ctx, checker, entries); !list.held || list.denies(ev.Shop) {
-			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the "+side.party+" was put on the person's deny list after this deal was evaluated, so its admit is not sealed")
+			next := "so its admit is not sealed"
+			if d.OwnAgreementID != "" {
+				next = agreedPurchaseStop
+			}
+			return s.refusedOrder(ctx, d, packKey(p, "retail.refused.denied_since"), "the "+side.party+" was put on the person's deny list after this deal was evaluated, "+next)
 		}
 		return s.sealAdmission(ctx, c, dealID, *ev)
 	}
@@ -161,7 +174,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	// admission decision: nothing is evaluated or kept for it here, so no
 	// retail admission stands beside the admit it was agreed on.
 	if d.OwnAgreementID != "" {
-		return cli.InputError("deal " + dealID + " is already agreed, and its agreement cites the admission decision it was agreed on")
+		return agreedAlready(dealID)
 	}
 	var held string
 	if err := s.db.QueryRowContext(ctx, `SELECT admit_digest FROM deal_v1_admits WHERE deal_id=?`, dealID).Scan(&held); err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -320,7 +333,7 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
-		return cli.Hint(cli.ErrRefused, "the "+rulesName(isBusinessPack(p))+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
+		return cli.Hint(cli.ErrRefused, "the "+rulesName(p.Digest)+" rules do not admit this order ("+dec.Verdict+"): no admit was sealed, and the deal cannot be agreed"+shownCardWhy(ev.Card))
 	}
 	return s.sealAdmission(ctx, c, dealID, ev)
 }
@@ -361,6 +374,13 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 		result = cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(admittedNoCard(w, &ev)) })
 	}
 	return cli.Output(c, result)
+}
+
+// agreedPurchaseStop is what the agent does when an agreed purchase is stopped.
+const agreedPurchaseStop = "and the deal is already agreed: pay nothing, start no second deal for this order, and tell the person"
+
+func agreedAlready(dealID string) error {
+	return cli.InputError("deal " + dealID + " is already agreed, and its agreement cites the admission decision it was agreed on")
 }
 
 func admissionResult(dealID string, ev dealAdmission, verdict, admit string) map[string]any {

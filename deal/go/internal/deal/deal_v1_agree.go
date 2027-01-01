@@ -181,24 +181,25 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 		if ev, err := s.retailAdmissionUnderWay(ctx, dealID); err != nil {
 			return intent, err
 		} else if ev != nil {
-			return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+" was admitted under the retail rules ("+ev.AdmitDigest+"), and the admit "+cited+" is another decision: a deal has one admission decision. Run `deal admit --deal "+dealID+" --pack PACK` to finish sealing it, then agree")
+			return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+" was admitted under the "+rulesName(ev.PackDigest)+" rules ("+ev.AdmitDigest+"), and the admit "+cited+" is another decision: a deal has one admission decision. Run `deal admit --deal "+dealID+" --pack PACK` to finish sealing it, then agree")
 		}
 		return intent, nil
 	}
+	rules := rulesName(body.PackDigest)
 	events, err := s.v1Events(ctx, dealID)
 	if err != nil {
 		return intent, err
 	}
 	ev := admittingEvent(events)
 	if ev == nil || ev.AdmitDigest != cited {
-		return intent, cli.Hint(cli.ErrRefused, "the admit "+cited+" is under the retail rules pack but is not the one `deal admit --pack` sealed for deal "+dealID+
-			": a retail admit is cited only on the deal it was evaluated for, so the pay check can evaluate the checkout again")
+		return intent, cli.Hint(cli.ErrRefused, "the admit "+cited+" is under the "+rules+" rules pack but is not the one `deal admit --pack` sealed for deal "+dealID+
+			": its admit is cited only on the deal it was evaluated for, so the pay check can evaluate the checkout again")
 	}
 	// The approval the evaluation ran under must still stand: a withdrawal
 	// stops a deal not yet agreed (design section 6).
 	p, err := retailPackOf(ev.Pack)
 	if err != nil {
-		return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+"'s retail admission cannot be read again: "+err.Error())
+		return intent, cli.Hint(cli.ErrRefused, "deal "+dealID+"'s "+rules+" admission cannot be read again: "+err.Error())
 	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
@@ -206,12 +207,12 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 	}
 	entries, err := readPackEntries(s, ctx, checker)
 	if err != nil {
-		return intent, cli.Hint(cli.ErrRefused, "no retail agreement is sealed: "+err.Error())
+		return intent, cli.Hint(cli.ErrRefused, "no agreement under the "+rules+" rules is sealed: "+err.Error())
 	}
 	if standing, err := s.standingApproval(ctx, checker, entries, p); err != nil {
 		return intent, err
 	} else if standing == "" || standing != ev.Approval {
-		return intent, cli.Hint(cli.ErrRefused, "the person withdrew the "+rulesName(isBusinessPack(p))+" rules this deal was admitted under, so it is not agreed: stop and tell the person")
+		return intent, cli.Hint(cli.ErrRefused, "the person withdrew the "+rules+" rules this deal was admitted under, so it is not agreed: stop and tell the person")
 	}
 	evaluated := ev.Intent
 	if evaluated == "" {
@@ -220,7 +221,7 @@ func (s *dealSession) retailAgreement(ctx context.Context, offerDigest, admit, i
 		}
 	}
 	if intent != "" && intent != evaluated {
-		return intent, cli.Hint(cli.ErrRefused, "--intent "+intent+" is not the intent whose limit the retail rules read for this deal ("+evaluated+
+		return intent, cli.Hint(cli.ErrRefused, "--intent "+intent+" is not the intent whose limit the "+rules+" rules read for this deal ("+evaluated+
 			"): leave --intent out, and the agreement cites that one")
 	}
 	return evaluated, nil
