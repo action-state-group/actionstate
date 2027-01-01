@@ -46,7 +46,7 @@ export const HISTORY_SELECTION_EXTENSION = "x-history-selection/v0";
 export const HISTORY_SELECTION_WORDING = PACK;
 
 /** The stylesheet `render` inserts, scoped to the module's own `data-hs` attributes. */
-export const historySelectionStyles = `/* The History (actionstate-muse#207, on the #203 report design): header, hero, rows, the
+export const historySelectionStyles = `/* The History page: header, hero, rows, the
    callout, the seal. One column under 900px, two above. Scoped to the module's own data
    attributes, so it never restyles the core's banner or checks. */
 [data-hs="page"]{--h-ink:#1f2733;--h-mut:#6b7482;--h-line:#e3ded3;--h-card:#fff;--h-ok:#1f8a5b;color:var(--h-ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1000px;overflow-wrap:anywhere}
@@ -132,7 +132,7 @@ export const HISTORY_SELECTION_MANIFEST: PresentationManifest = Object.freeze({
   executable: {
     carrier: "core-runtime",
     style_sha256: [
-      "368715139a6c08017d9ed53b77a03f2dbc417c003c4c29d8bc7e6f3043505f5b",
+      "e0dd69a12dfac83dcdff1cb317ef9916e570fb13912f85fe2a43aa06e13116ce",
     ],
   },
 }) as PresentationManifest;
