@@ -87,7 +87,7 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 		return err
 	}
 	ctx := c.Context()
-	s, err := openDealSession(ctx, p)
+	s, err := openDealFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}
@@ -278,7 +278,7 @@ func errandAgree(c *cobra.Command, dealID, check string, history *receivedHistor
 		return err
 	}
 	ctx := c.Context()
-	s, err := openDealSession(ctx, p)
+	s, err := openDealFor(ctx, p, dealID)
 	if err != nil {
 		return err
 	}

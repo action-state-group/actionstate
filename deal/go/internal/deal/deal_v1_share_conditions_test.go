@@ -361,7 +361,7 @@ func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
 	assert.NotContains(t, out["card"], "different bank account")
 	withSession(t, func(s *dealSession) {
 		var n int
-		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_account_keys`).Scan(&n))
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_account_keys WHERE deal_id=?`, h.dealID).Scan(&n))
 		assert.Equal(t, 1, n)
 	})
 }
