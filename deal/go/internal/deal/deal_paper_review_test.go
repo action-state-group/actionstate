@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -70,4 +71,15 @@ func TestARecordedLineIsFoundAgain(t *testing.T) {
 
 func TestAFeeIsNoTotal(t *testing.T) {
 	assert.Empty(t, paperAmounts("Transfer fee: $2.00", 6000, nil, "USD", "").wrongTotal)
+}
+
+func TestARecordedLineOfTwoSentencesIsFoundAgain(t *testing.T) {
+	const text = "Call us any day. Parcels leave on Monday. Call us any time."
+	found := quotedSentences(text, "Call us any", false)
+	assert.Len(t, found, 2)
+	assert.Equal(t, found, quotedSentences(text, strings.Join(found, " "), true))
+}
+
+func TestAnInstructionToTransferIsAnotherTotal(t *testing.T) {
+	assert.Len(t, paperAmounts("Was $60.00. Please transfer $55.00", 6000, nil, "USD", "").wrongTotal, 1)
 }

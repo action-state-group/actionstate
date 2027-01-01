@@ -106,6 +106,9 @@ type dealPaper struct {
 	Bytes  []byte       `json:"bytes,omitempty"`
 	// Sender is the verified address of a mail with a line not sure of.
 	Sender string `json:"sender,omitempty"`
+	// Whole are the sentences of the line that are shown as written, no
+	// account masked in them: a yes to one carries to a later mail.
+	Whole []string `json:"whole,omitempty"`
 	// step is the sealed step that holds an open record.
 	step string
 }
@@ -262,7 +265,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 		e := se.Event.Evidence
 		answer.FollowsDiffers = answer.FollowsDiffers || se.Event.Kind == "evidence" && e != nil && e.Paper != nil && e.Paper.Digest == answer.Paper && e.Paper.Answer == paperDiffers
 	}
-	sender := ""
+	sender, whole := "", []string(nil)
 	if noted != nil {
 		text := readPaperText(name, raw)
 		askedBefore := false
@@ -296,6 +299,11 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			quoted := quotedSentences(text.text, kept.Line, given == nil)
 			shown := strings.Join(quoted, " ")
 			kept.Line = maskAccounts(shown)
+			for _, q := range quoted {
+				if maskAccounts(q) == q {
+					whole = append(whole, q)
+				}
+			}
 			readAs = &kept
 			switch {
 			case len(quoted) == 0:
@@ -339,7 +347,7 @@ func (s *dealSession) recordPaper(ctx context.Context, c *cobra.Command, dealID 
 			}
 		}
 	}
-	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender}
+	record := &dealPaper{Digest: answer.Paper, Name: name, AboutTo: aboutTo, Reading: reading, Answer: answer.Answer, Open: open, ReadAs: readAs, Sender: sender, Whole: whole}
 	kept, known := false, false
 	for _, se := range events {
 		e := se.Event.Evidence
@@ -1355,8 +1363,8 @@ var (
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\beach\b|@)[^0-9]*$`)
 	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// Words that say an amount is what the order comes to.
-	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
-	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?))[^0-9]*$`)
+	totalBefore = regexp.MustCompile(`(?i)\b(pay|remit|transfer|send|total|amount due|balance due|balance|amount paid|paid|charged|you pay|to pay)\b[^0-9]*$`)
+	partTotal   = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fee|charge|surcharge))[^0-9]*$`)
 )
 
 // amountsRead is what the amounts a paper writes with a currency say: whether
