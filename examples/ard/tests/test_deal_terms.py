@@ -102,6 +102,8 @@ def test_a_seller_takes_no_offer_that_does_not_name_its_pack(tmp_path, change):
     agent._offers()
     assert agent.party.sealed == []
     assert agent.log[-1].endswith(f"an offer that does not cite your deal terms pack exactly ({PACK} 0.1.0): not taken")
+    with pytest.raises(pt.Refused, match="the seller did not take the offer: an offer that does not cite"):  # actionstate#4634
+        wire.wait(tmp_path, agent.buyer_of(DEAL), DEAL, "agree", 5)
     assert wire.withdraw(tmp_path, "kestrel", DEAL) == "withdrawn"
 
 
@@ -286,3 +288,26 @@ def test_a_sample_deal_can_end_in_a_used_return_both_sides_recorded(tmp_path, mo
     b.stamp()
     card, _, _ = flow.read_card(b.card_bundle(shared=True))
     assert card["returns"]["used_both"] == 1 and card["returns"]["of"] == 1, card["returns"]
+
+
+def test_a_buyers_wait_for_anything_but_the_agreement_ignores_a_refusal(tmp_path):
+    wire.store(tmp_path, "maya", DEAL, "refused", b'{"reason": "one\\ntwo\\u0007"}')
+    with pytest.raises(pt.Refused, match="no paid from the other side"):
+        wire.wait(tmp_path, "maya", DEAL, "paid", 0.1)
+    with pytest.raises(pt.Refused, match="did not take the offer: one two$"):
+        wire.wait(tmp_path, "maya", DEAL, "agree", 5)
+
+
+def test_a_refusal_once_kept_stands_when_the_step_is_tried_again(tmp_path, monkeypatch):
+    agent = _offered(tmp_path, {})
+    monkeypatch.setattr(wire, "hand_json", lambda *a: (_ for _ in ()).throw(OSError("stopped")))
+    with pytest.raises(OSError):
+        agent._take_offer(DEAL, wire.path(tmp_path, "kestrel", DEAL, "offer"), agent.party, cast.SELLERS["kestrel"]["price_msat"])
+    monkeypatch.undo()
+    wire.store(tmp_path, "kestrel", DEAL, "offer", json.dumps({"agent_input": {"body": {"terms": {"item": "x"}, "terms_rows": {"rows": [
+        {"id": pt.PAID, "owed": {"amount_minor": cast.SELLERS["kestrel"]["price_msat"]}},
+        {"id": pt.DELIVERED, "owed": listed()}]}}}}).encode())  # the offer would be taken now
+    agent._offers()
+    assert agent.party.sealed == []
+    with pytest.raises(wire.NotTaken, match="does not cite"):
+        wire.wait(tmp_path, agent.buyer_of(DEAL), DEAL, "agree", 5)
