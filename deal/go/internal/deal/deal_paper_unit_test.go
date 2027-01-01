@@ -47,6 +47,11 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"You pay the $5,000.00 deposit",
 		"Sales tax charged: $3,300.00",
 		"VAT (20%): $8,000.00",
+		"Please pay a deposit of $5,000.00",
+		"Shipping per unit: $10.00",
+		"Tax per unit: $66.00",
+		"Total price per unit: $800.00",
+		"$40,000.00\nEach laptop is covered.",
 		"50 x Laptop at $800.00 each: $40,000.00\n10 x Mouse at $20.00 each: $200.00\nTotal: $40,200.00",
 	} {
 		assert.False(t, differs(read(text)), text)
@@ -59,6 +64,8 @@ func TestAnAmountThatCannotBePlacedIsNotADifference(t *testing.T) {
 		"Total including tax: $45,000.00",
 		"Amount due incl VAT: $45,000.00",
 		"Pay $45,000.00",
+		"Total price per unit: $40,000.00",
+		"Please remit $35,000.00\nTax included.",
 	} {
 		assert.True(t, differs(read(text)), text)
 	}

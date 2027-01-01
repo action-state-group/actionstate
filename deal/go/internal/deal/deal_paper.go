@@ -1371,7 +1371,7 @@ func withOfferRows(terms dealTerms, offer *xdealv1.ProposeBody) dealTerms {
 var (
 	// Words that say an amount is for one of the things ordered.
 	unitBefore = regexp.MustCompile(`(?i)(\bunit price\b|\bprice per\b|\bper (unit|item|piece)\b|\beach\b|@)[^0-9]*$`)
-	unitAfter  = regexp.MustCompile(`(?i)^\s*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
+	unitAfter  = regexp.MustCompile(`(?i)^[ \t]*(each\b|per (unit|item|piece)\b|apiece\b|/ ?(unit|item|piece)\b)`)
 	// An "each" or "per unit" right after an amount is that amount's, not the
 	// next one's.
 	eachOfAmount = regexp.MustCompile(`(?i)((?:(?-i:[$€£¥]|\b[A-Z]{3})\s?[0-9][0-9.,]*|[0-9][0-9.,]*\s?(?-i:[$€£¥]|[A-Z]{3}\b))\s*)(?:each\b|apiece\b|per (?:unit|item|piece)\b|/ ?(?:unit|item|piece)\b)`)
@@ -1381,10 +1381,12 @@ var (
 	totalNamed = regexp.MustCompile(`(?i)\btotal\b[^0-9]*$`)
 	// A deposit, a balance, an instalment or a tax is a part of what is paid,
 	// never the total it is compared with; "total including tax" is the total.
-	partBefore = regexp.MustCompile(`(?i)\b(deposit|balance|instal?lment|down ?payment|tax|vat|gst)\b[^a-z]*((due|charged|paid|total|amount|payable)\b[^a-z]*)*$`)
-	partAfter  = regexp.MustCompile(`(?i)^\s*(deposit|down ?payment|instal?lment|tax|vat|gst)\b`)
+	partBefore = regexp.MustCompile(`(?i)\b(deposit|balance|instal?lment|down ?payment|tax|vat|gst)\b(\s+of\b)?[^a-z]*((due|charged|paid|total|amount|payable)\b[^a-z]*)*$`)
+	partAfter  = regexp.MustCompile(`(?i)^[ \t]*(deposit|down ?payment|instal?lment|tax|vat|gst)\b`)
 	withTax    = regexp.MustCompile(`(?i)\b(incl\w*|with|plus|after)\.?\s+(the\s+)?(tax|vat|gst)\b[^a-z]*$`)
-	partTotal  = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
+	// A price per unit of shipping, tax or a fee is not the item's.
+	componentBefore = regexp.MustCompile(`(?i)\b(shipping|delivery|handling|tax|vat|gst|discount|deposit|fees?|surcharges?|savings?)\b[^0-9]*$`)
+	partTotal       = regexp.MustCompile(`(?i)(sub[ -]?total|total (tax|vat|discount|shipping|savings?)|\b(fees?|charges?|surcharges?)\b)[^0-9]*$`)
 )
 
 // amountsRead is what the amounts a paper writes with a currency say: whether
@@ -1442,8 +1444,10 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 				read.over = true
 			}
 			switch {
-			case unitBefore.MatchString(before) && !totalNamed.MatchString(before) || unitAfter.MatchString(text[at[1]:]):
-				if unit != nil && same && n == *unit {
+			case unitLabelled(before) || unitAfter.MatchString(text[at[1]:]):
+				if componentBefore.MatchString(before) && !withTax.MatchString(before) {
+					read.unsure = append(read.unsure, written)
+				} else if unit != nil && same && n == *unit {
 					read.unitSeen = true
 				} else if unit != nil {
 					read.wrongUnit = append(read.wrongUnit, written)
@@ -1467,6 +1471,15 @@ func paperAmounts(text string, total int64, unit *int64, agreedCurrency, orderNu
 	}
 	read.loose = anyDigits.Match(rest)
 	return read
+}
+
+// unitLabelled says the words before an amount call it a unit price: a total
+// named after the unit word takes it, one named before it does not.
+func unitLabelled(before string) bool {
+	if at := totalNamed.FindStringIndex(before); at != nil && !unitBefore.MatchString(before[at[0]:]) {
+		return false
+	}
+	return unitBefore.MatchString(before)
 }
 
 // figureMinor reads a figure written either way (1.234,56 and 1,234.56) in the
