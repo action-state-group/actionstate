@@ -145,3 +145,22 @@ func TestAnErrandAmountLoweredAgainStopsTheSend(t *testing.T) {
 	assert.Contains(t, v1Err(t, errandSend(dealID, check)...), "$25")
 	assert.False(t, agreed(t, dealID))
 }
+
+// The amount said is held to the most a payment may take: the authorized
+// maximum, or the price times the quantity, whichever is more.
+func TestAnErrandAmountHoldsTheMostThatMayBeTaken(t *testing.T) {
+	for name, pay := range map[string]string{
+		"the authorized maximum": `"amount_minor":2000,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":2000,"currency":"USD"}`,
+		"price times quantity":   `"amount_minor":2000,"authorized_max_minor":2000,"terms":{"item":"lamp","price_minor":2250,"quantity":2,"currency":"USD"}`,
+		"no currency said":       `"amount_minor":4500,"authorized_max_minor":4500,"terms":{"item":"lamp","price_minor":4500}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID, _ := errandCheck(t)
+			dealRun(t, "note", "--from", "person", "--words", "a new top amount", "--deal", errandOfCheck,
+				"--input", writeJSON(t, `{"max_total_minor":4200,"currency":"USD"}`))
+			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, `{"action":"pay","payment_ref":"ord-1",`+pay+`,`+
+				`"who":{"name":"Kettle Shop","domain":"kettle.example"},"recourse":{"rail":"card","refundable":true}}`))
+			assert.Contains(t, check["card"], "more than the $42")
+		})
+	}
+}
