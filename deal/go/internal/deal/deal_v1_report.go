@@ -260,31 +260,6 @@ func writeV1Report(c *cobra.Command, mayCheckpoint bool) (err error) {
 		rc.Referee = to
 	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
-	// A written report the person asked for makes the checkpoint it rests
-	// on, here and on this device only: nothing is queued or sent
-	// (actionstate#4515).
-	if err != nil && notCheckpointed(err) && asPage && !shared {
-		// The store is opened again to write: the report's own open holds it
-		// for reading, and one process waits on itself with two.
-		if cerr := s.close(); cerr != nil {
-			return cerr
-		}
-		w, werr := openDealFor(ctx, p, dealID)
-		if werr != nil {
-			s = &dealSession{}
-			return werr
-		}
-		s = w
-		book, berr := s.shelf.Open(ctx, d.OwnLogID)
-		if berr != nil {
-			return libErr(berr)
-		}
-		if _, berr = book.Checkpoint(ctx); berr != nil {
-			return libErr(berr)
-		}
-		prov.Shelf, prov.OfferPair = s.shelf, s.sentOfferPair
-		snap, err = prov.ReportSnapshot(ctx, d.OwnLogID, rc)
-	}
 	if err != nil {
 		if mayCheckpoint && notCheckpointed(err) {
 			if need := s.ownCheckpointFor(d.OwnLogID); need != nil {

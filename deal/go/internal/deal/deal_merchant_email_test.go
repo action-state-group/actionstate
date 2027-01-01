@@ -950,7 +950,7 @@ func TestRecordingAConfirmationSaysWhatWasCompared(t *testing.T) {
 				check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":%d,"authorized_max_minor":%d,"description":"pay"}`, tc.approve, tc.approve)))
 				require.Equal(t, "pass", check["verdict"], check["card"])
 			}
-			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			got := comparedOf(t, noteUnread(t, dealID, filepath.Join(merchantFixture, "confirmation.eml")))
 			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
 			basis, _ := got["total"]["basis"].(string)
 			assert.Equal(t, tc.basis, basis)
@@ -1146,7 +1146,7 @@ func TestAConfirmationIsComparedWithTheAgreedTotal(t *testing.T) {
 				return local, digest
 			}
 			local, digest := opening()
-			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			got := comparedOf(t, noteUnread(t, dealID, filepath.Join(merchantFixture, "confirmation.eml")))
 			assert.Equal(t, tc.result, got["total"]["result"], "%v", got["total"])
 			assert.Equal(t, tc.basis, got["total"]["basis"])
 			detail, _ := got["total"]["detail"].(string)
@@ -1348,7 +1348,7 @@ func TestAPriceTheAgentAcceptedAloneIsSaidAsTheDeals(t *testing.T) {
 	require.Equal(t, "pause", check["verdict"], check["card"])
 	_, err := answer(t, dealID, check["check_id"].(string), "", shownCard(t, check["card"].(string)))
 	require.NoError(t, err)
-	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	got := comparedOf(t, noteUnread(t, dealID, filepath.Join(merchantFixture, "confirmation.eml")))
 	assert.Equal(t, "match", got["total"]["result"], "%v", got["total"])
 	assert.Equal(t, "the deal's price", got["total"]["basis"])
 }
@@ -1384,7 +1384,7 @@ func TestAConfirmationIsComparedWithTheOrderTotal(t *testing.T) {
 				"terms": {"item": "sticker pack", %s "currency": "USD"},
 				"recourse": {"rail": "card", "refundable": true}
 			}`, tc.limit, tc.terms)))["deal_id"].(string)
-			got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+			got := comparedOf(t, noteUnread(t, dealID, filepath.Join(merchantFixture, "confirmation.eml")))
 			assert.Equal(t, tc.total, got["total"]["result"], "%v", got["total"])
 			detail, _ := got["total"]["detail"].(string)
 			assert.Equal(t, tc.detail, detail)
@@ -1515,7 +1515,7 @@ func TestACancellationIsNotACharge(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(alone), "charged_differs")
 
-	got := comparedOf(t, dealRun(t, "note", "--deal", dealID, "--kind", "evidence", "--email", filepath.Join(merchantFixture, "confirmation.eml")))
+	got := comparedOf(t, noteUnread(t, dealID, filepath.Join(merchantFixture, "confirmation.eml")))
 	assert.Equal(t, "none_found", got["duplicate_charge"]["result"], "%v", got["duplicate_charge"])
 	report, err := json.Marshal(dealRun(t, "report", "--deal", dealID))
 	require.NoError(t, err)
@@ -1658,4 +1658,16 @@ func deepMessage(n int, text string) []byte {
 		part = "Content-Type: multipart/mixed; boundary=" + b + "\r\n\r\n--" + b + "\r\n" + part + "\r\n--" + b + "--\r\n"
 	}
 	return []byte("Subject: deep\r\n" + part)
+}
+
+// noteUnread notes a mail with no reading, which is refused once where one is
+// needed and recorded all the same.
+func noteUnread(t *testing.T, dealID, file string) (out map[string]any) {
+	t.Helper()
+	printed, err := invoke(t, "", "--profile", "deal", "deal", "note", "--deal", dealID, "--kind", "evidence", "--email", file)
+	if err != nil {
+		require.ErrorContains(t, err, "your reading of it is missing")
+	}
+	require.NoError(t, json.NewDecoder(strings.NewReader(printed)).Decode(&out), printed)
+	return out
 }

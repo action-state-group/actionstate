@@ -93,20 +93,3 @@ func TestOneCallRecordsAndAgreesAnOrder(t *testing.T) {
 	assert.Equal(t, "GO", dealRun(t, "admit", "--deal", id, "--pack", retailPackPath(t))["verdict"])
 	dealRun(t, "agree", offer, "--out", stopped+".agreement")
 }
-
-// A written report makes the checkpoint it needs: nothing else is run.
-func TestAWrittenReportCutsItsOwnCheckpoint(t *testing.T) {
-	usePluginVerify(t)
-	h := agreedBoth(t, offerTo)
-	h.buyer.act(t)
-	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, v1BuyerIntent), "--opening", writeJSON(t, v1Opening))
-	check := dealRun(t, "check", "--deal", h.dealID, "--input", writeJSON(t, `{"action":"pay","amount_minor":500,"authorized_max_minor":500,"payment_ref":"r"}`))
-	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--sent", "--payment-ref-type", "ln.payment_hash")
-	dealRun(t, "settle", "--deal", h.dealID, "--check", check["check_id"].(string), "--status", "settled", "--out", filepath.Join(t.TempDir(), "paid.json"))
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID), "after its last checkpoint")
-	// A shared copy waits as before.
-	assert.Contains(t, v1Err(t, "report", "--deal", h.dealID, "--share", "counterparty", "--to", "the other side", "--bundle", filepath.Join(t.TempDir(), "shared.json")), "after its last checkpoint")
-	page := filepath.Join(t.TempDir(), "receipt.html")
-	dealRun(t, "report", "--deal", h.dealID, "--html", page)
-	assert.FileExists(t, page)
-}
