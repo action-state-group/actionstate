@@ -28,7 +28,9 @@ describe("the History card's outside-record line (#4576)", () => {
   it("has no producer until a settlement check report can stand behind it (#3176)", () => {
     const callers = ["internal/plugin", "report/go", "deal/go", "plugin/go"]
       .flatMap((dir) => goSources(join(repo, dir)))
-      .filter((path) => readFileSync(path, "utf8").includes("DeclaredBusiness("))
+      .filter((path) =>
+        readFileSync(path, "utf8").includes("DeclaredBusiness("),
+      )
       .map((path) => relative(repo, path));
     expect(callers).toEqual([
       "internal/plugin/standardhistory/standardhistory.go",
