@@ -1681,7 +1681,12 @@ def put_skills_run(fake, sha, jobs, event="push", branch="main"):
         runs = [{"id": 7, "head_sha": sha, "head_branch": branch, "event": e}] if e == event else []
         fake.put(f"{base}/workflows/skills.yml/runs?head_sha={sha}&branch=main&event={e}&per_page=100",
                  {"workflow_runs": runs})
-    fake.put(f"{base}/runs/7/jobs?per_page=100", {"jobs": [{"name": n, "conclusion": c} for n, c in jobs]})
+    put_jobs(fake, 1, jobs, len(jobs))
+
+
+def put_jobs(fake, page, jobs, total):
+    fake.put(f"/repos/{rp.REPOSITORY}/actions/runs/7/jobs?filter=all&per_page=100&page={page}",
+             {"total_count": total, "jobs": [{"name": n, "conclusion": c} for n, c in jobs]})
 
 
 @pytest.mark.parametrize("event", ["push", "schedule", "workflow_dispatch"])
@@ -1695,6 +1700,13 @@ def test_a_release_commit_with_a_green_macos_bash3_job_passes_even_when_the_run_
 def test_a_release_commit_without_a_finished_green_macos_bash3_job_is_refused(fake, jobs):
     put_skills_run(fake, COMMIT, jobs)
     assert "no green macos-bash3 job" in rp.macos_bash3_problems(fake.url, COMMIT)[0]
+
+
+def test_an_earlier_attempts_pass_on_a_later_page_still_counts(fake):
+    put_skills_run(fake, COMMIT, [])
+    put_jobs(fake, 1, [("macos-bash3", "cancelled")], 2)
+    put_jobs(fake, 2, [("macos-bash3", "success")], 2)
+    assert rp.macos_bash3_problems(fake.url, COMMIT) == []
 
 
 def test_another_branchs_macos_bash3_run_does_not_count(fake):

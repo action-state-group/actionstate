@@ -1220,13 +1220,20 @@ def macos_bash3_problems(github_url: str, sha: str) -> list[str]:
         for run in data["workflow_runs"]:
             if run.get("head_sha") != sha or run.get("head_branch") != "main" or run.get("event") != event:
                 continue
-            jobs = fetch_json(f"{base}/runs/{run['id']}/jobs?per_page=100")  # the latest attempt's jobs
-            if not isinstance(jobs, dict) or not isinstance(jobs.get("jobs"), list):
-                raise PlanError(f"{REPOSITORY}: cannot read the jobs of run {run['id']}")
-            if any(j.get("name") == "macos-bash3" and j.get("conclusion") == "success" for j in jobs["jobs"]):
-                return []
-    return [f"{sha} has no green macos-bash3 job on main: wait for its skills.yml run, or start one (gh workflow run "
-            "skills.yml --ref main) while it is main's head, then re-run this run's failed jobs on the same tag"]
+            page, seen = 1, 0
+            while True:  # every attempt's jobs: a later, cancelled attempt does not take a pass away
+                jobs = fetch_json(f"{base}/runs/{run['id']}/jobs?filter=all&per_page=100&page={page}")
+                if not isinstance(jobs, dict) or not isinstance(jobs.get("jobs"), list):
+                    raise PlanError(f"{REPOSITORY}: cannot read the jobs of run {run['id']}")
+                if any(j.get("name") == "macos-bash3" and j.get("conclusion") == "success" for j in jobs["jobs"]):
+                    return []
+                seen += len(jobs["jobs"])
+                if not jobs["jobs"] or seen >= jobs.get("total_count", 0):
+                    break
+                page += 1
+    return [f"{sha} has no green macos-bash3 job on main: wait for its skills.yml run, or re-run it (gh run rerun RUN keeps "
+            "its commit; with no run at all, gh workflow run skills.yml --ref main while it is main's head), then re-run "
+            "this run's failed jobs on the same tag"]
 
 
 def engine_environment_problems(repo_slug: str, github_url: str) -> list[str]:

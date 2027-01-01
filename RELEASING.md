@@ -109,8 +109,9 @@ version back from PyPI after the upload and fails unless every file PyPI serves 
 for a file that does not rebuild byte for byte, a verified PEP 740 attestation naming this repository, the workflow and the commit.
 
 On the tag, phase 0 also refuses a commit whose own `macos-bash3` job (skills.yml, a push, nightly or dispatched run on
-main) has not finished green: a pull request runs that job only for some changes. Check it before you push the tag. If it
-has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`).
+main) has not finished green: a pull request runs that job only for some changes. Check it before you push the tag. If
+its run was cancelled or failed, re-run that run (`gh run rerun RUN`, which keeps its commit even after `main` moved). If
+it has no run, start one while the commit is main's head (`gh workflow run skills.yml --ref main`).
 
 ### If a run stops
 
