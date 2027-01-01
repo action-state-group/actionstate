@@ -4,6 +4,7 @@ package deal
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -229,11 +230,9 @@ func TestPresentationWebShopTabCrash(t *testing.T) {
 	p.fill()
 	p.sent()
 	require.Equal(t, pagePlaced, p.submit()["result"])
-	var address string
 	p.driver(func(l *pageLink) {
 		_, err := l.find(pageReadTool, pageLoad)
 		require.NoError(t, err)
-		address = l.tab.top.URL
 		quick(t, func() {
 			_, err = l.conn.send(l.lister, "Page.crash", map[string]any{})
 			require.NoError(t, err)
@@ -246,20 +245,49 @@ func TestPresentationWebShopTabCrash(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, cli.SafeError(err), crashStep)
 	})
-	conn, _, err := dialBrowser(t.Context(), p.profile())
-	require.NoError(t, err)
+	assert.Equal(t, pagePlaced, p.loadedAgain()["result"])
+	assert.Equal(t, 1, p.submits())
+}
+
+// loadedAgain loads the crashed tab's address in it again, as the person is told
+// to, and returns what the same command then reads.
+func (p *pagePurchase) loadedAgain() map[string]any {
+	p.t.Helper()
+	conn, _, err := dialBrowser(p.t.Context(), p.profile())
+	require.NoError(p.t, err)
 	defer func() { _ = conn.ws.Close() }()
-	var got struct {
+	w, err := p.folder().watched()
+	require.NoError(p.t, err)
+	var tab struct {
+		Info struct {
+			URL string `json:"url"`
+		} `json:"targetInfo"`
+	}
+	require.NoError(p.t, conn.call("", "Target.getTargetInfo", map[string]any{"targetId": w.tabs[0]}, &tab))
+	var at struct {
 		Session string `json:"sessionId"`
 	}
-	w, err := p.folder().watched()
-	require.NoError(t, err)
-	require.NoError(t, conn.call("", "Target.attachToTarget", map[string]any{"targetId": w.tabs[0], "flatten": true}, &got))
-	_, err = conn.send(got.Session, "Page.navigate", map[string]any{"url": address})
-	require.NoError(t, err)
-	assert.Eventually(t, func() bool {
+	require.NoError(p.t, conn.call("", "Target.attachToTarget", map[string]any{"targetId": w.tabs[0], "flatten": true}, &at))
+	_, err = conn.send(at.Session, "Page.navigate", map[string]any{"url": tab.Info.URL})
+	require.NoError(p.t, err)
+	var got map[string]any
+	require.Eventually(p.t, func() bool {
 		out, err := p.try("submit", "--check", p.check)
-		return err == nil && decodeOut(t, out)["result"] == pagePlaced
+		if err == nil {
+			got = decodeOut(p.t, out)
+		}
+		return err == nil && got["result"] != shopUnknown
 	}, 30*time.Second, 200*time.Millisecond)
-	assert.Equal(t, 1, p.submits())
+	return got
+}
+
+// pastCrash is got, or what the page says once it is loaded again where Chrome
+// itself lost the tab as the page moved on to its receipt (#4615).
+func (p *pagePurchase) pastCrash(got map[string]any) map[string]any {
+	p.t.Helper()
+	if note, _ := got["note"].(string); got["result"] != shopUnknown || !strings.Contains(note, "The page in the browser stopped working.") {
+		return got
+	}
+	p.t.Log("Chrome lost the tab; loading the page again")
+	return p.loadedAgain()
 }
