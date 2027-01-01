@@ -1466,7 +1466,7 @@ func TestCheckoutUsesTheNoteWrittenFirst(t *testing.T) {
 			}
 		})
 	})
-	for _, channel := range []string{"", "web"} {
+	for _, channel := range []string{"", "web", "web_form", "web checkout", "checkout", "Online"} {
 		t.Run("given on the web, channel "+strconv.Quote(channel), func(t *testing.T) {
 			b := buy(t)
 			note(b, "website", channel)
@@ -1475,6 +1475,7 @@ func TestCheckoutUsesTheNoteWrittenFirst(t *testing.T) {
 			assert.Equal(t, 1, notes(b))
 		})
 	}
+	assert.Equal(t, "other", channelToken("web checkout"), "in an opening and a message it stays another channel")
 	// Given another way, they went out already: the yes is used, and the report
 	// keeps that telling as it was.
 	for channel, how := range map[string]string{"email": ", email", "sms": ", sms", "fax": ", other"} {

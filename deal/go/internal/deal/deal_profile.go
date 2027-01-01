@@ -1875,6 +1875,11 @@ var channelAliases = map[string]string{
 	"gmail": "email", "mail": "email", "website": "web", "site": "web", "in_person_meeting": "in_person",
 }
 
+// webCheckout are words assistants write for a web checkout in the note of the
+// details it takes. In an opening or a message they stay another channel: there
+// they would make the shop's email read as a move off its website.
+var webCheckout = regexp.MustCompile(`(?i)^\s*(web[ _-]?form|web[ _-]?checkout|checkout|online)\s*$`)
+
 var namespacedToken = regexp.MustCompile(`^[a-z0-9-]+(\.[a-z0-9-]+)+\.[a-z][a-z0-9_]{0,63}$`)
 
 // channelToken maps a free-text channel to a profile channel token.
@@ -1975,7 +1980,10 @@ func normalizeNote(ev *dealEvent) error {
 		if d.To == "" {
 			d.To = "counterparty"
 		}
-		d.Channel = channelToken(d.Channel)
+		given := d.Channel
+		if d.Channel = channelToken(d.Channel); webCheckout.MatchString(given) {
+			d.Channel = "web"
+		}
 		for i := range d.Fields {
 			d.Fields[i].Class = strings.ToLower(strings.TrimSpace(d.Fields[i].Class))
 		}
