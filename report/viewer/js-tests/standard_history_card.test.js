@@ -300,9 +300,25 @@ describe("negative: undecided is never drawn as agreed", () => {
       }
       expect(p.host.L0.querySelectorAll(".cv-tone--positive")).toHaveLength(0);
       const total = p.host.L0.querySelector('[data-sh-total="held"]');
-      if (o.of) expect(total.textContent).toBe(`${o.held} of ${o.of}`);
+      if (!o.of) continue;
       const undecided = p.host.L0.querySelector('[data-outcome="undecided"]');
-      if (o.of) expect(undecided.textContent).toBe(`${o.undecided} we couldn't tell.`);
+      if (!o.held && !o.did_not_hold) {
+        // Nothing settled: no "0 of N went as agreed".
+        expect(total).toBeNull();
+        const line = p.host.L0.querySelector(".cv-sh__headline").textContent;
+        expect(line).not.toMatch(/went as agreed|0 of/);
+        expect(line).toMatch(/(None|It) is (not )?settled yet\.$/);
+        continue;
+      }
+      expect(total.textContent).toBe(`${o.held} of ${o.of}`);
+      expect(p.host.L0.querySelectorAll(".cv-sh__headline .cv-sh__dot--held")).toHaveLength(o.held ? 1 : 0);
+      if (!o.did_not_hold) {
+        const none = p.host.L0.querySelector('[data-outcome="did_not_hold"]');
+        expect(none.textContent).toBe("None is counted as failed.");
+        expect(none.querySelector(".cv-sh__dot")).toBeNull();
+      }
+      if (o.did_not_hold || o.undecided) expect(undecided.textContent).toBe(`${o.undecided} ${o.undecided === 1 ? "is" : "are"} not settled yet.`);
+      else expect(undecided).toBeNull();
     }
   });
   it("sets the agreed total apart from its dot, as the other counts are (0.47.0 hand run)", () => {
@@ -311,13 +327,13 @@ describe("negative: undecided is never drawn as agreed", () => {
       if (held) expect(held.nextSibling.textContent).toBe(" ");
     }
   });
-  it("a card where nothing held draws 0 as agreed and its undecided deals as undecided", () => {
+  it("a card with nothing settled says how many deals there are and that none is settled", () => {
     const p = everyPage(l).find((x) => x.c.name === "all-undecided-own" && x.depth === "L1");
-    expect(p.host.L0.querySelector('[data-sh-total="held"]').textContent).toBe("0 of 2");
-    expect(p.host.L0.querySelector('[data-outcome="undecided"]').textContent).toBe("2 we couldn't tell.");
-    expect(p.host.L0.querySelectorAll(".cv-sh__dot--held")).toHaveLength(1);
+    expect(p.host.L0.querySelector('[data-sh-total="none-settled"]').textContent).toBe("2 deals where you had to come through. None is settled yet.");
+    expect(p.host.L0.querySelector(".cv-sh__headline .cv-sh__dot").className).toBe("cv-sh__dot cv-sh__dot--undecided");
+    expect(p.host.L0.querySelectorAll(".cv-sh__headline .cv-sh__dot--held")).toHaveLength(0);
     expect([...p.host.L1.querySelectorAll("[data-band-currency]")].map((r) => r.lastChild.textContent)).toEqual([
-      "2 \u00b7 2 unsure",
+      "2 \u00b7 2 not settled yet",
     ]);
   });
   it("the undecided mark's tone is not the agreed one in the stylesheet", () => {
@@ -460,7 +476,7 @@ describe("what the page claims", () => {
       expect(win).toMatch(/ · as of [A-Z][a-z]{2} \d{1,2} \d{2}:\d{2} UTC$/);
       const level = p.host.L0.querySelector('[data-sh-lead="level"]');
       expect(level !== null).toBe(p.model.own === true);
-      if (level) expect(level.textContent).toMatch(/^Level they see: Standard · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+      if (level) expect(level.textContent).toMatch(/^Standard card · .+ · snapshot [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
       expect(win + (level ? level.textContent : "")).not.toMatch(/witness/i);
     }
   });
@@ -474,6 +490,8 @@ describe("what the page claims", () => {
       const sec = disputesSection(p.host);
       expect(sec.textContent).toContain("Disputes not recorded yet");
       expect(sec.querySelector("[data-dispute-side]")).toBeNull();
+      // Nothing about counting disputes beside "it says nothing about them" (actionstate#4184).
+      expect(sec.querySelector("[data-sh-disputes-taken-in-only]")).toBeNull();
       expect(sec.textContent).not.toMatch(/raised/i);
     }
     for (const p of counted) {
@@ -481,6 +499,12 @@ describe("what the page claims", () => {
       expect(sec.textContent).not.toContain("not recorded yet");
       expect([...sec.querySelectorAll("[data-dispute-side]")].map((e) => e.getAttribute("data-dispute-side"))).toEqual(["raised", "received"]);
     }
+  });
+  it("a disputes tally says they are counted only from files the holder took in (actionstate#3792)", () => {
+    const sentence = "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.";
+    const counted = everyPage(l).filter((x) => x.model.state === "card" && disputesSection(x.host)?.querySelector("[data-dispute-side]"));
+    expect(counted.length).toBeGreaterThan(0);
+    for (const p of counted) expect(disputesSection(p.host).textContent).toContain(sentence);
   });
   it("draws the outcomes tally as one bar of the three counts, with no figure of its own, and none when there is no counted deal", () => {
     for (const p of everyPage(l).filter((x) => x.depth === "L0" && x.model.state === "card")) {
@@ -695,6 +719,18 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
     };
   })()`;
 
+  // actionstate#4461: on paper the sections follow one another and may break across pages, so the card starts on page 1.
+  it("prints the sections in one flow that may break across pages", async () => {
+    await tab.open(urls["person-own"], { width: 794, media: "print" });
+    const m = await tab.evaluate(`(() => [...document.querySelectorAll(".cv-sh__cols")].map((e) => [getComputedStyle(e).display, getComputedStyle(e).columnCount,
+      [...e.children].map((c) => getComputedStyle(c).breakInside)]))()`);
+    expect(m.length).toBeGreaterThan(0);
+    for (const [display, columns, breaks] of m) {
+      expect([display, columns]).toEqual(["block", "auto"]);
+      expect(new Set(breaks)).toEqual(new Set(["auto"]));
+    }
+  });
+
   for (const width of [390, 1280]) {
     for (const c of CASES) {
       it(`${c.name} at ${width}px`, async () => {
@@ -809,4 +845,16 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
       }, 30000);
     }
   }
+});
+
+describe("the card on a dark screen (actionstate#2656)", () => {
+  const css = readFileSync(join(ROOT, "src", "capsule_viewer", "static", "standard_history.css"), "utf8");
+  // A module that declared the scheme would change it as it is drawn, and an older page builder refuses the page for it
+  // ("a module altered the verification banner", actionstate#4461). The page declares it (the emitter shell, #2306).
+  it("gives the card the kit's dark values and declares no scheme of its own", () => {
+    expect(css).not.toMatch(/[\s{;]color-scheme\s*:/);
+    expect(SCRIPT).not.toMatch(/[\s{;]color-scheme\s*:/);
+    expect(css).toMatch(/\.cv-kit\[data-sh-module\] \{\s*--cv-color-text: light-dark\(/);
+  });
+
 });

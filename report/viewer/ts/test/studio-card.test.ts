@@ -283,6 +283,18 @@ describe("the History card in two forms", () => {
       expect(text).not.toMatch(/\b(score|rating|rank|reputation|trust)\b/iu);
   });
 
+  it("says in both forms that disputes are counted only from files the holder took in (actionstate#3792)", async () => {
+    const r = await cardFacts(bytes(card()));
+    if (!r.ok) throw new Error(r.reasons.join(";"));
+    for (const html of [cardViewHtml(r.card), stapledCardHtml(r.card)])
+      expect(read(html).facts.has("disputes_taken_in_only")).toBe(true);
+    expect(
+      r.card.facts.find((f) => f.id === "disputes_taken_in_only")?.label,
+    ).toBe(
+      "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.",
+    );
+  });
+
   it("refuses bytes that are not a card", async () => {
     expect((await cardFacts(new TextEncoder().encode("nope"))).ok).toBe(false);
   });

@@ -177,6 +177,22 @@ def report_ts(data: dict) -> str:
     ])
 
 
+CARD_CSS = ROOT / "src/capsule_viewer/static/standard_history.css"
+CARD_DARK_BEGIN = "/* BEGIN GENERATED DARK (scripts/gen-tokens.py, from tokens/tokens.json \"kit-dark\"). Do not edit by hand. */\n"
+CARD_DARK_END = "/* END GENERATED DARK */\n"
+
+
+def card_css(css: str, data: dict) -> str:
+    """The History card's dark screen: the card takes the kit's dark values under the scheme the page declares (the emitter
+    shell declares "light dark" from the first paint, #2306). The module declares none itself: a scheme that changes as the
+    module is drawn makes an older page builder's frame check refuse the page (#4461)."""
+    dark = kit_tokens.dark_stylesheet(data["kit"], data["kit-dark"])
+    block = dark[dark.index("@supports (") :].replace("[data-receipt-module]", ".cv-kit[data-sh-module]")
+    head, _, rest = css.partition(CARD_DARK_BEGIN)
+    tail = rest.partition(CARD_DARK_END)[2]
+    return f"{head}{CARD_DARK_BEGIN}{block}{CARD_DARK_END}{tail}"
+
+
 def main() -> int:
     check = "--check" in sys.argv[1:]
     args = sys.argv[1:]
@@ -187,6 +203,7 @@ def main() -> int:
         TOKENS_PY: tokens_py(TOKENS_PY.read_text(encoding="utf-8"), data["kit"], data["kit-dark"]),
         KIT_CSS: kit_tokens.regenerate(KIT_CSS.read_text(encoding="utf-8")),
         KIT_DARK_CSS: kit_tokens.dark_stylesheet(data["kit"], data["kit-dark"]),
+        CARD_CSS: card_css(CARD_CSS.read_text(encoding="utf-8"), data),
         FRAME_TS: frame_ts(data),
         HISTORY_TS: history_ts(data),
         REPORT_TS: report_ts(data),

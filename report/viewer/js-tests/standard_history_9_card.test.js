@@ -94,6 +94,35 @@ describe("the shipped script reads standard_history/9", () => {
   });
 });
 
+describe("an empty window on a business holder's card (actionstate#4461)", () => {
+  const zero = (v) => (typeof v === "number" ? 0 : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zero(x)])) : v);
+  // The drawn model is edited, as the /6 card's tests do: the reader's checks are not what is under test.
+  const loaded = load();
+  const empty = () => {
+    const card = set.cases.find((c) => c.id === "business").inputs.card;
+    const model = JSON.parse(JSON.stringify(loaded.api.buildModelSync(contextOf({ ...SHELL, card }, { withDeals: false }))));
+    expect(model.state).toBe("card");
+    for (const [name, value] of Object.entries(model.card)) if (value && typeof value === "object" && !Array.isArray(value) && name !== "window") model.card[name] = zero(value);
+    return model;
+  };
+  const page = (model) => renderAll(loaded, model);
+
+  it("draws no line or row of 0 of 0", () => {
+    const host = page(empty());
+    expect(text(host)).toContain("No deal in this window counts on the card.");
+    expect(text(host)).not.toMatch(/(^|[^0-9])0 of 0([^0-9]|$)/u);
+    expect(host.L0.querySelectorAll("[data-sh-kind-line]")).toHaveLength(0);
+  });
+
+  it("with only returns, draws only the lines about returns", () => {
+    const model = empty();
+    model.card.returns = { ...model.card.returns, of: 1, buyer_only: 1 };
+    const host = page(model);
+    expect([...host.L0.querySelectorAll("[data-sh-kind-line]")].map((e) => e.getAttribute("data-sh-kind-line"))).toEqual(["returns", "returns-used-both", "returns-condition-differs"]);
+    expect(text(host)).not.toMatch(/(^|[^0-9])0 of 0([^0-9]|$)/u);
+  });
+});
+
 // The page holds no settlement check reports, so a business card whose entries name a settlement is not recounted.
 describe("a business holder's card with its entries and no check reports", () => {
   const c = set.cases.find((x) => x.id === "business").inputs;
@@ -113,4 +142,29 @@ describe("a business holder's card with its entries and no check reports", () =>
     expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, c.settlement_reports.join(""))).toThrow(/settlement_reports/u);
     expect(() => api.checkCard(clone(c.card), c.policy, c.as_of, c.deals, c.derivation, null)).toThrow(/settlement_reports/u);
   });
+});
+
+describe("the taken-in sentence on a card that counts by kind (actionstate#3792)", () => {
+  const zero = (v) => (typeof v === "number" ? 0 : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zero(x)])) : v);
+  const marks = (names) => {
+    const card = clone(set.cases.find((c) => c.id === "label-only").inputs.card);
+    for (const side of names) card.disputes[side] = zero(card.disputes[side]);
+    if (names.includes("received")) card.unanswered = zero(card.unanswered);
+    if (names.includes("raised")) card.condition_claims = zero(card.condition_claims);
+    const loaded = load();
+    const model = JSON.parse(JSON.stringify(loaded.api.buildModelSync(contextOf({ ...SHELL, card }, { withDeals: false }))));
+    const host = renderAll(loaded, model);
+    return [host.L0, host.L1].flatMap((r) => [...r.querySelectorAll('[data-sh-kind-line="condition-claims"], [data-sh-kind-line="rulings"], [data-sh-kind-line="unanswered"], [data-dispute-side], [data-sh-disputes-taken-in-only]')]);
+  };
+
+  for (const [name, zeroed] of [["both sides", []], ["no received dispute", ["received"]], ["no dispute at all", ["raised", "received"]]]) {
+    it(`stands once, after the last count: ${name}`, () => {
+      const found = marks(zeroed);
+      // With no dispute recorded the card draws no dispute count and nothing about counting them (actionstate#4184).
+      if (zeroed.length === 2) return expect(found.length).toBe(0);
+      expect(found.length).toBeGreaterThan(1);
+      expect(found.filter((e) => e.hasAttribute("data-sh-disputes-taken-in-only")).length).toBe(1);
+      expect(found.at(-1).hasAttribute("data-sh-disputes-taken-in-only")).toBe(true);
+    });
+  }
 });

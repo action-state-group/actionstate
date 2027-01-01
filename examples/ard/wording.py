@@ -66,7 +66,7 @@ DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample dea
 #: ``disputes.taken_in_only``): a card counts a dispute raised against its holder only if the holder took
 #: in its file.
 DISPUTES_TAKEN_IN_ONLY = ("A dispute raised against the card's holder is counted only if the holder took in its file, so "
-                          "none shown does not mean that none was raised.")
+                          "there can be disputes that this card does not show.")
 
 
 def taken_in_only(*said: object) -> str:

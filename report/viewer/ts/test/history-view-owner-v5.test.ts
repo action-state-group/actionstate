@@ -124,6 +124,13 @@ describe("the owner page against the v5 mock (#692)", () => {
   it("draws an explicit zero as a tile and no members as no seller card, tile, button or line", () => {
     const input = v5();
     input["disputes"] = { open: 0, decided: 0 };
+    expect(
+      textOf(
+        pageOf(input).querySelector('[data-history="disputes-taken-in-only"]'),
+      ),
+    ).toBe(
+      "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.",
+    );
     expect(textOf(pageOf(input).querySelector('[data-tile="disputes"]'))).toBe(
       "Disputes open 0 0 decided",
     );

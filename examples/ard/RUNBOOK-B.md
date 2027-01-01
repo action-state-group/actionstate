@@ -62,7 +62,7 @@ The script opens one window at a time and waits for it to load: click Trust and 
 **Expect:**
 
 - **Brackwillow Desk Supply's window** asks its owner a question, "Your offer-terms file": "Approve your offer-terms file as standing approval for your shop? If you say yes, your shop seals the file's digest in its records and does the following without asking you, citing the file each time. It offers 30-day returns to a buyer on record with no disputes lost, and 14-day returns to any other buyer, and 14-day returns, refunded after inspecting the item, to a buyer whose card shows 2 or more used returns in the last 3 months (this applies to that buyer in place of the 30-day offer). It agrees to a counter on the USB4 laptop dock if delivery is 2 days or more, the price is 1,500 msat or more, and the buyer has 5 or more deals as buyer on record, paid or not, and no disputes lost. It answers up to 2 counters in one negotiation and declines anything else. If you say no, or don't answer, your shop offers only its listing and agrees to nothing off it." (If you type **Not now** instead, the window says "You did not approve your offer-terms file, so your shop offers only its listing and agrees to nothing off it. To be asked again, reopen this window.", and Runs 4 to 6 then show Brackwillow Desk Supply's listing only.) Type **Approve**. The window then says "You approved your offer-terms file <12 characters>: your shop sealed its digest, and agrees to counters within the file's limits without asking you."
-- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised." ("window" is the card's time period, not the Goose window) for Brackwillow Desk Supply, and the same with 10 for Marlowick Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
+- **Both seller windows** then say when their shop published its offer and the time their History card is as of. The card says "No deals in the window (plus the operator's 15 sample deals, not counted here; the buyer's page counts them, labelled as sample data), and no disputes. A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show." ("window" is the card's time period, not the Goose window) for Brackwillow Desk Supply, and the same with 10 for Marlowick Refurb. Each window then keeps watching, one "Ard Seller Watch" tool block after another. The seller-window lines quoted in the runs below (for example "offered …", "agreed with …", "paid: …") are the tool's lines: Goose shows each block folded, so click the block where the event arrived to open it and read the quoted line there. Under that block the agent says in one sentence of its own what happened, in its own words, so that sentence need not match the quoted line. A question the tool asks you is shown in the chat as written, not folded.
 - **Becket's window** says no spending limit is set yet, then that it is ready.
 - **The adjudicator's window** says there is no case yet.
 
@@ -124,7 +124,7 @@ Ask Brackwillow Desk Supply for its offer on the dock.
 - "Brackwillow Desk Supply offers: price 1,500 msat; delivery (days) 3; returns (days) 30."
 - "It read the buyer's History card: deals 7, as buyer 7, disputes lost 0, used returns 1 (sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>."
-- "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
+- "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show."
 
 Brackwillow Desk Supply's listing gives 14-day returns. Its sealed terms file gives a buyer on record with no dispute lost 30 days.
 
@@ -151,8 +151,8 @@ Ask Brackwillow Desk Supply to deliver in 2 days, by Thursday.
 **Expect:**
 
 - "Brackwillow Desk Supply agreed: price 1,500 msat; delivery (days) 2; returns (days) 30. Both sides signed the agreement."
-- The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator)." Then the line "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
-- **In Brackwillow Desk Supply's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised.".
+- The card rows line, "Under its owner's sealed terms file <12 characters>.", and "It agreed on your record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator)." Then the line "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show."
+- **In Brackwillow Desk Supply's window**, still no question: "agreed with Becket: …, citing the sealed terms file <12 characters>; on Becket's record: 7 deals as buyer on record in the last 3 months, paid or not, no disputes lost (sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show.".
 
 ### Run 7. Becket's window: pay Brackwillow Desk Supply
 
@@ -189,7 +189,7 @@ I saw Marlowick Refurb sells used ones. Ask it for its offer on the used laptop.
 **Expect:**
 
 - "Marlowick Refurb offers: price 8,490 msat; delivery (days) 3; warranty (days) 30; battery at least (%) 85; returns (days) 30."
-- "It read the buyer's History card: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, as buyer 7, disputes lost 0 (sample history, backfilled by the demo operator)".
+- "It read the buyer's History card: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show." The card now counts Run 7's purchase as well. It does so from Becket's next checkpoint, a minute at most, so a reply sooner than that still reads "deals 7, as buyer 7, disputes lost 0 (sample history, backfilled by the demo operator)".
 
 ### Run 9. Becket's window: counter Marlowick Refurb
 
@@ -205,7 +205,7 @@ Type nothing until the question shows: it comes in Marlowick's window on its own
 
 **Expect:** a question, "Becket's counter":
 
-> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised. If you say yes, your shop sends Becket a signed counter at the terms your file sets for counters: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
+> Becket asks to change your offer: battery at least (%) 85 → 90; warranty (days) 30 → 90. That is more than your terms file allows. Becket's History card shows: deals 8, as buyer 8, disputes lost 0 (7 of those 8 deals as buyer are sample history, backfilled by the demo operator). A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show. If you say yes, your shop sends Becket a signed counter at the terms your file sets for counters: price 8,490 msat; delivery (days) 3; warranty (days) 90; battery at least (%) 88; returns (days) 30. If you say no, or don't answer, your shop signs a decline and your offer stands.
 
 Type **Yes**. The window says "You said yes: your shop sent its signed counter." and "countered Becket with your yes: …".
 
@@ -297,7 +297,7 @@ Ask Brackwillow Desk Supply for its offer on the dock again.
 - "Brackwillow Desk Supply offers: price 1,500 msat; delivery (days) 3; returns (days) 14."
 - "It read the buyer's History card: deals 9, as buyer 9, disputes lost 0, used returns 2 (7 of those 9 deals as buyer are sample history, backfilled by the demo operator)."
 - "Under its owner's sealed terms file <12 characters>." and "Returns are free. Our terms: with 2 or more used returns in the last 3 months, we refund after inspecting the item, not at drop-off. Your History card shows 2, both recorded by you and the seller. One of the 2 returns is sample history, backfilled by the demo operator. Terms file: <the same 12 characters>."
-- "A dispute raised against the card's holder is counted only if the holder took in its file, so none shown does not mean that none was raised."
+- "A dispute raised against the card's holder is counted only if the holder took in its file, so there can be disputes that this card does not show."
 - Before the return the same ask read "used returns 1" and offered 30 days.
 - If it still reads "used returns 1", wait one minute and ask again: the card counts records up to its time, which it states to the minute.
 

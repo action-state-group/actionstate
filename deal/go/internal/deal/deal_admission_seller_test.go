@@ -368,7 +368,7 @@ func TestAChatYesToSellingRulesCoversOnlyTheShippedWitness(t *testing.T) {
 
 	card := dealRun(t, "pack", "approve", "--pack", pack, "--show-card", "--under-no-card", "100", "--under-card", "1000")["card"].(string)
 	assert.Contains(t, card, "Witnesses you trust: "+DealDefaultWitness+" (")
-	assert.Contains(t, card, "none shown does not mean that none was raised.\n")
+	assert.Contains(t, card, "there can be disputes that this card does not show.\n")
 	assert.NotContains(t, card, "witness.example")
 	assert.Contains(t, v1Err(t, "pack", "approve", "--pack", pack, "--chat-yes", "yes", "--under-no-card", "100", "--under-card", "1000"), "missing amounts")
 	dealRun(t, "pack", "approve", "--pack", pack, "--chat-yes", "yes", "--under-missed", "10", "--under-no-card", "100", "--under-card", "1000")
