@@ -318,17 +318,34 @@ func owesMoney(rows xdealv1.TermsRows, side string) bool {
 }
 
 // sellsOn is whether the holder sells on the deal, and whether the seller owes
-// money by its terms: by the offer agreed to, since a deal can hold more than
-// one, and before that by the deal's own.
+// money by its terms. The agreement and the offer it cites say so, one that a
+// stopped run left half recorded included; the deal's row does only before any.
 func (s *dealSession) sellsOn(ctx context.Context, dealID string) (sells, owes bool, err error) {
-	if ag, _, _, offer := s.offerAgreedTo(ctx, dealID); ag != nil {
-		return ag.Role == dealRoleSeller, owesMoney(offer.TermsRows, dealRoleSeller), nil
-	}
-	d, err := s.v1DealOf(ctx, dealID)
-	if err != nil || d == nil || d.Role != dealRoleSeller {
+	st, err := s.dealStore(ctx)
+	if err != nil {
 		return false, false, err
 	}
-	offer, err := s.offerByDigest(ctx, d.OfferDigest)
+	d, err := st.Repair(ctx, dealID)
+	if err != nil || d == nil {
+		return false, false, libErr(err)
+	}
+	digest, role := d.OfferDigest, d.Role
+	if d.OwnAgreementID != "" {
+		book, err := s.ownBookV1(ctx, d)
+		if err != nil {
+			return false, false, err
+		}
+		if len(book) == 0 {
+			return false, false, cli.InputError("the agreement of deal " + dealID + " can't be read, so it can't be said which side this is")
+		}
+		if ag, ok := agreeOf(book[0]); ok {
+			digest, role = ag.Offer.Digest, ag.Role
+		}
+	}
+	if role != dealRoleSeller {
+		return false, false, nil
+	}
+	offer, err := s.offerByDigest(ctx, digest)
 	if err != nil || offer == nil {
 		return true, false, err
 	}

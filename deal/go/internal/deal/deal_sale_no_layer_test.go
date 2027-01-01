@@ -640,30 +640,30 @@ func TestAPurchaseCantTakeTheSellersWay(t *testing.T) {
 	const refused = "nothing is paid on this deal: this side sells on it"
 	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", sale, "--input", pay), refused)
 
-	// Nor on a check from before that was refused.
-	// It was made on the deal's row alone, so that is another for the check.
-	var agreement string
-	setRow := func(role, agreed string) {
+	// Nor after a run that stopped before it recorded the agreement.
+	setRow := func(dealID, role, agreed string) {
 		withSession(t, func(s *dealSession) {
-			_, err := s.db.ExecContext(testContext(t), `UPDATE deal_v1 SET role = ?, own_agreement_id = ? WHERE deal_id = ?`, role, agreed, sale)
+			_, err := s.db.ExecContext(testContext(t), `UPDATE deal_v1 SET role = ?, own_agreement_id = ? WHERE deal_id = ?`, role, agreed, dealID)
 			require.NoError(t, err)
 		})
 	}
-	withSession(t, func(s *dealSession) {
-		d, err := s.v1DealOf(testContext(t), sale)
-		require.NoError(t, err)
-		agreement = d.OwnAgreementID
-	})
-	setRow("buyer", "")
-	passed := dealCheckOf(t, sale, string(mustRead(t, pay)))
+	setRow(sale, "buyer", "")
+	assert.ErrorContains(t, dealRunErr(t, "check", "--deal", sale, "--input", pay), refused)
+
+	// Nor on a check from before that was refused, here made while the deal's row
+	// said that the person buys.
+	later := openSale(t, saleOffer(t, 4000))
+	setRow(later, "buyer", "")
+	passed := dealCheckOf(t, later, string(mustRead(t, pay)))
 	require.Equal(t, "pass", passed["verdict"], "%v", passed)
-	paused := dealCheckOf(t, sale, strings.ReplaceAll(string(mustRead(t, pay)), `4000`, `9000`))
+	paused := dealCheckOf(t, later, strings.ReplaceAll(string(mustRead(t, pay)), `4000`, `9000`))
 	require.Equal(t, "pause", paused["verdict"], "%v", paused)
-	setRow(dealRoleSeller, agreement)
-	answer := []string{"note", "--deal", sale, "--kind", "approval", "--check", paused["check_id"].(string), "--said", "my word", "--shown-card", shownCardFile(t, paused["card"].(string)), "--choice"}
+	setRow(later, dealRoleSeller, "")
+	dealRun(t, "agree", offerOf(t, later), "--out", filepath.Join(t.TempDir(), "b.json"))
+	answer := []string{"note", "--deal", later, "--kind", "approval", "--check", paused["check_id"].(string), "--said", "my word", "--shown-card", shownCardFile(t, paused["card"].(string)), "--choice"}
 	assert.ErrorContains(t, dealRunErr(t, append(slices.Clone(answer), "proceed")...), refused)
 	dealRun(t, append(answer, "hold")...)
-	assert.ErrorContains(t, dealRunErr(t, "settle", "--deal", sale, "--sent", "--check", passed["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example"), "you do not owe row")
+	assert.ErrorContains(t, dealRunErr(t, "settle", "--deal", later, "--sent", "--check", passed["check_id"].(string), "--payment-ref-type", merchantOrderType, "--payment-ref-origin", "https://kettle.example"), "you do not owe row")
 }
 
 // A shop's folder is tied to no sale. One that already is can still be read and
