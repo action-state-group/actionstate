@@ -443,21 +443,31 @@ func TestAnAdjudicatorsCopyCarriesNoFiledPaper(t *testing.T) {
 // Each outcome of a filed paper says only what was compared.
 func TestAFiledPapersOutcomeSaysOnlyWhatWasCompared(t *testing.T) {
 	w := cli.BuiltinWording()
-	account, amount := []string{"bank_account"}, []string{"amount"}
 	for want, p := range map[string]dealPaper{
-		"it states $999.00 where you agreed $5.00":                                           {Answer: paperDiffers, Says: "$999.00", Agreed: "$5.00", Own: amount},
-		"it differs from what you agreed":                                                    {Answer: paperDiffers, Says: "$10.00", Own: account},
-		"part of it differs from what you agreed, and part couldn't be compared":             {Answer: paperDiffers, Own: account, Left: true},
-		"what your agent read in it differs from what was agreed":                            {Answer: paperDiffers},
-		"its account is not the one of an earlier deal with this seller":                     {Answer: paperDiffers, Earlier: true},
-		"not compared: this tool can't read a PDF, so nothing written in it was checked":     {Answer: paperDiffers, PDF: "file"},
-		"it couldn't be compared with what you agreed":                                       {Answer: paperNotCompared},
-		"its amount is the same as you agreed; nothing else in it was compared":              {Answer: paperNothing, Same: []string{"amount"}},
-		"its account and amount are the same as you agreed; nothing else in it was compared": {Answer: paperNothing, Same: []string{"account", "amount"}},
-		"not all of it could be read, so something in it may not have been compared":         {Answer: paperNotChecked},
+		"it names another account than the agreed one":                                                    {Answer: paperDiffers, Found: []string{"it names another account than the agreed one"}},
+		"its account is not the one of an earlier deal with this seller; part of it couldn't be compared": {Answer: paperDiffers, Found: []string{"its account is not the one of an earlier deal with this seller"}, Left: true},
+		"not compared: this tool can't read a PDF, so nothing written in it was checked":                  {Answer: paperDiffers, Found: []string{"x"}, PDF: "file"},
+		"it couldn't be compared with what you agreed":                                                    {Answer: paperNotCompared},
+		"its amount is the same as you agreed; nothing else in it was compared":                           {Answer: paperNothing, Same: []string{"amount"}},
+		"its account and amount are the same as you agreed; nothing else in it was compared":              {Answer: paperNothing, Same: []string{"account", "amount"}},
+		"not all of it could be read, so something in it may not have been compared":                      {Answer: paperNotChecked},
 	} {
 		assert.Equal(t, want, paperOutcome(w, p))
 	}
 	assert.Equal(t, "papers.filed", filedKey(dealPaper{}))
 	assert.Equal(t, "papers.filed.from", filedKey(dealPaper{Sender: "a@shop.example"}))
+}
+
+// A row claims of a difference only what the check that found it compared.
+func TestADifferenceIsSaidAsItWasFound(t *testing.T) {
+	for want, c := range map[string]struct {
+		field, why string
+		values     paperField
+	}{
+		"it states $1,100.00 where you agreed $1,000.00":                        {"amount", "the paper itself states another total", paperField{Mail: "$1100.00", Record: "$1000.00"}},
+		"what your agent read in it differs from what was agreed on the amount": {"amount", "what you read differs from what was agreed on the amount", paperField{Read: "$6.00"}},
+		"a reply would go to b.example, another domain than the sender's":       {"sender", "a reply would go to b.example, another domain than the sender's", paperField{Mail: "b.example"}},
+	} {
+		assert.Equal(t, want, foundDifference(c.field, c.why, c.values))
+	}
 }
