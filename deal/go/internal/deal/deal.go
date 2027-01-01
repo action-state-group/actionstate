@@ -2807,13 +2807,13 @@ func dealCheckCommand() *cobra.Command {
 					return err
 				}
 				if paysAndTells(snap, "share_contact") {
+					// A card for both is only for a payment nothing holds.
+					if hold != nil {
+						return cli.InputError(strings.TrimSpace(hold.say + " nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own"))
+					}
 					if err := oneQuestionAllowed(events, snap, givenWho(raw), legState, memory, legWho(events), open.Channel); err != nil {
 						return err
 					}
-				}
-				// A card for both is only for a payment nothing holds.
-				if paysAndTells(snap, "share_contact") && hold != nil {
-					return cli.InputError(strings.TrimSpace(hold.say + " nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own"))
 				}
 				snap.Telling = nil
 				if strings.HasPrefix(snap.Action, "share_") {

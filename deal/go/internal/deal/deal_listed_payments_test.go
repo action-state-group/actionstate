@@ -276,18 +276,6 @@ func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
 	assert.Equal(t, why, held["hold_notice"])
 	assert.Equal(t, held["card"].(string)+"\n\n"+why, held["approval_text"])
 	assert.Equal(t, held["approval_text"], held["say"])
-	// A check that passes says it in its line, with --summary too.
-	b.n++
-	passes := writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x"}`, b.n))
-	for _, more := range [][]string{nil, {"--summary"}} {
-		passed := dealRun(t, append([]string{"check", "--deal", b.dealID, "--input", passes}, more...)...)
-		require.Equal(t, "pass", passed["verdict"], "%v", passed)
-		assert.Equal(t, false, passed["proceed"])
-		assert.Equal(t, why, passed["hold_notice"])
-		assert.Contains(t, passed["say"], why)
-	}
-	_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", b.dealID, "--input", writeJSON(t, fmt.Sprintf(`{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"%064x","disclosing":["email"]}`, b.n)))
-	assert.ErrorContains(t, err, why+" nothing can be paid on this yet")
 	said, err := answer(t, b.dealID, held["check_id"].(string), "Yes, pay it", shownCard(t, held["card"].(string)))
 	require.NoError(t, err)
 	assert.Equal(t, false, said["proceed"], "%v", said)
@@ -309,6 +297,33 @@ func TestListedPaymentCheckedWhileTheAgreementCannotBeRead(t *testing.T) {
 	})
 	setLog(own)
 	assert.ErrorContains(t, b.settle(held, "--sent", "--payment-ref-type", "ln.payment_hash"), "It is now: Payment 1 of 2, $40. $40 is left after this.")
+}
+
+// Why a payment is held is said to the person before they answer
+// (actionstate#4620): in the line of a check that passes, and where the payment
+// and the person's details are asked about in one check.
+func TestAHeldPaymentSaysWhyBeforeTheAnswer(t *testing.T) {
+	b := listedDeal(t, 4000, 4000)
+	withSession(t, func(s *dealSession) {
+		_, err := s.db.ExecContext(t.Context(), `UPDATE deal_versions SET own_log_id=? WHERE deal_id=?`, "deal/"+strings.Repeat("0", 32), b.dealID)
+		require.NoError(t, err)
+	})
+	why := "Your signed agreement on deal " + b.dealID + " can't be read here, so it can't be checked against the other side's. I haven't paid."
+	pay := func(terms, more string) string {
+		return writeJSON(t, `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"`+terms+`},"payment_ref":"`+strings.Repeat("ab", 32)+`"`+more+`}`)
+	}
+	for _, more := range [][]string{nil, {"--summary"}} {
+		passed := dealRun(t, append([]string{"check", "--deal", b.dealID, "--input", pay("", "")}, more...)...)
+		require.Equal(t, "pass", passed["verdict"], "%v", passed)
+		assert.Equal(t, false, passed["proceed"])
+		assert.Equal(t, why, passed["hold_notice"])
+		assert.Contains(t, passed["say"], why)
+	}
+	// Said first also where such a check is refused for another reason.
+	for _, terms := range []string{"", `,"conditions":{"bank_account":"ending 3000"}`} {
+		_, err := invoke(t, "", "--profile", "deal", "deal", "check", "--deal", b.dealID, "--input", pay(terms, `,"disclosing_to":"counterparty","disclosing":["email"]`))
+		assert.ErrorContains(t, err, why+" nothing can be paid on this yet", terms)
+	}
 }
 
 // The payment listed once says that an earlier one has no known result, and is
