@@ -360,9 +360,11 @@ func TestASignedOffersUnusualAccountIsNotCarriedInFull(t *testing.T) {
 	assert.Contains(t, out["card"], "isn't written as one account number")
 	assert.NotContains(t, out["card"], "different bank account")
 	withSession(t, func(s *dealSession) {
-		var n int
-		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT COUNT(*) FROM deal_account_keys WHERE deal_id=?`, h.dealID).Scan(&n))
-		assert.Equal(t, 1, n)
+		// The deal's key and the store's own for account pairs
+		// (deal_payee_accounts.go), and no third.
+		var keys string
+		require.NoError(t, s.db.QueryRowContext(t.Context(), `SELECT group_concat(deal_id) FROM deal_account_keys`).Scan(&keys))
+		assert.ElementsMatch(t, []string{h.dealID, "account-pairs"}, strings.Split(keys, ","))
 	})
 }
 
