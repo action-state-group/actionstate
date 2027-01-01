@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/action-state-group/actionstate/engine/go/guard"
@@ -117,10 +118,44 @@ func readyMessage(cmp comparison, p pack.Pack, limits string, receipts bool) str
 // statedLimits is the closing message's line about spending limits: the limits
 // themselves only while the pinned rules check applies them.
 func statedLimits(exe string, packs Packs, limits string) string {
-	if rulesCheckerPin(exe, packs).holdsBuyersLimits() {
+	if limitsChecked(exe, packs) {
 		return limits
 	}
 	return limitsNotChecked
+}
+
+// ownExecutable is this plugin's own file, as the rules checker pin names it.
+func ownExecutable() string {
+	exe, _ := os.Executable()
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return exe
+}
+
+// limitsChecked says whether a buyer's purchase would be checked against the
+// installed rules' spending limits: the deal profile pins this plugin's check,
+// at its own hash (a deal check runs no other), with nothing that changes or
+// leaves out a cap, and the buyer's role is not pinned to other rules. exe is
+// this plugin's own file. It is stricter than the install check's pin test,
+// which asks only whether the pin is the install's.
+func limitsChecked(exe string, packs Packs) bool {
+	p, err := cli.LoadProfile(dealProfile)
+	if err != nil {
+		return false
+	}
+	rc := p.RulesChecker
+	if len(rc.Command) < 4 || rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" ||
+		!slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}) ||
+		slices.ContainsFunc(rc.Command[4:], func(a string) bool { return a != "--matched-capsule-id" }) {
+		return false
+	}
+	if rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
+		return false
+	}
+	buyer := rc.ForRole("buyer")
+	digests := buyer.PinnedDigests()
+	return len(digests) == 0 || slices.Contains(digests, packs.Buyer.DefinitionDigest)
 }
 
 func reportCommand() *cobra.Command {

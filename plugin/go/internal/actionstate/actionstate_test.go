@@ -8,6 +8,7 @@ import (
 	"github.com/action-state-group/capsule-evidence/go/artifact"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -247,6 +248,7 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	exe := filepath.Join(home, "capsulectl-actionstate")
+	require.NoError(t, os.WriteFile(exe, []byte("the checker"), 0o700))
 
 	assert.Equal(t, "Your spending limits are not being checked yet. To turn them on, ask me to set up the rules check.",
 		statedLimits(exe, packs, limits), "without the rules step")
@@ -256,12 +258,27 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	pin.RulesChecker.Command = []string{exe, "check", "--emit", "external-check-result/v0"}
 	pin.RulesChecker.DefinitionDigest = packs.Buyer.DefinitionDigest
 	require.NoError(t, cli.SaveProfile(pin, false))
+	assert.Equal(t, limitsNotChecked, statedLimits(exe, packs, limits), "a pin with no hash runs nothing")
+	pin.RulesChecker.SHA256 = sha256Hex([]byte("the checker"))
+	require.NoError(t, cli.SaveProfile(pin, true))
 	assert.Equal(t, limits, statedLimits(exe, packs, limits), "with the rules step")
 
-	// a check told to leave the caps out applies none
-	pin.RulesChecker.Command = append(pin.RulesChecker.Command, "--unchecked-caps", "per_action,window")
-	require.NoError(t, cli.SaveProfile(pin, true))
-	assert.Equal(t, limitsNotChecked, statedLimits(exe, packs, limits))
+	stated := func(change func(p *cli.Profile)) string {
+		changed := pin
+		changed.RulesChecker.Command = slices.Clone(pin.RulesChecker.Command)
+		change(&changed)
+		require.NoError(t, cli.SaveProfile(changed, true))
+		return statedLimits(exe, packs, limits)
+	}
+	assert.Equal(t, limits, stated(func(p *cli.Profile) {
+		p.RulesChecker.Command = append(p.RulesChecker.Command, "--matched-capsule-id")
+	}), "a flag that leaves the limits as they are")
+	assert.Equal(t, limitsNotChecked, stated(func(p *cli.Profile) {
+		p.RulesChecker.Command = append(p.RulesChecker.Command, "--unchecked-caps", "per_action,window")
+	}), "a check told to leave the caps out applies none")
+	assert.Equal(t, limitsNotChecked, stated(func(p *cli.Profile) {
+		p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
+	}), "a buyer pinned to other rules")
 }
 
 func TestCheckWordsFollowTheAgreedOrder(t *testing.T) {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // The History card's "An outside record shows every payment settled" is drawn only on a business holder's card
 // (SH §18.3), and no shipped producer declares one: a deal book has no place for a settlement check report
-// (actionstate#3176), so no card can carry that line until it does (actionstate#4576).
+// (actionstate#3176), so no card made here can carry that line until it does (actionstate#4576). A card made
+// elsewhere that claims a settlement with no report is not verified as one: its counts read NOT_CHECKED.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
