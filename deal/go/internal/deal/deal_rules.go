@@ -3043,6 +3043,10 @@ func trailLine(e dealEvent) string {
 	case "claim":
 		return "claim recorded (" + claimSourceWords(*e.Claim) + "): " + e.Claim.Text
 	case "evidence":
+		// A paper's record is named by its digest, which says nothing to a person.
+		if e.Evidence.Paper != nil {
+			return "a paper was filed with this deal"
+		}
 		if e.Evidence.Source == sourceDispute {
 			return "the buyer disputed " + rowWords(e.Evidence.About)
 		}

@@ -5,6 +5,8 @@ package deal
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -69,6 +71,9 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 		}
 	}
 	shopAnswers, ordered := map[string]int{}, len(answered) > 0
+	// A filed paper is one row, whatever was sealed of it: the row of its
+	// mail where the mail was kept too.
+	filed, order := filedPapers(events)
 	for i, se := range events {
 		ev := se.Event
 		v := cli.V{"at": paperTime(ev.At), "who": other}
@@ -92,6 +97,15 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			case e.Email != nil:
 				add("email", ev.At, emailPaper(w, v, e.Email, short))
 				papers[len(papers)-1].warns = e.Email.DKIM.signer() == ""
+				digest := sha256.Sum256(e.Email.Raw)
+				if f, ok := filed["sha256:"+hex.EncodeToString(digest[:])]; ok {
+					last := &papers[len(papers)-1]
+					last.Say += " " + w.Line("papers.filed.mail", cli.V{"outcome": paperOutcome(w, f.record)})
+					last.warns = last.warns || paperWarns(f.record)
+					f.said = true
+				}
+			case e.Paper != nil || e.Source == paperSource:
+				// Said once, below.
 			case e.Wrapped != nil && shopAbout.MatchString(e.About):
 				shopAnswers[answerHost(e.About)]++
 				if orderAnswer(e) && e.Gave == "" {
@@ -165,6 +179,12 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			add("allowed", ev.At, say)
 		}
 	}
+	for _, digest := range order {
+		if f := filed[digest]; !f.said {
+			add("paper", f.at, w.Line("papers.filed", cli.V{"at": paperTime(f.at), "who": other, "name": short(f.record.Name), "outcome": paperOutcome(w, f.record)}))
+			papers[len(papers)-1].warns = paperWarns(f.record)
+		}
+	}
 	for _, host := range slices.Sorted(maps.Keys(shopAnswers)) {
 		add("shop_answers", "", w.Line("papers.shop_answers", cli.V{"host": host, "n": strconv.Itoa(shopAnswers[host])}))
 	}
@@ -187,6 +207,65 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 		add("outside", "", w.Line("papers.outside", cli.V{"who": other}))
 	}
 	return papers, nil
+}
+
+// filedPaper is what is known of one paper: its first filing's time, and the
+// record that says what came of it.
+type filedPaper struct {
+	at     string
+	record dealPaper
+	said   bool
+}
+
+// filedPapers are the deal's filed papers by digest, and their order of
+// filing. A record that found a difference outlasts a later one.
+func filedPapers(events []sealedEvent) (map[string]*filedPaper, []string) {
+	filed, order := map[string]*filedPaper{}, []string{}
+	for _, se := range events {
+		e := se.Event.Evidence
+		if se.Event.Kind != "evidence" || e == nil || e.Paper == nil {
+			continue
+		}
+		p := *e.Paper
+		// A record changed beside its step settles nothing.
+		if !paperSealedAs(e) {
+			p.Answer = paperNotCompared
+		}
+		f, ok := filed[p.Digest]
+		if !ok {
+			filed[p.Digest], order = &filedPaper{at: se.Event.At, record: p}, append(order, p.Digest)
+		} else if p.Answer != paperArrived && (f.record.Answer != paperDiffers || p.Answer == paperDiffers) {
+			f.record = p
+		}
+	}
+	return filed, order
+}
+
+// paperOutcome says what came of comparing a paper.
+func paperOutcome(w cli.Wording, p dealPaper) string {
+	key := "papers.filed.not_compared"
+	switch {
+	case p.Answer == paperDiffers && p.Says != "":
+		key = "papers.filed.differs.says"
+	case p.Answer == paperDiffers:
+		key = "papers.filed.differs"
+	case p.PDF == "file":
+		key = "papers.filed.pdf"
+	case p.PDF == "mail":
+		key = "papers.filed.pdf.mail"
+	case p.Answer == paperArrived || p.Answer == paperNotChecked:
+		key = "papers.filed.unread"
+	case p.Answer == paperNothing:
+		key = "papers.filed.nothing"
+	case p.Answer == paperNoFigures:
+		key = "papers.filed.no_figures"
+	}
+	return w.Line(key, cli.V{"says": p.Says})
+}
+
+// paperWarns reports a paper the person should still look at.
+func paperWarns(p dealPaper) bool {
+	return p.Answer != paperNothing && p.Answer != paperNoFigures
 }
 
 // pagePapers is how many papers the page shows, under its title; the report

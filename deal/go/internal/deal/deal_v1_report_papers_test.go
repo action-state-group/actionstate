@@ -125,6 +125,34 @@ func TestReportShowsThePapers(t *testing.T) {
 	// `deal disclosures` lists the card, with the digest of its file.
 	listed := dealRun(t, "disclosures", "--deal", dealID)
 	assert.Contains(t, listedRecords(t, listed), shareKindCard)
+
+	// A filed paper is one row that says what came of it, in words: no digest
+	// and no member's name.
+	dir := t.TempDir()
+	invoice, scan := filepath.Join(dir, "invoice.txt"), filepath.Join(dir, "scan.pdf")
+	require.NoError(t, os.WriteFile(invoice, []byte("Total due: $999.00\n"), 0o600))
+	require.NoError(t, os.WriteFile(scan, []byte("%PDF-1.7 x"), 0o600))
+	for _, file := range []string{invoice, scan} {
+		dealRun(t, "check", "--paper", file, "--about-to", "pay", "--deal", dealID)
+	}
+	again := dealRun(t, "report", "--deal", dealID)
+	var filed []string
+	for _, p := range again["papers"].([]any) {
+		m := p.(map[string]any)
+		if say := m["say"].(string); m["kind"] == "paper" {
+			filed = append(filed, say)
+		} else if m["kind"] == "evidence" {
+			assert.Contains(t, say, "the shade has no cracks")
+		}
+	}
+	require.Len(t, filed, 2, "%v", filed)
+	assert.Contains(t, filed[0], "a paper from the seller was filed with this deal (invoice.txt): it states $999.00, agreed ")
+	assert.Contains(t, filed[0], "and differs from what you agreed")
+	assert.Contains(t, filed[1], "(scan.pdf): not compared: I can't read a PDF, so nothing written in it was checked.")
+	for _, say := range filed {
+		assert.NotContains(t, say, "sha256")
+		assert.NotContains(t, say, "arrived_not_read")
+	}
 }
 
 func listedRecords(t *testing.T, out map[string]any) string {
