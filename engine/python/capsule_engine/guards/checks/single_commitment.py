@@ -64,6 +64,7 @@ from ..history_state import (
     history_state,
     thread_counterparty,
 )
+from ..history_verdict import sealed_decision
 from .base import CheckOutcome
 
 __all__ = ["SaleAcceptance", "SealedAcceptance", "ThreadCounterparty", "check_single_commitment",
@@ -170,7 +171,7 @@ def _accepted_commitment(capsule: dict, acceptance_classes: list[str]) -> bool:
     payload = capsule.get("asg_payload") or {}
     return (
         payload.get("action_class") in acceptance_classes
-        and (capsule.get("disposition") or {}).get("decision") == "accept"
+        and sealed_decision(capsule) == "accept"
         and (payload.get("checkpoint") or {}).get("dry_run") is not True
     )
 

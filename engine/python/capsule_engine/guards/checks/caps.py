@@ -84,6 +84,7 @@ from ..capsule import ConstraintOutcome, not_applicable_evidence
 from ..classes import resolve
 from ..history import History, Query
 from ..history_state import INCOMPLETE, STATED_AMOUNT, WINDOW_HELD, history_state
+from ..history_verdict import refused_as_accepted
 from .base import CheckOutcome
 
 __all__ = [
@@ -425,7 +426,8 @@ def check_caps(
         )
 
     key_value, query = _fold_key(action, definition.key, since)
-    records = [_window_record(r.capsule) for r in history.find(query)]
+    # A refused call did nothing: the window does not read it.
+    records = [_window_record(r.capsule) for r in history.find(query) if not refused_as_accepted(r.capsule)]
     anchor = as_of or action.resolved_timestamp()
     trace = evaluate_one(definition, records, key_value=key_value, as_of=anchor)
     unreadable = _unreadable_in_window(definition, records, key_value, anchor) if counts_executed_acts(definition) else 0

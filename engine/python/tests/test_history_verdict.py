@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+"""A record saying decision ``accept`` beside verdict_class ``blocked`` or
+``denied`` was a refused call (actionstate#4624)."""
+from __future__ import annotations
+
+import pytest
+
+from capsule_engine.folds.loader import load_definition_file
+from capsule_engine.guards import Action, GuardEngine
+from capsule_engine.guards.history import MemoryHistory
+from capsule_engine.report.live_history import history_ledger
+
+from test_caps_money_classes import _action, _caps, _caps_v2_config, _engine
+
+LIMIT_MINOR = 1_000_000
+REFUSED = ("blocked", "denied")
+
+
+def _record(signer, disposition: dict) -> dict:
+    """The record of an accepted purchase of 500, with ``disposition``."""
+    store = MemoryHistory()
+    caps_minor = dict.fromkeys(_caps_v2_config()["caps_minor"], LIMIT_MINOR)
+    _engine(store, signer, caps_minor).check(_action(1, "money.purchase", 500))
+    capsule = dict(store.find()[-1].capsule)
+    del capsule["capsule_id"]
+    assert capsule["disposition"]["decision"] == "accept"
+    capsule["disposition"] = {**capsule["disposition"], **disposition}
+    return capsule
+
+
+def _spent(signer, capsule: dict) -> int:
+    store = MemoryHistory()
+    store.append(capsule)
+    caps_minor = dict.fromkeys(_caps_v2_config()["caps_minor"], LIMIT_MINOR)
+    decision = _engine(store, signer, caps_minor).check(_action(2, "money.purchase", 200))
+    return _caps(decision).evidence["weekly_spend_minor"]
+
+
+def test_an_executed_purchase_is_in_the_window(signer):
+    assert _spent(signer, _record(signer, {"verdict_class": "executed"})) == 500
+
+
+@pytest.mark.parametrize("verdict_class", REFUSED)
+def test_a_refused_call_adds_nothing_to_the_spend_window(signer, verdict_class):
+    assert _spent(signer, _record(signer, {"verdict_class": verdict_class})) == 0
+
+
+@pytest.mark.parametrize("verdict_class", REFUSED)
+def test_the_history_reader_refuses_a_refused_call_written_as_accepted(signer, verdict_class):
+    entry = _record(signer, {"verdict_class": verdict_class})
+    envelope = {"history": [entry], "history_scope": {"complete": True}}
+    with pytest.raises(ValueError, match=r"disposition\.decision.*disposition\.verdict_class"):
+        history_ledger(envelope, MemoryHistory())

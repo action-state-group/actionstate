@@ -947,15 +947,13 @@ func DecodeHistoryAct(raw []byte) (Record, error) {
 		return refuse("agent_input cannot be read", err)
 	}
 	var h struct {
-		ActionID    string  `json:"action_id"`
-		ActionType  string  `json:"action_type"`
-		Operator    *string `json:"operator"`
-		Developer   *string `json:"developer"`
-		Timestamp   *string `json:"timestamp"`
-		Disposition *struct {
-			Decision *string `json:"decision"`
-		} `json:"disposition"`
-		Chain *struct {
+		ActionID    string       `json:"action_id"`
+		ActionType  string       `json:"action_type"`
+		Operator    *string      `json:"operator"`
+		Developer   *string      `json:"developer"`
+		Timestamp   *string      `json:"timestamp"`
+		Disposition *disposition `json:"disposition"`
+		Chain       *struct {
 			ParentCapsuleID *string `json:"parent_capsule_id"`
 			Relation        *string `json:"relation"`
 		} `json:"chain"`
@@ -967,6 +965,10 @@ func DecodeHistoryAct(raw []byte) (Record, error) {
 		if v == nil {
 			return refuse("capsule header has no "+name, nil)
 		}
+	}
+	if h.Disposition.refusedAsAccepted() {
+		return refuse(fmt.Sprintf("capsule says both disposition.decision %q and disposition.verdict_class %q",
+			*h.Disposition.Decision, *h.Disposition.VerdictClass), nil)
 	}
 	if _, err := parseInstant(*h.Timestamp); err != nil {
 		return refuse("capsule header timestamp cannot be read", err)
