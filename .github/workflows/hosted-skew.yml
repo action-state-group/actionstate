@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # A hung probe must end as a failure: a job stopped by its own time limit is "cancelled", which `report` does not catch
+      # A hung probe ends as a failure of its own step (exit 124), inside the job's time limit
       - id: probe
         run: |
           code=0
@@ -75,7 +75,8 @@ jobs:
   report:
     needs: [hosted-skew]
     # Not a dispatch on a branch: only main and the schedule open a ci-red issue.
-    if: failure() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+    # A job stopped by its time limit ends "cancelled", which failure() does not see.
+    if: always() && (failure() || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: read

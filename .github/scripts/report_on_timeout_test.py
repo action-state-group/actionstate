@@ -12,7 +12,7 @@ import sys
 WORKFLOWS = pathlib.Path(__file__).resolve().parents[1] / "workflows"
 NEEDED = "always() && (failure() || contains(needs.*.result, 'cancelled'))"
 # Not yet changed. Remove a name when its report job takes the condition: the test fails if it is still listed then.
-WAITING = {"agent-docs.yml", "capsulectl.yml", "hosted-skew.yml", "report.yml", "viewer-nightly.yml", "viewer.yml"}
+WAITING = {"viewer-nightly.yml", "viewer.yml"}
 # Reports through its result job, which is red for a stopped job; ci-scripts_test.sh holds that.
 THROUGH_RESULT = {"skills.yml"}
 
