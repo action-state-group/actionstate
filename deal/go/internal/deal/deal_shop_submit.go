@@ -590,7 +590,27 @@ func openPageRun(ctx context.Context, b *shopBuy, tab string) (*pageRun, error) 
 		r.gone, r.stopped = true, true
 		return r, r.state.onlyRead(ctx, h, pageRecorderStopped)
 	}
-	return r, err
+	return r, r.unknownYet(err)
+}
+
+// unknownYet puts before a stopped tab's error what the person must know first:
+// that an earlier submit may have reached the shop, or that its page showed an
+// order.
+func (r *pageRun) unknownYet(err error) error {
+	why := tabCrashed
+	if errors.Is(err, errTabSilent) {
+		why = tabSilent
+	} else if !errors.Is(err, errTabCrashed) {
+		return err
+	}
+	first := "it is not known whether the shop has an order"
+	switch {
+	case r.state != nil && r.state.Done:
+		first = "the shop's page showed a completed order"
+	case r.order == nil || r.order.Page.Was != "" && r.order.Page.Was != wasOther:
+		return err
+	}
+	return shopFailed("%s, and now %s. Never order again for it. To look again, %s", first, why, tabReload)
 }
 
 func (r *pageRun) close() {
@@ -1011,7 +1031,7 @@ func (r *pageRun) look(ctx context.Context) (*pageOutcome, error) {
 	got, err := r.read(ctx)
 	if err != nil {
 		if !r.gone && !errors.Is(err, errOtherCheckout) {
-			return nil, err
+			return nil, r.unknownYet(err)
 		}
 		return r.lost(ctx, err)
 	}
@@ -1160,6 +1180,9 @@ func (r *pageRun) submit(ctx context.Context, yes string) (*pageOutcome, error) 
 		if r.order == nil && !r.gone && !errors.Is(err, errBrowserLost) && !errors.Is(err, errOtherCheckout) {
 			return nil, err // nothing was sent, and the page can be read again
 		}
+		if errors.Is(err, errTabCrashed) && r.state.ReadOnly == "" && r.order != nil && r.order.Page.Was == wasReview {
+			return nil, err // nor here: the review and the yes to it stand
+		}
 		return r.lost(ctx, err)
 	}
 	return r.decide(ctx, got, yes)
@@ -1170,7 +1193,10 @@ func (r *pageRun) lost(ctx context.Context, why error) (*pageOutcome, error) {
 	if err := r.state.onlyRead(ctx, r.h, "the checkout could not be read"); err != nil {
 		return nil, err
 	}
-	next := pageOpenNext
+	next, cause := pageOpenNext, "Cause: "+cli.SafeError(why)+"."
+	if errors.Is(why, errTabCrashed) {
+		next, cause = pageOpenStart+"To look again, "+tabReload+": it only reads. "+noOrderNext, "The page in the browser stopped working."
+	}
 	if open, err := r.paymentOpen(ctx); err != nil {
 		return nil, err
 	} else if !open {
@@ -1178,13 +1204,14 @@ func (r *pageRun) lost(ctx context.Context, why error) (*pageOutcome, error) {
 	}
 	o, err := r.outcome(ctx, shopUnknown, nil, next)
 	if err == nil { // the command ends as paused, so its cause is told here
-		o.Note = strings.TrimSpace(o.Note + " Cause: " + cli.SafeError(why) + ".")
+		o.Note = strings.TrimSpace(o.Note + " " + cause)
 	}
 	return o, err
 }
 
 const (
-	pageOpenNext   = "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. This command can be run again: it only reads. " + noOrderNext
+	pageOpenStart  = "it is not known whether the shop has an order. Tell the person. The payment stays open; never order again for it. "
+	pageOpenNext   = pageOpenStart + "This command can be run again: it only reads. " + noOrderNext
 	pagePersonNext = "the shop asks for the person on its page. Tell them to look at the order and finish it there. The payment stays open; this command can be run again: it only reads. " + noOrderNext
 	// noOrderNext is the one way to close a payment whose order is not known.
 	noOrderNext = "It closes without an order only on the person's own word, after they looked at the shop, that it has none (the --no-order flag)"
@@ -1313,7 +1340,11 @@ func (r *pageRun) send(ctx context.Context, got *pageSeen, yes string) (*pageOut
 	// Whatever happened in the tab until now is looked at last, right before the
 	// call: what this connection heard, then the recorder's notes.
 	if err := r.link.settle(); err != nil {
-		return r.lost(ctx, errors.Join(err, r.unsent(ctx, before)))
+		err = errors.Join(err, r.unsent(ctx, before))
+		if errors.Is(err, errTabCrashed) {
+			return nil, err
+		}
+		return r.lost(ctx, err)
 	}
 	if err := r.guard(ctx, got.call); err != nil {
 		return nil, err

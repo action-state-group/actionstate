@@ -1356,10 +1356,10 @@ func TestPresentationWebShopChrome(t *testing.T) {
 			p.browse()
 			p.fill()
 			p.sent()
-			got := p.submit()
+			got := p.pastCrash(p.submit())
 			assert.Equal(t, tc.result, got["result"], "%v", got)
 			if tc.result == pageReview {
-				got = p.submit("--yes", "yes, that is the lamp")
+				got = p.pastCrash(p.submit("--yes", "yes, that is the lamp"))
 				assert.Equal(t, pagePlaced, got["result"], "%v", got)
 				tc.submits++
 			}

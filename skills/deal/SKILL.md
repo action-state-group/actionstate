@@ -439,12 +439,12 @@ capsulectl. Follow them; never make up your own narration of a step.
   lead-in. Nothing else of your own goes with it but the one question
   below, when the host has no buttons. What the card leaves out (rule ids,
   which checks ran) stays in the check's record; never add it.
-- **A never-paid account is said with the card.** When `deal check` returns
-  `account_notice`, its `approval_text` and `say` end with that sentence:
-  show it too, as given, after the card, and on a pass that otherwise asks
-  for silence. A host that draws `ask` says it beside the drawn card. It is
-  not part of the card: `--shown-card` takes `card`, without it. It does not
-  pause the check.
+- **A notice is said with the card.** When `deal check` returns
+  `account_notice` (a never-paid account) or `hold_notice` (why nothing is
+  paid yet), its `approval_text` and `say` end with that sentence: show it
+  too, as given, after the card, and on a pass that otherwise asks for
+  silence. A host that draws `ask` says it beside the drawn card. It is not
+  part of the card: `--shown-card` takes `card`, without it.
 - **Run the check with `--summary`, and show the card first.** Run every
   `deal check` you may show the user with `--summary`: it prints the card,
   its options and the ids, and leaves the long `rules`, `materiality` and
@@ -668,7 +668,7 @@ without `--json` and `deal report --dispute-readiness` print lines). `--help` on
 | `deal receive FILE [--item-ref REF]` | Keeps a file the other side sent (an offer, a decline or cancellation, an agreement, a statement, a payment leg, a dispute, a stamp proof, a ruling, or the other side's copy) and says whether it counts yet. A ruling is entered in the user's book: `--out FILE` writes the statement to send, and the output gives `stamped_at` and, when it applies, `"independence": "not independent (shared operator)"` (`--binding`, `--revocation` add the user's own). Otherwise it seals nothing. |
 | `deal admit --deal ID --input FILE` | Seals your admission decision (`capsulectl deal admission evaluate --admit FILE`) for the deal; only `"admits_deal": true` is accepted. |
 | `deal admit --deal ID --pack PACK`<br>`deal admit --deal ID --pack PACK --card FILE --card-anchor FILE` | Under the retail rules ([Purchase](references/purchase.md#purchase), steps 1 and 5): the plugin decides from the deal's sealed facts, the person's own records and their deny list, and seals the admit only when the rules admit the order. Needs the person's standing approval of the pack. A History card the shop shows is passed with `--card FILE --card-anchor FILE` and never left out: the plugin checks it against the keys on the shop's own website. |
-| `deal pack approve --pack PACK [--approval FILE]` | Without `--approval`, prints the card the person approves and the `check_answer` they answer on their own profile; with it, seals their approval. Never answer for the person. |
+| `deal pack approve --pack PACK [--approval FILE]` | Without `--approval`, prints the card the person approves and how: with a yes in chat (`next`), or, where their own key is pinned, the `check_answer` they answer on their own profile. With it, seals their approval. Never answer for the person. |
 | `deal pack status [--rail RAIL]` | Before the offer: which rules pack this order is under, whether the person approved it, and what to do next. Records nothing. |
 | `deal pack withdraw --pack PACK` / `deal pack deny --domain D` | Withdraws the approval; puts a shop on the person's deny list (`--remove` takes it off, with their own answer). |
 | `deal note --deal ID --kind intent --input FILE [--opening FILE]` | Seals what the user asked; the deal's first intent carries `--opening`. Other kinds on x-deal-v1: `searched`, `options`, `recommended`, `chose`, `couldnt`, `message`, `claim`, `evidence`, `change`, `disclosure`, and `approval` (`--check CHECK_ID --choice OPTION --said WORDS --shown-card FILE`, and `--shown-options JSON` when the host showed buttons whose labels differ from the card's). |

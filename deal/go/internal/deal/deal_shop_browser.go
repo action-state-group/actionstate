@@ -46,8 +46,11 @@ const (
 	shopPortFile = "DevToolsActivePort"
 	// debugCaller is the one origin the browser lets connect. No web page can
 	// have it: .invalid names nothing.
-	debugCaller    = "http://deal-shop.invalid"
-	debugAnswer    = 20 * time.Second
+	debugCaller = "http://deal-shop.invalid"
+	debugAnswer = 20 * time.Second
+	// tabAnswer is how long the tab may take over the first thing it is asked.
+	// One that crashed before never answers, and nothing says so.
+	tabAnswer      = 3 * time.Second
 	maxDebugAnswer = 4 * maxWrappedObject
 )
 
@@ -89,6 +92,20 @@ var errBrowserLost = shopFailed("the connection to the browser of deal shop brok
 // errRefused is the browser's own error in answer to a request.
 var errRefused = shopFailed("the browser refused")
 
+// The page's tab stopped while this tool listened, or doesn't answer at all. This
+// tool never loads the page again itself: one reached by a form could send the
+// form a second time.
+const (
+	tabCrashed = "the page in the browser stopped working"
+	tabSilent  = "the page in the browser does not answer"
+	tabReload  = "load the same address again in that same tab, then run this command again"
+)
+
+var (
+	errTabCrashed = shopFailed(tabCrashed + ": " + tabReload)
+	errTabSilent  = shopFailed(tabSilent + ": " + tabReload)
+)
+
 // debugConn is one connection to the browser, used by one goroutine. Messages
 // are taken in the order they came: event sees each event before the answer of
 // a request made after it.
@@ -97,6 +114,7 @@ type debugConn struct {
 	last  int
 	event func(debugMessage) error
 	limit time.Time // when set, no wait goes on and no request starts after it
+	ended error     // when set, nothing more is sent or taken, and this is why
 }
 
 // dialBrowser connects to the browser whose profile this is, on this machine
@@ -135,6 +153,9 @@ func (d *debugConn) within(until time.Time) time.Time {
 }
 
 func (d *debugConn) send(session, method string, params any) (int, error) {
+	if d.ended != nil {
+		return 0, d.ended
+	}
 	d.last++
 	m := map[string]any{"id": d.last, "method": method, "params": params}
 	if session != "" {
@@ -153,7 +174,11 @@ func (d *debugConn) next(until time.Time) (debugMessage, error) {
 		return m, errBrowserLost
 	}
 	if m.Method != "" && d.event != nil {
-		return m, d.event(m)
+		err := d.event(m)
+		if errors.Is(err, errTabCrashed) {
+			d.ended = err
+		}
+		return m, err
 	}
 	return m, nil
 }
@@ -593,10 +618,24 @@ func (h *shopHold) linkPage(ctx context.Context, tab, pinned string) (l *pageLin
 		}
 		*session = got.Session
 	}
-	for _, method := range []string{"Page.enable", "WebMCP.enable"} {
-		if err := conn.call(l.ear, method, map[string]any{}, nil); err != nil {
-			return nil, err
+	until := time.Now().Add(tabAnswer)
+	conn.limit = until
+	err = conn.call(l.ear, "Page.enable", map[string]any{}, nil)
+	if errors.Is(err, errBrowserLost) && !time.Now().Before(until) {
+		// The tab, or the whole browser.
+		conn.limit = time.Now().Add(tabAnswer)
+		if perr := conn.call("", "Browser.getVersion", map[string]any{}, nil); perr == nil || errors.Is(perr, errRefused) {
+			err = errTabSilent
+		} else {
+			err = perr
 		}
+	}
+	conn.limit = time.Time{}
+	if err == nil {
+		err = conn.call(l.ear, "WebMCP.enable", map[string]any{}, nil)
+	}
+	if err != nil {
+		return nil, err
 	}
 	return l, nil
 }
@@ -620,6 +659,10 @@ func pageOrigin(address string) string {
 }
 
 func (l *pageLink) heard(m debugMessage) error {
+	// This connection has sessions of its one tab only.
+	if m.Method == "Inspector.targetCrashed" {
+		return errTabCrashed
+	}
 	if m.Session == l.lister && l.lister != "" {
 		if m.Method == "WebMCP.toolsAdded" {
 			var e struct {
@@ -690,7 +733,7 @@ func (l *pageLink) settle() error {
 func (l *pageLink) find(name string, wait time.Duration) (t pageTool, err error) {
 	for until := time.Now().Add(wait); ; {
 		lerr := l.list()
-		if errors.Is(lerr, errBrowserLost) {
+		if errors.Is(lerr, errBrowserLost) || errors.Is(lerr, errTabCrashed) {
 			l.tab.lost()
 			return t, lerr
 		}
@@ -720,7 +763,7 @@ func (l *pageLink) invoke(t pageTool) (a *pageAnswer, sent bool, err error) {
 	defer func() { l.reading = false }()
 	params := map[string]any{"frameId": t.Frame, "toolName": t.Name, "input": map[string]any{}}
 	if err := l.conn.call(l.ear, "WebMCP.invokeTool", params, &got); err != nil || got.Call == "" {
-		if errors.Is(err, errPageLeft) {
+		if errors.Is(err, errPageLeft) || errors.Is(err, errTabCrashed) {
 			return nil, true, err
 		}
 		// Only the browser's own refusal says that no call was made.
