@@ -595,10 +595,23 @@ class SellerAgent:
         for deal_id, f in wire.pending(self.home, self.name, "offer"):
             if self._done(deal_id, "offer"):
                 continue
+            if self._done(deal_id, "offer-refusal"):  # decided, and perhaps read: told again, never claimed again
+                with self._guard("taking the buyer's offer", deal_id, "offer"):
+                    self._tell_refused(deal_id)
+                continue
             if not wire.claim(self.home, self.name, deal_id):  # the buyer took it back before this seller did
                 continue
             with self._guard("taking the buyer's offer", deal_id, "offer"):
                 self._take_offer(deal_id, f, p, listed)
+
+    def _tell_refused(self, deal_id: str) -> None:
+        """Release the offer, then tell its buyer why it was not taken, so it does not wait out its time for an agreement
+        (actionstate#4634). Released first: a buyer may take its offer back as soon as it reads why."""
+        kept = json.loads((self.party.dir / "handled" / f"{deal_id}.offer-refusal").read_text())
+        wire.release(self.home, self.name, deal_id)
+        wire.hand_json(self.home, self.name, kept["buyer"], deal_id, "refused", {"reason": kept["reason"]})
+        self.say(kept["reason"], once=f"{deal_id}.offer.refused")
+        self._mark(deal_id, "offer")
 
     def _take_offer(self, deal_id: str, f: Path, p, listed: int) -> None:
         offer = json.loads(f.read_text())
@@ -606,11 +619,7 @@ class SellerAgent:
         price = body["terms_rows"]["rows"][0]["owed"]["amount_minor"]
         terms = SELLERS[self.name]["terms_pack"]
         refused = ""
-        # a refusal the buyer may already have read stands, whatever this seller lists by the time the step is tried again
-        said = self.party.dir / "handled" / f"{deal_id}.offer-refusal"
-        if said.is_file():
-            refused = said.read_text()
-        elif price != listed:
+        if price != listed:
             offered, stated = screens.amounts(price, listed)
             refused = f"an offer at {offered}, not the listed {stated}: not taken"
         elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
@@ -620,13 +629,10 @@ class SellerAgent:
         # the offer was accepted and may be signed, so it is finished even if this seller's price or pack changed since
         if refused and not self._done(deal_id, "intent"):
             # released before it is marked: a stop between the two reads the offer again, never leaves it claimed
-            # the buyer is told why, so it does not wait out its time for an agreement (actionstate#4634); kept before it is
-            # handed over, so a stop between the two never ends in both a refusal and an agreement
-            self._mark(deal_id, "offer-refusal", refused)
-            wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back, as soon as it reads why
-            wire.hand_json(self.home, self.name, self.buyer_of(deal_id), deal_id, "refused", {"reason": refused})
-            self.say(refused, once=f"{deal_id}.offer.refused")
-            self._mark(deal_id, "offer")
+            # kept with who to tell before anything else: a stop after this only tells again (_offers). The recipient is read
+            # now, as a buyer that takes its offer back removes the file that names it
+            self._mark(deal_id, "offer-refusal", json.dumps({"reason": refused, "buyer": self.buyer_of(deal_id)}))
+            self._tell_refused(deal_id)
             return
         p.receive(f)  # "already kept" on a retry
         if self.hosted and SCENARIO != "b" and (key := adj.agreed_here(body.get("adjudicator"))):
