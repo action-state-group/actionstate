@@ -482,10 +482,10 @@ func shCardCommand() *cobra.Command {
 		if shared && len(unmatched) > 0 {
 			return cli.Hint(cli.ErrConflict, cardUnmatchedSays(len(unmatched))+" A card to share could be wrong, so I made none. "+s.unmatchedEach(c.Context(), unmatched))
 		}
-		if damaged, err := s.agreementDamaged(c.Context(), unmatched); err != nil {
+		if damaged, err := s.agreementsDamaged(c.Context(), unmatched); err != nil {
 			return err
-		} else if damaged { // also where a card made before is kept
-			return cli.Hint(cli.ErrConflict, cardUnmatchedSays(len(unmatched))+" No card can be made while that is so. "+s.unmatchedEach(c.Context(), unmatched))
+		} else if len(damaged) > 0 { // also where a card made before is kept
+			return cli.Hint(cli.ErrConflict, noCardSays(len(damaged))+" "+s.unmatchedEach(c.Context(), damaged))
 		}
 		b, err := s.standardHistoryBundle(c.Context(), shared, derivation)
 		if err != nil {

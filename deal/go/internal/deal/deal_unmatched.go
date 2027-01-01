@@ -122,13 +122,14 @@ func isDamage(err error) bool {
 	return errors.As(err, &own) || errors.Is(err, evidencebook.ErrCorrupt) || errors.Is(err, artifact.ErrCorrupt) || errors.Is(err, artifact.ErrDigestMismatch)
 }
 
-// agreementDamaged is whether the person's own agreement of one of the deals ids
-// is no longer as it was sealed: a card counts over it, so none can be made.
-func (s *dealSession) agreementDamaged(ctx context.Context, ids []string) (bool, error) {
+// agreementsDamaged are those of the deals ids whose own agreement is no longer as
+// it was sealed: a card counts over it, so none can be made.
+func (s *dealSession) agreementsDamaged(ctx context.Context, ids []string) ([]string, error) {
+	var out []string
 	for _, id := range ids {
 		d, err := s.v1DealOf(ctx, id)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		damage := ownAsSealed(ctx, s, d)
 		if damage == nil {
@@ -136,12 +137,21 @@ func (s *dealSession) agreementDamaged(ctx context.Context, ids []string) (bool,
 		}
 		switch s.damagedRecord(ctx, d, damage) {
 		case d.OwnAgreementID:
-			return true, nil
+			out = append(out, id)
 		case "": // the read failed, or which record it is can't be told: not known to be whole
-			return false, damage
+			return nil, damage
 		}
 	}
-	return false, nil
+	return out, nil
+}
+
+// noCardSays is the word on n of them.
+func noCardSays(n int) string {
+	said := "1 deal couldn't be counted: a record of it"
+	if n != 1 {
+		said = fmt.Sprintf("%d deals couldn't be counted: a record of each", n)
+	}
+	return said + " no longer matches what was sealed. So no History card can be made now. Nothing was paid or changed by this."
 }
 
 // ownRecordStop says ownSays' sentence for a report that stopped on it; any

@@ -182,6 +182,12 @@ func TestEveryConclusionStopsOnAReceivedRecordThatNoLongerMatches(t *testing.T) 
 	card6 := requestFor(t, standardhistory.Derivation6, fullHistory, "")
 	reply := respondCard(t, card6)
 	assert.Equal(t, evidencebook.ReasonPolicyDeclined, refusedWith(t, reply))
+	// Who asked hears that it was declined, and no deal, record or reason.
+	sent, err := json.Marshal(reply)
+	require.NoError(t, err)
+	for _, private := range []string{h.dealID, "sha256:", "couldn't", "no longer matches", "record_unmatched"} {
+		assert.NotContains(t, string(sent), private)
+	}
 	assert.Empty(t, reply.Refusal.Detail)
 	told := dealRun(t, "respond", "--request", card6, "--requester", "another party", "--output", filepath.Join(t.TempDir(), "r.json"))
 	note, _ := told["note"].(string)
@@ -200,7 +206,7 @@ func TestEveryConclusionStopsOnAReceivedRecordThatNoLongerMatches(t *testing.T) 
 	card = cardVerb(t)
 	assert.Equal(t, []any{h.dealID}, card["deals_record_unmatched"])
 	shared := filepath.Join(dir, "card.json")
-	err := dealRunErr(t, "standard-history", "card", "--shared", "--derivation", standardhistory.Derivation6, "--out", shared)
+	err = dealRunErr(t, "standard-history", "card", "--shared", "--derivation", standardhistory.Derivation6, "--out", shared)
 	require.ErrorIs(t, err, cli.ErrConflict)
 	assert.Contains(t, cli.SafeError(err), "1 deal couldn't be counted: a record of it no longer matches. A card to share could be wrong, so I made none.")
 	assert.NoFileExists(t, shared)
@@ -330,7 +336,7 @@ func TestAReportStopsOnAnOwnRecordThatNoLongerMatches(t *testing.T) {
 				if id == agreement {
 					require.ErrorIs(t, err, cli.ErrConflict, column)
 					said = cli.SafeError(err)
-					assert.Contains(t, said, "1 deal couldn't be counted: a record of it no longer matches. No card can be made while that is so. ", column)
+					assert.Contains(t, said, noCardSays(1)+" ", column)
 				} else {
 					require.NoError(t, err, column)
 				}
@@ -358,16 +364,16 @@ func TestAnotherErrorIsNoRecordThatNoLongerMatches(t *testing.T) {
 			assert.Empty(t, s.ownSays(t.Context(), d, other))
 			assert.Equal(t, other, s.ownRecordStop(t.Context(), h.dealID, other))
 		}
-		damaged, err := s.agreementDamaged(t.Context(), []string{h.dealID})
+		damaged, err := s.agreementsDamaged(t.Context(), []string{h.dealID})
 		require.NoError(t, err)
-		assert.False(t, damaged)
+		assert.Empty(t, damaged)
 		// A read that failed doesn't pass for a whole agreement.
 		// Nor does damage that can't be tied to a record.
 		read := ownAsSealed
 		defer func() { ownAsSealed = read }()
 		for _, failed := range []error{errors.New("disk I/O error"), fmt.Errorf("%w: no record named", evidencebook.ErrCorrupt)} {
 			ownAsSealed = func(context.Context, *dealSession, *v1Deal) error { return failed }
-			_, err = s.agreementDamaged(t.Context(), []string{h.dealID})
+			_, err = s.agreementsDamaged(t.Context(), []string{h.dealID})
 			require.ErrorIs(t, err, failed)
 		}
 	})
@@ -391,5 +397,5 @@ func TestAKeptCardIsNotGivenOnADamagedAgreement(t *testing.T) {
 	execStore(t, `UPDATE book_records SET envelope = x'00' WHERE book_id LIKE 'deal/%' AND seq = 1`)
 	err := dealRunErr(t, "standard-history", "card", "--derivation", standardhistory.Derivation6, "--out", filepath.Join(t.TempDir(), "card.json"))
 	require.ErrorIs(t, err, cli.ErrConflict)
-	assert.Contains(t, cli.SafeError(err), "No card can be made while that is so. "+h.dealID+": A sealed record of this deal (record ")
+	assert.Contains(t, cli.SafeError(err), "1 deal couldn't be counted: a record of it no longer matches what was sealed. So no History card can be made now. Nothing was paid or changed by this. "+h.dealID+": A sealed record of this deal (record ")
 }
