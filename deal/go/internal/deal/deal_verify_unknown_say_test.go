@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 )
 
@@ -55,7 +56,25 @@ func TestACopyWithAnUnknownValueSaysWhatHelps(t *testing.T) {
 	// names it, as on every own copy; here it would hide what is tested.
 	own = rewriteBundle(t, own, func(exts map[string]interface{}) { delete(exts, v1CodeChecksExtension) })
 	foreign := rewriteBundle(t, shared, func(exts map[string]interface{}) { exts["x-someone-else/v0"] = map[string]interface{}{} })
+	value := exactBundle(t, string(mustRead(t, own)))
+	read := func(kind string) (map[string]any, []aacbundle.ClaimResult, bool) { //nolint:antislop // what cli.ExtensionReader.Read returns
+		return newDealReader().Read(&cli.ExtensionContext{Value: value}, kind)
+	}
+	_, _, entered := read(xdealv1.CounterpartyHalfExtension)
+	assert.False(t, entered, "a copy that passes is told as before")
 	unknownToThisVersion(t)
+	// One claim for the three parts, the deal entry's.
+	deal, claims, entered := read(DealProfileV1)
+	require.True(t, entered)
+	assert.Equal(t, []aacbundle.ClaimResult{{Status: "not_shown", Findings: []string{DealReportFormUnknown}}}, claims)
+	report, claims, entered := read(DealReportExtension)
+	assert.True(t, entered)
+	assert.Empty(t, claims)
+	assert.Equal(t, map[string]any{"kind": DealReportExtension, "status": "incomplete", "report": "standalone", "note": deal["note"]}, report)
+	half, claims, entered := read(xdealv1.CounterpartyHalfExtension)
+	assert.True(t, entered)
+	assert.Empty(t, claims)
+	assert.Equal(t, map[string]any{"kind": xdealv1.CounterpartyHalfExtension, "status": "pass"}, half)
 	for name, file := range map[string]string{"shared": shared, "own, with the other side's half": own} {
 		verdict, say, err := verifySays(t, file)
 		require.ErrorIs(t, err, cli.ErrPartial, name)
