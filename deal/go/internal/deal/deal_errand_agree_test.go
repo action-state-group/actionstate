@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -214,7 +215,8 @@ func later(t *testing.T, by time.Duration) {
 // from the payment check, the one the person's card shows.
 func TestAnErrandSharedWithBeforeThePaymentCanStillBePaid(t *testing.T) {
 	for name, share := range map[string]string{
-		"the share names the shop": `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"name":"Kettle Shop","domain":"kettle.example"}}`,
+		"the share states a way to pay that the payment does not use": `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"domain":"kettle.example"},"recourse":{"rail":"card","refundable":false}}`,
+		"the share names the shop":                                    `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"name":"Kettle Shop","domain":"kettle.example"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := stoodOffer(t)
@@ -244,11 +246,26 @@ func TestAnErrandPaymentWithNoStatedWayToPayIsRefused(t *testing.T) {
 	}
 }
 
-// A first check that names nobody seals nothing, so the errand can still be
+// A first check that names the shop by nothing the rules match by seals nothing, so the errand can still be
 // checked.
 func TestAnErrandsFirstCheckNamesTheShop(t *testing.T) {
 	dealID := stoodOffer(t)
 	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input",
-		writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"]}`)), "who it is with")
+		writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"name":"Kettle Shop"}}`)), "who it is with")
 	assert.Equal(t, "pause", dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))["verdict"])
+}
+
+// A run stopped between the admission event and its admit is finished by the
+// next payment check, and the errand can be agreed.
+func TestAnErrandsStoppedAdmissionIsFinishedAtTheNextCheck(t *testing.T) {
+	dealID := stoodOffer(t)
+	orig := admissionStored
+	admissionStored = func() error { return errors.New("stopped") }
+	t.Cleanup(func() { admissionStored = orig })
+	v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+	admissionStored = orig
+	check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+	answerErrand(t, dealID, "proceed", check)
+	assert.NotEmpty(t, dealRun(t, errandSend(dealID, check)...)["sent"])
+	assert.True(t, agreed(t, dealID))
 }

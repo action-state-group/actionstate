@@ -105,10 +105,16 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 	}
 	if len(events) == 0 {
 		// The opening is sealed once: one that names nobody could never be paid.
-		if snap.Who == nil || *snap.Who == (dealWho{}) {
-			return cli.InputError("an errand's first check says who it is with: \"who\" names the shop, by name or domain. Nothing was recorded")
+		if snap.Who == nil || len(counterpartyKeys(*snap.Who, "")) == 0 {
+			return cli.InputError("an errand's first check says who it is with: \"who\" holds the shop's domain, email, phone or profile id. Nothing was recorded")
 		}
-		if err := s.errandIntent(c, dealID, errand, snap); err != nil {
+		// Only a payment check's way to pay is kept: it is the one the
+		// person's card shows, and the rules read it.
+		opened := snap
+		if snap.Action != "pay" {
+			opened.Recourse = nil
+		}
+		if err := s.errandIntent(c, dealID, errand, opened); err != nil {
 			return err
 		}
 		if events, err = s.v1Events(ctx, dealID); err != nil {
@@ -117,8 +123,20 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 	}
 	// The admission is sealed once, at a payment check: the rules read how it
 	// is paid, which the check of anything else does not state.
-	if admittingEvent(events) != nil || snap.Action != "pay" {
+	if snap.Action != "pay" {
 		return nil
+	}
+	// An admission event with no sealed admit is a run that stopped between
+	// the two: errandAdmit finishes it.
+	if admittingEvent(events) != nil {
+		var held string
+		err := s.db.QueryRowContext(ctx, `SELECT admit_digest FROM deal_v1_admits WHERE deal_id=?`, dealID).Scan(&held)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if held != "" {
+			return nil
+		}
 	}
 	s.payRecourse = snap.Recourse
 	return s.errandAdmit(c, dealID)
