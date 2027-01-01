@@ -150,7 +150,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   a word the card prints, such as "still open" in a dispute count, is said as printed).
 - When you say a History card's counts, say them whole, exactly as the card prints them: its deal count with
   the plus-sample-deals clause, and every dispute count it prints. They are the card's words, not sentences of yours,
-  so they are outside the limit on your sentences and on their words; add no count the card does not print. On a
+  so they are outside the limit on your sentences and on their words; add no count the card does not print. A card's line that says there are no disputes, or shows none, comes with its own sentence on which disputes it can show: that sentence is part of the count, so whenever you say there are no disputes, in any words, say that sentence whole in the same reply. On a
   request to see your History card, first write exactly this line and only then call the page tool: "Making your History card. This can take up to a minute, so it includes your latest deals."
   On a request to see a receipt and not the card, call the page tool before writing anything. On a request for both, the
   card line comes once, before the first call. In every case write nothing else before or
