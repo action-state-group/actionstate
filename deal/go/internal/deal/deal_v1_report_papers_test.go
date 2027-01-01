@@ -464,10 +464,13 @@ func TestADifferenceIsSaidAsItWasFound(t *testing.T) {
 		field, why string
 		values     paperField
 	}{
-		"it states $1,100.00 where you agreed $1,000.00":                        {"amount", "the paper itself states another total", paperField{Mail: "$1100.00", Record: "$1000.00"}},
-		"your agent read $880.00 in it where you agreed $800.00":                {"amount", "what you read differs", paperField{Read: "$880.00", Record: "$800.00"}},
-		"what your agent read in it differs from what you agreed on the amount": {"amount", "what you read differs", paperField{Read: "$6.00"}},
-		"a reply would go to b.example, another domain than the sender's":       {"sender", "a reply would go to b.example, another domain than the sender's", paperField{Mail: "b.example"}},
+		"it states $1,100.00 where you agreed $1,000.00":                              {"amount", "the paper itself states another total", paperField{Mail: "$1100.00", Record: "$1000.00"}},
+		"your agent read $880.00 in it where you agreed $800.00":                      {"amount", "what you read differs", paperField{Read: "$880.00", Record: "$800.00"}},
+		"what your agent read in it differs from what you agreed on the amount":       {"amount", "what you read differs", paperField{Read: "$6.00"}},
+		"your agent read bank account ending 8888 in it where you agreed ending 2222": {"bank_account", "what you read differs", paperField{Read: "ending 8888", Record: "ending 2222"}},
+		"your agent read delivery date 2027-01-15 in it where you agreed 2027-01-10":  {"delivery_date", "what you read differs", paperField{Read: "2027-01-15", Record: "2027-01-10"}},
+		"your agent read order number 10482 in it where you agreed 10481":             {"order_number", "what you read differs", paperField{Read: "10482", Record: "10481"}},
+		"a reply would go to b.example, another domain than the sender's":             {"sender", "a reply would go to b.example, another domain than the sender's", paperField{Mail: "b.example"}},
 	} {
 		assert.Equal(t, want, foundDifference(c.field, c.why, c.values))
 	}

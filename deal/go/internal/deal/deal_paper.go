@@ -98,11 +98,12 @@ func foundDifference(field, why string, values paperField) string {
 		if values.Record == "" {
 			return "what your agent read in it differs from what you agreed on the " + strings.ReplaceAll(field, "_", " ")
 		}
-		label := ""
-		if field != "amount" {
-			label = strings.ReplaceAll(field, "_", " ") + " "
+		// Only an amount takes thousands commas: not an account, a date or
+		// an order number.
+		if field == "amount" {
+			return "your agent read " + grouped(values.Read) + " in it where you agreed " + grouped(values.Record)
 		}
-		return "your agent read " + label + grouped(values.Read) + " in it where you agreed " + grouped(values.Record)
+		return "your agent read " + strings.ReplaceAll(field, "_", " ") + " " + values.Read + " in it where you agreed " + values.Record
 	}
 	return strings.Replace(why, "the paper itself names", "it names", 1)
 }
