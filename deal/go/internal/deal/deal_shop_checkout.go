@@ -41,6 +41,9 @@ func ucpSay(err error) error {
 	if err == nil || errors.Is(err, cli.ErrInput) || errors.Is(err, errShop) {
 		return err
 	}
+	if errors.Is(err, ucpNoVersion) {
+		return errUCPVersion
+	}
 	return shopFailed("%s", err)
 }
 
@@ -51,6 +54,9 @@ func ucpTalkOf(ctx context.Context, h *shopHold, ds *dealSession, events []seale
 	address, listed := h.Origin+ucpProfilePath, false
 	for h.UCP == nil {
 		a, err := u.send(ctx, shopTypePage, &ucpCall{method: "GET", address: address, shown: address})
+		if errors.As(err, &shopNotFound{}) {
+			return nil, errNoUCP
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -142,12 +148,75 @@ func newUCPKey() (string, error) {
 	return strings.Join([]string{x[:8], x[8:12], "4" + x[13:16], "a" + x[17:20], x[20:]}, "-"), nil
 }
 
+// shopWay is how an order can be placed at a shop, in the answer of deal shop
+// open: an assistant that was given only the task has no other way to learn it
+// (actionstate#4602).
+type shopWay struct {
+	Way  string `json:"way"`
+	Next string `json:"next"`
+}
+
+const (
+	shopWayUCP     = "interface"
+	shopWayCart    = "woocommerce_cart"
+	shopWayNone    = "none"
+	shopWayUnknown = "unknown"
+
+	// shopNeedsOne is what a shop on this computer lacks when neither was found.
+	shopNeedsOne = "This shop is on this computer, so this tool treats it as a test shop. To be ordered from, it needs an interface for agents (UCP " + ucpVersion + ", announced at " + ucpProfilePath + ") or WooCommerce's cart (" + wooCart + ")"
+)
+
+// noShopUCP is whether the shop answered, and announces no interface this tool
+// can use.
+func noShopUCP(err error) bool {
+	return errors.Is(err, errNoUCP) || errors.Is(err, errUCPVersion) || errors.Is(err, errUCPAddress)
+}
+
+// shopWayOf asks the shop itself what it offers. An interface is named only
+// when the shop's own profile announces it. No answer is no failure here: the
+// folder is made.
+func shopWayOf(ctx context.Context, h *shopHold) (*shopWay, error) {
+	h.probe = true
+	defer func() { h.probe = false }()
+	_, err := ucpTalkOf(ctx, h, nil, nil)
+	silent := ucpNoAnswer{}
+	switch {
+	case err == nil:
+		next := "this shop announces an interface for agents. Search it with deal shop search, before the offer, and open the purchase with deal shop checkout, after the disclosure check. " +
+			"Order this way and not through the shop's pages: the shop's signature on an answer is kept only on this way. "
+		if h.test() {
+			return &shopWay{shopWayUCP, next + "deal shop link then places the order or gives the shop's payment link"}, nil
+		}
+		return &shopWay{shopWayUCP, next + "deal shop link then gives the payment link. The person opens it and pays there; do not pay or confirm for them"}, nil
+	case errors.As(err, &silent) && errors.Is(err, errShop):
+		return &shopWay{shopWayUnknown, "no answer came from the shop that says it, so it is not known how an order can be placed. deal shop search asks it again"}, nil
+	case !noShopUCP(err):
+		return nil, err // this device's
+	case !h.test():
+		return &shopWay{shopWayNone, err.Error() + ". This tool can't order here: the person buys on the shop's own page. Do not fill in or send the shop's forms for them"}, nil
+	}
+	a, aerr := h.send(ctx, shopTypeCart, &ucpCall{method: "GET", address: h.Origin + wooCart, shown: h.Origin + wooCart}, 0)
+	if aerr != nil && !errors.Is(aerr, errShop) {
+		return nil, aerr
+	}
+	if aerr != nil {
+		return &shopWay{shopWayUnknown, err.Error() + ". Whether it has WooCommerce's cart is not known, as no answer came. deal shop cart asks it again"}, nil
+	}
+	if d, derr := readWoo(a); derr == nil && a.Status == 200 && d.Totals.Currency != "" {
+		return &shopWay{shopWayCart, "this shop on this computer has WooCommerce's cart: fill and read it with deal shop cart, before the offer. deal shop order then places the order, with a simulated payment"}, nil
+	}
+	return &shopWay{shopWayNone, err.Error() + ". It has no WooCommerce cart either. " + shopNeedsOne}, nil
+}
+
 func shopSearch(ctx context.Context, c *cobra.Command, s *dealSession, args []string) error {
 	h, ds, events, err := shopSession(ctx, c, s)
 	if err != nil {
 		return err
 	}
 	u, err := ucpTalkOf(ctx, h, ds, events)
+	if noShopUCP(err) && h.test() {
+		return cli.InputError(err.Error() + ". deal shop cart looks for WooCommerce's cart. " + shopNeedsOne)
+	}
 	if err != nil {
 		return err
 	}

@@ -131,6 +131,9 @@ type shopHold struct {
 	look func(a *shopAnswer) (drop bool, err error)
 	// words are the person's, given with deal shop fetch --yes before a deal.
 	words string
+	// probe is set while deal shop open asks the shop what it offers: only a
+	// profile that names an interface is kept.
+	probe bool
 }
 
 // shopAnswer is a kept answer's first line, and its body beside it. Address
@@ -643,6 +646,15 @@ func (h *shopHold) read(ctx context.Context, address, found string) (*shopAnswer
 	return h.send(ctx, shopTypePage, c, 0)
 }
 
+// shopNotFound is an empty answer that nothing is at the address.
+type shopNotFound struct{ error }
+
+func (e shopNotFound) Unwrap() error { return e.error }
+
+// shopBusy is whether a status says that the shop can't answer now: it is no
+// word on what the shop has.
+func shopBusy(status int) bool { return status == http.StatusTooManyRequests || status/100 == 5 }
+
 // send sends one request and keeps the answer exactly as received under number
 // n (0: the next one). The errors name the call by its shown name only: no
 // query, cookie, key or checkout's id.
@@ -737,6 +749,14 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 			return nil, err
 		}
 	}
+	if h.probe {
+		if shopBusy(resp.StatusCode) {
+			return nil, failed(fmt.Sprintf("the shop could not answer (HTTP %d)", resp.StatusCode))
+		}
+		if _, other, err := readUCPProfile(h.Origin, got, false); err != nil || other != "" || resp.StatusCode != 200 || kind != shopTypePage {
+			return &shopAnswer{Status: resp.StatusCode, body: got}, nil
+		}
+	}
 	// Where the status page sends the reader on is private, and so is a page
 	// that names it.
 	if (len(got) == 0 || c.found == shopFoundStatus) && next != "" && resp.StatusCode/100 == 3 {
@@ -753,6 +773,9 @@ func (h *shopHold) send(ctx context.Context, kind string, c *ucpCall, n int) (*s
 			if c.follows {
 				why += ", at " + location
 			}
+		}
+		if resp.StatusCode == http.StatusNotFound {
+			return nil, shopNotFound{failed(why)}
 		}
 		return nil, failed(why)
 	}

@@ -139,7 +139,7 @@ func TestOrderReadingNext(t *testing.T) {
 		"settled, not paid there":    {orderReading{result: readPending, settled: "31 December 2026"}, []string{"does not yet show it as paid. Tell the person: the record says settled on 31 December 2026", "stays recorded"}, []string{"--status"}},
 		"pending":                    {orderReading{result: readPending}, []string{"stays open", "again later"}, []string{"--status"}},
 		"not shown":                  {orderReading{result: readNotShown}, []string{"does not say that there is none", "email", "stays open"}, []string{"--status", "failed"}},
-		"no order":                   {orderReading{result: readNoOrder}, []string{"no order found for this check. This tool sent nothing", "A new purchase needs a new approval from the person"}, []string{"--status", "stays"}},
+		"no order":                   {orderReading{result: readNoOrder}, []string{"no order found for this check. This tool sent nothing", "Ask the person whether an order was placed on the shop's own pages. If so, do not buy again for it. If not, a new purchase needs a new approval from the person"}, []string{"--status", "stays"}},
 	} {
 		got := c.r.next(settle)
 		for _, want := range c.has {
@@ -285,6 +285,7 @@ func TestShopOrderReadPlacesNone(t *testing.T) {
 	for range 2 {
 		got, err := b.read()
 		require.ErrorIs(t, err, cli.ErrPaused)
+		assert.Equal(t, "the shop doesn't show this order as approved: do what next says", cli.SafeError(err), "no approval is missing")
 		assert.Equal(t, readNoOrder, got["result"])
 		assert.Contains(t, got["next"], "no order found for this check")
 	}

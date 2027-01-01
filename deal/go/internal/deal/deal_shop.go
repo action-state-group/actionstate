@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,7 +31,8 @@ const shopScope = "what the shop sent to this tool at this time"
 const shopLong = `Read one ordinary web shop, keep what it sent to this tool exactly as received,
 and seal it in your deal.
 
-  deal shop open --origin https://shop.example   a private folder for this shop
+  deal shop open --origin https://shop.example   a private folder for this shop;
+                                                 order says how to order there
   deal shop fetch --hold HOLD /                  read a page and keep it
   deal shop cart --hold HOLD --add 12            fill the cart (test shop only)
   deal shop seal --hold HOLD --deal DEAL         after the first deal note --kind intent
@@ -92,7 +94,7 @@ func dealShopCommand() *cobra.Command {
 		cmd.AddCommand(sub)
 		return sub
 	}
-	open := leaf("open", "Make a private folder for one shop", cli.NoArgs, shopOpen)
+	open := leaf("open", "Make a private folder for one shop, and ask the shop how an order can be placed there", cli.NoArgs, shopOpen)
 	open.Flags().String("origin", "", "The shop's scheme and host, such as https://shop.example (required)")
 	fetch := leaf("fetch PATH", "Read one address of the shop and keep the answer", cobra.ExactArgs(1), shopFetch)
 	fetch.Flags().String("yes", "", "Before a deal, after this command asked about the address: the person's own words, with the address in them")
@@ -139,7 +141,11 @@ func shopOpen(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	if err != nil {
 		return err
 	}
-	return cli.Output(c, map[string]any{"hold": h.id, "origin": origin, "test_shop": h.test(),
+	way, err := shopWayOf(ctx, h)
+	if err != nil {
+		return err
+	}
+	return cli.Output(c, map[string]any{"hold": h.id, "origin": origin, "test_shop": h.test(), "order": way,
 		"note": "a private folder on this device for this one shop. With no deal it is deleted after a day"})
 }
 
@@ -414,7 +420,7 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	check, _ := c.Flags().GetString("check")
 	switch {
 	case !h.test():
-		return cli.InputError(h.Origin + " is not a test shop: at a real shop this tool reads pages only and fills no cart. Nothing was sent to the shop")
+		return cli.InputError(h.Origin + " is not a test shop: at a real shop this tool reads pages and fills no cart. deal shop search looks for its interface for agents. Nothing was sent to the shop")
 	case add < 0 || quantity < 1 || c.Flags().Changed("add") && add == 0 || c.Flags().Changed("quantity") && add == 0:
 		return cli.InputError("a product's id in the shop and its quantity are 1 or more, and a quantity goes with an id")
 	case check != "" && ds == nil:
@@ -439,7 +445,13 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		}
 	}
 	// The cart is read first: it gives the nonce every POST needs.
+	noCart := func(status int) error {
+		return shopFailed("no WooCommerce cart was found at this shop (HTTP %d). deal shop search looks for its interface for agents. %s", status, shopNeedsOne)
+	}
 	r, err := h.ask(ctx, shopTypeCart, h.Origin+wooCart, nil, 0)
+	if errors.As(err, &shopNotFound{}) {
+		return noCart(http.StatusNotFound)
+	}
 	if err != nil {
 		return err
 	}
@@ -457,7 +469,10 @@ func shopCart(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 		return err
 	}
 	doc, err := readWoo(r)
-	if err != nil {
+	if r.Method == http.MethodGet && !shopBusy(r.Status) && (err != nil || r.Status == http.StatusNotFound || r.Status == 200 && doc.Totals.Currency == "") {
+		return noCart(r.Status)
+	}
+	if err != nil && !shopBusy(r.Status) {
 		return err
 	}
 	if r.Status/100 != 2 {
@@ -589,8 +604,34 @@ func shopSeal(ctx context.Context, c *cobra.Command, s *dealSession, _ []string)
 	}
 	// Said here, so that the person knows it before any payment. Every run prints
 	// it, so that a stopped one cannot lose it; the skill has the agent say it once.
-	cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.shop.unsigned", nil)) })
+	cli.Speak(out, s.p, func(w cli.Wording) cli.Narration { return line(w.Line(shopSealSays(events), nil)) })
 	return cli.Output(c, out)
+}
+
+// shopSealSays is the line on what the shop signs: its signature on an answer is
+// not one on the purchase, and nothing here checked it.
+func shopSealSays(events []sealedEvent) string {
+	signed, all := 0, 0
+	for _, se := range events {
+		if !shopKeptAnswer(se, "") {
+			continue
+		}
+		all++
+		if shopSigned(string(se.Event.Evidence.Wrapped.Headers)) {
+			signed++
+		}
+	}
+	if signed == 0 {
+		return "say.shop.unsigned"
+	}
+	key := "say.shop.signed_some"
+	if signed == all {
+		key = "say.shop.signed_answers"
+	}
+	if e, _ := shopReported(events); e != nil && shopSigned(string(e.Wrapped.Headers)) {
+		key += "_reported"
+	}
+	return key
 }
 
 func shopOrder(ctx context.Context, c *cobra.Command, s *dealSession, _ []string) error {
