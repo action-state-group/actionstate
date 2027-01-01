@@ -147,7 +147,7 @@ func (s *dealSession) respondAdjudicatorCopy(c *cobra.Command, p cli.Profile, ra
 	dealID = id
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return err
+		return s.ownRecordStop(ctx, id, err)
 	}
 	var ag *xdealv1.AgreeBody
 	ok := len(book) > 0
@@ -218,6 +218,9 @@ func (s *dealSession) fullAnswer(ctx context.Context, p cli.Profile, d *v1Deal, 
 	cad, err := s.requireMigrated(ctx)
 	if err != nil {
 		return nil, nil, err
+	}
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return nil, nil, s.ownRecordStop(ctx, d.DealID, err)
 	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {

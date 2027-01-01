@@ -135,7 +135,11 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 	var hasBook bool
 	if d.OwnLogID != "" && slices.Contains(books, d.OwnLogID) {
 		book, err := s.ownBookV1(ctx, d)
-		if err != nil {
+		if err == nil {
+			err = s.ownAsSealed(ctx, d)
+		}
+		whole := err == nil
+		if !whole {
 			if !unmatched(err) {
 				return dealListing{}, false, err
 			}
@@ -147,11 +151,14 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			for _, r := range book {
 				l.times = append(l.times, r.Block.At)
 			}
-			legs, err := s.v1OwnLegs(ctx, d, book)
-			if err != nil {
-				return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+			// Of a damaged book only its dates are told, so a range still finds the deal.
+			if whole {
+				legs, err := s.v1OwnLegs(ctx, d, book)
+				if err != nil {
+					return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+				}
+				l.OwnLegs = &legs
 			}
-			l.OwnLegs = &legs
 		}
 	}
 	if in != nil || named {
@@ -274,6 +281,9 @@ func v1OfferSummary(l *dealListing, sum *dealSummary, of *xdealv1.ProposeBody) {
 // checkpoint. Any other failure (a corrupt book, a record timed after now)
 // is an error, never a state here. It also gives the report it computed.
 func (s *dealSession) v1ListState(ctx context.Context, d *v1Deal) (state, asOf string, report xdealv1.Report, _ error) {
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return "", "", report, err
+	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return "", "", report, err

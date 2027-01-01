@@ -231,6 +231,9 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	if d.OwnAgreementID == "" {
 		return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so no report: your deal book opens at your agreement (`deal agree`)")
 	}
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return err
+	}
 	// A deal held for good is still read, and the reader is told which record.
 	if line := s.sentMismatch(ctx, dealID); line != "" {
 		if shared {

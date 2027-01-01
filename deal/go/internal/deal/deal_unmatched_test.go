@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -394,4 +395,40 @@ func TestAKeptCardIsNotGivenOnADamagedAgreement(t *testing.T) {
 	err := dealRunErr(t, "standard-history", "card", "--derivation", standardhistory.Derivation6, "--out", filepath.Join(t.TempDir(), "card.json"))
 	require.ErrorIs(t, err, cli.ErrConflict)
 	assert.Contains(t, cli.SafeError(err), "1 deal couldn't be counted: a record of it no longer matches what was sealed. So no History card can be made now. Nothing was paid or changed by this. "+h.dealID+": A sealed record of this deal (record ")
+}
+
+// inList is the deal as `deal list` gives it.
+func inList(t *testing.T, dealID string) dealListing {
+	t.Helper()
+	raw, err := invoke(t, "", "--profile", "deal", "deal", "list", "--json")
+	require.NoError(t, err)
+	var list []dealListing
+	require.NoError(t, json.Unmarshal([]byte(raw), &list))
+	i := slices.IndexFunc(list, func(l dealListing) bool { return l.DealID == dealID })
+	require.GreaterOrEqual(t, i, 0, "%s is listed", dealID)
+	return list[i]
+}
+
+// A note of another deal that no longer matches what was sealed leaves this
+// deal's page and file as they were, the request and the shop's name included.
+func TestAnotherDealsNoteStopsNoReport(t *testing.T) {
+	h := namedStarted(t)
+	other := dealRun(t, "offer", "--input", writeJSON(t, disputeOffer(h.seller.party.signer, "auto:twin")), "--out", filepath.Join(t.TempDir(), "second.json"))["deal_id"].(string)
+	dealRun(t, "note", "--deal", other, "--kind", "intent", "--input", writeJSON(t, v1CoveringIntent), "--opening", writeJSON(t, v1Opening))
+	note(t, other, "message", `{"from":"counterparty","channel":"web","text":"It ships Monday."}`)
+	clockAt(t, cli.Clock().Add(72*time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	before := inList(t, h.dealID).State
+	execStore(t, `UPDATE capsule_store_artifacts SET content_bytes = x'7b7d' WHERE name = 'payload-1' AND instr(CAST(content_bytes AS TEXT), '"message"') > 0`)
+	withSession(t, func(s *dealSession) {
+		d, err := s.v1DealOf(t.Context(), other)
+		require.NoError(t, err)
+		require.True(t, isDamage(s.recordsAsSealed(t.Context(), d)), "the other deal's note is damaged")
+	})
+	file := filepath.Join(t.TempDir(), "keep.json")
+	dealRun(t, "report", "--deal", h.dealID, "--bundle", file)
+	assert.NotNil(t, openingOf(t, file), "the request and the shop's name are in it")
+	dealRun(t, "report", "--deal", h.dealID, "--html", filepath.Join(t.TempDir(), "keep.html"))
+	dealRun(t, "settlement", "--deal", h.dealID)
+	assert.Equal(t, before, inList(t, h.dealID).State)
 }

@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"time"
 
 	dealapi "github.com/action-state-group/actionstate/deal/go"
@@ -87,6 +88,16 @@ func (s *dealSession) ownLegStatuses(ctx context.Context, dealID string) (map[st
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil || d == nil || d.OwnLogID == "" {
 		return out, err
+	}
+	if books, err := s.shelf.Books(ctx); err != nil || !slices.Contains(books, d.OwnLogID) {
+		return out, err
+	}
+	// A result read from a damaged book would be told as a fact: none is, and
+	// each payment's is then not known.
+	if err := s.ownAsSealed(ctx, d); isDamage(err) {
+		return out, nil
+	} else if err != nil {
+		return nil, err
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {

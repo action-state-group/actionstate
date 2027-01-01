@@ -130,6 +130,9 @@ func runReadiness(c *cobra.Command) (err error) {
 	if d.OwnAgreementID == "" {
 		return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so there is nothing to check: your deal book opens at your agreement (`deal agree`)")
 	}
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return err
+	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return err

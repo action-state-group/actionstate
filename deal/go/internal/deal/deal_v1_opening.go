@@ -12,6 +12,7 @@ import (
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 	"github.com/action-state-group/checkpointed-local-log/go/mmr"
 )
@@ -52,30 +53,53 @@ func (s *dealSession) v1Opening(ctx context.Context, dealID string, audience str
 	if held == nil {
 		return nil, nil
 	}
-	st, err := s.dealStore(ctx)
+	intent, err := s.recordInJournal(ctx, ag.Intent.Digest)
+	if err != nil || intent == nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(*intent)
 	if err != nil {
 		return nil, err
 	}
-	journal, err := st.DealJournal(ctx, dealID)
-	if err != nil {
-		return nil, libErr(err)
+	op := &xdealv1.ReportOpening{Intent: raw, Seller: xdealv1.OpeningTexts{
+		Name: xdealv1.Opened{Nonce: held.Nonces["seller_name"], Text: held.Seller.Name},
+	}}
+	if held.Seller.Domain != "" {
+		op.Seller.Domain = &xdealv1.Opened{Nonce: held.Nonces["seller_domain"], Text: held.Seller.Domain}
 	}
-	for _, rec := range journal {
-		digest, err := xdealv1.Digest(rec)
-		if err != nil || digest != ag.Intent.Digest {
-			continue
-		}
-		raw, err := json.Marshal(rec)
+	return op, nil
+}
+
+// recordInJournal is the journal's x-deal-v1 record of that digest, nil where it
+// holds none or its contents were withheld or deleted. No other record's contents
+// are read: another deal's damaged record is no reason to refuse this one.
+func (s *dealSession) recordInJournal(ctx context.Context, digest string) (*xdealv1.Record, error) {
+	journals, err := s.journalBooks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, j := range journals {
+		records, err := j.Query(ctx, evidencebook.Filter{})
 		if err != nil {
 			return nil, err
 		}
-		op := &xdealv1.ReportOpening{Intent: raw, Seller: xdealv1.OpeningTexts{
-			Name: xdealv1.Opened{Nonce: held.Nonces["seller_name"], Text: held.Seller.Name},
-		}}
-		if held.Seller.Domain != "" {
-			op.Seller.Domain = &xdealv1.Opened{Nonce: held.Nonces["seller_domain"], Text: held.Seller.Domain}
+		for _, r := range records {
+			if !slices.Contains(r.Header.PayloadCommitments, digest) {
+				continue
+			}
+			payload, err := j.ResolvePayload(ctx, r.RecordID, digest)
+			if errors.Is(err, evidencebook.ErrUnavailable) {
+				continue
+			}
+			if err != nil {
+				return nil, unmatched.Own(r.RecordID, err)
+			}
+			rec, err := xdealv1.Decode(payload)
+			if err != nil {
+				return nil, err
+			}
+			return &rec, nil
 		}
-		return op, nil
 	}
 	return nil, nil
 }

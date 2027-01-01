@@ -4,6 +4,8 @@ package deal
 
 import (
 	"context"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -84,7 +86,46 @@ func (s *dealSession) ownDamaged(ctx context.Context, d *v1Deal, err error) stri
 	case errors.As(err, &own):
 		return own.ID
 	}
-	return s.damagedRecord(ctx, d, s.ownAsSealed(ctx, d))
+	return cli.FirstNonEmpty(s.damagedIn(ctx, d.OwnLogID, s.ownAsSealed(ctx, d)), s.damagedInJournal(ctx, d, err))
+}
+
+// damagedInJournal is the deal's record in the journal that damage names, where
+// the journal itself doesn't open: "" for none, for another deal's record, or for
+// any other error.
+func (s *dealSession) damagedInJournal(ctx context.Context, d *v1Deal, damage error) string {
+	own, err := s.ownDigests(ctx, d)
+	if err != nil {
+		return ""
+	}
+	// Its header names the contents by digest, and where the header is the damaged
+	// part the stored contents still have it.
+	rows, err := s.db.QueryContext(ctx, `SELECT r.record_id, CAST(r.header AS TEXT), a.content_bytes FROM book_records r
+		LEFT JOIN capsule_store_artifacts a ON a.capsule_id = r.record_id AND a.name = 'payload-1'
+		WHERE r.book_id = ?1 OR r.book_id LIKE ?1 || '/%'`, evidencebook.JournalLogID)
+	if err != nil {
+		return ""
+	}
+	found := ""
+	for rows.Next() {
+		var id, header string
+		var contents []byte
+		if err := rows.Scan(&id, &header, &contents); err != nil {
+			_ = closeRows(rows, err) // only a name for what is said already
+			return ""
+		}
+		if !strings.Contains(damage.Error(), id) {
+			continue
+		}
+		for digest := range own {
+			if digest != "" && (strings.Contains(header, digest) || digestBytesHex(contents) == digest) {
+				found = id
+			}
+		}
+	}
+	if closeRows(rows, rows.Err()) != nil {
+		return ""
+	}
+	return found
 }
 
 // ownAsSealed reads each record of the deal's own book and its signature, and
@@ -103,6 +144,7 @@ func (s *dealSession) ownAsSealed(ctx context.Context, d *v1Deal) error {
 	if err != nil {
 		return err
 	}
+	signer := ""
 	for i, r := range recs {
 		if len(r.Header.PayloadCommitments) != 1 {
 			return nil // no x-deal-v1 record: the status reads the book up to here too
@@ -133,15 +175,197 @@ func (s *dealSession) ownAsSealed(ctx context.Context, d *v1Deal) error {
 		if payload, _, err = xdealv1.Encode(rec); err != nil {
 			return err
 		}
-		if _, err := xdealv1.BookPair(sealed, payload, xdealv1.SignerKeys(s.shelf)...); err != nil {
-			return &unmatched.OwnError{ID: r.RecordID, Err: err}
+		if signer == "" {
+			signer, err = s.signedBy(sealed, payload)
+			if err != nil {
+				return &unmatched.OwnError{ID: r.RecordID, Err: err}
+			}
+		} else if err := s.signedAs(d, r.RecordID, sealed, payload, signer); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// damagedRecord is the record ownAsSealed found damaged, "" for none.
-func (s *dealSession) damagedRecord(ctx context.Context, d *v1Deal, damage error) string {
+// signedBy is the public key that signed a sealed record of the person's own. It is
+// an error where the signature doesn't verify.
+func (s *dealSession) signedBy(sealed evidencebook.StoredRecord, payload []byte) (string, error) {
+	raw, err := xdealv1.BookPair(sealed, payload, xdealv1.SignerKeys(s.shelf)...)
+	if err != nil {
+		return "", err
+	}
+	var pair struct {
+		Record struct {
+			KeyID string `json:"key_id"`
+		} `json:"record"`
+		// An ML-DSA signer's key_id is only its key's thumbprint.
+		PublicKey string `json:"public_key"`
+	}
+	err = json.Unmarshal(raw, &pair)
+	return cli.FirstNonEmpty(pair.PublicKey, pair.Record.KeyID), err
+}
+
+// signedAs refuses (unmatched.OwnError) the record id of the deal where its
+// signature doesn't verify or is another key's than the agreement's, signer ("" for
+// any). Where it is this store's own key, the agreement is the one to name.
+func (s *dealSession) signedAs(d *v1Deal, id string, sealed evidencebook.StoredRecord, payload []byte, signer string) error {
+	by, err := s.signedBy(sealed, payload)
+	if err == nil && signer != "" && by != signer {
+		err = errors.New("the agreement and a record of its deal are signed with two keys")
+		if by == hex.EncodeToString(s.shelf.RecordKey().Pub) {
+			id = d.OwnAgreementID
+		}
+	}
+	if err != nil {
+		return &unmatched.OwnError{ID: id, Err: err}
+	}
+	return nil
+}
+
+// agreementSigner is the key that signed the person's agreement, "" where they
+// hold none yet.
+func (s *dealSession) agreementSigner(ctx context.Context, d *v1Deal) (string, error) {
+	books, err := s.shelf.Books(ctx)
+	if err != nil || d.OwnAgreementID == "" || !slices.Contains(books, d.OwnLogID) {
+		return "", err
+	}
+	book, err := s.shelf.Open(ctx, d.OwnLogID)
+	if err != nil {
+		return "", err
+	}
+	sealed, err := book.Sealed(ctx, d.OwnAgreementID)
+	if err != nil {
+		return "", unmatched.Own(d.OwnAgreementID, err)
+	}
+	signer, err := s.signedBy(sealed, nil)
+	if err != nil {
+		return "", &unmatched.OwnError{ID: d.OwnAgreementID, Err: err}
+	}
+	return signer, nil
+}
+
+// recordsAsSealed reads each of the person's own records of the deal: its book, and
+// outside it, whatever its kind: what they asked, answered, noted and were told (the
+// deal's steps), their offer and decision, and what they keep of an order.
+// The first that is no longer as it was sealed is the error (unmatched.OwnError).
+func (s *dealSession) recordsAsSealed(ctx context.Context, d *v1Deal) error {
+	signer, err := s.agreementSigner(ctx, d)
+	if err != nil {
+		return err
+	}
+	if signer != "" {
+		if err := s.ownAsSealed(ctx, d); err != nil {
+			return err
+		}
+	}
+	own, err := s.ownDigests(ctx, d)
+	if err != nil {
+		return err
+	}
+	// Asked first: reading the journal's books would create one.
+	if journal, err := s.shelf.ExistingJournalView(ctx); err != nil {
+		return err
+	} else if journal != nil {
+		journals, err := s.journalBooks(ctx)
+		if err != nil {
+			return err
+		}
+		for _, j := range journals {
+			if err := s.asSealed(ctx, d, j, signer, func(digest string) bool { return own[digest] }); err != nil {
+				return err
+			}
+		}
+	}
+	books, err := s.shelf.Books(ctx)
+	orders := dealOrderLogID(d.DealID)
+	if err != nil || !slices.Contains(books, orders) {
+		return err
+	}
+	book, err := s.shelf.Open(ctx, orders)
+	if err == nil {
+		err = s.asSealed(ctx, d, book, signer, func(string) bool { return true })
+	}
+	if id := s.damagedIn(ctx, orders, err); id != "" {
+		return unmatched.Own(id, err)
+	}
+	return err
+}
+
+// asSealed reads the records of book whose contents' digest is wanted: the
+// contents, the record and its signature, which is signer's. Contents that were withheld or deleted
+// are no damage.
+func (s *dealSession) asSealed(ctx context.Context, d *v1Deal, book *evidencebook.Book, signer string, wanted func(digest string) bool) error {
+	records, err := book.Query(ctx, evidencebook.Filter{})
+	if err != nil {
+		return err
+	}
+	for _, r := range records {
+		for _, digest := range r.Header.PayloadCommitments {
+			if !wanted(digest) {
+				continue
+			}
+			payload, err := book.ResolvePayload(ctx, r.RecordID, digest)
+			switch {
+			case errors.Is(err, evidencebook.ErrUnavailable):
+			case err != nil:
+				return unmatched.Own(r.RecordID, err)
+			case digestBytesHex(payload) != digest:
+				return &unmatched.OwnError{ID: r.RecordID, Err: artifact.ErrDigestMismatch}
+			}
+			sealed, err := book.Sealed(ctx, r.RecordID)
+			if err != nil {
+				return unmatched.Own(r.RecordID, err)
+			}
+			if err := s.signedAs(d, r.RecordID, sealed, payload, signer); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// ownDigests are the digests of the deal's records in the journal: its steps, the
+// offers under its id, the decision to agree and what was sent on its own.
+func (s *dealSession) ownDigests(ctx context.Context, d *v1Deal) (_ map[string]bool, err error) {
+	if _, err := s.dealStore(ctx); err != nil { // it creates the tables
+		return nil, err
+	}
+	book, err := s.ownBookV1(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT record_digest FROM deal_v1_events WHERE deal_id=?1
+		UNION SELECT offer_digest FROM deal_v1_offers WHERE deal_id=?1
+		UNION SELECT admit_digest FROM deal_v1_admits WHERE deal_id=?1
+		UNION SELECT record_digest FROM deal_sent WHERE deal_id=?1`, d.DealID)
+	if err != nil {
+		return nil, err
+	}
+	own := map[string]bool{d.OfferDigest: true}
+	// The agreement names the offer, request and decision it was made on.
+	if len(book) > 0 {
+		if ag, ok := agreeOf(book[0]); ok {
+			own[ag.Offer.Digest] = true
+			for _, ref := range []*xdealv1.Ref{ag.Intent, ag.Admit} {
+				if ref != nil {
+					own[ref.Digest] = true
+				}
+			}
+		}
+	}
+	for rows.Next() {
+		var digest string
+		if err := rows.Scan(&digest); err != nil {
+			return nil, closeRows(rows, err)
+		}
+		own[digest] = true
+	}
+	return own, closeRows(rows, rows.Err())
+}
+
+// damagedIn is the record of the book logID that damage names, where the book
+// itself doesn't open: "" for none, or for any other error.
+func (s *dealSession) damagedIn(ctx context.Context, logID string, damage error) string {
 	var own *unmatched.OwnError
 	if errors.As(damage, &own) {
 		return own.ID
@@ -149,9 +373,8 @@ func (s *dealSession) damagedRecord(ctx context.Context, d *v1Deal, damage error
 	if !isDamage(damage) {
 		return ""
 	}
-	// The book itself doesn't open: its error says at which record.
-	ids, qerr := s.bookRecordIDs(ctx, d.OwnLogID)
-	if i := slices.IndexFunc(ids, func(id string) bool { return strings.Contains(damage.Error(), id) }); qerr == nil && i >= 0 {
+	ids, err := s.bookRecordIDs(ctx, logID)
+	if i := slices.IndexFunc(ids, func(id string) bool { return strings.Contains(damage.Error(), id) }); err == nil && i >= 0 {
 		return ids[i]
 	}
 	return ""
@@ -198,7 +421,7 @@ func (s *dealSession) agreementDamaged(ctx context.Context, d *v1Deal, damage er
 	if damage == nil {
 		return false, nil
 	}
-	id := s.damagedRecord(ctx, d, damage)
+	id := s.damagedIn(ctx, d.OwnLogID, damage)
 	if id == "" {
 		return false, damage
 	}
