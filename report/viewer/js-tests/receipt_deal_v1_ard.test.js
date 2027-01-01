@@ -140,9 +140,9 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     const { lib } = await page();
     const styles = lib.document.querySelectorAll("#cv-receipt-css");
     expect(styles.length).toBe(1);
-    const css = readFileSync(join(RECEIPT_DIR, "receipt.css"), "utf8");
+    const css = readFileSync(join(RECEIPT_DIR, "receipt-page.css"), "utf8");
     expect(styles[0].textContent).toBe(css);
-    expect(css).toContain("[data-receipt-module] .cv-receipt-word { overflow-wrap: normal; }");
+    expect(css).toContain("[data-receipt-module] .cv-receipt-word{overflow-wrap:normal}");
     const { createHash } = await import("node:crypto");
     expect(manifestOf("deal").executable.style_sha256[2]).toBe(createHash("sha256").update(css, "utf8").digest("hex"));
   });

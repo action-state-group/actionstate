@@ -368,8 +368,13 @@ jobs:
         run: |
           test -z "$(gofmt -l .)"
           go mod tidy
+          go -C receipt/internal/gen mod tidy
           git -C .. status --porcelain -- go
           test -z "$(git -C .. status --porcelain -- go)"
+      # The receipt generator is a module of its own (it requires esbuild, the
+      # viewer module does not), so ./... above and below does not reach it.
+      - run: go -C receipt/internal/gen vet ./...
+      - run: go -C receipt/internal/gen test ./...
       # scripts/regen-receipt.sh clears a rebase conflict in the receipt's
       # generated files with no hand edit (#1308); the test runs it on a clone.
       - run: ../scripts/tests/regen-receipt-test.sh

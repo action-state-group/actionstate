@@ -2,10 +2,13 @@
 
 // Command gen writes the receipt package's generated files (go generate in
 // go/receipt): each module's script and manifest, from receipt_core.js, the
-// hand-edited manifests, wording-en.json and the kit stylesheet.
+// hand-edited manifests, wording-en.json and the kit stylesheet. It is a module
+// of its own so that the viewer module does not require esbuild, which takes
+// the comments out of what ships. Its one argument is go/receipt.
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,12 +17,19 @@ import (
 	"github.com/action-state-group/actionstate/report/viewer/go/receipt/internal/writer"
 )
 
+// outputs is what the generator writes for the receipt package at dir.
+func outputs(dir string) (map[string][]byte, error) {
+	src := writer.DefaultSources(dir)
+	src.Strip = strip
+	return writer.Outputs(src)
+}
+
 func main() {
-	dir, err := os.Getwd()
-	if err != nil {
-		fail(err)
+	if len(os.Args) != 2 {
+		fail(errors.New("usage: gen <go/receipt directory>"))
 	}
-	out, err := writer.Outputs(writer.DefaultSources(dir))
+	dir := os.Args[1]
+	out, err := outputs(dir)
 	if err != nil {
 		fail(err)
 	}

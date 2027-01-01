@@ -23,7 +23,7 @@ func TestPackageReturnsTheFilesBytes(t *testing.T) {
 		require.NoError(t, err)
 		return b
 	}
-	styleFiles := [][]byte{read("kit.css"), read("kit-dark.css"), read("receipt.css")}
+	styleFiles := [][]byte{read("kit.css"), read("kit-dark.css"), read("receipt-page.css")}
 	for _, kind := range []string{"unilateral", "seller", "bilateral", "deal", "provider"} {
 		m, err := Module(kind)
 		require.NoError(t, err, kind)

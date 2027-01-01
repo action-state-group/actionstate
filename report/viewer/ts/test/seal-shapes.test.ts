@@ -91,7 +91,8 @@ describe("the one shape list", () => {
     "provider",
   ]) {
     it(`the ${kind} receipt script carries the same list`, () => {
-      const line = /^ {2}var SEAL = (.*); \/\/ @generated SEAL$/mu.exec(
+      // The shipped script has no comments or line layout left (#4671).
+      const line = /var SEAL=(\{.*?\});/u.exec(
         read(`go/receipt/receipt_${kind}.js`),
       );
       expect(line).not.toBeNull();
