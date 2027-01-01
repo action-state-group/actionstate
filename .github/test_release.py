@@ -290,17 +290,3 @@ def test_cli_round_trip(repo: Path) -> None:
 def test_cli_rejects_an_unknown_package(repo: Path) -> None:
     result = run_cli(repo, "bump", "go", "patch")
     assert result.returncode == 2 and "unknown package" in result.stderr
-
-
-def test_check_accepts_a_commit_of_a_release_branch_of_origin_only(repo: Path) -> None:
-    def git(*args: str) -> str:
-        return release.git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
-                           *args).stdout.strip()
-
-    base = git("rev-parse", "HEAD")
-    off = git("commit-tree", "HEAD^{tree}", "-p", base, "-m", "off main")
-    git("checkout", "-q", "--detach", off)
-    for ref, accepted in (("refs/remotes/origin/release/company-v1.0.0", False), ("refs/remotes/origin/release/v1.0.0", True)):
-        git("update-ref", ref, off)
-        assert release.on_release_branch(repo, off) is accepted
-        git("update-ref", "-d", ref)

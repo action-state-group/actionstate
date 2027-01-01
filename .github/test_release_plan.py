@@ -991,6 +991,24 @@ def test_route_refuses_a_wrong_tag(routed):
         rp.route(routed, "py/v1.0.0", "HEAD", "no-such-ref")
 
 
+def test_route_releases_a_commit_off_main_only_for_a_company_package_and_under_the_content_check(routed, monkeypatch):
+    def git(*args):
+        return rp.release.git(routed, "-c", "user.name=t", "-c", "user.email=t@example.com",
+                              "-c", "commit.gpgsign=false", *args).stdout.strip()
+
+    off = git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "off main")
+    git("update-ref", "refs/remotes/origin/release/v1.0.0", off)
+    monkeypatch.setattr(rp, "release_change_problems", lambda *a: ["not the release's own"])
+    monkeypatch.setattr(rp, "fix_problems", lambda *a: ["not a fix"])
+    for tag in ("py/v1.0.0", "python/v1.0.0"):  # the branch's name alone releases nothing
+        with pytest.raises(rp.PlanError):
+            rp.route(routed, tag, off, "main")
+    monkeypatch.setattr(rp, "fix_problems", lambda *a: [])
+    assert rp.route(routed, "py/v1.0.0", off, "main")["key"] == "py"
+    with pytest.raises(rp.PlanError, match="not an ancestor of main"):  # a final release of an old name: main only
+        rp.route(routed, "python/v1.0.0", off, "main")
+
+
 def test_entry_command_writes_the_step_outputs(routed, tmp_path, monkeypatch, capsys):
     out = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))

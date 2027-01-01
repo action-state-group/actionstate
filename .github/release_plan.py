@@ -1294,7 +1294,7 @@ def package_states(repo: Path, packages: dict, version: str, commit: str, regs: 
 
 def route(repo: Path, tag: str, commit: str = "HEAD", main: str = "origin/main") -> dict[str, str]:
     """Which package a release tag publishes, after the identity checks release.py's `check` makes (the tag is the
-    entry's prefix plus its manifest version, the commit is on main). The company entries come first; the
+    entry's prefix plus its manifest version, the commit is on main, or for a company entry passes `check_main`). The company entries come first; the
     entries of `.github/releases.json` (the deprecated packages' final releases) keep their old route."""
     candidates = [(k, e, False) for k, e in company(load_packages(repo)).items() if "manifest" in e]
     legacy = release.load_config(repo)
@@ -1305,8 +1305,12 @@ def route(repo: Path, tag: str, commit: str = "HEAD", main: str = "origin/main")
     key, entry, old = matches[0]
     if entry["kind"] == "python" and (problems := check_unreleased_pins(repo)):  # `plan` does not run for a package released alone
         raise PlanError("; ".join(problems))
+    # A company package may be released from a release/v<V> branch, under `on-main`'s content check (actionstate#4485);
+    # release.py knows `main` only, so it is then given the commit itself and checks the tag against the manifest.
+    if not old and (problems := check_main(repo, commit, main)):
+        raise PlanError("; ".join(problems))
     try:
-        release.check(repo, entry, tag, commit, main)
+        release.check(repo, entry, tag, commit, main if old else commit)
     except ValueError as exc:
         raise PlanError(str(exc)) from exc
     prefix = entry["tag_prefix"]
