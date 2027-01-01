@@ -732,7 +732,7 @@
     "selling.retail.refused.unpayable_pin": "I can't accept orders yet. The program that checks your rules isn't set up correctly. I haven't asked you to approve the selling rules. The fix is one step you run yourself. Ask me to show it to you. When it's done, tell me and I'll ask you to approve the rules.",
     "selling.retail.refused.unpayable_pin_admit": "I can't accept this order. The program that checks your rules isn't set up correctly. The fix is one step you run yourself. Ask me to show it to you. When it's done, ask me to try this order again.",
     "selling.retail.refused.wrong_command": "I tried to check this order against your selling rules in the wrong way, so this try decided nothing.",
-    "selling.withdrawn": "I accept no new orders under your selling rules until you approve them again. Orders you already agreed to stay agreed.",
+    "selling.withdrawn": "I accept no new orders until you approve your selling rules again. Orders you already agreed to stay agreed: delivery and payment go on.",
     "settle.paid.agreed": "Your agent says it paid the agreed account, ending {ending}.",
     "settle.paid.ending_only": "The ending matches the agreed account, {ending}. The full number was not compared.",
     "settle.paid.not_said": "Your agent did not say which account it paid.",

@@ -251,6 +251,18 @@ func TestAStoppedAgreementCountsAsMade(t *testing.T) {
 				assert.Contains(t, err.Error(), "is already agreed", name)
 				assert.NotContains(t, out, "decided nothing", name)
 			}
+
+			// Nor when the deal can't be read.
+			p, err := evidencecli.LoadProfile("deal")
+			require.NoError(t, err)
+			p.ReadOnly = true
+			require.NoError(t, evidencecli.SaveProfile(p, true))
+			out, err := invoke(t, "", "--profile", "deal", "deal", "admit", "--deal", dealID, "--input", engineOutput(t, "GO", true, func(out map[string]any) {
+				out["pack"] = map[string]any{"id": rules.ID, "digest": rules.Digest}
+				out["admit"].(map[string]any)["pack_digest"] = rules.Digest
+			}))
+			require.ErrorIs(t, err, evidencecli.ErrReadOnlyCLL)
+			assert.NotContains(t, out, "decided nothing")
 		})
 	}
 }
@@ -287,7 +299,7 @@ func TestTheSellingRulesAreNamedWhereverASaleStops(t *testing.T) {
 	assert.Contains(t, out, "I tried to check this order against your selling rules in the wrong way, so this try decided nothing.")
 	dealRun(t, "admit", "--deal", dealID, "--pack", pack)
 	withdrawn := dealRun(t, "pack", "withdraw", "--pack", pack)
-	assert.Equal(t, "I accept no new orders under your selling rules until you approve them again. Orders you already agreed to stay agreed.", withdrawn["say"])
+	assert.Equal(t, "I accept no new orders until you approve your selling rules again. Orders you already agreed to stay agreed: delivery and payment go on.", withdrawn["say"])
 	_, err = invoke(t, "", "--profile", "deal", "deal", "agree", offerOf(t, dealID), "--out", filepath.Join(t.TempDir(), "agreement.json"))
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
 	assert.Contains(t, err.Error(), "the person withdrew the selling rules this deal was admitted under")

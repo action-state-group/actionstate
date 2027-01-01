@@ -120,13 +120,14 @@ func dealAdmitCommand() *cobra.Command {
 				// With no profile selected, the built-in words are used.
 				p, unselected := cli.Selected(c)
 				if unselected == nil {
-					// An agreed deal is not told that nothing was decided. One that
-					// can't be read is refused below like any other.
+					// An agreed deal is not told that nothing was decided.
 					agreed := false
-					_ = runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
+					if err := runDeal(c, false, func(ctx context.Context, s *dealSession, _ string, _ []sealedEvent) (err error) {
 						agreed, err = s.agreed(ctx, dealID)
 						return err
-					})
+					}); err != nil {
+						return err
+					}
 					if agreed {
 						return agreedAlready(dealID)
 					}
