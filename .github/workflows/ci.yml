@@ -1678,7 +1678,7 @@ jobs:
     name: report a red main or nightly run
     # A job stopped by its time limit ends "cancelled", which failure() does not see.
     if: always() && (failure() || contains(needs.*.result, 'cancelled')) && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, ln-pay-local, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs]
+    needs: [changes, ci-scripts, quality, unit, race, verifier-pack, ln-pay-local, release-helper, deal-profile, python-cll-interop, interop-profile, aac-vectors, personal-history, shelf-interlock, row-status-diff, deal-v1-diff, subject-diff, goose, registry-conformance, python, countersign, company-specs, result]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

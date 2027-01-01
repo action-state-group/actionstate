@@ -13,9 +13,10 @@ WORKFLOWS = pathlib.Path(__file__).resolve().parents[1] / "workflows"
 NEEDED = "always() && (failure() || contains(needs.*.result, 'cancelled'))"
 # Not yet changed. Remove a name when its report job takes the condition: the test fails if it is still listed then.
 WAITING = set()
-# Reports through its result job, which is red for a stopped job; ci-scripts_test.sh holds that. Its !cancelled()
-# is false only for a cancelled run: after a job's time limit, cancelled() and failure() are both false and the
-# job's result is "cancelled" (run 53078239469), so the red result job is what makes failure() true there.
+# skills.yml reports through its result job: its other jobs' cancellations include one that is not a failure (a
+# macOS job that never got a runner, evidencebook#1939). After a job's time limit cancelled() and failure() are both
+# false in a dependent job (run 53078239469), so the red result job is what makes failure() true, and the result
+# job's own time limit is read from needs.result.result. ci-scripts_test.sh holds that condition.
 THROUGH_RESULT = {"skills.yml"}
 
 
@@ -30,6 +31,11 @@ def report_jobs(text):
             if name in ("report", "report-failure") and "report-failure.sh" in job}
 
 
+def needs(job):
+    line = re.search(r"(?m)^    needs: \[(.*)\]$", job)
+    return [n.strip() for n in line.group(1).split(",")] if line else []
+
+
 def handles_timeout(job):
     condition = re.search(r"(?m)^    if: (.*)$", job)
     return bool(condition) and condition.group(1).startswith(NEEDED + " && ")
@@ -41,6 +47,10 @@ def problems(files):
         reporting = report_jobs(text)
         if "report-failure.sh" in text and not reporting:
             found.append(f"{name}: runs report-failure.sh but has no report job")
+        if "result" in jobs(text):
+            blind = sorted(job for job, body in reporting.items() if "result" not in needs(body))
+            if blind:
+                found.append(f"{name}: {', '.join(blind)} does not need result, so its time limit is not reported")
         if name in THROUGH_RESULT:
             continue
         silent = sorted(job for job, body in reporting.items() if not handles_timeout(body))
@@ -56,6 +66,9 @@ def main():
     # The check itself: a report job on failure() alone is found.
     old = "jobs:\n  report-failure:\n    if: failure() && github.event_name == 'schedule'\n    run: report-failure.sh\n"
     assert problems({"x.yml": old}), "a report job on failure() alone passed"
+    blind = ("jobs:\n  result:\n    run: x\n  report-failure:\n    needs: [a]\n    if: " + NEEDED
+             + " && x\n    run: report-failure.sh\n")
+    assert problems({"x.yml": blind}), "a report job that does not need result passed"
     found = problems(files)
     for line in found:
         print("FAIL", line)

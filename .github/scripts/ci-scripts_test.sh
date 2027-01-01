@@ -1019,7 +1019,7 @@ wired "result reads the jobs API and the checkout (actions: read, contents: read
 wired "result checks out the scripts" result 'actions/checkout@'
 wired "result passes the needs by name" result 'NEEDS_JSON: \$\{\{ toJSON\(needs\) \}\}'
 wired "report-failure needs result" report-failure '^    needs: \[.*, result\]$'
-wired "report-failure skips a cancelled run" report-failure '^    if: failure\(\) && !cancelled\(\) && '
+wired "report-failure skips a cancelled run" report-failure '^    if: always\(\) && !cancelled\(\) && \(failure\(\) \|\| needs\.result\.result == .cancelled.\) && '
 # The fresh-env scripts, which skills.yml runs, build their own venv from the same requirements file: each installs it
 # through the helper with the venv's interpreter, never a bare venv pip.
 for fe in fresh_env fresh_env_report fresh_env_outcomes fresh_env_obligations; do
@@ -1413,7 +1413,8 @@ done
 rm -rf "$lp"
 
 # Every job of a gated workflow is in its aggregate's and its reporter's needs,
-# so a job added later is neither ungated nor unreported on main.
+# so a job added later is neither ungated nor unreported on main. The reporter also needs the aggregate,
+# which can pass its own time limit.
 for wf in ci capsulectl rust report engine; do
   file="$here/../workflows/$wf.yml"
   jobs=$(awk '/^jobs:/{j=1; next} j && /^  [a-z0-9-]+:$/{sub(/:$/,""); sub(/^  /,""); print}' "$file" |
@@ -1421,8 +1422,10 @@ for wf in ci capsulectl rust report engine; do
   for agg in result report-failure; do
     needs=$(awk -v job="  $agg:" '$0 == job {f=1; next} f && /^  [a-z0-9-]+:$/ {f=0} f && /^    needs:/ {print; exit}' "$file" |
       sed -E 's/^    needs: \[(.*)\]$/\1/' | tr -d ' ' | tr ',' '\n' | sort)
-    if [[ "$needs" == "$jobs" ]]; then printf 'ok   %s.yml: %s needs every job\n' "$wf" "$agg"; else
-      printf 'FAIL %s.yml: %s needs differ from the jobs:\n%s\n' "$wf" "$agg" "$(diff <(echo "$jobs") <(echo "$needs"))"
+    expected=$jobs
+    [[ $agg == report-failure ]] && expected=$(printf '%s\nresult\n' "$jobs" | sort)
+    if [[ "$needs" == "$expected" ]]; then printf 'ok   %s.yml: %s needs every job\n' "$wf" "$agg"; else
+      printf 'FAIL %s.yml: %s needs differ from the jobs:\n%s\n' "$wf" "$agg" "$(diff <(echo "$expected") <(echo "$needs"))"
       fails=$((fails + 1))
     fi
   done

@@ -431,7 +431,7 @@ jobs:
     name: viewer red main run
     # A job stopped by its time limit ends "cancelled", which failure() does not see.
     if: always() && (failure() || contains(needs.*.result, 'cancelled')) && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual-draw, viewer-visual, viewer-go, viewer-pageruntime]
+    needs: [changes, viewer-python, viewer-js, viewer-ts-select, viewer-ts, viewer-visual-draw, viewer-visual, viewer-go, viewer-pageruntime, result]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

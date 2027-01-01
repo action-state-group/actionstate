@@ -153,7 +153,7 @@ jobs:
     name: report a red main run
     # A job stopped by its time limit ends "cancelled", which failure() does not see.
     if: always() && (failure() || contains(needs.*.result, 'cancelled')) && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [changes, quality, test]
+    needs: [changes, quality, test, result]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

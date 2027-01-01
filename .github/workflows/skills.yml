@@ -1018,7 +1018,7 @@ jobs:
     # A red run on main or the nightly reaches a person the same day: it opens
     # or comments on one issue. A cancelled run is not reported.
     name: skills report a red main run
-    if: failure() && !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    if: always() && !cancelled() && (failure() || needs.result.result == 'cancelled') && (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     needs: [changes, unit, hosted-unit, hosted-image, admission-engine, live-engine, report-grades, obligations-report, terms-studio-v1, release-set, capsule-anchor, ard-demo, tau2-live, macos-bash3, add-only, result]
     runs-on: ubuntu-latest
     timeout-minutes: 5

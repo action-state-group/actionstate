@@ -540,7 +540,7 @@ jobs:
     name: report a red main or nightly run
     # A job stopped by its time limit ends "cancelled", which failure() does not see.
     if: always() && (failure() || contains(needs.*.result, 'cancelled')) && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'schedule')
-    needs: [plan, quality, tests, skill, deal-pages, portability, presentation-pass]
+    needs: [plan, quality, tests, skill, deal-pages, portability, presentation-pass, result]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
