@@ -301,7 +301,7 @@ count over the returned facts.
     per sender and in total, in count and bytes, and the oldest unanswered offer is dropped first
     when one is reached: dropping an offer nobody answered is not a retention decision, since it
     was never part of a deal.
-  - retention (Steven's ruling, recorded in ops company-oss at `e4c2b41`;
+  - retention (Steven's ruling, recorded in ops record at `e4c2b41`;
     [#461 record, item 4](https://github.com/action-state-group/evidencebook/issues/461#issuecomment-7167639620)):
     how long received records are kept is the holder's own setting, by default the life of the
     shelf. Nothing of a deal is deleted until the deal is settled (every row agreed, uncontested,

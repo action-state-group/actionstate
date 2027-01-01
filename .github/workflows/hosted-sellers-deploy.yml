@@ -260,3 +260,18 @@ jobs:
           done
           printf '%s\n' "$out" >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      # A seller can be admitted and still answer no offer (actionstate#4631): one full guest deal with each, as the demo's buyer makes it,
+      # on the simulated rail. It is one of that seller's guest deals and shows on its card.
+      - name: A guest's deal with each seller reaches its end
+        run: |
+          set -euo pipefail
+          [ -f examples/ard/hosted/tests/hand_guests.py ] || { echo "$DEMO_SHA has no hand run: not run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          failed=0
+          for s in $SELLERS; do
+            code=0
+            out=$(timeout 400 docker run --rm -e GUESTS=1 -e ARD_TRANSPORT=mcp -e "ARD_HAND_URL=https://$s-svc.yzhang.io/mcp" --entrypoint python "$DIGEST" \
+              hosted/tests/hand_guests.py /tmp/none "$s" /tmp/hand 2>&1) || { code=$?; failed=1; }
+            printf '%s\n' "$out" | tail -n 20
+            echo "$s: $([ "$code" = 0 ] && echo 'a guest deal ran to its end' || echo "NO GUEST DEAL (exit $code)")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$failed"

@@ -221,8 +221,10 @@ def test_a_refused_offer_is_not_an_accepted_deal(tmp_path):
     e.put("deal-00000001", "from", FROM, K1)
     (home_of(p) / "alder" / "handled").mkdir(parents=True, exist_ok=True)
     (home_of(p) / "alder" / "handled" / "deal-00000001.offer").write_text("rejected")
+    (home_of(p) / "alder" / "handled" / "deal-00000001.offer-refusal").write_text("{}")
     ep._caps(home_of(p), "alder", "from", "deal-00000002", K2, now=time.time() + ep.BARE_BINDING_S + 5)
     assert not (home_of(p) / "stage" / "wire" / "alder" / "deal-00000001.key.bound").exists()
+    assert not (home_of(p) / "alder" / "handled" / "deal-00000001.offer-refusal").exists()  # goes with the deal's files
 
 
 def test_two_bindings_made_below_the_limit_cannot_both_be_accepted_past_it(tmp_path, monkeypatch):

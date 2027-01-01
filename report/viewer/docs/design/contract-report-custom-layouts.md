@@ -19,7 +19,7 @@ document that the viewer ships, checked and selected the same way a user's is.
 | [ethan-yes] | Ethan 2026-12-08, "要的", quoted in the body of https://github.com/action-state-group/capsule-viewer/issues/1179 | users can design their own layout |
 | [ethan-same] | Ethan 2026-12-08 on #1179 (https://github.com/action-state-group/capsule-viewer/issues/1179#issuecomment-7516753970): "EU Ai Act 和 outcome，以及 default 都应该是 built in 的 viewer 视图，但是加入的方法应该是跟自定义布局是一样的" | the built-ins stay built in, but are added through the same mechanism as a custom layout |
 | [97] | the decision recorded on capsule-viewer#97, https://github.com/action-state-group/capsule-viewer/issues/97#issuecomment-7516530366, and its How ack | the wording pack the host passes selects the layout; alias-block presence only picks a default pack as a fallback; no company module or contract id enters the tree |
-| [oe] | ops `company-oss` u684 and u685 (Steven 2026-12-01, one-of-everything RULES v1 and v2) | name the component a new thing extends, a new kind of component is a Steven gate; R7 one viewer, no product writes evidence HTML; R15 shared components are neutral; R16 wire formats specified before they ship; R18 Go is the reference for shared components |
+| [oe] | ops u684 and u685 (Steven 2026-12-01, one-of-everything RULES v1 and v2) | name the component a new thing extends, a new kind of component is a Steven gate; R7 one viewer, no product writes evidence HTML; R15 shared components are neutral; R16 wire formats specified before they ship; R18 Go is the reference for shared components |
 | [801] | ops `neutral` u1635 (Steven 2026-12-02), capsule-viewer#801, `docs/design/report-views.md` §6; the views' order from Steven's later words on #801 (2026-12-05, https://github.com/action-state-group/capsule-viewer/issues/801#issuecomment-7433149208: "1st do overall, then by day/week, then by contact and other") | one template with four views of one Result; u1629's first-screen order (result, counts, Not met links, banner) stands |
 | [cr] | `spec/contract-report-module-v1.md` §2 (how a module reads the Result), §3 (words), §4 (one contract-report module, registered in place of the built-in) | the rules every layout keeps |
 | [pc] | `spec/presentation-contract-v0.md` §4.3 to §4.5 (resolution, no first-wins), §5 (trust classes), §7.4 (wording packs: closed object, string entries) | |
@@ -115,7 +115,7 @@ The layout controls the module's own body. It does not control:
   `L0open`, drawn before the banner, takes at most one block, and only one
   whose catalog entry allows it there (the one-line headline), so a layout
   cannot push the counts down;
-- **what the page checked and how to re-check it** (u276, company-oss,
+- **what the page checked and how to re-check it** (u276,
   Steven 2026-11-27: a page says what it checked, names how to re-check
   without us, never claims an unrun check). This is held by **disclosure
   obligations**, a closed list the catalog defines. Each obligation has a

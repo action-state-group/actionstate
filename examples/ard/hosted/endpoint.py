@@ -144,7 +144,8 @@ def _forget(home: Path, seller: str, deal_id: str) -> None:
     that say it was taken, so the same ask sent again is answered again."""
     b = home / seller / "b"
     for folder, pattern in ((home / "stage" / "wire" / seller, f"{deal_id}.*"), (home / "stage" / "outbox" / seller, f"*/{deal_id}.*"),
-                            (b, f"{deal_id}.json"), (b / "deal", deal_id), (b / "handled", f"{deal_id}.*")):
+                            (b, f"{deal_id}.json"), (b / "deal", deal_id), (b / "handled", f"{deal_id}.*"),
+                            (home / seller / "handled", f"{deal_id}.offer-refusal")):  # who was refused, and why
         for f in folder.glob(pattern):
             f.unlink(missing_ok=True)
 

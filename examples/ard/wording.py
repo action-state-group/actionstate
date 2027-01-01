@@ -159,7 +159,9 @@ REPEAT_TOOL_WORDS = ("Say every count a tool gives in the tool's own words, exac
 CARD_COUNTS_WORDS = ("When you say a History card's counts, say them whole, exactly as the card prints them: its deal count with "
                      "the plus-sample-deals clause, and every dispute count it prints. They are the card's words, not "
                      "sentences of yours, so they are outside the limit on your sentences and on their words; add no count "
-                     "the card does not print.")
+                     "the card does not print. A card's line that says there are no disputes, or shows none, comes with its "
+                     "own sentence on which disputes it can show: that sentence is part of the count, so whenever you say "
+                     "there are no disputes, in any words, say that sentence whole in the same reply.")
 
 #: A seller's agent quoted a card line inside a sentence of its own ("Your card shows No deals yet ..."; #870,
 #: Sherlock2's words).

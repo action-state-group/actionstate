@@ -347,9 +347,11 @@ class SellerLink:
         while True:
             if f.is_file():
                 return f
+            wire.raise_if_not_taken(self.home, self.me, deal_id, kind)  # already here: nothing more is asked of the seller
             self.sync(seller)
             if f.is_file():
                 return f
+            wire.raise_if_not_taken(self.home, self.me, deal_id, kind)
             if time.monotonic() >= stop:
                 raise Refused(f"no {kind} from the other side in {int(seconds)} s")
             time.sleep(0.3)

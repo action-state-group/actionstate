@@ -1095,7 +1095,7 @@ margin, it stamps its agreement alone first.
    the profile re-check every held proof's bindings) and PR 4 (`xdealv1.CanAct`). Vectors: 7.3.
 3. It writes its agreement (`seen` = the acceptor's agreement), and before its first `perform` or
    payer `settle`, `xdealv1.ReceiveProfile.GateAct` applies the gate of step 2 (`CanAct`). Without
-   it the act is refused. **Decided** (Steven, 2026-11-18, on #505; buzz 42c1e73f; ops company-oss 3797bda0): the
+   it the act is refused. **Decided** (Steven, 2026-11-18, on #505; buzz 42c1e73f; ops record 3797bda0): the
    gate always applies, whether or not the agreement names a witness, to the first `perform` or
    payer `settle` only.
 4. After the act: `Stamp`, `StampProof(..., AudienceCounterparty)`, and a push with the act's

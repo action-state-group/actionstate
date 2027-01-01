@@ -26,7 +26,7 @@ serve a v1 deal (#2568's reproduction). Muse cannot ship x-deal-v1
 ([actionstate-muse#423](https://github.com/action-state-group/actionstate-muse/issues/423)) until
 they do.
 
-**Decided: the History stays.** Steven's u631 and u632 (ops `company-oss/inbox.md`, 2026-11-25, on
+**Decided: the History stays.** Steven's u631 and u632 (ops record, 2026-11-25, on
 asg-agent-team-ethan#391 Q5 and Q2) froze `personal_history_basic/1` and moved Muse's History to the
 commerce card (`standard_history/5` then, the one commerce card) plus the continuity proof
 (`history_card/2`), with per-deal copies for a named recipient (`deal history --to`), as #391's

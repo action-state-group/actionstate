@@ -33,7 +33,7 @@ DEAL = re.compile(r"deal-[0-9a-f]{8,64}")
 #: Scenario B adds the negotiation's files (:mod:`seller_b`): ``ask``, ``counter`` and ``accept`` to the seller,
 #: ``answer`` to the buyer.
 TO_SELLER = ("from", "offer", "agree", "ref", "paid", "statement", "dispute", "named", "ask", "counter", "accept", "claim", "return", "cardrequest")
-TO_BUYER = ("agree", "received", "act", "statement", "named", "answer", "return-received", "cardanswer")
+TO_BUYER = ("agree", "refused", "received", "act", "statement", "named", "answer", "return-received", "cardanswer")
 
 
 #: What a dispute's parties and the adjudicator's endpoint carry (evidencebook#1770), by the party's side where both send one.
@@ -96,6 +96,23 @@ def send_json(home: Path, to: str, deal_id: str, kind: str, doc: dict) -> Path:
     return dest
 
 
+class NotTaken(Refused):
+    """The seller said it does not take the offer: not a wait that ran out."""
+
+
+def raise_if_not_taken(home: Path, me: str, deal_id: str, kind: str) -> None:
+    """A wait for the seller's agreement ends where the seller said it does not take the offer, with its reason
+    (actionstate#4634). The reason is the seller's words: one line of them, no longer than a screen's."""
+    f = path(home, me, deal_id, "refused")
+    if kind != "agree" or not f.is_file():
+        return
+    try:
+        reason = " ".join(str(json.loads(f.read_text())["reason"]).split())
+    except (OSError, ValueError, KeyError, TypeError):
+        reason = ""
+    raise NotTaken("the seller did not take the offer" + (f": {''.join(c for c in reason if c.isprintable())[:300]}" if reason else ""))
+
+
 def wait(home: Path, me: str, deal_id: str, kind: str, seconds: float) -> Path:
     """The file of ``kind`` for this deal, once it arrives in ``me``'s folder."""
     f = path(home, me, deal_id, kind)
@@ -103,6 +120,7 @@ def wait(home: Path, me: str, deal_id: str, kind: str, seconds: float) -> Path:
     while time.time() < stop:
         if f.is_file():
             return f
+        raise_if_not_taken(home, me, deal_id, kind)
         time.sleep(0.3)
     raise Refused(f"no {kind} from the other side in {int(seconds)} s")
 
