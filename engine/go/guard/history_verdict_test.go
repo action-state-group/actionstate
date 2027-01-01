@@ -56,3 +56,24 @@ func TestARefusedCallAddsNothingToTheSpendWindow(t *testing.T) {
 		}
 	}
 }
+
+// A refused refund takes nothing back: the charge it cites counts whole.
+func TestARefusedRefundFreesNothing(t *testing.T) {
+	e := refundVectorEngine(t, 1000)
+	accept := "accept"
+	charge := Record{CapsuleID: "c", ActionID: "deal-1/6", Operator: "household-a", Developer: "d", Timestamp: "2026-10-01T10:00:00Z",
+		Decision: &accept, AmountMinor: new(int64(900)), SpendMinor: new(int64(300)), ActionClass: new("money.purchase")}
+	for class, want := range map[string]int64{"executed": 300, "blocked": 900, "denied": 900} {
+		refund, err := DecodeCapsule([]byte(`{"capsule_id":"r","action_id":"deal-1/7","action_type":"fyi",
+			"operator":"household-a","developer":"d","timestamp":"2026-10-01T12:00:00Z",
+			"disposition":{"decision":"accept","verdict_class":"` + class + `"},
+			"chain":{"parent_capsule_id":"c","relation":"supersedes"},
+			"asg_payload":{"amount_minor":600,"action_class":"money.refund"}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, f := capsWindow(t, e, []Record{charge, refund}); f.WeeklySpendMinor != want {
+			t.Errorf("%s refund: weekly %d, want %d", class, f.WeeklySpendMinor, want)
+		}
+	}
+}

@@ -6,14 +6,18 @@ from __future__ import annotations
 import pytest
 
 from capsule_engine.folds.loader import load_definition_file
-from capsule_engine.guards import Action, GuardEngine
 from capsule_engine.guards.history import MemoryHistory
 from capsule_engine.report.live_history import history_ledger
 
-from test_caps_money_classes import _action, _caps, _caps_v2_config, _engine
+from test_caps_money_classes import CATALOG_DIR, _action, _caps, _caps_v2_config, _engine
 
 LIMIT_MINOR = 1_000_000
 REFUSED = ("blocked", "denied")
+
+
+def _fold_executed():
+    """The spend fold that reads linked refunds."""
+    return load_definition_file(CATALOG_DIR / "spend.weekly.v3.yaml")
 
 
 def _record(signer, disposition: dict) -> dict:
@@ -51,3 +55,22 @@ def test_the_history_reader_refuses_a_refused_call_written_as_accepted(signer, v
     envelope = {"history": [entry], "history_scope": {"complete": True}}
     with pytest.raises(ValueError, match=r"disposition\.decision.*disposition\.verdict_class"):
         history_ledger(envelope, MemoryHistory())
+
+
+@pytest.mark.parametrize(("verdict_class", "freed"), [("executed", True), *((c, False) for c in REFUSED)])
+def test_a_refused_refund_frees_nothing(signer, verdict_class, freed):
+    charge = _record(signer, {"verdict_class": "executed"})
+    charge["capsule_id"] = "c"
+    refund = {
+        **_record(signer, {"verdict_class": verdict_class}),
+        "capsule_id": "r",
+        "action_id": "book/9",
+        "chain": {"parent_capsule_id": "c", "relation": "supersedes"},
+        "asg_payload": {"amount_minor": 500, "action_class": "money.refund"},
+    }
+    store = MemoryHistory()
+    store.append(charge)
+    store.append(refund)
+    caps_minor = dict.fromkeys(_caps_v2_config()["caps_minor"], LIMIT_MINOR)
+    decision = _engine(store, signer, caps_minor, _fold_executed()).check(_action(2, "money.purchase", 200))
+    assert _caps(decision).evidence["weekly_spend_minor"] == (0 if freed else 500)
