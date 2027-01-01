@@ -159,7 +159,8 @@ GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 || fail "rebase --continue
 git checkout -q -b stale "$base"
 printf '\n' >> go/receipt/receipt_seller.js
 git commit -qam "a stale committed output"
-if (cd go && go test -run TestGeneratedFilesAreCurrent ./receipt/) >"$tmp/stale.log" 2>&1; then
+# The test is the generator module's own (actionstate#4671); count=1, as it reads files outside that module.
+if (cd go && go -C receipt/internal/gen test -count=1 -run TestGeneratedFilesAreCurrent .) >"$tmp/stale.log" 2>&1; then
   fail "a stale committed output passed TestGeneratedFilesAreCurrent"
 fi
 grep -q 'receipt_seller.js is stale' "$tmp/stale.log" || { tail -20 "$tmp/stale.log"; fail "the test failed, but not on the stale output"; }
