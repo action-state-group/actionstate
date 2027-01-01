@@ -3009,6 +3009,95 @@ leaf, which a journal on a new log has; a proof that names no leaf is still read
 - When the agreed offer lists the same payment twice (a deposit of $40 and a balance of $40), the payment card says "Payment 1 of 2, $40. $40 is left after this." and then "Balance, $40. This is the last payment.", or that an earlier one was started and its result is not known. The check stops a payment that matches no unpaid one in the offer and says so; `deal settle --sent` counts again. (#3898)
 - The rules checker of such a payment is given the agreed offer, so the Everyday Rules 0.4.1 ask for each listed payment, the first included. (#3898)
 
+- At a terminal, a denied `deal check` names the limit that refused once and leaves out the one that passed (actionstate#3964).
+
+- `deal check` for a payment may name the contact details the order's seller is given (`disclosing_to` "counterparty"): one card asks for both, one answer is recorded against the payment and against the telling, and neither happens unless both records hold a yes. This is for a checkout paid at once: an order paid later, by invoice or bank transfer, is asked about apart (#4312).
+
+- `deal shop` can buy at a web shop that offers an interface for agents (UCP, version 2026-04-08, over MCP or REST), up to the shop's own payment page (actionstate#4342). `deal shop search` searches the shop. `deal shop checkout --input` opens a checkout with the user's address, only after the disclosure check, and records what was told. `deal shop checkout --check` compares that checkout with the pay check. `deal shop link` gives the shop's payment link, only after `deal settle --sent` and only while the checkout is still what was approved. The person pays on the shop's page; this tool never pays and never takes payment data. Every answer of the shop is kept and sealed as `shop.checkout`, `shop.page` or `shop.order`.
+- One approval leads to one checkout: an address changed after the user's yes needs a new pay check. Once a link was given, no answer says that nothing was paid.
+- `terms.conditions.shop_item_id` holds the shop's own id of the item. One shaped like a phone number is sealed only when an answer kept from the shop's interface gives that very id for that item. Known limit: an id whose digits read as a card number is refused before any payment.
+
+- `deal report --share audit` can be made for a deal whose offer names the shop's own refund page (actionstate#4369). The first run writes nothing: it pauses with the sentence for the person, "This copy shows the reader the web address of the shop's refund page, ... That tells them where you bought." After the person was told, `--shop-address-told URL` with that same address writes the copy. Before, this copy was always refused when the page is on the shop's own site; one with a refund page elsewhere was written without a word, and now pauses in the same way.
+- In that copy the shop's name, email address and phone number may stand in its refund sentences (`refund_terms`), under the same limits as in the shop's own copy. The person's own email addresses, numbers and addresses still refuse it, there and everywhere else. Known limit: another person's phone number or email address in those sentences passes (actionstate#4369).
+- A payment check may name the refund page of a counter-offer the person accepted; it was refused unless the first offer named the same page (actionstate#4369).
+- When the delivery place in the agreed offer is all that keeps an audit copy from being written, the refusal says so, and says when the copy for the other side can still be written (actionstate#4369).
+
+- `deal shop order` without `--input` reads the order of a check again, at any
+  shop, before and after the payment settled, and keeps the order's status page.
+  It never places an order, and an answer with payment data is not kept. A
+  settled shop folder stays for 120 days, without its session, and only reads.
+- An answer over a shop's UCP interface is kept with its status line and, when
+  it is signed, with the headers its signature is checked with. No other header
+  is kept, and a copy of the deal for others holds none of them.
+
+### Changed
+
+- In the commands of this repository's plugins (the core `capsulectl bundle` still prints it), writing a bundle, page or History no longer prints "Readers older than capsulectl v0.1.27 or actionstate v0.47.0 will call this file invalid", and the result has no `reader_notice` for it. A reader older than those versions needs an update.
+
+- Some rarely used `deal` flags now say on stderr that a later release removes them, and what to use instead; they still work (#4508). `deal host init`, `deal node checkpoint`, `deal node request` and `deal node respond` say it of the whole command.
+
+### Fixed
+
+- A bank's name written before an account number no longer makes the check say the account is not the same one
+  (actionstate#4513). `deal offer` now refuses the name, as `deal check` does. An offer already sealed with it is
+  compared by its number. A text that reads as no single account is reported as not compared.
+
+`deal offer` refuses an offer of several pieces whose `price_minor` is what the buyer owes for all of them, naming both figures: `price_minor` is the price of one piece.
+
+- An ordinary shop purchase needs fewer steps:
+  - a payment check takes a link to the shop's own page as the offer states it,
+    in any condition, instead of refusing it as an identifier;
+  - a second order at the same shop no longer waits for a checkpoint of the
+    first;
+  - with no witness and no host, `deal report` and `deal settlement` make a
+    missing checkpoint themselves, on your computer, instead of asking;
+  - `deal report` says that a payment is recorded as settled where its line
+    still reads `not_due`;
+  - `deal tick --unless-scheduled`, which a report asks for, no longer looks up
+    the sender's domain of an email that waits for its key. Any other tick does.
+- An order is no longer admitted when a record received on an earlier deal with
+  the shop was changed on this computer afterwards. It was left out of the count
+  before, which could turn a `LIMIT` or a `NO` into a `GO`.
+
+- `deal settlement` and `deal list` say first when a payment is recorded as sent, also before the deal has started (#4564).
+- The earlier act a rules pause names is said to be in this deal when it is (#4564).
+- A refused email DNS check on an x-deal-v1 deal says the email was not filed (#4564).
+- A send recorded as failed is said so where no payment row shows it (#4564).
+- A trail line that opens with a warning mark keeps it on the receipt page.
+
+- `deal shop fetch` reads a shop that names its pages in its own way:
+  - no address is refused for the names in its query any more. A read carries no
+    cookie of the held cart, at a test shop too, so it can't change that cart;
+  - it goes to where the shop sends the reader on, within the same shop;
+  - once a deal is recorded, it reads the front page, links of the pages it read
+    here and addresses the person gave (at a test shop also the product list),
+    and asks about any other. An address that stands in a message filed in a deal
+    asks, unless a page of the shop links it or it is the front page of a seller
+    of an earlier deal;
+  - the deal's record commits to where each address was found and to the digest
+    of the full address, and the card of a check says how many were neither on the shop's
+    pages nor in the person's words.
+- `deal shop cart` says when a shop doesn't offer its simulated payment, and
+  `deal shop order` checks it again before it sends the address.
+
+- `deal shop fetch`: once a page was opened from a message, links count only on
+  the shop's front page, product list and search interface. The refusal of any
+  other says why, and that the person can open the link themselves.
+
+- The buyer's own `deal report` says whether a shop reached over UCP signed its
+  newest kept answer about the checkout or the order: signed with a key the
+  shop lists, not signed, a signature that does not match, or one that could
+  not be checked and why. Of a signed answer of a shop on this computer it
+  says that the shop ran there. It is worked out from the kept bytes each time, and no copy
+  for others holds it.
+
+- One `deal report`, or one `deal settlement`, right after a step is enough for
+  every profile, also with a witness, a running schedule or a host: a missing
+  checkpoint is made on your computer and nothing is sent to anyone. Both say in
+  `witnessed`, and in a sentence, whether a witness has signed for that checkpoint.
+
+- The payment check also checks the stored payment state against the sealed records.
+
 ## v0.27.0 (2026-12-12)
 
 Every pull request merged since v0.26.0:
