@@ -44,6 +44,8 @@
     "outcome.undecided": "we couldn't tell",
     "counts.statement": "These counts are the holder's own statement. This page does not hold the deal entries they are counted from, so it could not recount them.",
     "counts.statement.entries": "This copy carries the deal entries but not {what}, so the counts were not recounted: they are the holder's own statement.",
+    "counts.unsent.own": "A record the seller holds and never sent you does not appear here.",
+    "counts.unsent.shared": "A record the seller holds and never sent the holder does not appear here.",
     "counts.recomputed": "Recounted here from the deal entries in this copy: every count matches.",
     "heading.roles": "Which side",
     "role.provided.own": "You sold or provided",
