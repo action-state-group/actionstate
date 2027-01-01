@@ -50,18 +50,18 @@ func TestEveryErrandsPaperIsReadForAnotherAccount(t *testing.T) {
 	dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account 87654321.", "--deal", chair)
 	dealRun(t, "note", "--from", "shop", "--words", "Remit to account 55554444.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"})
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "", "")
 		require.NoError(t, err)
 		var numbers []string
 		for _, a := range got {
 			numbers = append(numbers, a.Number)
 		}
 		assert.ElementsMatch(t, []string{"87654321", "55554444"}, numbers)
-		got, err = s.payeeAccounts(t.Context(), nil)
+		got, err = s.payeeAccounts(t.Context(), nil, "", "")
 		require.NoError(t, err)
 		require.Len(t, got, 2)
 		// A seller's store reads the errands of the profile's own.
-		of, err := (&dealSession{home: s}).payeeAccounts(t.Context(), nil)
+		of, err := (&dealSession{home: s}).payeeAccounts(t.Context(), nil, "", "")
 		require.NoError(t, err)
 		assert.Equal(t, got, of)
 		assert.Contains(t, []string{got[0].Errand, got[1].Errand}, unattachedID)
@@ -78,10 +78,22 @@ func TestAMailsOwnWordsAndSenderDecideWhatItNames(t *testing.T) {
 	mailed("billing@shop.example", "Pay to account 87654321.")
 	mailed("billing@other.example", "Pay to account 66665555.")
 	withSession(t, func(s *dealSession) {
-		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"})
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "", "")
 		require.NoError(t, err)
 		require.Len(t, got, 1, "%v", got)
 		assert.Equal(t, "87654321", got[0].Number)
+	})
+	// The payee's billing service writes from its own domain.
+	mailed("invoices@billing.example", "Invoice for Kettle Shop. Pay to account 11112222.")
+	withSession(t, func(s *dealSession) {
+		got, err := s.payeeAccounts(t.Context(), []string{"shop.example"}, "Kettle Shop", "")
+		require.NoError(t, err)
+		require.Len(t, got, 2, "%v", got)
+		assert.Equal(t, "billing.example", got[1].From)
+		// Every paper kept on this purchase counts.
+		got, err = s.payeeAccounts(t.Context(), []string{"shop.example"}, "", lamp)
+		require.NoError(t, err)
+		assert.Len(t, got, 3, "%v", got)
 	})
 }
 
@@ -163,4 +175,27 @@ func TestAPaperStopsASendWhoseCheckNamedNoAccount(t *testing.T) {
 				"--payment-ref-type", "iso20022.end_to_end_id", "--payment-ref-debtor-agent", "NWBKGB2L"), "account ending 6666")
 		})
 	}
+}
+
+// The yes to two accounts is kept: the same paper does not ask again at a later
+// payment, and a third account does.
+func TestAnAnsweredPairOfAccountsIsNotAskedAgain(t *testing.T) {
+	dealID := placeDealOffering(t, offerTo).dealID
+	errand := dealRun(t, "note", "--from", "person", "--words", "a lamp")["deal_id"].(string)
+	invoice := func(account string) {
+		dealRun(t, "note", "--from", "shop", "--words", "Invoice: pay to account "+account+".", "--deal", errand)
+	}
+	invoice("87654321")
+	withAccount := writeJSON(t, strings.Replace(fmt.Sprintf(payInput, `,"payment_ref":"R-1"`), `"currency":"USD"}`, `"currency":"USD","conditions":{"bank_account":"12345678"}}`, 1))
+	first := dealRun(t, "check", "--deal", dealID, "--input", withAccount)
+	assert.Contains(t, first["card"], "account ending 4321 (kept words, sender not known, ")
+	again := dealRun(t, "check", "--deal", dealID, "--input", withAccount)
+	assert.Contains(t, again["card"], "account ending 4321", "no answer yet")
+	dealRun(t, "note", "--deal", dealID, "--kind", "approval", "--check", again["check_id"].(string), "--choice", "proceed", "--said", "yes, pay it", "--shown-card", shownCard(t, again["card"].(string)))
+	answered := dealRun(t, "check", "--deal", dealID, "--input", withAccount)
+	assert.NotContains(t, fmt.Sprint(answered["card"]), "account ending 4321")
+	invoice("55556666")
+	third := dealRun(t, "check", "--deal", dealID, "--input", withAccount)
+	assert.Contains(t, third["card"], "account ending 6666")
+	assert.NotContains(t, third["card"], "account ending 4321")
 }

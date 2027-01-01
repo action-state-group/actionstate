@@ -63,6 +63,8 @@ var dealIndexSchema = []string{
 	`CREATE TABLE IF NOT EXISTS deal_keys (deal_id TEXT PRIMARY KEY, deal_key BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_store (id INTEGER PRIMARY KEY CHECK (id = 1), secret BLOB NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS deal_account_keys (deal_id TEXT PRIMARY KEY, account_key BLOB NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS deal_account_paid (deal_id TEXT, form TEXT, pair TEXT NOT NULL, PRIMARY KEY(deal_id, form))`,
+	`CREATE TABLE IF NOT EXISTS deal_account_asked (paid TEXT, other TEXT, deal_id TEXT, form TEXT NOT NULL, answered INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(paid, other, deal_id))`,
 	dealCadenceSchema,
 	dealDeferredEmailSchema,
 	dealRequestsSchema,
@@ -2283,6 +2285,11 @@ func dealNoteCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if ev.Approval != nil {
+				if err := s.keepAccountAnswer(ctx, dealID, events, *ev.Approval); err != nil {
+					return err
+				}
+			}
 			// An agent claim's verdict is its own step, sealed right after it
 			// (a crash between the two is finished by the next command that
 			// loads the deal: finishClaimPair).
@@ -2900,6 +2907,11 @@ func dealCheckCommand() *cobra.Command {
 			// (actionstate#3827), never in full.
 			if err := s.fingerprintAccount(ctx, dealID, events, snap.Terms); err != nil {
 				return err
+			}
+			if snap.Terms != nil {
+				if err := s.keepAccountPaid(ctx, dealID, snap.Terms.Conditions[bankAccountCondition], paysTo); err != nil {
+					return err
+				}
 			}
 			// What the account is compared with, in the same form, kept on the
 			// check for its rule inputs.
