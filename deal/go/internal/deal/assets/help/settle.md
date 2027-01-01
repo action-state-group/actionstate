@@ -34,7 +34,7 @@ A seller that keeps records takes `payment.json` with `deal receive`; another ge
 | argument | use |
 |---|---|
 | `--deal ID` | always |
-| `--check DIGEST` | first call: the `check_id`; second call: the `check` that `--sent` printed |
+| `--check CHECK_ID` | first call: the `check_id`; second call: the `check` that `--sent` printed |
 | `--sent` | first call only |
 | `--payment-ref-type TYPE` | first call; x-deal-v1.merchant_order for the seller's order number |
 | `--payment-ref-origin URL` | first call, with that type: scheme and host |

@@ -5,7 +5,7 @@ Writes your receipt of one deal: what was asked, what was done, what does not ma
 
 ## Before
 
-A deal (`deal offer` printed DEAL_ID), your agreement sealed (x-deal-v1); a payment is not needed.
+A deal (`deal offer` printed DEAL_ID), your `deal agree` done; a payment is not needed.
 
 ## Example: the receipt for the 12 chairs
 
