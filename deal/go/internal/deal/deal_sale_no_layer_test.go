@@ -4,6 +4,7 @@ package deal
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"os"
@@ -688,9 +689,11 @@ func TestASaleByWhichThePersonPaysToo(t *testing.T) {
 	both, plain := openSale(t, owes), openSale(t, saleOffer(t, 4000))
 	assert.ErrorContains(t, dealRunErr(t, "agree", offerOf(t, both), "--out", filepath.Join(t.TempDir(), "a.json")), "the person pays money too")
 	withSession(t, func(s *dealSession) {
-		assert.NoError(t, s.refuseSellersPay(testContext(t), both, "pay"))
-		assert.Error(t, s.refuseSellersPay(testContext(t), plain, "pay"))
-		assert.NoError(t, s.refuseSellersPay(testContext(t), plain, "cancel"), "money back")
+		assert.NoError(t, s.refuseSellersPay(testContext(t), both))
+		assert.Error(t, s.refuseSellersPay(testContext(t), plain))
+		hold, err := s.v1PayHold(testContext(t), plain, "cancel", "")
+		assert.NoError(t, err, "money back")
+		assert.Nil(t, hold)
 	})
 	// Only an amount that a payment can settle is owed.
 	for owed, want := range map[string]bool{
@@ -759,7 +762,7 @@ func TestAnotherOfferOfTheSalesDealIsHeldToItself(t *testing.T) {
 func TestWhoSellsIsReadOrRefused(t *testing.T) {
 	refused := func(t *testing.T, sale string) {
 		withSession(t, func(s *dealSession) {
-			assert.ErrorContains(t, s.refuseSellersPay(testContext(t), sale, "pay"), "can't be read")
+			assert.ErrorContains(t, s.refuseSellersPay(testContext(t), sale), "can't be read")
 			assert.ErrorContains(t, s.refuseSalesShop(testContext(t), sale), "can't be read")
 		})
 	}
@@ -773,10 +776,31 @@ func TestWhoSellsIsReadOrRefused(t *testing.T) {
 		execStore(t, `UPDATE deal_versions SET own_log_id = ? WHERE deal_id = ?`, "deal/"+strings.Repeat("0", 32), sale)
 		held := dealCheckOf(t, sale, `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"r1"}`)
 		assert.Equal(t, false, held["proceed"], "%v", held)
-		assert.Contains(t, held["next"], "can't be read here")
+		lost := "Your signed agreement on deal " + sale + " can't be read here"
+		assert.Contains(t, held["next"], lost)
 		withSession(t, func(s *dealSession) {
 			assert.ErrorContains(t, s.refuseSalesShop(testContext(t), sale), "can't be read")
 		})
+		paused := dealCheckOf(t, sale, `{"action":"pay","amount_minor":9000,"authorized_max_minor":9000,"terms":{"item":"lamp","price_minor":9000,"currency":"USD"},"payment_ref":"r2"}`)
+		require.Equal(t, "pause", paused["verdict"], "%v", paused)
+		said := dealRun(t, "note", "--deal", sale, "--kind", "approval", "--check", paused["check_id"].(string), "--said", "my word", "--choice", "proceed", "--shown-card", shownCardFile(t, paused["card"].(string)))
+		assert.Equal(t, false, said["proceed"], "%v", said)
+		assert.Contains(t, said["next"], lost)
+		assert.Contains(t, said["say"], lost)
+	})
+	t.Run("a book that can be read again a moment later", func(t *testing.T) {
+		sale := ruleless(t)
+		ctx := context.WithValue(testContext(t), v1ReceiveKey{}, true)
+		s, err := openDealSession(ctx, dealProfile(t))
+		require.NoError(t, err)
+		defer func() { require.NoError(t, s.close()) }()
+		free, err := s.payHoldOf(ctx, sale, "", false)
+		require.NoError(t, err)
+		require.Nil(t, free, "the gate itself holds nothing here")
+		hold, err := s.payHoldOf(ctx, sale, "", true)
+		require.NoError(t, err)
+		require.NotNil(t, hold)
+		assert.Contains(t, hold.say, "can't be read here")
 	})
 	t.Run("another deal's agreement", func(t *testing.T) {
 		approvedRetail(t)

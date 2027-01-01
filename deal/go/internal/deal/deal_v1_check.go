@@ -71,11 +71,23 @@ type payHold struct {
 
 // v1PayHold asks the deal library's own gate what `settle --sent` would
 // answer for want of either side's agreement. An error refuses the check:
-// the other side's agreement does not count.
+// the other side's agreement does not count, or this side sells on the deal.
 func (s *dealSession) v1PayHold(ctx context.Context, dealID, action, check string) (*payHold, error) {
 	if action != "pay" {
 		return nil, nil
 	}
+	err := s.refuseSellersPay(ctx, dealID)
+	unread := errors.Is(err, errNoBook)
+	if err != nil && !unread {
+		return nil, err
+	}
+	return s.payHoldOf(ctx, dealID, check, unread)
+}
+
+// payHoldOf is v1PayHold once the holder's side was asked for. unread is that
+// their agreement couldn't be read then: the payment is held, also where the
+// gate, which reads it again, now can.
+func (s *dealSession) payHoldOf(ctx context.Context, dealID, check string, unread bool) (*payHold, error) {
 	st, err := s.dealStore(ctx)
 	if err != nil {
 		return nil, err
@@ -88,8 +100,14 @@ func (s *dealSession) v1PayHold(ctx context.Context, dealID, action, check strin
 		}
 	}
 	notYet, err := st.PayRefusal(ctx, dealID)
-	if err != nil || notYet == "" {
+	if err != nil {
 		return nil, libErr(err)
+	}
+	if lost := dealapi.UnreadAgreement(dealID); unread || notYet == lost {
+		return &payHold{next: lost, say: lost}, nil
+	}
+	if notYet == "" {
+		return nil, nil
 	}
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {

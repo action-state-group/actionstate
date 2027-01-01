@@ -409,15 +409,10 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 }
 
 // refuseSellersPay refuses to pay on a deal where the holder sells and owes no
-// money by its terms: it would be a purchase that no rules looked at.
-func (s *dealSession) refuseSellersPay(ctx context.Context, dealID, action string) error {
-	if action != "pay" {
-		return nil
-	}
+// money by its terms: it would be a purchase that no rules looked at. An error
+// with errNoBook is that it couldn't be asked; v1PayHold holds the payment then.
+func (s *dealSession) refuseSellersPay(ctx context.Context, dealID string) error {
 	sells, owes, err := s.sellsOn(ctx, dealID)
-	if errors.Is(err, errNoBook) {
-		return nil // v1PayHold holds such a payment and says why
-	}
 	if err != nil || !sells || owes {
 		return err
 	}
