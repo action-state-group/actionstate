@@ -72,7 +72,8 @@ async def _report_and_tick(node: Goose, deal_id: str, out_path: str, seconds: fl
     """Write the node's report and wait for the cadence tick that covers the deal: the cards rest on it."""
     done = await node.call("loop_deal_report", deal_id=deal_id, out_path=out_path, wait_seconds=int(seconds))
     if done["tick"] != "ticked":
-        raise SystemExit(f"{node.name} loop_deal_report: no tick in {seconds:.0f} seconds (last: {done['tick']})")
+        raise SystemExit(f"{node.name} loop_deal_report: no tick in {seconds:.0f} seconds (last: {done['tick']} "
+                         f"{done.get('tick_error', '')})")
 
 
 async def run(out: Path) -> None:

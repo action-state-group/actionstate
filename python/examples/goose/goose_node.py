@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -559,9 +560,15 @@ class Node:
     def report(self, deal_id: str, out: str, wait: float = 0) -> dict:
         """The deal's report as an Evidence Bundle written to ``out``. It makes the checkpoint it rests on itself.
         With ``wait`` seconds, the call then waits up to that long for the cadence tick that covers the deal, which the
-        cards rest on; ``tick`` is ``ticked`` once one did."""
+        cards rest on; ``tick`` is ``ticked`` once one did. The file is written by then, so a poll that fails is tried
+        again until the wait ends and never fails the report: ``tick`` is then ``failed`` and ``tick_error`` says why."""
         deadline = time.monotonic() + wait
         self._run("report", "--deal", deal_id, "--bundle", out)
-        while (state := self.tick().get("state")) != "ticked" and time.monotonic() < deadline:
+        while True:
+            try:
+                polled = {"tick": self.tick().get("state")}
+            except (Refused, OSError, subprocess.SubprocessError) as exc:
+                polled = {"tick": "failed", "tick_error": str(exc)}
+            if polled["tick"] == "ticked" or time.monotonic() >= deadline:
+                return {"deal_id": deal_id, "file": out, **polled}
             time.sleep(min(15.0, max(1.0, deadline - time.monotonic())))
-        return {"deal_id": deal_id, "file": out, "tick": state}

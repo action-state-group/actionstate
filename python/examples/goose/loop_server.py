@@ -413,8 +413,9 @@ def loop_deal_report(deal_id: str, out_path: str, wait_seconds: int = 0) -> str:
     """Write this node's report of the deal as an Evidence Bundle (``deal report --bundle``) to ``out_path``.
     The report makes the checkpoint it rests on itself, so it needs no wait. A card made afterwards rests on a cadence
     tick: with ``wait_seconds``, the tool then waits up to that long for the tick that covers the deal (due about every
-    5 minutes), and ``tick`` in the answer is ``ticked`` once one did. Give a new path each time, since an existing file is refused: never
-    rename or move a file the user already has without asking them first."""
+    5 minutes), and ``tick`` in the answer is ``ticked`` once one did (``failed``, with ``tick_error``, where the poll failed: the
+    report itself is written). Give a new path each time, since an existing file is refused: never rename
+    or move a file the user already has without asking them first."""
     done = node().report(deal_id, _path(out_path), float(wait_seconds))
     return _out(ok=True, step="06", **done)
 
