@@ -1957,6 +1957,9 @@ func normalizeOpen(o *dealOpen) error {
 	if err := normalizeOrdered(o.Intent.OrderedRepresentations); err != nil {
 		return err
 	}
+	if err := railByRefused(&o.Recourse); err != nil {
+		return err
+	}
 	o.Recourse.Rail = normRail(o.Recourse.Rail)
 	if err := normalizeTerms(&o.Terms); err != nil {
 		return err
@@ -2007,6 +2010,9 @@ func normalizeNote(ev *dealEvent) error {
 			return cli.InputError("record the website's age as evidence, not as a change")
 		}
 		if ev.Change.Source, err = sourceToken(ev.Change.Source); err != nil {
+			return err
+		}
+		if err := railByRefused(ev.Change.Recourse); err != nil {
 			return err
 		}
 		if ev.Change.Recourse != nil {

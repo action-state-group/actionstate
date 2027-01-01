@@ -273,7 +273,7 @@ func (s *sampleStore) check(amount int, ref string) (dealID string, checked samp
 		"offer.json": strings.Replace(strings.Replace(canaryOffer, "6000", price, 1),
 			`"currency": "USD"}`, `"currency": "USD", "price_minor": `+price+`}`, 1),
 		"admission.json": admission,
-		"intent.json":    `{"verbatim":"Sample: buy the desk lamp, at most 70 dollars (demo)","max_total_minor":7000}`,
+		"intent.json":    `{"verbatim":"Sample: buy the desk lamp by card, at most 70 dollars (demo)","max_total_minor":7000}`,
 		"opening.json":   canaryOpening,
 		"check.json":     strings.Replace(strings.ReplaceAll(canaryCheck, "6000", price), strings.Repeat("ab", 32), strings.Repeat(ref, 32), 1),
 	} {

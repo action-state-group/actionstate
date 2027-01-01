@@ -194,7 +194,7 @@ func TestARetailAdmitRefusals(t *testing.T) {
 	free := packDeal(t, 0, 5000, v1Opening)
 	assert.Contains(t, v1Err(t, "admit", "--deal", free, "--pack", retailPackPath(t)), "states no price")
 
-	noShop := packDeal(t, 4000, 5000, `{"type": "purchase", "who": {"name": "Kettle Shop"}, "recourse": {"rail": "card", "refundable": true}}`)
+	noShop := packDeal(t, 4000, 5000, `{"type": "purchase", "who": {"name": "Kettle Shop"}, "recourse": {"rail": "card", "rail_by": "person", "refundable": true}}`)
 	assert.Contains(t, v1Err(t, "admit", "--deal", noShop, "--pack", retailPackPath(t)), "names the shop by no identifier")
 }
 
@@ -856,7 +856,7 @@ func TestARetailCheckoutHoldsOnTheAuthorizedMaximumAndConflictingProfiles(t *tes
 
 	approvedRetail(t)
 	shop := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-1.kettle.example"}`
-	deal2 := packDeal(t, 4000, 5000, `{"type":"purchase","who":`+shop+`,"recourse":{"rail":"card","refundable":true}}`)
+	deal2 := packDeal(t, 4000, 5000, `{"type":"purchase","who":`+shop+`,"recourse":`+byCardPerson+`}`)
 	require.Equal(t, "GO", dealRun(t, "admit", "--deal", deal2, "--pack", retailPackPath(t))["verdict"])
 	dealRun(t, "agree", offerOf(t, deal2), "--out", filepath.Join(t.TempDir(), "agreement.json"))
 	other := `{"name":"Kettle Shop","email":"sales@kettle.example","profile_id":"seller-2.kettle.example"}`

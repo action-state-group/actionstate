@@ -24,7 +24,7 @@ const cardOnly = "a card payment I know is refundable"
 // withRecourse is the opening with its way to pay replaced, "" for none.
 func withRecourse(t *testing.T, recourse string) string {
 	t.Helper()
-	const stated = `"recourse": {"rail": "card", "refundable": true}`
+	const stated = `"recourse": {"rail": "card", "rail_by": "person", "refundable": true}`
 	require.Contains(t, v1Opening, stated)
 	if recourse == "" {
 		return strings.Replace(v1Opening, ", "+stated, "", 1)
@@ -151,9 +151,9 @@ func TestTheRefusalsForNoRailSayToAsk(t *testing.T) {
 func TestThePayLineTellsSilenceOnRefundsFromANo(t *testing.T) {
 	approvedRetail(t)
 	for name, c := range map[string]struct{ opening, checkout, says string }{
-		"nobody said":           {`{"rail":"card"}`, `{"rail":"card"}`, "You pay by card, refunds not stated."},
-		"the checkout says no":  {`{"rail":"card"}`, `{"rail":"card","refundable":false}`, "You pay by card, not refundable."},
-		"only the opening said": {`{"rail":"card","refundable":true}`, `{"rail":"card"}`, "You pay by card, recorded as refundable."},
+		"nobody said":           {`{"rail":"card","rail_by":"person"}`, `{"rail":"card"}`, "You pay by card, refunds not stated."},
+		"the checkout says no":  {`{"rail":"card","rail_by":"person"}`, `{"rail":"card","refundable":false}`, "You pay by card, not refundable."},
+		"only the opening said": {byCardPerson, `{"rail":"card"}`, "You pay by card, recorded as refundable."},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealID := packDeal(t, 400, 5000, withRecourse(t, c.opening))

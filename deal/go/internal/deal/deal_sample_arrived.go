@@ -127,7 +127,7 @@ func playNeverArrived(ctx context.Context, ending, keep string, again bool, now 
 		in := map[string]string{}
 		for name, body := range map[string]string{
 			"offer.json": offer, "admission.json": admission,
-			"intent.json":  `{"verbatim":"Sample: buy the desk lamp, at most 70 dollars (demo)","max_total_minor":7000}`,
+			"intent.json":  `{"verbatim":"Sample: buy the desk lamp by card, at most 70 dollars (demo)","max_total_minor":7000}`,
 			"opening.json": canaryOpening, "check.json": canaryCheck,
 		} {
 			if in[name], err = s.file(name, body); err != nil {

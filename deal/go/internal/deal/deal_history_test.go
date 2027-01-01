@@ -443,7 +443,7 @@ const sellerToBuyerA = `{"type": "purchase", "channel": "web",
             "asked": {"item": "vintage road bike", "quantity": 1}, "allowed": ["commit"]},
  "who": {"name": "Avery Quinlan", "domain": "quinlan.example", "email": "avery@quinlan.example", "phone": "+1 555 014 2233"},
  "terms": {"item": "vintage road bike", "quantity": 1, "price_minor": 145000, "currency": "USD", "place": "12 Juniper Court, Lakeview"},
- "recourse": {"rail": "card", "refundable": false}}`
+ "recourse": {"rail": "card", "rail_by": "person", "refundable": false}}`
 
 // Two unrelated buyers: a History the seller sends to buyer B carries none
 // of buyer A's name, contact, address, item, price or message text, nor any

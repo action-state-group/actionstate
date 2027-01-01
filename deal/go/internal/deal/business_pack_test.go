@@ -123,8 +123,8 @@ func businessPackPath(t *testing.T) string {
 // and nobody is asked (actionstate#4502).
 func TestABusinessOrderPaidByInvoiceThroughTheCommands(t *testing.T) {
 	for name, c := range map[string]struct{ recourse, says string }{
-		"not refundable":         {`{"rail":"invoice","refundable":false}`, "not refundable"},
-		"nobody says of refunds": {`{"rail":"invoice"}`, "refunds not stated"},
+		"not refundable":         {`{"rail":"invoice","rail_by":"person","refundable":false}`, "not refundable"},
+		"nobody says of refunds": {`{"rail":"invoice","rail_by":"person"}`, "refunds not stated"},
 	} {
 		t.Run(name, func(t *testing.T) { businessOrderByInvoice(t, c.recourse, c.says) })
 	}

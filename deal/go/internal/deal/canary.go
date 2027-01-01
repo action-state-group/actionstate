@@ -89,8 +89,8 @@ const (
  "terms_rows": {"rows": [{"id": "paid_as_agreed", "owed_by": "buyer", "owed": {"amount_minor": 6000, "currency": "USD"}, "recomputed": true,
    "due": {"at": "2099-12-01T00:00:00Z"}, "window_end": {"at": "2099-12-05T00:00:00Z"}}], "named": {}},
  "adjudicator": null, "forums": [], "witnesses": []}`
-	canaryIntent  = `{"verbatim":"Canary: buy the desk lamp, at most 70 dollars (demo)","max_total_minor":7000}`
-	canaryOpening = `{"type":"purchase","who":{"name":"Lamp Shop","domain":"lamp.example"},"recourse":{"rail":"card","refundable":true}}`
+	canaryIntent  = `{"verbatim":"Canary: buy the desk lamp by card, at most 70 dollars (demo)","max_total_minor":7000}`
+	canaryOpening = `{"type":"purchase","who":{"name":"Lamp Shop","domain":"lamp.example"},"recourse":{"rail":"card","rail_by":"person","refundable":true}}`
 	canaryCheck   = `{"action":"pay","amount_minor":6000,"authorized_max_minor":6000,"terms":{"item":"desk lamp","price_minor":6000,"currency":"USD"},"payment_ref":"abababababababababababababababababababababababababababababababab"}`
 )
 

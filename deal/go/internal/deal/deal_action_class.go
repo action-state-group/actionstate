@@ -360,6 +360,7 @@ func wrongInCheck(snap dealSnapshot, raw []byte, state dealState, events []seale
 		refused(v1CheckInput(&after))
 	}
 	refused(checkFee(snap.Action, snap.FeeMinor))
+	refused(railByRefused(snap.Recourse))
 	if snap.AuthorizedMaxMinor != nil {
 		refused(checkAuthorizedMax(snap, state.wayToPay().Rail))
 	}

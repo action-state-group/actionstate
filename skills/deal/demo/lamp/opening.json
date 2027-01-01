@@ -1,1 +1,1 @@
-{"type":"purchase","who":{"name":"Lamp Shop","domain":"lamp.example"},"recourse":{"rail":"card","refundable":true}}
+{"type":"purchase","who":{"name":"Lamp Shop","domain":"lamp.example"},"recourse":{"rail":"card","rail_by":"person","refundable":true}}

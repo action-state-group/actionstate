@@ -168,6 +168,9 @@ func (s *dealSession) v1Papers(ctx context.Context, w cli.Wording, d *v1Deal, ro
 			}
 			add("disclosure", at, say)
 			papers[len(papers)-1].warns = strings.HasSuffix(key, ".open") || d.AuthorizedBy == ""
+		case ev.Check != nil && ev.Check.WayAgain != nil && ev.Check.Action == "pay":
+			v["say"] = ev.Check.WayAgain.Say
+			add("way_to_pay", ev.At, w.Line("papers.way_to_pay", v))
 		case ev.Kind == "approval" && ev.Approval != nil && ev.Approval.Approver == "user" && ev.Approval.Proceed && ev.Approval.Reason == "":
 			// A yes to giving details, apart from what was given: it can cover more.
 			asked, ok := actSnapshot(events[:i+1], se.CapsuleID)
