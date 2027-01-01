@@ -313,6 +313,9 @@ func owesMoney(rows xdealv1.TermsRows, side string) bool {
 	})
 }
 
+// errNoBook is that the book of an agreed deal can't be read, or is empty.
+var errNoBook = errors.New("the deal's book can't be read")
+
 // ownAgreement is the holder's agreement to this deal, nil before one; one that
 // can't be read, or is another deal's, is an error.
 func (s *dealSession) ownAgreement(ctx context.Context, d *v1Deal) (*xdealv1.AgreeBody, error) {
@@ -321,9 +324,12 @@ func (s *dealSession) ownAgreement(ctx context.Context, d *v1Deal) (*xdealv1.Agr
 	}
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(errNoBook, err)
 	}
-	if len(book) > 0 && book[0].Block.DealID == d.DealID {
+	if len(book) == 0 {
+		return nil, errors.Join(errNoBook, unreadSide(d.DealID, "agreement"))
+	}
+	if book[0].Block.DealID == d.DealID {
 		if ag, ok := agreeOf(book[0]); ok && ag.Kind == xdealv1.KindAgreement {
 			return ag, nil
 		}
@@ -409,6 +415,9 @@ func (s *dealSession) refuseSellersPay(ctx context.Context, dealID, action strin
 		return nil
 	}
 	sells, owes, err := s.sellsOn(ctx, dealID)
+	if errors.Is(err, errNoBook) {
+		return nil // v1PayHold holds such a payment and says why
+	}
 	if err != nil || !sells || owes {
 		return err
 	}

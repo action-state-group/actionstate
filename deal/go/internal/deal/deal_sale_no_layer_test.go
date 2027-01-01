@@ -768,6 +768,16 @@ func TestWhoSellsIsReadOrRefused(t *testing.T) {
 		execStore(t, `UPDATE deal_sent SET record_digest = 'x' WHERE kind = 'propose' AND deal_id = ?`, sale)
 		refused(t, sale)
 	})
+	t.Run("an empty book", func(t *testing.T) {
+		sale := ruleless(t)
+		execStore(t, `UPDATE deal_versions SET own_log_id = ? WHERE deal_id = ?`, "deal/"+strings.Repeat("0", 32), sale)
+		held := dealCheckOf(t, sale, `{"action":"pay","amount_minor":4000,"authorized_max_minor":4000,"terms":{"item":"lamp","price_minor":4000,"currency":"USD"},"payment_ref":"r1"}`)
+		assert.Equal(t, false, held["proceed"], "%v", held)
+		assert.Contains(t, held["next"], "can't be read here")
+		withSession(t, func(s *dealSession) {
+			assert.ErrorContains(t, s.refuseSalesShop(testContext(t), sale), "can't be read")
+		})
+	})
 	t.Run("another deal's agreement", func(t *testing.T) {
 		approvedRetail(t)
 		sale := openSale(t, saleOffer(t, 4000))
