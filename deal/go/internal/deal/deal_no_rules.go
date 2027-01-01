@@ -411,6 +411,19 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 	return report["profile"] == xdealv1.Profile && text["selling_rules"] == noRulesRun
 }
 
+// unknownSellingRules is an UnknownValueError for a sealed v1 report whose
+// selling_rules holds a value this version does not know, so that the copy is
+// never told as checked without what it says of the rules.
+func unknownSellingRules(report map[string]interface{}) error { //nolint:antislop // the decoded report, as its reader holds it
+	text, _ := report["report"].(map[string]interface{})
+	value, there := text["selling_rules"]
+	if !there || value == noRulesRun {
+		return nil
+	}
+	said, _ := value.(string)
+	return &xdealv1.UnknownValueError{Field: "selling_rules", Value: said, Refusal: errors.New("whether selling rules were run can't be told")}
+}
+
 // refuseSellersPay refuses to pay on a deal where the holder sells and owes no
 // money by its terms: it would be a purchase that no rules looked at. An error
 // that is a noBookError says that it couldn't be asked; v1PayHold holds the payment then.

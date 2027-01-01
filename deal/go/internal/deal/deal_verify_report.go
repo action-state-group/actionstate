@@ -165,6 +165,9 @@ func standaloneReportEntry(value map[string]interface{}, x map[string]interface{
 			// (the plugin's own rule, dealV1ReportVerifier): the pass below rests on it.
 			entry := map[string]any{"kind": profile, "status": "pass", DealReportPointer: id, "report": "standalone", "as_of": dealReportAsOfV1(asOf)}
 			ruleErr := runDealV1ReportRule(record, input, x["public_key"], section)
+			if ruleErr == nil {
+				ruleErr = unknownSellingRules(input)
+			}
 			note, unknown := unknownReportNote(ruleErr)
 			if err := ruleErr; err != nil && !unknown {
 				entry["status"] = "fail"

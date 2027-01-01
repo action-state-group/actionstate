@@ -1231,8 +1231,10 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     here; where they are absent, the report says nothing about selling rules:
     `selling_rules`, whose one value `none_run` says that the holder sells and no selling rules were run
     before they agreed; and `selling_rules_note`, the sentence for a person, "No selling rules were run."
-    A page or a reader that draws a report with `none_run` says the sentence, and never that the sale
-    was admitted or passed the seller's rules.
+    A reader that shows the item or the price of a report with `selling_rules: none_run` shows
+    `selling_rules_note` with it, and never says that the sale was admitted or passed the seller's
+    rules. A reader that finds another value in `selling_rules` says that it can't tell whether
+    selling rules were run, and doesn't show the deal as checked.
 - **What it rests on.** A report is computed from what the holder held at `as_of`: no record it
   rests on is timed after `as_of`. From a shelf, it rests on the holder's book at its latest
   checkpoint, which covers the whole book; making a report writes nothing, the journal included.

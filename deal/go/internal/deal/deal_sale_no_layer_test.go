@@ -12,10 +12,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/action-state-group/actionstate/deal/go/dealprofile"
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
 	"github.com/action-state-group/actionstate/engine/go/admission"
 	evidencecli "github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -447,6 +449,59 @@ func TestEveryCopyOfASaleWithoutRulesSaysSo(t *testing.T) {
 	report := dealRun(t, "report", "--deal", under)
 	assert.NotContains(t, report, "selling_rules")
 	assert.Equal(t, map[string]any{}, report["report"].(map[string]any)["report"])
+}
+
+// A later version may say something else of the selling rules. This one then
+// says that it can't check the copy, never that it is checked.
+func TestACopyThatSaysSomethingElseOfTheRulesIsNotChecked(t *testing.T) {
+	dealID := ruleless(t)
+	tickCovering(t)
+	for _, c := range []struct {
+		value   any
+		verdict string
+	}{{noRulesRun, "VALID"}, {"some_run", "INCOMPLETE"}, {nil, "INCOMPLETE"}, {true, "INCOMPLETE"}} {
+		var copied []byte
+		withSession(t, func(s *dealSession) {
+			ctx := testContext(t)
+			d, err := s.v1DealOf(ctx, dealID)
+			require.NoError(t, err)
+			at := evidencecli.Clock().UTC().Truncate(time.Second)
+			prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+			snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceCounterparty, Nonce: strings.Repeat("ab", 32),
+				AsOf: at.Format("2006-01-02T15:04:05Z"), Text: map[string]any{"selling_rules": noRulesRun}})
+			require.NoError(t, err)
+			pair, digest, err := s.sealV1Report(s.p, snap.Report, at)
+			require.NoError(t, err)
+			made, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+			require.NoError(t, err)
+			// The same copy by a writer that knows another value: this
+			// version's own writes none.
+			snap.Report.Text = map[string]any{"selling_rules": c.value}
+			pair, digest, err = s.sealV1Report(s.p, snap.Report, at)
+			require.NoError(t, err)
+			value, err := evidencecli.DecodeBundleJSON(made)
+			require.NoError(t, err)
+			exts := value["extensions"].(map[string]any)
+			exts[DealReportExtension] = json.RawMessage(pair)
+			exts[DealProfileV1].(map[string]any)[DealReportPointer] = digest
+			copied, err = json.Marshal(value)
+			require.NoError(t, err)
+		})
+		value, err := evidencecli.DecodeBundleJSON(copied)
+		require.NoError(t, err)
+		verdict, _, _, err := dealAssess(value)
+		require.NoError(t, err)
+		assert.Equal(t, c.verdict, verdict, "%v", c.value)
+		if c.value == noRulesRun {
+			continue
+		}
+		file := filepath.Join(t.TempDir(), "copy.json")
+		require.NoError(t, os.WriteFile(file, copied, 0o600))
+		out, err := invokeShipped(t, "verify", "--bundle", file)
+		require.Error(t, err)
+		assert.Contains(t, out, "holds a value this version does not know (selling_rules")
+		assert.NotContains(t, out, noRulesSaid)
+	}
 }
 
 // The agreement printed for sending keeps its form, and the sentence goes
