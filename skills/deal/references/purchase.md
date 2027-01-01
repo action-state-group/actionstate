@@ -288,7 +288,7 @@ A retail checkout is almost always the second shape.
      capsulectl v0.1.19 or earlier does not write it.
    - `untied`: the card could not be checked. This order is not admitted,
      with the card or without it, and nothing is held against the shop. Never say that it showed no card
-     or a false one. With `"retryable": true` the same command can be run again later.
+     or a false one. With `"retryable": true` run the same command again when the person says so, never by yourself.
 
    A refusal (rules that do not admit the order, a deny-listed shop, an
    approval that was withdrawn) stops the deal: tell the person the output's

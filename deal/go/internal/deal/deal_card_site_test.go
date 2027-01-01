@@ -81,7 +81,19 @@ func TestACardWhoseShopsWebsiteIsNotReachedCanBeTriedAgain(t *testing.T) {
 			assert.True(t, kept[0].CardReceived)
 			assert.Contains(t, string(kept[0].Inputs), `"unverifiable"`, "decided on a card that was not checked")
 
-			// The card left out is no way round it.
+			// "Nothing was ordered or paid": the order has no step but its opening and the refusal.
+			for _, step := range v1Steps(t, dealID) {
+				assert.Contains(t, []string{"open", "intent", "admission"}, step.Event.Kind)
+			}
+			withSession(t, func(s *dealSession) {
+				d, err := s.v1DealOf(t.Context(), dealID)
+				require.NoError(t, err)
+				assert.Empty(t, d.OwnAgreementID)
+			})
+
+			// The rules need no card for such an order, and the one shown still
+			// stops it: left out, it is no way round.
+			assert.Equal(t, "GO", dealRun(t, "admit", "--deal", packDeal(t, 4000, 5000, v1Opening), "--pack", retailPackPath(t))["verdict"])
 			assert.Contains(t, v1Err(t, "admit", "--deal", dealID, "--pack", retailPackPath(t)), "showed a History card for this order")
 
 			c.publishes(t, c.signer)
