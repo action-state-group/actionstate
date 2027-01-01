@@ -60,6 +60,12 @@ took the schema without the type would refuse an intent its own schema admits.
 And for the optional `rules_input` member of an x-deal-v1 `verdict` body
 (evidencebook#1379), read by all three before any writer emits it.
 
+The two members `selling_rules` and `selling_rules_note` that Go writes into a v1
+report's `report` object (actionstate#4589) need no port: Rust and Python already
+return that object whole (`Report.text`, `ReportRead.report["report"]`), and
+neither draws a report. A program that draws one from them says the sentence, as
+the profile's PROFILE.md has it.
+
 `TestPortParity` (`test/interop/port-parity`, run by `go test ./...` in `test/interop`) fails when an
 exported API has no row, a row names an API Go no longer exports, or a status
 is not one of the four forms. When you add a Go API, add its row; when you port

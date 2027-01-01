@@ -1227,6 +1227,12 @@ from a shelf; the vectors are in `testdata/deal-v1/report/` and `testdata/deal-v
     at zero) sits beside it and counts the decisions neither book names.
   - `status_fact` is null before the book's first status fact, else whether that fact is the
     status computed now. A page never presents a fact that is not current as the deal's status.
+  - `report` holds the producer's own members; a reader ignores one it does not know. Two are named
+    here; where they are absent, the report says nothing about selling rules:
+    `selling_rules`, whose one value `none_run` says that the holder sells and no selling rules were run
+    before they agreed; and `selling_rules_note`, the sentence for a person, "No selling rules were run."
+    A page or a reader that draws a report with `none_run` says the sentence, and never that the sale
+    was admitted or passed the seller's rules.
 - **What it rests on.** A report is computed from what the holder held at `as_of`: no record it
   rests on is timed after `as_of`. From a shelf, it rests on the holder's book at its latest
   checkpoint, which covers the whole book; making a report writes nothing, the journal included.
