@@ -185,6 +185,34 @@ func addStatementNotice(c *cobra.Command, result map[string]any) { //nolint:anti
 	result["reader_notice"] = notice
 }
 
+// raisedFor is the person's limit before they raised it over the amount of n,
+// and what they raised it to, on this deal, in the payment's currency and
+// before it was sent; ok is false when no earlier limit was below the amount.
+// The buyer's own page says so beside the statement, which is about the limit
+// in force when the payment was authorized (PROFILE section 5, #4675).
+func raisedFor(n xdealv1.ApprovalNoticeBody, events []sealedEvent) (from, to int64, ok bool) {
+	approval := v1EventByDigest(events, n.Approval.Digest)
+	same := func(c string) bool { return c == "" || strings.EqualFold(c, n.Currency) }
+	for _, se := range events {
+		if a := se.Event.Act; a != nil && approval != "" && a.AuthorizedBy == approval && a.AmountMinor != nil && *a.AmountMinor == n.AmountMinor {
+			break
+		}
+		ap := se.Event.Approval
+		if ap == nil || ap.Choice != "confirm_limits" || !ap.Proceed || ap.Reason != "" || ap.Limits == nil {
+			continue
+		}
+		was, is := ap.Limits.Previous, ap.Limits.New
+		if was.MaxTotalMinor == nil || is.MaxTotalMinor == nil || !same(was.Currency) || !same(is.Currency) {
+			continue
+		}
+		if !ok && *is.MaxTotalMinor > *was.MaxTotalMinor && n.AmountMinor > *was.MaxTotalMinor {
+			from, ok = *was.MaxTotalMinor, true
+		}
+		to = *is.MaxTotalMinor
+	}
+	return from, to, ok && to >= n.AmountMinor
+}
+
 // preparedNoticeLines are what the buyer's own page says was prepared for the
 // seller. It says nothing of delivery.
 func (s *dealSession) preparedNoticeLines(ctx context.Context, d *v1Deal) ([]string, error) {
@@ -203,9 +231,17 @@ func (s *dealSession) preparedNoticeLines(ctx context.Context, d *v1Deal) ([]str
 	if len(notices) == 0 {
 		return []string{w.Line("report.approval_notice.prepared.none", nil)}, nil
 	}
+	events, err := s.v1StoredEventsReadable(ctx, d.DealID)
+	if err != nil {
+		return nil, err
+	}
 	var lines []string
 	for _, n := range notices {
 		lines = append(lines, w.Line("report.approval_notice.prepared."+n.Says, cli.V{"amount": formatMoney(n.AmountMinor, n.Currency)}))
+		// Only a statement that speaks of a limit needs saying which one.
+		if from, to, ok := raisedFor(n, events); ok && n.Says != xdealv1.SaysApprovedOrAllowed {
+			lines = append(lines, w.Line("report.approval_notice.raised_limit", cli.V{"limit": formatMoney(from, n.Currency), "raised": formatMoney(to, n.Currency)}))
+		}
 	}
 	return lines, nil
 }
