@@ -123,7 +123,7 @@ var dealLine = map[string]string{
 	"agree":         "Say yes to an offer, once, and get the record of your yes",
 	"dispute":       "Contest something that did not go as agreed, or take the contest back",
 	"note":          "Record what was said, shown, answered or received",
-	"offer":         "Write down what is offered, as a record the other side can take in",
+	"offer":         "Write down what is offered and keep a record of it",
 	"pack":          "The person's buying rules: see, approve or withdraw them, or refuse a shop",
 	"perform":       "Record what you did, such as a delivery or a return: writes the file to send",
 	"receive":       "A file the other side sent",
