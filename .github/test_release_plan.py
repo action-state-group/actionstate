@@ -1982,6 +1982,20 @@ def test_the_page_runtimes_go_file_may_change_only_what_the_build_records(prepar
     assert (rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []) is ok
 
 
+@pytest.mark.parametrize("stated,ok", [("2.0.0", True), ("1.9.0", False)])
+def test_the_page_runtimes_notices_state_what_the_lockfile_has(prepared, stated, ok):
+    repo, _, commit = prepared
+    prepare_like(repo)
+    viewer = repo / "report" / "viewer"
+    (viewer / "go" / "pageruntime").mkdir(parents=True)
+    (viewer / "ts").mkdir()
+    (viewer / "ts" / "package-lock.json").write_text('{"packages": {"node_modules/dep": {"version": "2.0.0"}}}')
+    commit()
+    prepare_like(repo)
+    (viewer / "go" / "pageruntime" / "THIRD_PARTY_NOTICES.md").write_text(f"| dep (the verifier) | {stated} | MIT |\n")
+    assert (rp.release_change_problems(repo, commit(), "1.1.0", prepare_like) == []) is ok
+
+
 def test_a_changelog_may_take_lines_by_hand(prepared):
     repo, _, commit = prepared
     prepare_like(repo)

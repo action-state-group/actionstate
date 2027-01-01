@@ -740,7 +740,7 @@ def fix_problems(repo: Path, commit: str, main: str) -> list[str]:
 
 # The other commit a release branch holds: the release's own preparation and pins. It is checked against what the
 # tooling writes from the commit's parent; what a build writes (goldens, report pages, the built page runtime, which the
-# viewer's tag check rebuilds) is taken by path, its notices with it (the build refuses a wrong row), its Go file may
+# viewer's tag check rebuilds) is taken by path, its notices with it (their versions are checked), its Go file may
 # change only the constants the build records, and a go.mod or go.sum may move only this repository's modules.
 PAGERUNTIME_GO = "report/viewer/go/pageruntime/pageruntime.go"
 PAGERUNTIME_RECORD = re.compile(rb'(?m)^const (Commit|TsTree|Release) = "[0-9A-Za-z.\-]*"$')
@@ -748,6 +748,22 @@ GENERATED = re.compile(r"^(report/viewer/go/pageruntime/(evidence-graph\.iife\.j
                        r"|report/viewer/go/emitter/runtime-style-hashes\.txt"
                        r"|report/viewer/ts/test/goldens/.*|.*/testdata/presentation/.*/(page\.html|snapshot\.json))$")
 OWN_MODULE = "github.com/action-state-group/actionstate/"
+
+
+NOTICES = "report/viewer/go/pageruntime/THIRD_PARTY_NOTICES.md"
+NOTICE_ROW = re.compile(r"^\| (@?[a-z0-9/-]+)(?: \([^|]*\))? \| ([0-9][^ |]*) \|", re.M)
+
+
+def notice_problems(repo: Path, commit: str) -> list[str]:
+    """The rows of the page runtime's notices (written by hand) whose version is not the one the commit bundles:
+    scripts/pageruntime.sh --write only names them."""
+    notices, lock = blob(repo, commit, NOTICES), blob(repo, commit, "report/viewer/ts/package-lock.json")
+    if notices is None or lock is None:
+        return [f"{NOTICES}: cannot be checked: it or report/viewer/ts/package-lock.json is gone"]
+    packages = json.loads(lock)["packages"]
+    return [f"{NOTICES}: states {name} {stated}, the lockfile has {packages.get('node_modules/' + name, {}).get('version', 'none')}"
+            for name, stated in NOTICE_ROW.findall(notices.decode())
+            if packages.get("node_modules/" + name, {}).get("version") != stated]
 
 
 def blob(repo: Path, commit: str, path: str) -> bytes | None:
@@ -817,6 +833,8 @@ def release_change_problems(repo: Path, commit: str, version: str,
         problems = []
         for path in sorted(changed | written):
             if GENERATED.match(path):
+                if path == NOTICES and path in changed:
+                    problems += notice_problems(repo, commit)
                 continue
             if path.rsplit("/", 1)[-1] in ("go.mod", "go.sum") and path not in written:
                 problems += pin_problems(repo, commit, path, version)
