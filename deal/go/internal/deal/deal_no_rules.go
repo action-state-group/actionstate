@@ -414,33 +414,39 @@ func reportSaysNoRules(bundle map[string]interface{}) bool { //nolint:antislop /
 // sellingRulesField is the report member that says whether selling rules were run.
 const sellingRulesField = "selling_rules"
 
-// rulesNotTold ends the note of a report that says something else of them.
-const rulesNotTold = "It can't be told whether selling rules were run."
+// What is said of a report whose entry on the selling rules this version can't
+// take: on a sale after the sentence for an unknown value, on a purchase in its
+// place, since no update makes that entry right.
+const (
+	rulesNotTold     = "It can't be told whether selling rules were run."
+	rulesOnAPurchase = "This copy carries a selling-rules entry that a purchase shouldn't have. Ask the sender for a new copy."
+)
 
-// unknownSellingRules is an UnknownValueError for a sealed v1 report that says
-// of the selling rules what this version does not know: another value, its
-// sentence without a value, or either on a deal where the holder buys. Such a
-// copy is never told as checked. A report with neither member says nothing of
-// them, and is read as ever. section is the report's, which the rule verified.
-func unknownSellingRules(report, section map[string]interface{}) error { //nolint:antislop // the decoded report and section, as their reader holds them
+// unknownSellingRules is what to say of a sealed v1 report that says of the
+// selling rules what this version does not know: another value, its sentence
+// without a value, or either on a deal where the holder buys. Such a copy is
+// never told as checked. It is "" for a report with neither member, which says
+// nothing of them and is read as ever. section is the report's, which the rule
+// verified.
+func unknownSellingRules(report, section map[string]interface{}) string { //nolint:antislop // the decoded report and section, as their reader holds them
 	text, _ := report["report"].(map[string]interface{})
 	value, there := text[sellingRulesField]
 	_, noted := text["selling_rules_note"]
 	if !there && !noted {
-		return nil
+		return ""
 	}
-	if value == noRulesRun {
-		book, _ := section["book"].(map[string]interface{})
-		if pair, err := json.Marshal(book["agreement"]); err == nil {
-			if first, err := xdealv1.VerifyBook(pair); err == nil {
-				if ag, ok := agreeOf(first.Record); ok && ag.Role == dealRoleSeller {
-					return nil
-				}
+	book, _ := section["book"].(map[string]interface{})
+	if pair, err := json.Marshal(book["agreement"]); err == nil {
+		if first, err := xdealv1.VerifyBook(pair); err == nil {
+			if ag, ok := agreeOf(first.Record); ok && ag.Role != dealRoleSeller {
+				return rulesOnAPurchase
+			} else if ok && value == noRulesRun {
+				return ""
 			}
 		}
 	}
 	said, _ := value.(string)
-	return &xdealv1.UnknownValueError{Field: sellingRulesField, Value: said, Refusal: errors.New(rulesNotTold)}
+	return (&xdealv1.UnknownValueError{Field: sellingRulesField, Value: said}).Note() + " " + rulesNotTold
 }
 
 // refuseSellersPay refuses to pay on a deal where the holder sells and owes no

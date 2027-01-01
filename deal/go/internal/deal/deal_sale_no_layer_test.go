@@ -496,8 +496,13 @@ func TestACopyThatSaysSomethingElseOfTheRulesIsNotChecked(t *testing.T) {
 					require.NoError(t, os.WriteFile(file, copied, 0o600))
 					out, err := invokeShipped(t, "verify", "--bundle", file)
 					require.Error(t, err)
-					assert.Contains(t, out, "holds a value this version does not know (selling_rules")
-					assert.Contains(t, out, rulesNotTold)
+					if side.name == "a purchase" {
+						assert.Contains(t, out, rulesOnAPurchase)
+						assert.NotContains(t, out, "update capsulectl", "no update helps")
+					} else {
+						assert.Contains(t, out, "holds a value this version does not know (selling_rules")
+						assert.Contains(t, out, rulesNotTold)
+					}
 					assert.NotContains(t, out, `"`+noRulesSaid+`"`)
 				}
 			}
