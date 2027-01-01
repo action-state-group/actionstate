@@ -175,6 +175,7 @@ func TestASellerAdmitsABuyerByTheirCard(t *testing.T) {
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, "GO", res["verdict"])
 	assert.Equal(t, servedCardVerified, cardStateOf(res), "%v", res["card"])
+	assertCardChecked(t, res)
 	assert.Contains(t, res, "claims_raised")
 	again, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)
 	require.NoError(t, err, "%v", again)
@@ -195,6 +196,7 @@ func TestASellerTreatsAnUntiedCardAsNoCard(t *testing.T) {
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, "GO", res["verdict"])
 	assert.Equal(t, servedCardUntied, cardStateOf(res))
+	assertCardChecked(t, res)
 	assert.Contains(t, res["card"].(map[string]any)["reason"], cardNotTiedToBuyer)
 	assert.Contains(t, res["decision"].(map[string]any)["admit"].(map[string]any)["card_digest"], res["card"].(map[string]any)["digest"])
 }
@@ -253,6 +255,7 @@ func TestASellersUnusableCardCountsAsNone(t *testing.T) {
 			require.NoError(t, err, "%v", res)
 			assert.Equal(t, "GO", res["verdict"])
 			assert.Equal(t, servedCardUnread, cardStateOf(res))
+			assertCardChecked(t, res)
 			assert.Contains(t, res["card"].(map[string]any)["reason"], tc.why)
 		})
 	}
@@ -292,6 +295,7 @@ func TestAWitnessPinnedAfterTheApprovalDoesNotCount(t *testing.T) {
 	res, err := admitSale(t, s.dealID, pack, "--card", c.answer, "--card-anchor", c.anchor)
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, servedCardUnread, cardStateOf(res), "%v", res["card"])
+	assertCardChecked(t, res)
 }
 
 // The approval covers each witness's key as well as its address, and a

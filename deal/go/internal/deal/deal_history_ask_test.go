@@ -90,8 +90,7 @@ func TestAHistoryRequestIsAnsweredOnlyWhenTheOwnerSaysSo(t *testing.T) {
 // Neither the asking nor the answering side takes one that names somebody.
 func TestAHistoryRequestForSomebodyElsesHistoryIsRefused(t *testing.T) {
 	h := bothAgreed(t)
-	c := cardServedBy(t, h, standardhistory.Derivation6)
-	_ = c
+	cardServedBy(t, h, standardhistory.Derivation6)
 	named := `{"subject":{"full_history":"somebody else"},"coverage":{"min_freshness":1},"derivation":"standard_history/6","profile":"` + evidencerequest.ProfileID + `"}`
 
 	h.buyer.act(t)
@@ -113,7 +112,9 @@ func TestAHistoryRequestForSomebodyElsesHistoryIsRefused(t *testing.T) {
 // The card command says how a request is answered, and claims none arrived.
 func TestTheCardCommandClaimsNoRequest(t *testing.T) {
 	assert.Contains(t, cardFileFor, "If the other side sends you a request file")
-	assert.NotContains(t, cardFileFor, "has asked")
+	for _, claim := range []string{"has asked", "asked you", "has arrived"} {
+		assert.NotContains(t, cardFileFor, claim)
+	}
 }
 
 // A History request this profile cannot send is refused, and a failed write
@@ -124,7 +125,22 @@ func TestAHistoryRequestThatCannotBeSent(t *testing.T) {
 	ask := func(input string) string {
 		return v1Err(t, "request", "--request", writeJSON(t, input), "--responder", "x", "--output", path)
 	}
+	assert.Contains(t, ask(`{"subject":{"full_history":"somebody else","full_history":null},"coverage":{"min_freshness":1}}`), "--request")
 	assert.Contains(t, ask(`{"subject":{"full_history":null}}`), "not a History request")
 	assert.Contains(t, ask(`{"subject":{"full_history":null},"coverage":{"min_freshness":1},"derivation":"standard_history/3"}`), "derivation is")
 	assert.NoFileExists(t, path)
+}
+
+// assertCardChecked holds an admission's answer to actionstate#4612: the
+// counts are the holder's own, and only a verified card is said to be signed.
+func assertCardChecked(t *testing.T, res map[string]any) {
+	t.Helper()
+	said, _ := res["card_checked"].(string)
+	assert.Contains(t, said, "their own statement, not checked against any deal", "%v", res)
+	if cardStateOf(res) == servedCardVerified {
+		assert.Contains(t, said, "they sent it and it was not changed")
+		return
+	}
+	assert.NotContains(t, said, "signature")
+	assert.NotContains(t, said, "they sent it")
 }

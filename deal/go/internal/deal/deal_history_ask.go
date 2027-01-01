@@ -27,13 +27,18 @@ func historyAsk(raw []byte) bool {
 // names no one: the history asked for is the receiver's own. Nothing is
 // recorded, as their signed answer is read by `deal admit --card`.
 func dealAskHistory(c *cobra.Command, raw []byte, path string) error {
-	var members map[string]any
+	// The request reader's strict decoder first: a member written twice is
+	// refused, not settled by whichever comes last.
+	if _, e := evidencerequest.Decode(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON}); e != nil {
+		return cli.InputError("--request: " + e.Error())
+	}
+	var members map[string]json.RawMessage
 	if e := json.Unmarshal(raw, &members); e != nil {
 		return cli.InputError("--request: " + e.Error())
 	}
 	for name, value := range map[string]string{"profile": evidencerequest.ProfileID, "derivation": standardhistory.Derivation6} {
 		if _, given := members[name]; !given {
-			members[name] = value
+			members[name], _ = json.Marshal(value)
 		}
 	}
 	filled, e := json.Marshal(members)

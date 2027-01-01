@@ -438,11 +438,23 @@ func admissionResult(dealID string, ev dealAdmission, verdict, admit string) map
 		"card_received": ev.CardReceived, "decision": json.RawMessage(ev.Output)}
 	if ev.Card != nil {
 		m["card"] = ev.Card
+		m["card_checked"] = cardChecked(ev.Card.State)
 	}
 	if admit != "" {
 		m["admit"] = admit
 	}
 	return m
+}
+
+// cardChecked says what an admission checked of a History card and whose the
+// counts are (actionstate#4612). Only a verified card is said to be signed by
+// the party and unchanged.
+func cardChecked(state string) string {
+	counts := "Its counts are their own statement, not checked against any deal."
+	if state == servedCardVerified {
+		return "Their signature on the History card checks: they sent it and it was not changed. " + counts
+	}
+	return "About the History card shown: " + counts
 }
 
 // admittingEvent is the deal's admission event that names an admit, nil when
