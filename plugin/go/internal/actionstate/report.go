@@ -4,7 +4,6 @@ package actionstate
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -18,6 +17,7 @@ import (
 	"github.com/action-state-group/actionstate/engine/go/pack"
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // capsulectlBinary is the core that handed this plugin its command line
@@ -200,11 +200,12 @@ func limitsChecked(exe string, packs Packs) bool {
 // adapter's arguments state. Any other contract pin runs no rules checker.
 func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, bool) {
 	var none cli.ProfileRulesChecker
-	if outer.Protocol != cli.CheckProtocol || len(outer.Command) < 2 || outer.Command[1] != "check-adapter" ||
-		outer.SHA256 == "" || outer.SHA256 != fileSHA(outer.Command[0]) {
+	if outer.Protocol != cli.CheckProtocol || len(outer.Command) < 2 || outer.Command[1] != "check-adapter" {
 		return none, false
 	}
-	fs := flag.NewFlagSet("check-adapter", flag.ContinueOnError)
+	// The outer pin's own hash gates the send alone: a deal check runs the
+	// inner checker, whatever the adapter's file is now.
+	fs := pflag.NewFlagSet("check-adapter", pflag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	file := fs.String("inner-pin", "", "")
 	sum := fs.String("inner-pin-sha256", "", "")
@@ -222,6 +223,7 @@ func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, boo
 		Command           []string `json:"command"`
 		SHA256            string   `json:"sha256"`
 		Timeout           string   `json:"timeout"`
+		Kind              string   `json:"kind"`
 		DefinitionDigest  string   `json:"definition_digest"`
 		DefinitionDigests []string `json:"definition_digests"`
 		Roles             map[string]struct {
@@ -230,7 +232,7 @@ func adaptedChecker(outer cli.ProfileRulesChecker) (cli.ProfileRulesChecker, boo
 			DefinitionDigests []string `json:"definition_digests"`
 		} `json:"roles"`
 	}
-	if json.Unmarshal(raw, &f) != nil {
+	if cli.DecodeJSONAs("the adapter's inner pin", raw, &f) != nil {
 		return none, false
 	}
 	inner := cli.ProfileRulesChecker{Command: f.Command, SHA256: f.SHA256, Timeout: f.Timeout,

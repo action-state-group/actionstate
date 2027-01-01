@@ -303,6 +303,14 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	}
 	assert.Equal(t, limits, pinned(adapted()), "an adapter around the capping check")
 	assert.Equal(t, limitsNotChecked, pinned(adapted("--unchecked-caps", "per_action,window")), "an adapter around a check with no caps")
+	withPin := func(change func(p *cli.Profile)) func(*cli.Profile) {
+		base := adapted()
+		return func(p *cli.Profile) { base(p); change(p) }
+	}
+	assert.Equal(t, limits, pinned(withPin(func(p *cli.Profile) { p.RulesChecker.SHA256 = strings.Repeat("0", 64) })), "the adapter's own file changed: the inner check still runs")
+	assert.Equal(t, limitsNotChecked, pinned(withPin(func(p *cli.Profile) {
+		p.RulesChecker.Command[2] = "-inner-pin"
+	})), "flags the deal check refuses")
 	stale := adapted()
 	require.NoError(t, os.WriteFile(filepath.Join(home, "inner-pin.json"), []byte("{}"), 0o600))
 	assert.Equal(t, limitsNotChecked, pinned(stale), "an inner pin file that changed")
