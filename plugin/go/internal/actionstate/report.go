@@ -4,7 +4,9 @@ package actionstate
 
 import (
 	"context"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -147,19 +149,23 @@ func limitsChecked(exe string, packs Packs) bool {
 	rc := p.RulesChecker
 	if len(rc.Command) < 4 || rc.Command[0] != exe || filepath.Base(exe) != "capsulectl-actionstate" ||
 		!slices.Equal(rc.Command[1:4], []string{"check", "--emit", "external-check-result/v0"}) ||
-		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) {
+		rc.SHA256 == "" || rc.SHA256 != fileSHA(exe) || rc.Protocol != "" {
 		return false
 	}
-	// A flag that leaves a cap out, or puts other limits in, is not one of these.
-	named := ""
-	for rest := rc.Command[4:]; len(rest) > 0; rest = rest[1:] {
-		switch {
-		case rest[0] == "--matched-capsule-id":
-		case rest[0] == "--pack" && len(rest) > 1:
-			named, rest = rest[1], rest[1:]
-		default:
-			return false
-		}
+	// A deal check runs no checker whose timeout it refuses.
+	if _, err := cli.RulesTimeout(rc.Timeout); err != nil {
+		return false
+	}
+	// The flags are read as `guard check` reads them. One that leaves a cap out,
+	// or puts other limits in, means these limits are not the ones checked.
+	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	named := fs.String("pack", "", "")
+	limitsFile := fs.String("limits", "", "")
+	unchecked := fs.String("unchecked-caps", "", "")
+	fs.Bool("matched-capsule-id", false, "")
+	if fs.Parse(rc.Command[4:]) != nil || fs.NArg() > 0 || *limitsFile != "" || *unchecked != "" {
+		return false
 	}
 	var rolePack string
 	var roleDigests []string
@@ -168,7 +174,7 @@ func limitsChecked(exe string, packs Packs) bool {
 		role := rc.ForRole("buyer")
 		rolePack, roleDigests = role.Pack, role.PinnedDigests()
 	}
-	chosen, ok := checkersPack(named, rolePack, roleDigests)
+	chosen, ok := checkersPack(*named, rolePack, roleDigests)
 	if !ok {
 		return false
 	}

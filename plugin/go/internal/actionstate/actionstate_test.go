@@ -276,6 +276,10 @@ func TestReportSaysWhetherTheLimitsAreChecked(t *testing.T) {
 	assert.Equal(t, limits, pinned(command("--matched-capsule-id")), "a flag that leaves the limits as they are")
 	assert.Equal(t, limits, pinned(command("--pack", packs.Buyer.ID)), "the installed rules named")
 	assert.Equal(t, limitsNotChecked, pinned(command("--unchecked-caps", "per_action,window")), "a check told to leave the caps out applies none")
+	for _, form := range [][]string{{"--pack=" + packs.Buyer.ID}, {"-pack=" + packs.Buyer.ID}, {"-pack", packs.Buyer.ID}} {
+		assert.Equal(t, limits, pinned(command(form...)), form)
+	}
+	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.Timeout = "61s" }), "a timeout the deal check refuses")
 	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) { p.RulesChecker.SHA256 = "" }), "a pin with no hash runs nothing")
 	assert.Equal(t, limitsNotChecked, pinned(func(p *cli.Profile) {
 		p.RulesChecker.Roles = map[string]cli.ProfileRulesRole{"buyer": {DefinitionDigest: strings.Repeat("0", 64)}}
