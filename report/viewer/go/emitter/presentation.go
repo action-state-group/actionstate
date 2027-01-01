@@ -268,16 +268,23 @@ type OfflineOptions struct {
 	// The x-deal-v1 receipt page's own options (actionstate#3208). Html
 	// packaging only, like VerifierReport, and carried as renderOptions'
 	// members of the same name. The holder's own-copy members (YouChose,
-	// YouSaidNo, HeldOrders, Judged, OrderChecks) are the caller's to leave
-	// unset on a page made for someone else: the page draws what it is given.
+	// YouSaidNo, HeldOrders, KeptDocuments, Judged, OrderChecks) are the
+	// caller's to leave unset on a page made for someone else: the page draws
+	// what it is given.
 	//
-	// CountersignedCopy, HeldOrders, Judged and OrderChecks are JSON text, read
-	// as VerifierReport is (integers only, no "__proto__" member); empty sends
-	// none.
+	// CountersignedCopy, HeldOrders, KeptDocuments, Judged and OrderChecks are
+	// JSON text, read as VerifierReport is (integers only, no "__proto__"
+	// member); empty sends none.
 	CountersignedCopy string
 	HeldOrders        string
-	Judged            string
-	OrderChecks       string
+	// KeptDocuments is the documents the holder kept on the deal
+	// (actionstate#4573, #4599): what capsulectl read from the holder's own
+	// journal, signed by nothing, for the holder's own page only. The emitter
+	// drops it on a shared page (TrustCopy "shared"): the file holds none of
+	// it.
+	KeptDocuments string
+	Judged        string
+	OrderChecks   string
 	// YouChose is one "you chose ..." line for each answer the person gave. Nil
 	// sends none; empty sends an empty list, which the page reads as an own
 	// copy with no choice to show.
@@ -721,10 +728,15 @@ func addReceiptPageOptions(options map[string]interface{}, o OfflineOptions) (bo
 	for _, member := range []struct{ name, text string }{
 		{"countersignedCopy", o.CountersignedCopy},
 		{"heldOrders", o.HeldOrders},
+		{"keptDocuments", o.KeptDocuments},
 		{"judged", o.Judged},
 		{"orderChecks", o.OrderChecks},
 	} {
 		if member.text == "" {
+			continue
+		}
+		// The holder's kept documents are never in a page made to send.
+		if member.name == "keptDocuments" && o.TrustCopy == "shared" {
 			continue
 		}
 		value, err := jsonOptionValue(member.name, member.text)
@@ -831,7 +843,7 @@ func BuildOfflineHTML(value interface{}, runtime []byte, o OfflineOptions) (stri
 		return "", err
 	}
 	bootstrap := DefaultBootstrap
-	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.CountersignedCopy != "" || o.HeldOrders != "" || o.Judged != "" || o.OrderChecks != "" || o.YouChose != nil || len(o.ApprovalNotes) > 0 || o.YouSaidNo || o.GuestRun || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
+	if o.Audience != "*" || o.Depth != "" || o.Wording != nil || o.Contract != nil || len(charts) > 0 || o.Receipts != nil || o.ReceiptsWithheld != nil || o.ReceiptsNotClosed != nil || o.ReceiptsUnsealed != nil || o.VerifierHint != "" || o.VerifyCommand != "" || o.VerifierReport != "" || o.TrustCopy != "" || o.CountersignedCopy != "" || o.HeldOrders != "" || o.KeptDocuments != "" || o.Judged != "" || o.OrderChecks != "" || o.YouChose != nil || len(o.ApprovalNotes) > 0 || o.YouSaidNo || o.GuestRun || o.Demo || len(o.CaseDays) > 0 || len(o.CandidateKeys) > 0 {
 		options, err := renderOptions(o, "html", charts)
 		if err != nil {
 			return "", err

@@ -583,6 +583,7 @@ export function withVerifierReport(
   counterpartyHalfPage?: CounterpartyHalfFinding,
   counterpartyHalfLines?: CounterpartyHalfLines,
   heldOrders?: unknown,
+  keptDocuments?: unknown,
 ): VerifiedBundleContext {
   if (reading.profile === DEAL_V0) return withDealV0Report(context, reading);
   const extensions = [
@@ -640,6 +641,9 @@ export function withVerifierReport(
       // The orders a check paused, as the holder's page maker gave them (heldOrders, #2395): the holder's own unsigned
       // note, drawn on their own copy only.
       ...(heldOrders === undefined ? {} : { held_orders: heldOrders }),
+      // The documents the holder kept on the deal, as the holder's page maker gave them (keptDocuments,
+      // actionstate#4573): the holder's own unsigned note, for their own copy only. Nothing draws it yet.
+      ...(keptDocuments === undefined ? {} : { kept_documents: keptDocuments }),
     },
   ] as unknown as VerifiedBundleContext["verification"]["extensions"];
   return {
