@@ -5,6 +5,8 @@ Records, on one deal, what was said, shown, answered or received. It pays and or
 
 ## Example: the first note (12 chairs at 45.00 USD)
 
+`deal offer --intent FILE --opening FILE` records this note with the offer; do not give it again then.
+
 DEAL_ID is what `deal offer` printed. Money is in minor units (4500 is 45.00 USD).
 
 File `opening.json`:

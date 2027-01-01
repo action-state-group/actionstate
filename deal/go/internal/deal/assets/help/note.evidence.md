@@ -61,7 +61,7 @@ File `invoice.json`:
 capsulectl --profile deal deal note --deal DEAL_ID --kind evidence --email invoice.eml --input invoice.json
 ```
 
-A delivery note that came by email is the same call with its own `.eml` and `about`. `--input` is optional with `--email`. The output's `dkim`, `merchant_signed` and `merchant_says` say whether the seller's domain signed the email; an unsigned email is still recorded. Without a network for DNS, the capture is deferred, not refused.
+A delivery note that came by email is the same call with its own `.eml` and `about`. `--input` is optional with `--email`. The output's `dkim`, `merchant_signed` and `merchant_says` say whether the seller's domain signed the email; an unsigned email is still recorded. An email that confirms an order also needs `--read-as` with your reading of it; the refusal prints the shape. Without a network for DNS nothing is recorded on an x-deal-v1 deal: run the same call again when DNS answers.
 
 ## Example: a date to watch
 

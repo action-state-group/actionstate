@@ -35,6 +35,7 @@ capsulectl --profile deal deal report --deal DEAL_ID --html witnessed.html --wit
 | argument | form |
 |---|---|
 | `--share` | keep (default), counterparty, adjudicator, audit |
+| `--shop-address-told URL` | with `--share audit`: the address of the shop's refund page the person was told this copy shows its reader; without it such a copy is not written |
 | `--to NAME` | who the copy is for; needed with a shared copy, which also needs `--bundle` or `--out` |
 | `--copy BUNDLE` | with `--html` and no `--deal`: draw the page of such a shared bundle |
 

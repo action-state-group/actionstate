@@ -5,12 +5,11 @@ Writes your receipt of one deal: what was asked, what was done, what does not ma
 
 ## Before
 
-A deal (`deal offer` printed DEAL_ID), usually agreed and paid. A report rests on a checkpoint: if it answers that records come after the last checkpoint, ask the person, then run `deal tick --unless-scheduled` (it works without a network; a configured witness is sent a fingerprint and the time).
+A deal (`deal offer` printed DEAL_ID), usually agreed and paid.
 
 ## Example: the receipt for the 12 chairs
 
 ```sh
-capsulectl --profile deal deal tick --unless-scheduled
 capsulectl --profile deal deal report --deal DEAL_ID --html receipt.html
 ```
 `receipt.html` is new: one page for the person alone, with private details. There is no input file. Then give them the file.

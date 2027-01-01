@@ -1,6 +1,6 @@
 # deal note --kind intent
 
-What the person asked for, and any later change to it. The first one opens the deal (after `deal offer`).
+What the person asked for, and any later change to it. The first one opens the deal (after `deal offer`). `deal offer --intent FILE --opening FILE` records it in the same call; then give no `--opening` here again.
 
 Arguments: `--deal ID` `--kind intent` `--input FILE`, and `--opening FILE` on the first one only.
 

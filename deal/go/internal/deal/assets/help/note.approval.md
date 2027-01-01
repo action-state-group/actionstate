@@ -11,8 +11,6 @@ Arguments: `--deal ID` `--kind approval` `--check ID` `--choice ID` `--said "WOR
 | `--said` | the person's own words after they saw the card; give them with every answer |
 | `--shown-card` | file holding the check's `card` text, unchanged (none for `confirm_limits`) |
 | `--shown-options` | only if your buttons had other labels: JSON object of option id to label |
-| `--confirms` | `bank_account`: their answer to a payment's card covers what the card says of the account they had left open |
-| `--left-open` | `bank_account`: their yes to an order does not clearly include the account its card names; the first payment asks |
 
 ## Before
 
