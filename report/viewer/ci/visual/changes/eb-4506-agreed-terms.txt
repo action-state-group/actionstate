@@ -1,0 +1,6 @@
+# #4506, #4526: the deal receipt lists every agreed term, starts "What happened" with what was asked, has a
+# "Check again" line, and its countersigned mark says who signed.
+receipt-deal-393-light
+receipt-deal-393-dark
+receipt-deal-1280-light
+receipt-deal-1280-dark

@@ -45,7 +45,7 @@ export const EMOJI_DROPPED = ["asked.mismatch", "statement.mismatch", "seller.as
 const FROZEN_ENTRIES = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
 // The keys whose words the current pack rewrote after the twin froze (capsule-viewer#1276: the offer's pack digest
 // was called "the terms pack"). The oracle's pages are read with the current word in place of the frozen one.
-export const REWORDED = ["deal.pack_digest", "deal.local", "deal.col.window_end"];
+export const REWORDED = ["deal.pack_digest", "deal.local", "deal.col.window_end", "summary.standalone", "rung.witness_verified", "section.records"];
 const CURRENT_ENTRIES = JSON.parse(CURRENT_PACK.toString("utf8")).entries;
 // The other change (capsule-viewer#1290): a step whose sealed line is only an internal kind name is said in the
 // viewer's own words, so the twin's "The receipt's line: <kind>" is read as the viewer's line for that kind.
@@ -61,7 +61,16 @@ const withKindLines = (html) =>
 export const withCurrentPack = (html) =>
   withKindLines(
   REWORDED.reduce(
-    (h, k) => h.split(FROZEN_ENTRIES[k]).join(CURRENT_ENTRIES[k]),
+    // A key with a placeholder is swapped piece by piece: the page holds the filled line.
+    (h, k) =>
+      FROZEN_ENTRIES[k].split(/\{[a-z_]+\}/).reduce(
+        (s, piece, i) => {
+          const now = CURRENT_ENTRIES[k].split(/\{[a-z_]+\}/)[i];
+          const escaped = (text) => text.replaceAll("'", "&#x27;");
+          return s.split(piece).join(now).split(escaped(piece)).join(escaped(now));
+        },
+        h,
+      ),
     EMOJI_DROPPED.reduce(
       (h, k) => h.split(FROZEN_ENTRIES[k]).join(FROZEN_ENTRIES[k].slice(EMOJI.length)),
       html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256),

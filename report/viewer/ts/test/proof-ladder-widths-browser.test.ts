@@ -23,7 +23,8 @@ const LADDERS = [
 // The trust legend takes six words more with Sherlock2's #790 wording ("✓ checked by this page or your verifier · ◐ reported by
 // someone else · ○ not checked · ✗ failed", against "✓ this page ran it · ◐ your verifier's answer · ○ not checked here"): 352 and 426 for ard-ruled (420 before).
 const FACE = {
-  "receipt-deal-v1-ard-clean.html": 352,
+  // 354: the "Check again ↗" line under the status marks (#4506).
+  "receipt-deal-v1-ard-clean.html": 354,
   "receipt-deal-v1-ard-ruled.html": 426,
 };
 

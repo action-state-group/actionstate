@@ -105,7 +105,7 @@ describe("the u219 line on an x-deal-v0 copy, from capsulectl's report", () => {
     );
     expect(host.textContent).toContain(PAGE_CHECKED);
     expect(host.textContent).not.toContain(
-      "capsulectl verify reported its signature check as",
+      "capsulectl deal verify reported its signature check as",
     );
   });
 

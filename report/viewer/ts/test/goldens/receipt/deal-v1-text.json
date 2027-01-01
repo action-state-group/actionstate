@@ -638,6 +638,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -1762,7 +1766,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -2130,7 +2134,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -2384,7 +2388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -3100,6 +3104,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -4090,7 +4098,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -4458,7 +4466,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -4668,7 +4676,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -5384,6 +5392,10 @@
     "text": "Delivery: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -6374,7 +6386,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -6742,7 +6754,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -6952,7 +6964,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -7675,6 +7687,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -8270,7 +8286,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -8372,7 +8388,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -8495,7 +8511,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9114,6 +9130,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -9607,7 +9627,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -9709,7 +9729,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -9824,7 +9844,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10447,6 +10467,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -10940,7 +10964,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -11042,7 +11066,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -11157,7 +11181,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -11790,6 +11814,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -12533,7 +12561,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -12828,7 +12856,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -13034,7 +13062,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -13673,6 +13701,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -14414,7 +14446,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -14709,7 +14741,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -14915,7 +14947,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -15554,6 +15586,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -16295,7 +16331,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -16590,7 +16626,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -16796,7 +16832,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17444,6 +17480,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -18175,7 +18215,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -18304,7 +18344,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -18439,7 +18479,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19143,6 +19183,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -19770,7 +19814,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -19899,7 +19943,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -20018,7 +20062,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20722,6 +20766,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -21349,7 +21397,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -21478,7 +21526,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -21597,7 +21645,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22332,6 +22380,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -22458,6 +22510,10 @@
    {
     "at": ".cv-rcpt-field",
     "text": "Item200 conference badges, delivered by Friday"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Quantity200"
    },
    {
     "at": ".cv-rcpt-field",
@@ -23069,7 +23125,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -23198,7 +23254,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -23333,7 +23389,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24037,6 +24093,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -24664,7 +24724,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -24793,7 +24853,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -24912,7 +24972,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25616,6 +25676,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -26243,7 +26307,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -26372,7 +26436,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -26491,7 +26555,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27212,6 +27276,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -27943,7 +28011,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -28072,7 +28140,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -28207,7 +28275,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28911,6 +28979,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -29538,7 +29610,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -29667,7 +29739,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -29786,7 +29858,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30490,6 +30562,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -31117,7 +31193,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -31246,7 +31322,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -31365,7 +31441,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -32078,6 +32154,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -32883,7 +32963,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -33058,7 +33138,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -33205,7 +33285,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33909,6 +33989,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -34606,7 +34690,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -34781,7 +34865,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -34908,7 +34992,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35612,6 +35696,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -36309,7 +36397,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -36484,7 +36572,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -36611,7 +36699,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -37358,6 +37446,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -38231,7 +38323,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -38519,7 +38611,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -38682,7 +38774,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -39398,6 +39490,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -40200,7 +40296,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -40488,7 +40584,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -40627,7 +40723,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41343,6 +41439,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -42145,7 +42245,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -42433,7 +42533,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -42572,7 +42672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43287,6 +43387,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -43865,7 +43969,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -44013,7 +44117,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -44077,7 +44181,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44719,6 +44823,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -45297,7 +45405,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -45445,7 +45553,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -45509,7 +45617,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46151,6 +46259,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -46729,7 +46841,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -46877,7 +46989,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -46941,7 +47053,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47587,6 +47699,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -48212,7 +48328,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -48403,7 +48519,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -48467,7 +48583,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49109,6 +49225,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -49734,7 +49854,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -49925,7 +50045,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -49989,7 +50109,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50631,6 +50751,10 @@
     "text": "Not shown: each term's status is withheld from this reader"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -51256,7 +51380,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -51447,7 +51571,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -51511,7 +51635,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52179,6 +52303,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -53054,7 +53182,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -53330,7 +53458,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -53493,7 +53621,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54209,6 +54337,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -55011,7 +55143,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -55287,7 +55419,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -55426,7 +55558,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56142,6 +56274,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -56944,7 +57080,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -57220,7 +57356,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -57359,7 +57495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58104,6 +58240,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -58979,7 +59119,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -59255,7 +59395,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -59418,7 +59558,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60134,6 +60274,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -60936,7 +61080,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -61212,7 +61356,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -61351,7 +61495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62067,6 +62211,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -62869,7 +63017,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -63145,7 +63293,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -63284,7 +63432,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64029,6 +64177,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -64904,7 +65056,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -65180,7 +65332,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -65343,7 +65495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66059,6 +66211,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -66861,7 +67017,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -67137,7 +67293,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -67276,7 +67432,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67992,6 +68148,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -68794,7 +68954,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -69070,7 +69230,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -69209,7 +69369,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69930,6 +70090,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -70897,7 +71061,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -71161,7 +71325,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -71324,7 +71488,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -72024,6 +72188,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -72875,7 +73043,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -73139,7 +73307,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -73278,7 +73446,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73978,6 +74146,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -74829,7 +75001,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -75093,7 +75265,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -75232,7 +75404,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75953,6 +76125,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the buyer"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -76920,7 +77096,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -77184,7 +77360,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -77347,7 +77523,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -78047,6 +78223,10 @@
     "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -78898,7 +79078,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -79162,7 +79342,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -79301,7 +79481,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -80001,6 +80181,10 @@
     "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -80852,7 +81036,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -81116,7 +81300,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -81255,7 +81439,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82006,6 +82190,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -82128,6 +82316,10 @@
    {
     "at": ".cv-rcpt-field",
     "text": "ItemOak desk lamp"
+   },
+   {
+    "at": ".cv-rcpt-field",
+    "text": "Quantity1"
    },
    {
     "at": ".cv-rcpt-field",
@@ -82883,7 +83075,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -83159,7 +83351,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -83326,7 +83518,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84042,6 +84234,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -84844,7 +85040,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -85120,7 +85316,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -85263,7 +85459,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85979,6 +86175,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -86781,7 +86981,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -87057,7 +87257,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -87200,7 +87400,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87970,6 +88170,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -88599,7 +88803,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -88790,7 +88994,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -88925,7 +89129,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89634,6 +89838,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -90263,7 +90471,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -90454,7 +90662,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -90589,7 +90797,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91298,6 +91506,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -91927,7 +92139,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -92118,7 +92330,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -92253,7 +92465,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92954,6 +93166,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -93575,7 +93791,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -93766,7 +93982,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -93901,7 +94117,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94602,6 +94818,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -95223,7 +95443,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -95414,7 +95634,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -95549,7 +95769,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96250,6 +96470,10 @@
     "text": "Problems spotted: none reported"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -96871,7 +97095,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -97062,7 +97286,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -97197,7 +97421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97907,6 +98131,10 @@
    {
     "at": ".cv-muted",
     "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -98634,7 +98862,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -98871,7 +99099,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -99006,7 +99234,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99722,6 +99950,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -100447,7 +100679,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -100684,7 +100916,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -100819,7 +101051,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101535,6 +101767,10 @@
     "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -102260,7 +102496,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -102497,7 +102733,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -102632,7 +102868,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103385,6 +103621,10 @@
    {
     "at": ".cv-rcpt-sub",
     "text": "The payment record names the simulated rail. No real money moved."
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -104313,7 +104553,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -104697,7 +104937,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -104915,7 +105155,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105666,6 +105906,10 @@
     "text": "The payment record names the simulated rail. No real money moved."
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -106592,7 +106836,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -106976,7 +107220,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -107194,7 +107438,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107945,6 +108189,10 @@
     "text": "The payment record names the simulated rail. No real money moved."
    },
    {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "What happened"
    },
@@ -108871,7 +109119,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -109255,7 +109503,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -109473,7 +109721,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -109714,7 +109962,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -110184,6 +110432,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -110919,7 +111171,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -111048,7 +111300,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -111183,7 +111435,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -111466,7 +111718,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -111936,6 +112188,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -112569,7 +112825,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -112698,7 +112954,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -112817,7 +113073,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -113100,7 +113356,7 @@
    },
    {
     "at": ".cv-rcpt-circle__label",
-    "text": "Countersignature"
+    "text": "Countersigned by Example Countersigner · not listed as independent"
    },
    {
     "at": ".cv-rcpt-sr",
@@ -113570,6 +113826,10 @@
    {
     "at": ".cv-rcpt-proof__label",
     "text": "Problems spotted: none reported"
+   },
+   {
+    "at": ".cv-rcpt-button data-check-again=",
+    "text": "Check again ↗"
    },
    {
     "at": ".cv-rcpt-h",
@@ -114203,7 +114463,7 @@
    },
    {
     "at": ".cv-muted data-td-module=",
-    "text": "The verifier is capsulectl verify, the command that checks this file."
+    "text": "The verifier is capsulectl deal verify, the command that checks this file."
    },
    {
     "at": ".cv-rcpt-h4",
@@ -114332,7 +114592,7 @@
    },
    {
     "at": ".cv-muted data-sealed=x-deal-report data-td-module=",
-    "text": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: pass. This page did not check the signature itself."
+    "text": "This report's text is carried in the file outside the log. capsulectl deal verify reported its signature check as: pass. This page did not check the signature itself."
    },
    {
     "at": ".cv-muted data-td-module=",
@@ -114451,7 +114711,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 2c72c528… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 b7746565… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

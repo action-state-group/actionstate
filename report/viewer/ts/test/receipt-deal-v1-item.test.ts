@@ -96,11 +96,11 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
     ).toBe("Quantity: 200 · Price each: $60.00");
     expect(without.querySelector("[data-tile='item']")).toBeNull();
     withOffer.querySelector("[data-tile='item']")?.remove();
-    // The agreement's opened step states the item and the price from the same offer (#691 item 5).
+    // The agreement's opened step states the offer's terms too (#691 item 5, #4506).
     withOffer
       .querySelectorAll("[data-sealed-words] .cv-rcpt-field")
       .forEach((f) => {
-        if (/^(Item|Price)/u.test(f.textContent ?? "")) f.remove();
+        if (/^(Item|Price|Quantity)/u.test(f.textContent ?? "")) f.remove();
       });
     // Each draw names its record rows for itself (#693).
     const same = (root: HTMLElement): string =>

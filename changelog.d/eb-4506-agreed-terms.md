@@ -1,0 +1,6 @@
+- Receipt: on your own copy the agreement's box lists every agreed term of the sealed offer (delivery date, place,
+  deposit, handover and each recorded condition). An account number is shown by its last four characters only.
+  "What happened" on your own copy now starts with what you asked to buy, in your own words, and the limit noted
+  with it. Part of #4506.
+- Receipt: "Check again ↗" at the foot of the checks goes to the commands that check the saved file, under Technical
+  details. #4506.
