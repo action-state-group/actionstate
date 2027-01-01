@@ -67,7 +67,9 @@ check of host actions and windows are expert commands, not taught here: [referen
 
 The one commerce card is the History card, `standard_history`. A Mesh
 inference node's service card and its checks are Mesh's own exception, not a
-second commerce card: this skill never asks for one.
+second commerce card: this skill never asks for one. A holder that answers
+History requests also answers for a second card, a sample of signed checkpoints
+with no counts, so the setting turns both on or off.
 
 **Version.** capsulectl-deal writes x-deal-v1 deals, and this file teaches
 that flow. No new x-deal-v0 deal or sale can be started any more. An
@@ -684,7 +686,7 @@ without `--json` and `deal report --dispute-readiness` print lines). `--help` on
 | `deal dispute --deal ID --row ROW --out FILE [--forum F] [--withdraw]` | Disputes a row before the agreement's referee, or takes it back. `--challenge RULING --grounds FILE` challenges a ruling the user holds; only the grounds' SHA-256 is sealed. |
 | `deal report --deal ID [--bundle FILE] [--out FILE] [--share counterparty --to NAME]` | Each row's status, read at your last checkpoint. `--bundle` writes an Evidence Bundle; `--share counterparty` makes it the copy for the other side, put on record first; `--out` seals the report. |
 | `deal report --deal ID --dispute-readiness REASON [--json]` | Which records the file holds of what the card rules ask in one kind of dispute, and what to get ([Before a dispute](#before-a-dispute)). Writes nothing. |
-| `capsulectl deal standard-history show` | Whether this profile is declared a person's or a node's, and whether `deal respond` answers a History card request; changes nothing. |
+| `capsulectl deal standard-history show` | Whether this profile is declared a person's or a node's, and whether `deal respond` answers a request for the History cards (the counts of deals, and the sample of signed checkpoints); changes nothing. |
 | `deal list [--json] [--since D] [--until D]` | Every deal in the store with its state; read-only. |
 
 ## Try it: the demo (2 minutes, no real money)

@@ -119,6 +119,14 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 	if sale && d.OwnAgreementID != "" {
 		return agreedAlready(dealID)
 	}
+	// A shop's file that is no History answer counts as no card: what a shop
+	// showed before still holds (actionstate#4575).
+	cardNotRead := false
+	if !sale && shown.answer != nil && !isHistoryReply(shown.answer) {
+		shown, cardNotRead = cardFiles{}, true
+		// Said by every answer of this call, a repeated admission included.
+		s.cardNotRead = true
+	}
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
@@ -222,6 +230,11 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		card, err = s.shownCard(ctx, facts, events, shown)
 	}
 	if err != nil {
+		if cardNotRead {
+			// A card shown before still holds; the caller has just tried to
+			// pass one, so say which file that must be.
+			return cardNotReadRefusal(err)
+		}
 		return err
 	}
 	// A card not tied to the buyer says nothing about them: a sale is decided
@@ -342,6 +355,9 @@ func (s *dealSession) admitPack(ctx context.Context, c *cobra.Command, dealID st
 		if again {
 			result["retryable"] = true
 		}
+		if cardNotRead {
+			result["card_not_read"] = cardNotReadLine
+		}
 		if err := cli.Output(c, result); err != nil {
 			return err
 		}
@@ -377,6 +393,9 @@ func (s *dealSession) sealAdmission(ctx context.Context, c *cobra.Command, dealI
 	}
 	_ = json.Unmarshal(ev.Output, &out) // the output was parsed above
 	result := admissionResult(dealID, ev, out.Verdict, digest)
+	if s.cardNotRead {
+		result["card_not_read"] = cardNotReadLine
+	}
 	if ev.Card != nil && ev.Card.ClaimsRaised != nil {
 		result["claims_raised"] = ev.Card.ClaimsRaised
 	}
@@ -420,11 +439,23 @@ func admissionResult(dealID string, ev dealAdmission, verdict, admit string) map
 		"card_received": ev.CardReceived, "decision": json.RawMessage(ev.Output)}
 	if ev.Card != nil {
 		m["card"] = ev.Card
+		m["card_checked"] = cardChecked(ev.Card.State)
 	}
 	if admit != "" {
 		m["admit"] = admit
 	}
 	return m
+}
+
+// cardChecked says what an admission checked of a History card and whose the
+// counts are (actionstate#4612). Only a verified card is said to be signed by
+// the party and unchanged.
+func cardChecked(state string) string {
+	counts := "Its counts are their own statement, not checked against any deal."
+	if state == servedCardVerified {
+		return "Their signature on the History card checks: they sent it and it was not changed. " + counts
+	}
+	return "About the History card shown: " + counts
 }
 
 // admittingEvent is the deal's admission event that names an admit, nil when
@@ -637,6 +668,15 @@ func (f retailDealFacts) key(key string) string {
 		return businessKeyPrefix + key
 	}
 	return key
+}
+
+// cardNotReadRefusal is a refusal that also says the file passed was no card.
+func cardNotReadRefusal(err error) error {
+	var refusal *rulesRefusal
+	if !errors.As(err, &refusal) {
+		return err
+	}
+	return &rulesRefusal{error: cli.Hint(refusal.error, refusal.error.Error()+" "+cardNotReadLine), reason: refusal.reason + " " + cardNotReadLine}
 }
 
 // shownCardWhy is what a refusal adds about the card the shop showed, "" when

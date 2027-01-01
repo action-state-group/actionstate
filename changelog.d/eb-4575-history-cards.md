@@ -1,0 +1,4 @@
+- A shop's `--card` file that is no History answer is decided as no card, and the answer says to ask for the signed answer `deal respond` writes. A signed answer that fails or cannot be tied to the shop limits the order as before (actionstate#4575).
+- The History setting's text and help name both cards, and `deal standard-history card` says its file is not what a rules check reads (actionstate#4575).
+- `deal request` asks the other party for their History card (a request file with subject `full_history`), and `deal standard-history card` says how such a request is answered (actionstate#4575).
+- `deal admit` says of a History card shown to it that the counts are the holder's own, not checked against any deal, and of a verified one that the holder sent it unchanged (actionstate#4612).

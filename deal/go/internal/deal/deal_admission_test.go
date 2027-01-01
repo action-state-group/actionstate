@@ -1237,6 +1237,7 @@ func TestAShopWithAnMLDSARecordKeyAndItsHistorySignerIsTied(t *testing.T) {
 	res, err := admitWithCard(t, packDeal(t, 4000, 5000, v1Opening), "--card", c.answer, "--card-anchor", c.anchor)
 	require.NoError(t, err, "%v", res)
 	assert.Equal(t, servedCardVerified, cardStateOf(res))
+	assertCardChecked(t, res)
 }
 
 // admitWithCard is the output and error of `deal admit --pack` with a card.
@@ -1294,6 +1295,7 @@ func TestARetailShopsServedCardIsVerified(t *testing.T) {
 			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.Equal(t, "LIMIT", stale["verdict"])
 			assert.Equal(t, servedCardVerified, cardStateOf(stale))
+			assertCardChecked(t, stale)
 			assert.Contains(t, stale["card"].(map[string]any)["reason"], "not within the 7 days")
 			assert.Contains(t, err.Error(), "not within the 7 days")
 			assert.Contains(t, v1Err(t, "admit", "--deal", packDeal(t, 900, 5000, v1Opening), "--pack", retailPackPath(t)), "did not pass your retail rules", "a card of a known age that is too old is remembered")
@@ -1369,6 +1371,7 @@ func TestARetailCardThatFailsIsRemembered(t *testing.T) {
 	res, err := admitWithCard(t, first, "--card", c.answer, "--card-anchor", c.anchor)
 	require.ErrorIs(t, err, evidencecli.ErrRefused)
 	assert.Equal(t, servedCardFailed, cardStateOf(res))
+	assertCardChecked(t, res)
 	assert.Contains(t, err.Error(), "signed by a key kettle.example does not publish")
 
 	c.publishes(t, c.signer)
@@ -1384,6 +1387,9 @@ func TestARetailCardThatFailsIsRemembered(t *testing.T) {
 		"admit", "--deal", first, "--pack", retailPackPath(t))
 	second := packDeal(t, 900, 5000, v1Opening)
 	assert.Contains(t, v1Err(t, "admit", "--deal", second, "--pack", retailPackPath(t)), "did not pass your retail rules", "a later deal")
+	unread := v1Err(t, "admit", "--deal", second, "--pack", retailPackPath(t), "--card", writeJSON(t, `{"a":1}`))
+	assert.Contains(t, unread, "did not pass your retail rules", "a file that is no card clears nothing")
+	assert.Contains(t, unread, "Ask the shop for the signed answer")
 	refusedWhole(t, "This shop showed a History card before that did not pass your rules. I can't order from it until it shows one that does. Nothing was ordered or paid.",
 		"admit", "--deal", second, "--pack", retailPackPath(t))
 	other := packDeal(t, 900, 5000, strings.Replace(v1Opening, "kettle.example", "teapot.example", 1))
@@ -1430,6 +1436,7 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 			require.ErrorIs(t, err, evidencecli.ErrRefused)
 			assert.Equal(t, "LIMIT", res["verdict"])
 			assert.Equal(t, servedCardUntied, cardStateOf(res))
+			assertCardChecked(t, res)
 			assert.Equal(t, true, res["card_received"], "never said to be no card")
 			assert.Contains(t, err.Error(), cardNotTied)
 			assert.Contains(t, err.Error(), tc.why)
@@ -1440,8 +1447,8 @@ func TestARetailCardThatCannotBeTiedLimitsThisOrderOnly(t *testing.T) {
 	}
 	asked := shopWebsite(t, page(200, named))
 	res, err := admitWithCard(t, packDeal(t, 900, 5000, v1Opening), "--card", writeJSON(t, `{"a":1}`))
-	require.ErrorIs(t, err, evidencecli.ErrRefused)
-	assert.Equal(t, servedCardUntied, cardStateOf(res))
+	require.NoError(t, err, "%v", res)
+	assert.Empty(t, cardStateOf(res), "a file that is no answer is no card")
 	assert.Empty(t, *asked, "a file that is no answer asks no website")
 }
 

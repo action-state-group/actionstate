@@ -290,6 +290,11 @@ A retail checkout is almost always the second shape.
      with the card or without it, and nothing is held against the shop. Never say that it showed no card
      or a false one. With `"retryable": true` run the same command again when the person says so, never by yourself.
 
+   A file that is no signed History answer at all (a page, or the file `deal
+   standard-history card` writes) is not read as a card: the order is decided as
+   with none, and the output's `card_not_read` says so. Relay it and ask the
+   shop for the signed answer its `deal respond` writes.
+
    A refusal (rules that do not admit the order, a deny-listed shop, an
    approval that was withdrawn) stops the deal: tell the person the output's
    `reason`, which names every rule that stopped the order and says that nothing was

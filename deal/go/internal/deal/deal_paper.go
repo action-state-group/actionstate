@@ -14,6 +14,7 @@ import (
 	"mime/multipart"
 	"mime/quotedprintable"
 	"net/mail"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -1002,8 +1003,17 @@ func readPaperText(name string, raw []byte) paperText {
 	out.text = strings.Join(append([]string{subject, body, htmlText}, parts.files...), "\n\n")
 	out.readable = body != "" || htmlText != ""
 	out.pdf = parts.pdf
-	out.pictures = parts.inside + max(parts.named, parts.images)
-	out.unloaded = parts.away + max(0, parts.named-parts.images)
+	out.pictures = parts.inside + parts.images
+	out.unloaded = parts.away
+	for id := range parts.named {
+		attached, carried := parts.ids[id]
+		switch {
+		case !carried:
+			out.unloaded++
+		case attached: // shown in the text, though sent as a file
+			out.pictures++
+		}
+	}
 	out.attached = parts.unread + out.pictures + out.unloaded
 	out.words = wordCount([]byte(body))
 	out.files = len(parts.files)
@@ -1020,10 +1030,13 @@ type mailText struct {
 	unread               int
 	// pdf says one of those is a PDF.
 	pdf bool
-	// inside counts the pictures written into the markup, named those it takes
-	// from a part, away those from elsewhere, images the inline picture parts,
-	// words the words the markup shows.
-	inside, named, away, images, words int
+	// inside counts the pictures written into the markup, away those from
+	// elsewhere, images the inline picture parts, words the words the markup
+	// shows. named holds the parts the markup takes pictures from, each once,
+	// and ids the picture parts that are in the mail, true for one sent as a
+	// file.
+	inside, away, images, words int
+	named, ids                  map[string]bool
 	// shown says the mail has an HTML part a person is shown.
 	shown bool
 }
@@ -1039,6 +1052,15 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 			part, err := r.NextRawPart()
 			if err == io.EOF { // only the closing boundary: a wrapped one is a part cut off
 				return true
+			}
+			if err == nil && strings.HasPrefix(strings.ToLower(strings.TrimSpace(part.Header.Get("Content-Type"))), "image/") {
+				if id := strings.Trim(strings.ToLower(strings.TrimSpace(part.Header.Get("Content-ID"))), "<>"); id != "" {
+					if t.ids == nil {
+						t.ids = map[string]bool{}
+					}
+					disposed := strings.ToLower(strings.TrimSpace(part.Header.Get("Content-Disposition")))
+					t.ids["cid:"+id] = strings.HasPrefix(disposed, "attachment")
+				}
 			}
 			if err != nil || !t.read(part.Header.Get("Content-Type"), part.Header.Get("Content-Transfer-Encoding"), part.Header.Get("Content-Disposition"), part, depth+1) {
 				return false
@@ -1160,7 +1182,14 @@ func (t *mailText) read(contentType, encoding, disposition string, body io.Reade
 				case strings.HasPrefix(source, "data:"):
 					t.inside++
 				case strings.HasPrefix(source, "cid:"):
-					t.named++
+					if t.named == nil {
+						t.named = map[string]bool{}
+					}
+					// The reference is a URL: its escapes are the name's characters.
+					if plain, err := url.PathUnescape(source); err == nil {
+						source = strings.ToLower(plain)
+					}
+					t.named[source] = true
 				default:
 					t.away++
 				}

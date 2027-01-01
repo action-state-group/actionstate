@@ -247,6 +247,21 @@ func readServedCard(ctx context.Context, raw, anchor []byte, domain string, trus
 	return card, nil
 }
 
+// isHistoryReply says whether a file is a History answer or refusal at all,
+// signed by anyone or not checking out. One that is neither was never a card.
+func isHistoryReply(raw []byte) bool {
+	_, err := evidencerequest.ParseReply(evidencerequest.Message{Octets: raw, MediaType: evidencerequest.MediaTypeJSON})
+	return err == nil
+}
+
+// cardNotReadLine says why a file given with --card was not read, and which
+// file to ask the shop for.
+const cardNotReadLine = "The file given with --card is not a History answer, so it was not read as a card. Ask the shop for the signed answer to your History request, " + cardFileToAskFor
+
+// cardFileToAskFor names the file a rules check reads, in the words the card
+// command uses too.
+const cardFileToAskFor = "the file its `deal respond` writes, not the file of `deal standard-history card` or a History page."
+
 // checkServedCard checks what a served answer and its card show on their own,
 // whoever they are from. sound is whether nothing failed, so who the card is of
 // is the next question; when it is false the card says why.

@@ -56,7 +56,7 @@ const (
 	// shAnchorWitnessExtension carries a cll witness's receipt for the
 	// card's anchor checkpoint (shAnchorWitness).
 	shAnchorWitnessExtension = "x-standard-history-anchor-witness/v0"
-	shSetupNotes             = "This node answers History card requests from any requester you name to `deal respond`: the card counts your deals and carries no deal's content. Turn that off with `deal standard-history declare --holder-kind node --no-answer`."
+	shSetupNotes             = "This node answers History card requests from any requester you name to `deal respond`, for both cards: one counts your deals, the other is a sample of signed checkpoints with no counts, and neither carries a deal's content. Turn that off with `deal standard-history declare --holder-kind node --no-answer`."
 )
 
 // shSettings is the holder's declaration. HolderKind is explicit and set
@@ -327,7 +327,7 @@ func dealStandardHistoryCommand() *cobra.Command {
 }
 
 func shDeclareCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "declare", Short: "Declare once whether this profile is a person's or a node's, and whether `deal respond` answers a History card request", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (runErr error) {
+	cmd := &cobra.Command{Use: "declare", Short: "Declare once whether this profile is a person's or a node's, and whether `deal respond` answers a request for your History cards: the one with the counts of your deals, and the one with a sample of signed checkpoints and no counts", Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (runErr error) {
 		kind, _ := c.Flags().GetString("holder-kind")
 		answer, _ := c.Flags().GetBool("answer")
 		noAnswer, _ := c.Flags().GetBool("no-answer")
@@ -378,8 +378,8 @@ func shDeclareCommand() *cobra.Command {
 		return cli.Output(c, result)
 	}}
 	cmd.Flags().String("holder-kind", "", "person or node (required)")
-	cmd.Flags().Bool("answer", false, "Answer History card requests (a person's default is not to)")
-	cmd.Flags().Bool("no-answer", false, "Do not answer History card requests (a node's default is to)")
+	cmd.Flags().Bool("answer", false, "Answer requests for both History cards, the one with the counts of your deals and the one with a sample of signed checkpoints and no counts (a person's default is not to)")
+	cmd.Flags().Bool("no-answer", false, "Answer requests for neither History card, the one with the counts of your deals or the one with a sample of signed checkpoints and no counts (a node's default is to answer both)")
 	return cmd
 }
 
@@ -442,8 +442,11 @@ func shPolicyCommand() *cobra.Command {
 	return cmd
 }
 
+// cardFileFor says what the card bundle is for: a rules check does not read it.
+const cardFileFor = "This file is for a person to read, or to check with `verify --bundle`. A buyer's or seller's rules check does not read it: it reads the signed answer `deal respond` writes. If the other side sends you a request file for your History, answer it with `deal respond --request FILE --requester ID --output FILE`."
+
 func shCardCommand() *cobra.Command {
-	cmd := &cobra.Command{Use: "card", Short: "Write the History card as a bundle `verify --bundle` checks and the History page draws, as of the newest checkpoint of the profile's cadence", Long: shCardLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
+	cmd := &cobra.Command{Use: "card", Short: "Write the History card as a bundle for a person to read or `verify --bundle` to check, as of the newest checkpoint of the profile's cadence; a rules check reads the signed answer of `deal respond` instead", Long: shCardLong, Args: cli.NoArgs, RunE: func(c *cobra.Command, _ []string) (err error) {
 		out, _ := c.Flags().GetString("out")
 		shared, _ := c.Flags().GetBool("shared")
 		derivation, _ := c.Flags().GetString("derivation")
@@ -506,6 +509,7 @@ func shCardCommand() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		result["for"] = cardFileFor
 		// Never in the card: a page says a deal is missing, or may be out of date, rather than "all met" (#2597).
 		if len(s.cardNotStated) > 0 {
 			result["deals_not_stated"] = s.cardNotStated
@@ -899,6 +903,8 @@ var shCardDerivations = append([]string{standardhistory.Derivation3, standardhis
 
 // shCardLong is the card verb's help.
 const shCardLong = `Write the History card as a bundle ` + "`verify --bundle`" + ` checks and the History page draws, as of the newest checkpoint of the profile's cadence.
+
+The file is for a person to read or check. A buyer's or seller's rules check does not read it: it reads the signed answer ` + "`deal respond`" + ` writes.
 
 No new standard_history/3 or standard_history/4 card is built; the ones already made still verify.
 

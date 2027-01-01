@@ -13,7 +13,7 @@ import (
 // checks are the core's (cli.EvidenceRequestCommand), which
 // `capsulectl book request` shares.
 func requestCommand() *cobra.Command {
-	return cli.EvidenceRequestCommand(func(c *cobra.Command, p cli.Profile, in cli.EvidenceRequestInput) error {
+	cmd := cli.EvidenceRequestCommand(func(c *cobra.Command, p cli.Profile, in cli.EvidenceRequestInput) error {
 		responder := evidencebook.ResponderKeys{Signer: in.ResponderSigner, Checkpoint: in.ResponderCheckpoint}
 		// Witness receipts a deal copy carries are checked against its anchor
 		// under this directory, the requester's own; without one, a copy
@@ -29,6 +29,11 @@ func requestCommand() *cobra.Command {
 		}
 		return dealRequest(c, p, in.Request, in.Response, in.For, in.WindowEnd, responder)
 	})
+	if strings.TrimSpace(cmd.Long) == "" {
+		cmd.Long = cmd.Short
+	}
+	cmd.Long += "\n\nTo ask the other party for their History card, give --request a file such as {\"subject\":{\"full_history\":null},\"coverage\":{\"min_freshness\":1}}, with --responder and --output. Send them the file written; read their answer with `deal admit --card`. Nothing is recorded."
+	return cmd
 }
 
 // respondCommand is `capsulectl deal respond`: answer the other party's
