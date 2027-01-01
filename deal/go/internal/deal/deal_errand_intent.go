@@ -104,6 +104,10 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 		return err
 	}
 	if len(events) == 0 {
+		// The opening is sealed once: one that names nobody could never be paid.
+		if snap.Who == nil || *snap.Who == (dealWho{}) {
+			return cli.InputError("an errand's first check says who it is with: \"who\" names the shop, by name or domain. Nothing was recorded")
+		}
 		if err := s.errandIntent(c, dealID, errand, snap); err != nil {
 			return err
 		}
@@ -111,9 +115,12 @@ func errandPrepare(c *cobra.Command, dealID string, snap dealSnapshot) (err erro
 			return err
 		}
 	}
-	if admittingEvent(events) != nil {
+	// The admission is sealed once, at a payment check: the rules read how it
+	// is paid, which the check of anything else does not state.
+	if admittingEvent(events) != nil || snap.Action != "pay" {
 		return nil
 	}
+	s.payRecourse = snap.Recourse
 	return s.errandAdmit(c, dealID)
 }
 

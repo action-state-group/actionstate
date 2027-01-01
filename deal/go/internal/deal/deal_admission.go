@@ -909,11 +909,15 @@ func (s *dealSession) retailFacts(ctx context.Context, d *v1Deal, events []seale
 		amount = *held
 	}
 	f.wire.Amount, f.wire.Currency = minorDecimal(amount, scale), cur
-	if r := st.open.Recourse; r.Rail != "" {
-		rail := r.Rail
+	rec := st.open.Recourse
+	if rec.Rail == "" && s.payRecourse != nil {
+		rec = *s.payRecourse
+	}
+	if rec.Rail != "" {
+		rail := rec.Rail
 		f.wire.Payment.Rail = &rail
 	}
-	f.wire.Payment.Refundable = st.open.Recourse.Refundable
+	f.wire.Payment.Refundable = rec.Refundable
 	if term, ok := prop.Terms.Conditions["payment_term"]; ok && business {
 		f.wire.Payment.Term = &term
 	}

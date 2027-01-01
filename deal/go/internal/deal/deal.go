@@ -96,8 +96,11 @@ type dealSession struct {
 	coseKeys []cosekey.Key
 	secret   []byte // the store secret
 	dkey     []byte // the current deal's key
-	unlock   func() error
-	shared   bool // a read under the shared lock (openDealStoreRead)
+	// payRecourse is the way to pay the payment check in hand states, read by
+	// the rules when the opening states none (deal_errand_intent.go).
+	payRecourse *dealRecourse
+	unlock      func() error
+	shared      bool // a read under the shared lock (openDealStoreRead)
 	// hostCadence is the witness state dealReportBundle found for the bundle
 	// it last built, what a bundle that is not witnessed no longer carries;
 	// "not_carried" for a bundle read from a file (deal report --from-bundle).

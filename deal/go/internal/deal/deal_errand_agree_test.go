@@ -1,6 +1,7 @@
 package deal
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,14 @@ var errandOfCheck string
 // sealed the intent and the admission and asks the person.
 func errandCheck(t *testing.T) (dealID string, check map[string]any) {
 	t.Helper()
+	dealID = stoodOffer(t)
+	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+	return dealID, check
+}
+
+// stoodOffer is an errand with a shop's stated offer, not yet checked.
+func stoodOffer(t *testing.T) (dealID string) {
+	t.Helper()
 	newV1Side(t)
 	keys := pinAdapter(t, checkerPrints("allow", passFinding), checkerPrints("allow", passFinding), nil)
 	out, err := approveRetail(t, keys, "allow")
@@ -29,8 +38,7 @@ func errandCheck(t *testing.T) (dealID string, check map[string]any) {
 		"--input", writeJSON(t, `{"item":"lamp","price_minor":4500,"currency":"USD","paid_by":"card"}`))
 	dealID = made["offer_deal_id"].(string)
 	errandOfCheck = errand
-	check = dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
-	return dealID, check
+	return dealID
 }
 
 func errandSend(dealID string, check map[string]any) []string {
@@ -200,4 +208,47 @@ func later(t *testing.T, by time.Duration) {
 	at := was().Add(by)
 	cli.Clock = func() time.Time { return at }
 	t.Cleanup(func() { cli.Clock = was })
+}
+
+// Sharing details before paying states no way to pay. The rules then read it
+// from the payment check, the one the person's card shows.
+func TestAnErrandSharedWithBeforeThePaymentCanStillBePaid(t *testing.T) {
+	for name, share := range map[string]string{
+		"the share names the shop": `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"name":"Kettle Shop","domain":"kettle.example"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dealID := stoodOffer(t)
+			first := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, share))
+			answerErrand(t, dealID, "proceed", first)
+			check := dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))
+			require.Equal(t, "pause", check["verdict"], "%v", check)
+			assert.Contains(t, check["card"], "on the card rail · refundable")
+			answerErrand(t, dealID, "proceed", check)
+			assert.NotEmpty(t, dealRun(t, errandSend(dealID, check)...)["sent"])
+			assert.True(t, agreed(t, dealID))
+		})
+	}
+}
+
+// A payment whose way to pay nobody stated is refused, with or without a share
+// before it.
+func TestAnErrandPaymentWithNoStatedWayToPayIsRefused(t *testing.T) {
+	bare := strings.Replace(errandPay, `,"recourse":{"rail":"card","refundable":true}`, "", 1)
+	for _, before := range []string{"", `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"],"who":{"name":"Kettle Shop","domain":"kettle.example"}}`} {
+		dealID := stoodOffer(t)
+		if before != "" {
+			dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, before))
+		}
+		assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input", writeJSON(t, bare)), "retail rules do not admit")
+		assert.False(t, agreed(t, dealID))
+	}
+}
+
+// A first check that names nobody seals nothing, so the errand can still be
+// checked.
+func TestAnErrandsFirstCheckNamesTheShop(t *testing.T) {
+	dealID := stoodOffer(t)
+	assert.Contains(t, v1Err(t, "check", "--deal", dealID, "--input",
+		writeJSON(t, `{"action":"share_contact","disclosing_to":"counterparty","disclosing":["home_address"]}`)), "who it is with")
+	assert.Equal(t, "pause", dealRun(t, "check", "--deal", dealID, "--input", writeJSON(t, errandPay))["verdict"])
 }
