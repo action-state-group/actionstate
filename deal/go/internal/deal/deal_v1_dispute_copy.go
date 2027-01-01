@@ -918,6 +918,10 @@ func runDisputeCopy(c *cobra.Command, cp checkpointing) (err error) {
 	}
 	p = s.p
 	defer func() { err = errors.Join(err, s.close()) }()
+	// As any report of a held deal (writeV1Report): a dispute copy is shared.
+	if line := s.sentMismatch(ctx, dealID); line != "" {
+		fmt.Fprintln(c.ErrOrStderr(), line+copyIsSilent)
+	}
 	req := disputeRequest{DealID: dealID, Reader: xdealv1.DisputeReader{Name: flag("to"), Key: strings.ToLower(flag("reader-key"))},
 		Reason: code, Out: flag("bundle"), mayCheckpoint: cp == mayCheckpoint}
 	req.Tracking, _ = c.Flags().GetBool(includeTrackingFlag)
@@ -934,16 +938,42 @@ func runDisputeCopy(c *cobra.Command, cp checkpointing) (err error) {
 			return err
 		}
 		result := map[string]any{"deal_id": dealID, "bundle": made.Out, "share": dealprofile.AudienceDispute}
-		return cli.Output(c, cli.Speak(result, p, func(w cli.Wording) cli.Narration {
-			return cli.Narration{Voice: cli.VoiceReport, Say: w.Line("say.dispute.written", cli.V{"file": made.Out})}
-		}))
+		return s.sayDisputeCopy(c, result, made, cp, func(w cli.Wording) string {
+			return w.Line("say.dispute.written", cli.V{"file": made.Out})
+		})
 	}
 	proposal, err := s.proposeDisputeCopy(ctx, req, side)
 	if err != nil {
 		return err
 	}
-	return cli.Output(c, cli.Speak(map[string]any{"deal_id": dealID, "proposal_id": proposal.ID, "rows": proposal.Rows}, p, func(w cli.Wording) cli.Narration {
-		return cli.Narration{Voice: cli.VoiceReport, Say: disputeProposalLines(w, proposal, words)}
+	result := map[string]any{"deal_id": dealID, "proposal_id": proposal.ID, "rows": proposal.Rows}
+	return s.sayDisputeCopy(c, result, proposal, cp, func(w cli.Wording) string {
+		return disputeProposalLines(w, proposal, words)
+	})
+}
+
+// sayDisputeCopy prints a step of the dispute copy with what every report says
+// of its book (writeV1Report): whether it is witnessed, and whether this
+// command made the checkpoint.
+func (s *dealSession) sayDisputeCopy(c *cobra.Command, result map[string]any, copied disputeProposal, cp checkpointing, line func(cli.Wording) string) error {
+	var report xdealv1.Report
+	if err := json.Unmarshal(copied.Report, &report); err != nil {
+		return err
+	}
+	d, err := s.v1DealOf(c.Context(), copied.DealID)
+	if err != nil {
+		return err
+	}
+	witnessed, made := s.v1BookWitnessed(c.Context(), d, report.DealCheckpoint, nil), cp == checkpointMade
+	if result["witnessed"] = witnessed; made {
+		result["checkpoint_made"] = true
+	}
+	return cli.Output(c, cli.Speak(result, s.p, func(w cli.Wording) cli.Narration {
+		say := line(w)
+		if witnessed.Status != "verified" {
+			say = witnessed.said(made)(w).Say + " " + say
+		}
+		return cli.Narration{Voice: cli.VoiceReport, Say: say}
 	}))
 }
 

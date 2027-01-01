@@ -292,8 +292,16 @@ func TestDisputeCopyKeepsTheProposalApartAndAsksAgain(t *testing.T) {
 func TestDisputeCopyMakesItsOwnCheckpoint(t *testing.T) {
 	dealID := paidByCard(t)
 	dealRun(t, "statement", "--deal", dealID, "--statement", "paid_as_agreed=cannot_tell", "--out", filepath.Join(t.TempDir(), "s.json"))
-	dealRun(t, "report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7",
-		"--bundle", filepath.Join(t.TempDir(), "d.json"))
+	out := filepath.Join(t.TempDir(), "d.json")
+	args := []string{"report", "--deal", dealID, "--share", "dispute", "--to", "Card issuer", "--reason", "13.7", "--bundle", out}
+	assert.Error(t, dealRunErr(t, append(args, "--read-only")...), "--read-only makes no checkpoint and keeps no proposal")
+	proposed := dealRun(t, args...)
+	assert.Equal(t, true, proposed["checkpoint_made"])
+	assert.NotNil(t, proposed["witnessed"])
+	written := dealRun(t, append(args, "--confirm", proposed["proposal_id"].(string))...)
+	assert.NotNil(t, written["witnessed"])
+	assert.Nil(t, written["checkpoint_made"], "the yes is to the book as it was shown")
+	assert.FileExists(t, out)
 }
 
 // The other side is refused as the reader by any name or key held for them.
