@@ -97,8 +97,9 @@ export const KINDS: readonly Kind[] = [
  */
 // #693: every record row opened at once, at 1440 px, measures 8.71 screens (keep), 12.69 (ruled) and 9.39 (countersigned)
 // on a Mac; the hosted Linux runner's fonts run about 0.4 screens taller (9.1 and 13.1 measured there).
-// #4506 raised the countersigned copy's open limit at 1440 px (10 to 10.4): the agreement's box lists every
-// agreed term and "What happened" starts with what was asked; the hosted runner measured 10.1.
+// The countersigned copy's open limit at 1440 px went from 10 to 10.4: its mark now says who countersigned and that
+// they are not listed as independent (#4526), and a "Check again" line stands under the status marks (#4506). The
+// page is 61 px taller than before on a Mac; the hosted runner measured 10.1 screens.
 export const LIMITS: Limits = {
   "keep copy|393": { closed: 2.9, open: 16 },
   "keep copy|1440": { closed: 2.1, open: 10 },
