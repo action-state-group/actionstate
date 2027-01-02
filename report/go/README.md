@@ -59,7 +59,7 @@ jq -n --arg config "$config" --arg permissions "$permissions" '
 report=$(capsulectl publish --profile example --request report-request.json | jq -r .capsule_id)
 
 capsulectl cll checkpoint create --profile example
-capsulectl disclose --profile example --root "$report" --out bundle.json --html report.html
+capsulectl disclose --profile example --root "$report" --closure-depth 2 --out bundle.json --html report.html
 capsulectl verify --bundle bundle.json
 ```
 

@@ -141,7 +141,7 @@ jq -n --arg spend "$spend" --arg approval "$approval" --arg vendor "$vendor" '
      {row_id: "vendor", label: "Approved vendors", status: "same", references: [cite($vendor)]}]}}' >report-request.json
 report=$(publish report-request.json)
 capsulectl cll checkpoint create --profile example >/dev/null
-capsulectl disclose --profile example --root "$report" --out bundle.json --html page.html >/dev/null
+capsulectl disclose --profile example --root "$report" --closure-depth 2 --out bundle.json --html page.html >/dev/null
 cp bundle.json page.html "$out/1-rules-comparison/"
 meta 1-rules-comparison "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "rules-comparison", emitted_by: "capsulectl disclose --root REPORT --out bundle.json --html page.html", rerender: "page", page: "written", verify: $v}')"
 
@@ -366,7 +366,7 @@ month() { # fixture dir, kind, card
   python3 "$here/month.py" result "$2" ids.json >result-request.json
   root_id=$(publish result-request.json)
   capsulectl cll checkpoint create --profile example >/dev/null
-  capsulectl disclose --profile example --root "$root_id" --out disclosed.json >/dev/null
+  capsulectl disclose --profile example --root "$root_id" --closure-depth 2 --out disclosed.json >/dev/null
   jq --argjson ext "$(python3 "$here/month.py" extension "$2")" '.extensions = ((.extensions // {}) + $ext)' disclosed.json >bundle.json
   python3 "$here/month.py" wording "$2" >wording.json
   local digest
@@ -400,7 +400,7 @@ cat >note.json <<'EOF'
 EOF
 note=$(publish note.json)
 capsulectl cll checkpoint create --profile example >/dev/null
-capsulectl disclose --profile example --root "$note" --out bundle.json --html page.html >/dev/null
+capsulectl disclose --profile example --root "$note" --closure-depth 2 --out bundle.json --html page.html >/dev/null
 cp bundle.json page.html "$out/6-generic-fallback/"
 meta 6-generic-fallback "$(jq -n --arg v "$(verdict bundle.json)" '{kind: "generic-fallback", emitted_by: "capsulectl disclose --root NOTE --out bundle.json --html page.html", rerender: "page", page: "written", verify: $v}')"
 

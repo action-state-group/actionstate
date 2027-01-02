@@ -272,7 +272,7 @@ withheld when it holds none. So a calibration claim needs its summary's original
 a Close's state is read from the links of every record in the log.
 
 The Capsule cites every record the Result cites (acted_on), so a bundle rooted
-on it carries them. Next: cll checkpoint create, then disclose --root with the
+on it carries them. Next: cll checkpoint create, then disclose --closure-depth 2 --root with the
 capsule_id, then presentation build --bundle for the Result page. disclose
 carries the cited records' originals, so they must still be retained.
 

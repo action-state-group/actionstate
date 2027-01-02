@@ -185,7 +185,7 @@ jq -n --arg id "compose/$deal_id" '{"spec_version": "capsule-seal-request/v1",
   "payload": {"record_type": "composition"}}' >compose.json
 container_root=$(capsulectl publish --profile composer --request compose.json | jq -r .capsule_id)
 capsulectl cll checkpoint create --profile composer >/dev/null
-capsulectl disclose --profile composer --root "$container_root" --out container.json >/dev/null
+capsulectl disclose --profile composer --root "$container_root" --closure-depth 2 --out container.json >/dev/null
 
 write() { # name, source bundle
   jq -S . "$2" >"$out/$1.bundle.json"

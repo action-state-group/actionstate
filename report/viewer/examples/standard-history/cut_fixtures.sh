@@ -76,7 +76,7 @@ capsulectl cll checkpoint create --profile holder >/dev/null
 
 for i in "${!names[@]}"; do
   name="${names[$i]}"
-  capsulectl disclose --profile holder --root "${ids[$i]}" --out "$name.disclosed.json" >/dev/null
+  capsulectl disclose --profile holder --root "${ids[$i]}" --closure-depth 2 --out "$name.disclosed.json" >/dev/null
   jq --arg n "$name" --slurpfile cases "$out/cases.json" \
     '.extensions["x-standard-history/v0"] = ($cases[0][] | select(.name == $n) | .block)' \
     "$name.disclosed.json" >"$out/$name.bundle.json"

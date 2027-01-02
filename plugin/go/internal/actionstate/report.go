@@ -492,7 +492,7 @@ func runReport(c *cobra.Command, _ []string) error {
 	if err = runCore(ctx, bin, prof.Name, "cll", "checkpoint", "create"); err != nil {
 		return err
 	}
-	if err = runCore(ctx, bin, prof.Name, "disclose", "--root", sealed.CapsuleID, "--out", bundle); err != nil {
+	if err = runCore(ctx, bin, prof.Name, "disclose", "--root", sealed.CapsuleID, "--closure-depth", "2", "--out", bundle); err != nil {
 		return err
 	}
 	if err = runCore(ctx, bin, prof.Name, "presentation", "build", "--bundle", bundle, "--out", page); err != nil {
