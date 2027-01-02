@@ -208,7 +208,7 @@ own `Acknowledge` / `Rebut` of its Close is ignored -- where evidencebook's
 own status reading would count it. Sealing AGREED or CONTESTED needs the
 peer's acknowledging or rebutting record in the book; no verb imports one
 yet (a follow-up).
-`disclose --profile NAME --root RECORD_ID --payloads selected --out B.json`
+`disclose --profile NAME --root RECORD_ID --closure-depth 2 --payloads selected --out B.json`
 then builds the bundle a report is rendered from; it refuses `--suppress
 agent_input` on that root, because the header is the Result.
 

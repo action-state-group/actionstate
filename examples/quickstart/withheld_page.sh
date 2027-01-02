@@ -33,7 +33,7 @@ for id in $ids; do withhold+=(--withhold-payload "$id"); done
 within() {
   local root=$1 refusal outside keep=() i
   shift
-  local probe=(capsulectl disclose --profile tau2 --root "$root" "$@" --closure-depth 2 --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
+  local probe=(capsulectl disclose --profile tau2 --root "$root" --closure-depth 2 "$@" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
   rm -f "$scratch/probe.json"
   show "${probe[@]}"
   refusal=$("${probe[@]}" 2>&1) && return 0

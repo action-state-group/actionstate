@@ -237,7 +237,7 @@ echo "  sealed; verify accepts the record; a Result whose headline values do not
 
 echo "== 6/7 disclose on the Result + report build (not-consequential; adds no record) ==" >&2
 result_record=$(jq -r .record_id "$work/result-build.json")
-"$bin" disclose --profile "$profile" --root "$result_record" --payloads selected --out "$work/result-bundle.json" >/dev/null
+"$bin" disclose --profile "$profile" --root "$result_record" --closure-depth 2 --payloads selected --out "$work/result-bundle.json" >/dev/null
 "$bookdemo" aac-verify "$work/result-bundle.json" >"$work/result-bundle-verify.json"
 sizes=("$(book_size "$store")" "$(book_size "$peer_store")") # after disclose, which commits its own record
 "$bin" book report build --bundle "$work/result-bundle.json" --card outcome --permalink --out "$work/report.html" >"$work/report-build.json"
