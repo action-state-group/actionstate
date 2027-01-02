@@ -277,7 +277,9 @@ capsulectl. Follow them; never make up your own narration of a step.
   of this repository (without one, say nothing about judging). In the
   checkout, with a new empty directory for this run (`dir=$(mktemp -d)`),
   write the copy and judge that file and no other:
-  `deal report --deal ID --bundle $dir/keep.bundle.json` (if it fails, stop), then
+  `deal report --deal ID --bundle $dir/keep.bundle.json` (if it fails, stop; that
+  file holds the whole documents the user kept, which may show an address, so it
+  stays in `$dir` and is never sent), then
   `python3 judge/judge_bundle.py --bundle $dir/keep.bundle.json --pack packs/everyday-rules/compiled/compiled.json --generated-at NOW --judge-cmd "python3 judge/judges/cli_judge.py --cli claude --model MODEL" --judge-model-id claude-cli:MODEL --out $dir/judged.json`
   (`NOW` as `2026-01-31T12:00:00Z`; for a Codex login, `--cli codex` and
   `codex-cli:MODEL`). It runs on the user's own login. It verifies the file

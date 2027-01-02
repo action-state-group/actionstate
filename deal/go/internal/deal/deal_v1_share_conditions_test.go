@@ -448,10 +448,14 @@ func TestTheOwnPageSaysSoBeforeYouNoteAnything(t *testing.T) {
 	assert.Contains(t, withoutViewerRuntime(page), "full number is in the offer record inside this file.")
 }
 
-// actionstate#3827: an account the request states is in no record and in no
-// file by its number, the holder's own included.
-func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
-	const account = "482913"
+// notedAccount is the account notedAccountDeal's request states.
+const notedAccount = "482913"
+
+// notedAccountDeal is an agreed deal whose buyer's request states
+// notedAccount, so the deal's account gate knows it; the buyer is acting and
+// the deal is not yet ticked. It returns the deal and its files' folder.
+func notedAccountDeal(t *testing.T) (*handshakeV1, string) {
+	t.Helper()
 	usePluginVerify(t)
 	h := &handshakeV1{seller: newV1Side(t), buyer: newV1Side(t)}
 	dir := t.TempDir()
@@ -463,9 +467,17 @@ func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", agreement)
 	h.buyer.act(t)
 	dealRun(t, "receive", agreement)
-	intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+account+`"}},`, 1)
+	intent := strings.Replace(strings.Replace(v1BuyerIntent, "5000", "9000", 1), `{`, `{"asked":{"conditions":{"bank_account":"`+notedAccount+`"}},`, 1)
 	dealRun(t, "note", "--deal", h.dealID, "--kind", "intent", "--input", writeJSON(t, intent), "--opening", writeJSON(t, v1Opening))
 	dealRun(t, "agree", h.offer, "--admit", sealAdmit(t, "GO"), "--out", filepath.Join(dir, "buyer.json"))
+	return h, dir
+}
+
+// actionstate#3827: an account the request states is in no record and in no
+// file by its number, the holder's own included.
+func TestANotedAccountIsInNoFileByItsNumber(t *testing.T) {
+	const account = notedAccount
+	h, dir := notedAccountDeal(t)
 	dealRun(t, "tick", "--now")
 
 	withSession(t, func(s *dealSession) {

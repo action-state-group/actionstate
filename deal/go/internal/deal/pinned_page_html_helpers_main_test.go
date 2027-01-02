@@ -492,7 +492,7 @@ func pg6BuildV1BundleForRole(t *testing.T, label, role, audience string) []byte 
 	require.NoError(t, err)
 	pair, digest, err := party.session.sealV1Report(party.session.p, snap.Report, at)
 	require.NoError(t, err)
-	bundle, err := party.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false)
+	bundle, err := party.session.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, nil, nil, false, nil)
 	require.NoError(t, err)
 	return bundle
 }

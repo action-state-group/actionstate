@@ -399,6 +399,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	var youChose []string
 	youSaidNo := false
 	var heldOrders []v1HeldOrder
+	var keptDocuments []v1KeptDocument
 	var codeChecks *v1CodeChecks
 	var paidNotes []string
 	var papers []v1Paper
@@ -432,6 +433,12 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			}
 			if len(heldOrders) > 0 {
 				result["held_orders"] = heldOrders
+			}
+			// The documents the holder kept on the deal, with their bytes, for
+			// the holder's own copy alone (actionstate#4573). Not in this
+			// command's output: it would print every document's bytes.
+			if keptDocuments, err = s.v1KeptDocuments(ctx, dealID, events, time.Now()); err != nil {
+				return err
 			}
 			// Which account the agent says it paid, where the check named
 			// none (actionstate#4301).
@@ -545,7 +552,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			// Your own page shows your order checks (actionstate#3185);
 			// every other copy says they are not in it.
 			ownPage := asPage && share == dealprofile.AudienceKeep
-			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, codeChecks, ownPage, heldOrders...)
+			bundle, err := s.v1ReportBundle(ctx, d.OwnLogID, snap, pair, digest, half, codeChecks, ownPage, keptDocuments, heldOrders...)
 			if err != nil {
 				return err
 			}
@@ -692,13 +699,40 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 			result["bundle"] = out
 		}
 	}
+	// Your own bundle file holds the documents you kept, whole: it says so
+	// where it is written, with the most one file holds (actionstate#4573),
+	// and only when a document is in it with its bytes. Your own page is not
+	// given them, so it does not say it.
+	ownBundle := out != "" && asBundle && !asPage && share == dealprofile.AudienceKeep
+	keptSaid := ownBundle && slices.ContainsFunc(keptDocuments, func(d v1KeptDocument) bool { return d.Content != "" })
+	overTotal := ownBundle && slices.ContainsFunc(keptDocuments, func(d v1KeptDocument) bool { return d.overTotal })
+	notCounted := false
 	if slices.ContainsFunc(snap.Report.Rows, func(r xdealv1.ReportRow) bool { return r.Ruling != nil }) {
-		notCounted, err := s.rulingNotCounted(ctx, dealID)
-		if err != nil {
+		if notCounted, err = s.rulingNotCounted(ctx, dealID); err != nil {
 			return err
 		}
-		if notCounted {
-			cli.Speak(result, s.p, func(w cli.Wording) cli.Narration { return line(w.Line("say.ruling_not_counted", nil)) })
+	}
+	if keptSaid || overTotal || notCounted {
+		// What the report already says (the witness line) stays first, in
+		// its own voice: these lines are added to it, never put in its place.
+		prior, _ := result["say"].(string)
+		voice, hasVoice := result["voice"]
+		cli.Speak(result, s.p, func(w cli.Wording) cli.Narration {
+			said := []string{prior}
+			limit := cli.V{"limit": keptBytesText(maxKeptDocumentBytes)}
+			if keptSaid {
+				said = append(said, w.Line("say.report.kept_documents", limit))
+			}
+			if overTotal {
+				said = append(said, w.Line("say.report.kept_documents.over", limit))
+			}
+			if notCounted {
+				said = append(said, w.Line("say.ruling_not_counted", nil))
+			}
+			return line(said...)
+		})
+		if hasVoice {
+			result["voice"] = voice
 		}
 	}
 	return cli.Output(c, result)
@@ -1172,7 +1206,7 @@ func (s *dealSession) recordV1Share(ctx context.Context, p cli.Profile, dealID, 
 // is appended (DisclosureRecordedElsewhere), since a non-x-deal-v1 record
 // in it would make every later report refuse it. The bundle is checked as a
 // reader checks it before it is returned.
-func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, checks *v1CodeChecks, ownPage bool, held ...v1HeldOrder) ([]byte, error) {
+func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xdealv1.ReportSnapshot, pair []byte, sealed string, half []byte, checks *v1CodeChecks, ownPage bool, kept []v1KeptDocument, held ...v1HeldOrder) ([]byte, error) {
 	var carried struct {
 		Record     json.RawMessage `json:"record"`
 		AgentInput json.RawMessage `json:"agent_input"`
@@ -1211,6 +1245,11 @@ func (s *dealSession) v1ReportBundle(ctx context.Context, logID string, snap xde
 	}
 	if len(held) > 0 {
 		if exts[v1HeldOrdersExtension], err = json.Marshal(map[string]any{"held_orders": held}); err != nil {
+			return nil, err
+		}
+	}
+	if len(kept) > 0 {
+		if exts[v1KeptDocumentsExtension], err = json.Marshal(map[string]any{"kept_documents": kept}); err != nil {
 			return nil, err
 		}
 	}
@@ -1913,6 +1952,9 @@ func v1CopyOf(ctx context.Context, bundle []byte) (audience, dealID string, repo
 	dealID, _ = payload["deal_id"].(string)
 	if _, private := exts[v1HeldOrdersExtension]; private {
 		return "", "", nil, cli.InputError("--copy carries a party's private held orders, which no copy made for someone else does; nothing is written")
+	}
+	if _, private := exts[v1KeptDocumentsExtension]; private {
+		return "", "", nil, cli.InputError("--copy carries the documents a party kept, which no copy made for someone else does; nothing is written")
 	}
 	if audience == dealprofile.AudienceKeep {
 		return "", "", nil, cli.InputError("--copy is a party's own copy, which carries its private details: give the copy made for you (`deal report --share ...`); nothing is written")

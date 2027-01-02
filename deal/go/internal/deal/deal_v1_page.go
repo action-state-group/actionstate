@@ -83,7 +83,13 @@ func v1ReportPageJudged(ctx context.Context, judged map[string]interface{}, ownO
 	if err != nil {
 		return nil, err
 	}
-	if held {
+	// Nor does it carry the documents you kept (actionstate#4573) inside the
+	// bundle it checks: they are your own page's data, beside it.
+	bundle, keptDocs, err := withoutKeptDocuments(bundle)
+	if err != nil {
+		return nil, err
+	}
+	if held || keptDocs {
 		verified = nil
 	}
 	decoded, err := cli.DecodeBundleJSON(bundle)
@@ -275,6 +281,18 @@ func heldOrdersOf(bundle []byte) (any, error) {
 // whether it had any. The member holds the host's free text, which the emitter
 // refuses when it spells one of its placeholders.
 func withoutHeldOrders(bundle []byte) ([]byte, bool, error) {
+	return withoutMember(bundle, v1HeldOrdersExtension)
+}
+
+// withoutKeptDocuments returns bundle without the documents the holder kept
+// (v1KeptDocumentsExtension), and whether it had any.
+func withoutKeptDocuments(bundle []byte) ([]byte, bool, error) {
+	return withoutMember(bundle, v1KeptDocumentsExtension)
+}
+
+// withoutMember returns bundle without the extension member name, and
+// whether it had it.
+func withoutMember(bundle []byte, name string) ([]byte, bool, error) {
 	var b map[string]interface{}
 	dec := json.NewDecoder(bytes.NewReader(bundle))
 	dec.UseNumber()
@@ -282,10 +300,10 @@ func withoutHeldOrders(bundle []byte) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	exts, _ := b["extensions"].(map[string]interface{})
-	if _, ok := exts[v1HeldOrdersExtension]; !ok {
+	if _, ok := exts[name]; !ok {
 		return bundle, false, nil
 	}
-	delete(exts, v1HeldOrdersExtension)
+	delete(exts, name)
 	out, err := json.Marshal(b)
 	return out, true, err
 }
