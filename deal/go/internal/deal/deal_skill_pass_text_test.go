@@ -26,6 +26,7 @@ func TestDealSkillShowsApprovalTextOnAPassTheUserActsOn(t *testing.T) {
 		"**A pass the user acts on shows its text.** When `deal check` passes and the final button (\"Place order\", \"Cancel order\" or any other) is the user's to press, ask them to press it with the check's `approval_text` (on a pass, the question and the money facts), shown as the rule above says.",
 		"shown as the rule above says. One sentence of your own may lead in and name the button;",
 		"never your own summary of the amount, the payee or the terms.",
+		"**A notice is said with the card.** When `deal check` returns `account_notice` (a never-paid account) or `hold_notice` (why nothing is paid yet), its `approval_text` and `say` end with that sentence: show it too, as given, after the card, and on a pass that otherwise asks for silence. A host that draws `ask` says it beside the drawn card. It is not part of the card: `--shown-card` takes `card`, without it.",
 		"When the check you act on paused instead and they said yes, its card was already shown and their answer sealed: do not show it again, just name the button. When they said no, do not ask them to press anything.",
 	} {
 		assert.Contains(t, rules, want)

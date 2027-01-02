@@ -426,9 +426,11 @@ SKILL.md:444; plugin/go/internal/deal/check_plugin.go:33-40). The approval uses 
      refusal and no approval. A wrong signer, an altered card (another action digest) or a spent
      answer is refused. Approving a digest that already has a standing approval prints it and
      seals nothing.
-- **Without an approver.** A profile with no check plugin pin, or whose pin lists no approver,
-  cannot approve the pack, and the skill gives #2005's stop-and-tell text, which then also says how
-  to set one up.
+- **Without an approver.** Where no approver key of the person is pinned, `deal pack approve --pack
+  PACK` seals no request: it prints the card and the command that records the person's yes in chat
+  (`--chat-yes`), as the agent's record and not as the person's signature (actionstate#4601). Two
+  pins stop it before anything is asked: one that can never pass a payment, and one in the older
+  form whose profile file lists an approver key all the same.
 - **Where it is kept.** The person's journal, not a deal's log: one approval covers every later
   deal under that pack, and each deal's `admission` event names it.
 - **How an edit voids it.** It binds `pack_digest`. Any change to the pack, by anyone, changes the
@@ -606,7 +608,7 @@ real offer, opening and intent records:
 | Pack edited after approval | refused (point 4) |
 | Approval answer from a non-approver key, over an altered card, or spent | refused |
 | A valid signed `refuse` | no approval sealed; `deal admit --pack` refuses |
-| Profile with no approver in its pin | `deal pack approve` refuses; skill gives the stop text |
+| Profile with no approver in its pin | `deal pack approve` shows the card and the command that records a yes in chat |
 | Engine output under the retail pack to `deal admit --input`, before and after approval | refused |
 | `deal agree` citing a retail admit without this deal's `admission` event, with and without `--admit` | refused |
 | `deal agree --intent` naming another intent than the evaluated one | refused |

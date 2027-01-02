@@ -409,7 +409,7 @@ func (s *dealSession) follow(ctx context.Context, h *shopHold, ds *dealSession, 
 		if err != nil {
 			return nil, before, err
 		}
-		r, err := h.read(ctx, address, found)
+		r, err := h.read(ctx, address, found, n == 0)
 		switch {
 		case err != nil:
 			return nil, before, err

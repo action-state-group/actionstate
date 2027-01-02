@@ -937,3 +937,12 @@ func TestWhoSellsIsReadOrRefused(t *testing.T) {
 		})
 	})
 }
+
+// The value we write is never called unknown, also where the agreement that
+// says who sells can't be read.
+func TestTheKnownSellingRulesValueOverAnUnreadableAgreement(t *testing.T) {
+	report := map[string]any{"report": map[string]any{"selling_rules": noRulesRun, "selling_rules_note": noRulesSaid}}
+	for name, section := range map[string]map[string]any{"none": {}, "not one": {"book": map[string]any{"agreement": "x"}}} {
+		assert.Equal(t, rulesNotTold, unknownSellingRules(report, section), name)
+	}
+}

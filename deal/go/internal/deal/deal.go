@@ -2886,13 +2886,13 @@ func dealCheckCommand() *cobra.Command {
 					return err
 				}
 				if paysAndTells(snap, "share_contact") {
+					// A card for both is only for a payment nothing holds.
+					if hold != nil {
+						return cli.InputError(strings.TrimSpace(hold.say + " nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own"))
+					}
 					if err := oneQuestionAllowed(events, snap, givenWho(raw), legState, memory, legWho(events), open.Channel); err != nil {
 						return err
 					}
-				}
-				// A card for both is only for a payment nothing holds.
-				if paysAndTells(snap, "share_contact") && hold != nil {
-					return cli.InputError("nothing can be paid on this yet: leave disclosing out of the pay check and check the telling on its own")
 				}
 				snap.Telling = nil
 				if strings.HasPrefix(snap.Action, "share_") {
@@ -3249,17 +3249,23 @@ func dealCheckCommand() *cobra.Command {
 				out["open_deadlines"] = openDeadlines(events, cli.Clock())
 				out["checked_at"] = checked.Event.At
 				out["stale_after_minutes"] = int(staleAfter / time.Minute)
-				out["approval_text"] = approvalText
 				// An account this seller was never paid at is said after the card,
 				// in the text the agent shows, and never in the card, which the
 				// record commits to (actionstate#4090).
 				accountNotice := s.accountNotice(ctx, words, state, snap, paysTo)
-				shown := approvalText
+				var notices []string
+				// Why nothing is paid yet, before the person answers and not only
+				// after it (actionstate#4620).
+				if hold != nil && hold.say != "" {
+					notices = append(notices, hold.say)
+					out["hold_notice"] = hold.say
+				}
 				if accountNotice != "" {
-					shown = approvalText + "\n\n" + accountNotice
-					out["approval_text"] = shown
+					notices = append(notices, accountNotice)
 					out["account_notice"] = accountNotice
 				}
+				shown := strings.Join(append([]string{approvalText}, notices...), "\n\n")
+				out["approval_text"] = shown
 				// A pause or a deny asks the user with the card; a pass goes
 				// ahead and says nothing, except on a retail deal, where the
 				// agent shows what the admission covered before it pays
@@ -3271,10 +3277,7 @@ func dealCheckCommand() *cobra.Command {
 						if to := result.Receiving; to != nil && to.FirstTime {
 							lines = append(lines, receivingLine(w, to))
 						}
-						if accountNotice != "" {
-							lines = append(lines, accountNotice)
-						}
-						if len(lines) > 0 {
+						if lines = append(lines, notices...); len(lines) > 0 {
 							return line(lines...)
 						}
 						return silent(w)

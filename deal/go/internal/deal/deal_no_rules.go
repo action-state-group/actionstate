@@ -445,6 +445,9 @@ func unknownSellingRules(report, section map[string]interface{}) string { //noli
 			}
 		}
 	}
+	if value == noRulesRun { // a value we know; the agreement that says who sells doesn't read
+		return rulesNotTold
+	}
 	said, _ := value.(string)
 	return (&xdealv1.UnknownValueError{Field: sellingRulesField, Value: said}).Note() + " " + rulesNotTold
 }

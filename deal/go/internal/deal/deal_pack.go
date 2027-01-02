@@ -314,8 +314,23 @@ func amountFlags(p *admission.Pack, a sellerAmounts) string {
 	if !isSellerPack(p) || a == sellerStart {
 		return ""
 	}
+	return ", adding" + a.flags()
+}
+
+// flags are the three amounts as the command takes them.
+func (a sellerAmounts) flags() string {
 	given := func(decade int) string { return strings.NewReplacer("$", "", ",", "").Replace(dollars(decade)) }
-	return ", adding --under-missed " + given(a.missed) + " --under-no-card " + given(a.noCard) + " --under-card " + given(a.card)
+	return " --under-missed " + given(a.missed) + " --under-no-card " + given(a.noCard) + " --under-card " + given(a.card)
+}
+
+// chatYesNext is the command that records the person's yes in chat to the card
+// just shown. A selling pack's names every amount on it, the defaults too.
+func chatYesNext(p *admission.Pack, a sellerAmounts) string {
+	next := `show the person the card exactly as printed and ask for their yes. Once they say yes to it, run deal pack approve --pack PACK --chat-yes "THEIR WORDS"`
+	if isSellerPack(p) {
+		next += a.flags()
+	}
+	return next
 }
 
 // builtInLine is the built-in wording of key, for text a person signs: it
@@ -814,18 +829,21 @@ func unpayablePinStop(fault string, side rulesSide, approved bool) string {
 		"Pin `capsulectl-deal check-adapter` with send_payload: true as the check plugin (references/setup.md, \"The retail rules: the person's approver key\", step 3: \"Pin the check that runs before each payment, with their key as its approver\"; a step the person runs on their own machine, never the agent), then run `deal pack approve` again"
 }
 
-// noApproverStop is what a profile with no approver key is told: the agent
-// cannot approve the pack itself, so retail admission stays off.
+// noApproverStop is what a profile is told whose older pin, one with no
+// protocol, lists approver keys: such a pin can't take a signed answer, and a
+// yes in chat doesn't stand in for the key the person meant.
 func noApproverStop(side rulesSide) string {
-	return "this profile has no approver key pinned for its check plugin, so the person cannot approve the " + side.rules + " rules and no " + side.rules + " order can be admitted: " +
-		"stop and tell the person; to approve, they add their own approver key to the profile's check plugin pin (references/setup.md) and run `deal pack approve` again"
+	return "this profile's check plugin pin is in the older form, which cannot hold the approver key it lists, so the person cannot approve the " + side.rules + " rules and no " + side.rules + " order can be admitted: " +
+		"stop and tell the person; to approve, they pin the check with their own approver key as references/setup.md shows and run `deal pack approve` again"
 }
 
 func dealPackApproveCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "approve",
 		Short: "Ask the person to approve the retail rules pack, then seal their signed answer (--pack PACK [--approval FILE])",
-		Long: `Without --approval, print the plain-words card for the pack and seal a
+		Long: `Where no approver key of the person is pinned, print the card for the pack,
+as --show-card does, and the command that records their yes in chat
+(--chat-yes). With such a key, and without --approval, print the card and seal a
 request for the person's answer: they sign it on their own profile with
 ` + "`capsulectl record answer`" + `. With --approval, check the person's signed answer
 (an approver key the profile's check plugin pin lists, this request, not used
@@ -960,6 +978,12 @@ func (s *dealSession) packShowCard(ctx context.Context, c *cobra.Command, p *adm
 		}
 	}
 	if out["approval"] == nil {
+		if err := s.approvalStop(p, checker); err != nil {
+			return err
+		}
+		if !personKeyPinned(checker) {
+			out["next"] = chatYesNext(p, a)
+		}
 		if err := s.noteShown(ctx, checker, p); err != nil {
 			return err
 		}
@@ -992,6 +1016,9 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		}
 		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
 	}
+	if err := s.approvalStop(p, checker); err != nil {
+		return err
+	}
 	request := approvalRequestAt(p, sellerTerms{a, chatWitnesses()})
 	actionDigest, _, err := packActionDigest(packActionApprove, request)
 	if err != nil {
@@ -1015,17 +1042,32 @@ func (s *dealSession) packApproveByChat(ctx context.Context, c *cobra.Command, p
 		"note": chatYesReceipt(true, sideOf(isSellerPack(p)), chatYesDay(true, at))})
 }
 
+// approvalStop refuses to ask for, or take, an approval of p that could never
+// count: a key listed in an older pin, or a pin that can never pay.
+func (s *dealSession) approvalStop(p *admission.Pack, checker cli.Checker) error {
+	side := sideOf(isSellerPack(p))
+	// The pin as the profile has it: packChecker puts an empty one in the place
+	// of an older pin.
+	if root := s.root(); root.contract == nil && len(root.p.RulesChecker.ApproverKeys) > 0 {
+		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop(side))
+	}
+	if fault := payablePinFault(checker.Pin); fault != "" {
+		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, side, false))
+	}
+	return nil
+}
+
 func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admission.Pack, a sellerAmounts, amountsSet bool, approvalPath string) error {
 	side := sideOf(isSellerPack(p))
 	checker, err := s.packChecker(ctx)
 	if err != nil {
 		return err
 	}
-	if checker.Pin.Protocol != cli.CheckProtocol || len(checker.Pin.ApproverKeys) == 0 {
-		return s.refusedByRules(packKey(p, "retail.refused.no_approver"), noApproverStop(side))
+	if err := s.approvalStop(p, checker); err != nil {
+		return err
 	}
-	if fault := payablePinFault(checker.Pin); fault != "" {
-		return s.refusedByRules(packKey(p, "retail.refused.unpayable_pin"), unpayablePinStop(fault, side, false))
+	if approvalPath != "" && !personKeyPinned(checker) {
+		return cli.InputError("no signed answer is taken on this profile, where a yes in chat approves the rules (--show-card, then --chat-yes)")
 	}
 	entries, err := s.packEntries(ctx, checker)
 	if err != nil {
@@ -1038,6 +1080,9 @@ func (s *dealSession) packApprove(ctx context.Context, c *cobra.Command, p *admi
 			return cli.InputError("this pack is approved with other amounts: withdraw it with `deal pack withdraw --pack PACK`, then approve it with the new ones")
 		}
 		return cli.Output(c, map[string]any{"pack_id": p.ID, "pack_digest": p.Digest, "approval": id, "note": "this pack is already approved; nothing was sealed"})
+	}
+	if !personKeyPinned(checker) {
+		return s.packShowCard(ctx, c, p, a)
 	}
 	witnesses, err := sellerWitnesses(s.p)
 	if err != nil {

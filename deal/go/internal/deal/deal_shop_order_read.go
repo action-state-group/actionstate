@@ -613,7 +613,7 @@ func (r *orderRead) statusPage(ctx context.Context) (*orderPageOut, error) {
 			return &orderPageOut{Result: "not_read", Note: "the shop sends the reader on to an address this tool does not read" + ask}, nil
 		}
 		r.hide = append(r.hide, p.secrets...)
-		a, err := h.read(ctx, p.address, shopFoundStatus)
+		a, err := h.read(ctx, p.address, shopFoundStatus, false)
 		if a == nil {
 			return &orderPageOut{Result: "not_read", Note: "the page gave no answer this tool can keep" + ask}, nil
 		}

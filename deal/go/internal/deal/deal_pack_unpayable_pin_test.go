@@ -4,6 +4,7 @@ package deal
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/action-state-group/capsule-evidence/capsulectl/cli"
@@ -58,10 +59,13 @@ func TestApproveRefusesAPinThatCanNeverPayBeforeAskingThePerson(t *testing.T) {
 			keys := newContractKeys(t)
 			pinChecker(t, pin(stub, pubHex(keys.person)))
 			n := len(checkLogCapsules(t))
-			out, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
-			require.ErrorIs(t, err, cli.ErrRefused, out)
-			assert.Contains(t, out, "The retail rules were not approved")
-			assert.Contains(t, out, "references/setup.md")
+			for what, ask := range map[string][]string{"retail": {retailPackPath(t)}, "selling": {testSellerPack(t)}, "retail ": {retailPackPath(t), "--show-card"}, "selling ": {testSellerPack(t), "--show-card"}} {
+				out, err := invoke(t, "", append([]string{"--profile", "deal", "deal", "pack", "approve", "--pack"}, ask...)...)
+				require.ErrorIs(t, err, cli.ErrRefused, out)
+				assert.Contains(t, out, "The "+strings.TrimSpace(what)+" rules were not approved")
+				assert.Contains(t, out, "references/setup.md")
+				assert.NotContains(t, out, `"card"`)
+			}
 			assert.Len(t, checkLogCapsules(t), n, "nothing was asked or sealed")
 		})
 	}

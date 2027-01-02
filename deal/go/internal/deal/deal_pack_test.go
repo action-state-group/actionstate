@@ -111,11 +111,10 @@ func TestARefusedOrStrangersAnswerApprovesNothing(t *testing.T) {
 	assert.Contains(t, v1Err(t, "pack", "withdraw", "--pack", retailPackPath(t)), "nothing to withdraw")
 }
 
-func TestNoApproverKeyMeansNoRetailApproval(t *testing.T) {
+func TestTheCardAloneApprovesNothing(t *testing.T) {
 	newV1Side(t)
-	_, err := invoke(t, "", "--profile", "deal", "deal", "pack", "approve", "--pack", retailPackPath(t))
-	require.ErrorIs(t, err, cli.ErrRefused)
-	assert.Contains(t, err.Error(), "no approver key")
+	require.NotEmpty(t, dealRun(t, "pack", "approve", "--pack", retailPackPath(t))["card"])
+	assert.Contains(t, v1Err(t, "pack", "withdraw", "--pack", retailPackPath(t)), "nothing to withdraw")
 }
 
 func TestOnlyThePublishedRetailPackIsPutToThePerson(t *testing.T) {

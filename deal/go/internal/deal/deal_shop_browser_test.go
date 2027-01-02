@@ -52,6 +52,16 @@ type standIn struct {
 	reads   int
 	refuse  string // the tool whose calls are refused
 	loading int    // how many more lists show a tab between two pages, without an address
+	// crash says whether the tab crashes at this message of a command; with
+	// crashLate only once the browser did what it asks. asked counts what the
+	// commands still ask a crashed tab.
+	crash     func(method string) bool
+	crashLate bool
+	// slow is how long the tab takes over the first thing it is asked. probed,
+	// when set, runs as the browser itself is asked whether it is there.
+	slow   time.Duration
+	probed func()
+	asked  int
 }
 
 // errNoReply is a request the browser never answers.
@@ -62,7 +72,20 @@ type standInTab struct {
 	tools                     []pageTool
 	reads                     int
 	config                    []string
-	gone                      bool
+	gone, crashed             bool
+}
+
+// down crashes a tab, as Chrome tells it: to the sessions that are there, and
+// to none that come later. b.mu is held.
+func (b *standIn) down(tab *standInTab) {
+	tab.crashed, tab.tools = true, nil
+	for l := range b.links {
+		for _, s := range l.sessions {
+			if s.tab == tab {
+				l.out <- map[string]any{"method": "Inspector.targetCrashed", "params": map[string]any{}, "sessionId": s.id}
+			}
+		}
+	}
 }
 
 type standInLink struct {
@@ -188,6 +211,30 @@ func (b *standIn) serve(ws *websocket.Conn) {
 			close(l.out)
 			b.mu.Unlock()
 			break
+		}
+		if s := l.sessions[m.Session]; s != nil && !l.recorder && b.crash != nil && b.crash(m.Method) {
+			if b.crashLate {
+				if _, after, err := b.do(l, s, m.Method, m.Params); err == nil && after != nil {
+					after()
+				}
+			}
+			b.down(s.tab)
+			b.mu.Unlock()
+			continue
+		} else if s != nil && s.tab.crashed {
+			if !l.recorder {
+				b.asked++
+			}
+			b.mu.Unlock()
+			continue // never answered
+		}
+		if m.Method == "Browser.getVersion" && b.probed != nil {
+			b.probed()
+		}
+		if m.Method == "Page.enable" && b.slow > 0 {
+			b.mu.Unlock()
+			time.Sleep(b.slow)
+			b.mu.Lock()
 		}
 		result, after, err := b.do(l, l.sessions[m.Session], m.Method, m.Params)
 		if errors.Is(err, errNoReply) {
@@ -353,6 +400,9 @@ func (b *standIn) goTo(tab *standInTab, address string) {
 	}
 	tab.kind, tab.checkout, tab.reads = kind, checkout, 0
 	tab.tools = nil
+	if tab.crashed {
+		return // only loading it anew brings it back
+	}
 	b.tell(tab, "Page.frameNavigated", map[string]any{"frame": tab.shown()})
 	names := []string{pageReadTool}
 	switch kind {
