@@ -220,6 +220,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	// From here the profile is the store's that holds the deal: its keys sign.
 	p = s.p
 	defer func() { err = errors.Join(err, s.close()) }()
+	defer func() { err = s.ownRecordStop(ctx, dealID, err) }()
 	d, err := s.v1DealOf(ctx, dealID)
 	if err != nil {
 		return err
@@ -229,6 +230,9 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 	}
 	if d.OwnAgreementID == "" {
 		return cli.InputError("deal " + dealID + " has no agreement of yours recorded yet, so no report: your deal book opens at your agreement (`deal agree`)")
+	}
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return err
 	}
 	// A deal held for good is still read, and the reader is told which record.
 	if line := s.sentMismatch(ctx, dealID); line != "" {
@@ -264,7 +268,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 		return err
 	}
 	at := cli.Clock().UTC().Truncate(time.Second)
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	prov := s.statusProvider()
 	rc := xdealv1.ReportCopy{Audience: share, Nonce: hex.EncodeToString(nonce), AsOf: at.Format("2006-01-02T15:04:05Z")}
 	if share == dealprofile.AudienceAdjudicator {
 		rc.Referee = to
@@ -277,7 +281,7 @@ func writeV1Report(c *cobra.Command, cp checkpointing) (err error) {
 		if cp == mayCheckpoint && notCheckpointed(err) {
 			return s.ownCheckpointFor(d.OwnLogID)
 		}
-		failed := v1ReportError(dealID, p, err)
+		failed := s.reportError(ctx, d, p, err)
 		if notCheckpointed(err) {
 			// The generic line for an input error ("something in the request
 			// was not right") would hide that this is a wait

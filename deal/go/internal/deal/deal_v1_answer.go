@@ -147,7 +147,7 @@ func (s *dealSession) respondAdjudicatorCopy(c *cobra.Command, p cli.Profile, ra
 	dealID = id
 	book, err := s.ownBookV1(ctx, d)
 	if err != nil {
-		return err
+		return s.ownRecordStop(ctx, id, err)
 	}
 	var ag *xdealv1.AgreeBody
 	ok := len(book) > 0
@@ -219,19 +219,22 @@ func (s *dealSession) fullAnswer(ctx context.Context, p cli.Profile, d *v1Deal, 
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return nil, nil, s.ownRecordStop(ctx, d.DealID, err)
+	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, nil, err
 	}
 	at := cli.Clock().UTC().Truncate(time.Second)
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	prov := s.statusProvider()
 	rc := xdealv1.ReportCopy{Audience: dealprofile.AudienceAdjudicator, Referee: adjKey, Nonce: hex.EncodeToString(nonce), AsOf: at.Format("2006-01-02T15:04:05Z"), Full: true}
 	if err := s.sayNoRules(ctx, d, &rc); err != nil {
 		return nil, nil, err
 	}
 	snap, err := prov.ReportSnapshot(ctx, d.OwnLogID, rc)
 	if err != nil {
-		return nil, nil, v1ReportError(d.DealID, p, err)
+		return nil, nil, s.reportError(ctx, d, p, err)
 	}
 	pair, digest, err := s.sealV1Report(p, snap.Report, at)
 	if err != nil {

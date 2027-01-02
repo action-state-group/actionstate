@@ -294,14 +294,23 @@ func (s *dealSession) dealsNotStated(ctx context.Context, h evidencebook.Handove
 		if err != nil {
 			return nil, nil, err
 		}
-		if d == nil || d.OwnLogID == "" || d.OwnAgreementID == "" || d.CounterpartyAgreement == "" {
+		if d == nil || d.OwnLogID == "" || d.OwnAgreementID == "" {
 			continue
 		}
 		kept := slices.Contains(unstated, d.OwnLogID)
 		switch {
 		case counted[d.OwnAgreementID] && kept:
 			maybeStale = append(maybeStale, id)
-		case !listed[d.OwnAgreementID] && (!hasFact[d.OwnLogID] || kept):
+		case !listed[d.OwnAgreementID] && d.CounterpartyAgreement != "" && !hasFact[d.OwnLogID]:
+			missing = append(missing, id)
+		case !listed[d.OwnAgreementID] && kept:
+			// Only a deal that can have started: with the other side's agreement
+			// held, or with one that keeps no records.
+			if d.CounterpartyAgreement == "" {
+				if noLayer, err := s.v1NoLayer(ctx, d); err != nil || !noLayer {
+					continue
+				}
+			}
 			missing = append(missing, id)
 		}
 	}

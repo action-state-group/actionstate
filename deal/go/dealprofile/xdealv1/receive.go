@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile"
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	upstreamenvelope "github.com/action-state-group/agent-action-capsule/go/envelope"
 	emit "github.com/action-state-group/capsule-evidence/go"
@@ -943,23 +944,9 @@ func (p *ReceiveProfile) offerKey(ctx context.Context, seq uint64) (string, erro
 		if _, _, err := Encode(rec); err != nil {
 			return "", nil
 		}
-		// The journal's window that holds the record.
-		var window *evidencebook.Book
-		if label, windowed := strings.CutPrefix(r.Header.BookID, evidencebook.JournalLogID+"/"); windowed {
-			window, _, err = p.Shelf.WindowBook(ctx, label)
-		} else {
-			window, err = p.Shelf.Journal(ctx)
-		}
-		if err != nil {
-			return "", err
-		}
-		sealed, err := window.Sealed(ctx, r.RecordID)
-		if err != nil {
-			return "", err
-		}
 		// A journal record is a book record, not a sent one: only its
 		// Capsule's signature is read.
-		signed, publicKey, err := signedCapsule(sealed.Capsule, sealed.Envelope, SignerKeys(p.Shelf)...)
+		signed, publicKey, err := journalCapsule(ctx, p.Shelf, r)
 		if err != nil {
 			return "", err
 		}
@@ -971,6 +958,30 @@ func (p *ReceiveProfile) offerKey(ctx context.Context, seq uint64) (string, erro
 		return key, err
 	}
 	return "", nil
+}
+
+// journalCapsule is the signed Capsule of a record of the holder's journal, its
+// signature checked, from the journal's window that holds it.
+func journalCapsule(ctx context.Context, shelf *evidencebook.Shelf, r evidencebook.Record) ([]byte, json.RawMessage, error) {
+	var window *evidencebook.Book
+	var err error
+	if label, windowed := strings.CutPrefix(r.Header.BookID, evidencebook.JournalLogID+"/"); windowed {
+		window, _, err = shelf.WindowBook(ctx, label)
+	} else {
+		window, err = shelf.Journal(ctx)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	sealed, err := window.Sealed(ctx, r.RecordID)
+	if err != nil {
+		return nil, nil, unmatched.Own(r.RecordID, err)
+	}
+	signed, publicKey, err := signedCapsule(sealed.Capsule, sealed.Envelope, SignerKeys(shelf)...)
+	if err != nil {
+		return nil, nil, &unmatched.OwnError{ID: r.RecordID, Err: err}
+	}
+	return signed, publicKey, nil
 }
 
 // holderKey is the key that signed the holder's own agreement of a deal, the

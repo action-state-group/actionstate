@@ -139,6 +139,19 @@ func (s *dealSession) answerStandardHistory(ctx context.Context, check evidencer
 	if !settings.answers() {
 		return refuse(evidencebook.ReasonPolicyDeclined)
 	}
+	// A deal that couldn't be counted: no card that counts deals, refused as a
+	// holder that answers no such request refuses, and as early, so that it
+	// reads the same. Only the person here hears why.
+	var unmatched []string
+	if req.Derivation != evidencebook.DerivationHistoryCard2 && req.Derivation != standardhistory.Derivation {
+		if unmatched, err = s.dealsUnmatched(ctx); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	if len(unmatched) > 0 {
+		answered["note"] = cardUnmatchedSays(len(unmatched)) + " I sent no History card, and didn't say why. " + s.unmatchedEach(ctx, unmatched)
+		return refuse(evidencebook.ReasonPolicyDeclined)
+	}
 	sampled := req.Derivation == evidencebook.DerivationHistoryCard2
 	if req.Subject.Kind != evidencerequest.SubjectFullHistory && (!sampled || req.Subject.Kind != evidencerequest.SubjectCheckpoints) {
 		// Another subject form is no form this derivation is registered for

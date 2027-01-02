@@ -473,6 +473,20 @@ func shCardCommand() *cobra.Command {
 				return err
 			}
 		}
+		var unmatched []string
+		if derivation != standardhistory.Derivation {
+			if unmatched, err = s.dealsUnmatched(c.Context()); err != nil {
+				return err
+			}
+		}
+		if shared && len(unmatched) > 0 {
+			return cli.Hint(cli.ErrConflict, cardUnmatchedSays(len(unmatched))+" A card to share could be wrong, so I made none. "+s.unmatchedEach(c.Context(), unmatched))
+		}
+		if damaged, err := s.agreementsDamaged(c.Context(), unmatched); err != nil {
+			return err
+		} else if len(damaged) > 0 { // also where a card made before is kept
+			return cli.Hint(cli.ErrConflict, noCardSays(len(damaged))+" "+s.unmatchedEach(c.Context(), damaged))
+		}
 		b, err := s.standardHistoryBundle(c.Context(), shared, derivation)
 		if err != nil {
 			if !c.Flags().Changed("derivation") && errors.Is(err, errNotMigratedForCard) {
@@ -512,6 +526,9 @@ func shCardCommand() *cobra.Command {
 		}
 		if len(s.cardMaybeStale) > 0 {
 			result["deals_maybe_stale"] = s.cardMaybeStale
+		}
+		if err := s.cardUnmatched(c.Context(), unmatched, result); err != nil {
+			return err
 		}
 		// A record made in the card's own minute is after its time, so left out (#3555).
 		if len(s.cardLaterRecords) > 0 {
@@ -883,6 +900,12 @@ func (s *dealSession) standardHistoryBundle(ctx context.Context, shared bool, de
 	}
 	s.cardReceiptLeftOut = leftOut
 	s.cardNotStated, s.cardMaybeStale, s.cardLaterRecords = h.NotStated, h.MaybeStale, h.LaterRecords
+	s.cardCounted = nil
+	for _, d := range h.Deals {
+		if d.LeftOut == nil {
+			s.cardCounted = append(s.cardCounted, d.Deal)
+		}
+	}
 	b["extensions"] = extensions
 	return b, nil
 }

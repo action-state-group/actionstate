@@ -19,11 +19,15 @@ import (
 // book passes deal_versions.state through (offered, offer_received,
 // agreeing, declined, cancelled). A deal with a book is settled or open as
 // the report computed now says, or not_checkpointed while the book has
-// records after its last checkpoint, which a report rests on.
+// records after its last checkpoint, which a report rests on, or
+// record_unmatched.
 const (
 	v1ListSettled         = "settled"
 	v1ListOpen            = "open"
 	v1ListNotCheckpointed = "not_checkpointed"
+	// v1ListUnmatched is a deal with a received record that is no longer as it
+	// was received: neither settled nor open can be said of it.
+	v1ListUnmatched = "record_unmatched"
 )
 
 // v1DealIDs lists the store's x-deal-v1 deals in id order: none on a store
@@ -98,7 +102,24 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 		l.CounterpartyFingerprint = &fp
 	}
 	sum := dealSummary{What: dealNotRecorded, Counterparty: dealNotRecorded, Outcome: d.State}
+	unmatched := func(err error) bool {
+		said := s.unmatchedSays(ctx, d, err)
+		if said != "" {
+			l.State, sum.Outcome = v1ListUnmatched, v1ListUnmatched
+			l.RecordNote = said + " So I can't say where this deal stands."
+		}
+		return said != ""
+	}
+	readable := true
 	if d.OfferDigest != "" {
+		if err := s.offerAsKept(ctx, d.OfferDigest); err != nil {
+			if !unmatched(err) {
+				return dealListing{}, false, err
+			}
+			readable = false
+		}
+	}
+	if d.OfferDigest != "" && readable {
 		offer, err := s.offerByDigest(ctx, d.OfferDigest)
 		if err != nil {
 			return dealListing{}, false, err
@@ -114,8 +135,15 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 	var hasBook bool
 	if d.OwnLogID != "" && slices.Contains(books, d.OwnLogID) {
 		book, err := s.ownBookV1(ctx, d)
-		if err != nil {
-			return dealListing{}, false, err
+		if err == nil {
+			err = s.ownAsSealed(ctx, d)
+		}
+		whole := err == nil
+		if !whole {
+			if !unmatched(err) {
+				return dealListing{}, false, err
+			}
+			readable = false
 		}
 		if len(book) > 0 {
 			hasBook = true
@@ -123,11 +151,14 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			for _, r := range book {
 				l.times = append(l.times, r.Block.At)
 			}
-			legs, err := s.v1OwnLegs(ctx, d, book)
-			if err != nil {
-				return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+			// Of a damaged book only its dates are told, so a range still finds the deal.
+			if whole {
+				legs, err := s.v1OwnLegs(ctx, d, book)
+				if err != nil {
+					return dealListing{}, false, fmt.Errorf("deal %s: %w", dealID, err)
+				}
+				l.OwnLegs = &legs
 			}
-			l.OwnLegs = &legs
 		}
 	}
 	if in != nil || named {
@@ -144,9 +175,11 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 			return dealListing{}, false, err
 		}
 	}
-	if hasBook {
+	if hasBook && readable {
 		state, asOf, report, err := s.v1ListState(ctx, d)
-		if err != nil {
+		if unmatched(err) {
+			state, asOf = v1ListUnmatched, ""
+		} else if err != nil {
 			// One deal's report failure names the deal, in plain words
 			// where they are known (a clock off), as deal report does.
 			if plain := v1ReportError(dealID, p, err); plain != err {
@@ -179,9 +212,11 @@ func (s *dealSession) v1ListingOf(ctx context.Context, p cli.Profile, dealID str
 	if name != "" {
 		sum.Counterparty = name
 	}
-	noLayer, err := s.v1NoLayer(ctx, d)
-	if err != nil {
-		return dealListing{}, false, err
+	noLayer := false
+	if readable {
+		if noLayer, err = s.v1NoLayer(ctx, d); err != nil {
+			return dealListing{}, false, err
+		}
 	}
 	sum.Text = v1SummaryText(sum, name, l.PaymentRows, noLayer)
 	l.Summary = sum
@@ -244,14 +279,17 @@ func v1OfferSummary(l *dealListing, sum *dealSummary, of *xdealv1.ProposeBody) {
 // v1ListState computes the deal's status now from a keep copy that is never
 // sealed: settled or open, or not_checkpointed while the book is past its
 // checkpoint. Any other failure (a corrupt book, a record timed after now)
-// is an error, never a state. It also gives the report it computed.
+// is an error, never a state here. It also gives the report it computed.
 func (s *dealSession) v1ListState(ctx context.Context, d *v1Deal) (state, asOf string, report xdealv1.Report, _ error) {
+	if err := s.recordsAsSealed(ctx, d); err != nil {
+		return "", "", report, err
+	}
 	nonce := make([]byte, 32)
 	if _, err := rand.Read(nonce); err != nil {
 		return "", "", report, err
 	}
 	asOf = cli.Clock().UTC().Truncate(time.Second).Format("2006-01-02T15:04:05Z")
-	prov := &xdealv1.StatusProvider{Shelf: s.shelf, OfferPair: s.sentOfferPair}
+	prov := s.statusProvider()
 	snap, err := v1ListSnapshot(ctx, prov, d.OwnLogID, xdealv1.ReportCopy{Audience: dealprofile.AudienceKeep, Nonce: hex.EncodeToString(nonce), AsOf: asOf})
 	if err != nil {
 		if strings.Contains(err.Error(), "has no checkpoint at its size") {
@@ -374,6 +412,8 @@ type v1Uncounted struct {
 	// SellerAmounts are the deals where the holder is the seller.
 	SellerAmounts   int `json:"seller_amounts"`
 	NotCheckpointed int `json:"not_checkpointed"`
+	// RecordUnmatched are the deals counted neither as open nor as settled.
+	RecordUnmatched int `json:"record_unmatched,omitempty"`
 	// UnreadableSteps are the deals with a step that cannot be read here.
 	UnreadableSteps int `json:"unreadable_steps"`
 }
@@ -386,6 +426,9 @@ func v1UncountedOf(v1 []dealListing) *v1Uncounted {
 		}
 		if l.State == v1ListNotCheckpointed {
 			u.NotCheckpointed++
+		}
+		if l.State == v1ListUnmatched {
+			u.RecordUnmatched++
 		}
 		if l.unread {
 			u.UnreadableSteps++
@@ -464,7 +507,7 @@ func v1ListingSay(w cli.Wording, l dealListing) string {
 				date = se.Event.At
 			}
 		}
-	case !v1CalledOff(l.State) && l.State != v1ListNotCheckpointed:
+	case !v1CalledOff(l.State) && l.State != v1ListNotCheckpointed && l.State != v1ListUnmatched:
 		key, date = "say.list.deal.open", l.OpenedAt
 	}
 	if date == "" {

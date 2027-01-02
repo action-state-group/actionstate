@@ -3,7 +3,9 @@ package xdealv1
 import (
 	"context"
 	"errors"
+	"slices"
 
+	"github.com/action-state-group/actionstate/deal/go/internal/unmatched"
 	evidencebook "github.com/action-state-group/capsule-evidence/go/store"
 )
 
@@ -71,9 +73,12 @@ func (l *offerLookup) read(digest string) (*Record, error) {
 			return nil, err
 		}
 		for _, r := range records {
+			if !slices.Contains(r.Header.PayloadCommitments, digest) {
+				continue // another deal's, damaged or not
+			}
 			rec, kind, err := v1Payload(l.ctx, journal, r)
 			if err != nil {
-				unread = err
+				unread = unmatched.Own(r.RecordID, err)
 				continue
 			}
 			if _, ok := asPropose(rec.Body); kind == payloadV1 && ok {

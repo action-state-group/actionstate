@@ -66,6 +66,9 @@ type dealListing struct {
 	OpenStart      string       `json:"open_start,omitempty"`
 	OpenRows       *[]v1OpenRow `json:"open_rows,omitempty"`
 	CheckpointNote string       `json:"checkpoint_note,omitempty"`
+	// RecordNote says which received record of a record_unmatched v1 deal is no
+	// longer as it was received.
+	RecordNote string `json:"record_note,omitempty"`
 	// OwnLegs are an x-deal-v1 deal's own payment legs as its own book
 	// holds them (v1OwnLegs), read without a checkpoint: an empty list on a
 	// deal with a book and no leg, absent on a deal with no book (and on
@@ -211,6 +214,13 @@ func dealListCommand() *cobra.Command {
 				return json.NewEncoder(c.OutOrStdout()).Encode(list)
 			}
 		}
+		for _, l := range list {
+			if l.RecordNote != "" {
+				if _, err = fmt.Fprintln(c.ErrOrStderr(), l.DealID+": "+l.RecordNote); err != nil {
+					return err
+				}
+			}
+		}
 		// A payment already sent is said before the rows.
 		for _, l := range list {
 			for _, said := range l.PaymentsSent {
@@ -259,7 +269,7 @@ func sayListings(w cli.Wording, list []dealListing) {
 	}()
 	for i := range list {
 		if list[i].Version == dealVersionV1 {
-			list[i].Say = strings.Join(append(slices.Clone(list[i].PaymentsSent), v1ListingSay(w, list[i])), " ")
+			list[i].Say = strings.Join(append(slices.Clone(list[i].PaymentsSent), cli.FirstNonEmpty(list[i].RecordNote, v1ListingSay(w, list[i]))), " ")
 			continue
 		}
 		list[i].Say = listingSay(w, list[i], list[i].events)

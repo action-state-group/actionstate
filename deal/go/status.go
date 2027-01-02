@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/action-state-group/actionstate/deal/go/dealprofile/xdealv1"
+	"github.com/action-state-group/actionstate/deal/go/internal/offercopy"
 )
 
 // Status is the design's deal.status: the status value of the holder's deal
@@ -18,6 +19,11 @@ func (s *Store) Status(ctx context.Context, dealID string) (xdealv1.StatusValue,
 	if err != nil {
 		return xdealv1.StatusValue{}, err
 	}
-	p := &xdealv1.StatusProvider{Shelf: s.cfg.Shelf, OfferPair: s.OfferPair}
+	p := &xdealv1.StatusProvider{Shelf: s.cfg.Shelf, OfferPair: func(ctx context.Context, digest string) ([]byte, error) {
+		if err := offercopy.AsKept(ctx, s.cfg.DB, digest); err != nil {
+			return nil, err
+		}
+		return s.OfferPair(ctx, digest)
+	}}
 	return p.Status(ctx, d.OwnLogID)
 }
