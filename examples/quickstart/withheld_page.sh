@@ -23,7 +23,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
 set_record=$(jq -r .case_set "$report/run.json")
-run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected --out "$scratch/all.json" >/dev/null
+run capsulectl disclose --profile tau2 --root "$set_record" --closure-depth 2 --payloads selected --out "$scratch/all.json" >/dev/null
 
 # Withhold every record's payload. capsulectl refuses, naming them, the ids that are not in this root's closure.
 ids=$(jq -r '.records[].capsule_id' "$scratch/all.json")
@@ -33,7 +33,7 @@ for id in $ids; do withhold+=(--withhold-payload "$id"); done
 within() {
   local root=$1 refusal outside keep=() i
   shift
-  local probe=(capsulectl disclose --profile tau2 --root "$root" "$@" --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
+  local probe=(capsulectl disclose --profile tau2 --root "$root" "$@" --closure-depth 2 --payloads selected "${withhold[@]}" --out "$scratch/probe.json")
   rm -f "$scratch/probe.json"
   show "${probe[@]}"
   refusal=$("${probe[@]}" 2>&1) && return 0
@@ -45,7 +45,7 @@ within() {
   withhold=("${keep[@]}")
 }
 within "$set_record"
-run capsulectl disclose --profile tau2 --root "$set_record" --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
+run capsulectl disclose --profile tau2 --root "$set_record" --closure-depth 2 --payloads selected "${withhold[@]}" --out "$out/withheld.json" >/dev/null
 
 only=()
 if [ "${3:-}" = one-record ]; then

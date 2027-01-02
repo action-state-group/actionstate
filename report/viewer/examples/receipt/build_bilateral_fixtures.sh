@@ -187,7 +187,7 @@ cat >compose.json <<'JSON'
 JSON
 container_root=$(capsulectl publish --profile composer --request compose.json | jq -r .capsule_id)
 capsulectl cll checkpoint create --profile composer >/dev/null
-capsulectl disclose --profile composer --root "$container_root" --out container.json >/dev/null
+capsulectl disclose --profile composer --root "$container_root" --closure-depth 2 --out container.json >/dev/null
 
 # FIXTURE STEP (see build_seller_fixtures.sh): capsulectl at the commit these
 # are built from does not engage the seller kind, so every seller copy gets it
